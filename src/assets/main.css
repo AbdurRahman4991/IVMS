@@ -1,0 +1,12 @@
+@import './base.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.mob {
+  @apply pt-6 lg:pt-6 container mx-auto px-4 pb-10 md:pb-4;
+}
+
+
+
+
