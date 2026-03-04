@@ -38,13 +38,23 @@ export default [
       requiresAuth: true,
       permission: 'user-list',
     },
-  }, 
-   {
+  },
+  {
     path: '/warehouse-type-lists',
     name: 'WarehouseType',
     component: () => import('../../views/inventory/setup/WarehouseTypeList.vue'),
     meta: {
-      title: 'Departemnt List - Aman Group Ltd.',
+      title: 'Warehouse Type List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/warehouse-lists',
+    name: 'Warehouse',
+    component: () => import('../../views/inventory/setup/WarehouseList.vue'),
+    meta: {
+      title: 'Warehouse List - Aman Group Ltd.',
       requiresAuth: true,
       permission: 'user-list',
     },
