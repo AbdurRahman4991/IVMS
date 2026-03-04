@@ -91,6 +91,7 @@ const menuGroups = [
       { name: 'Item Unit List', path: '/item-unit-lists', permission: 'user-list' },
       { name: 'Currency', path: '/currency-lists', permission: 'user-list' },
       { name: 'Item Category List', path: '/item-category-lists', permission: 'user-list' },
+      { name: 'Brand List', path: '/brand-lists', permission: 'user-list' },
       { name: 'Item List', path: '/item-lists', permission: 'user-list' },
       { name: 'User List ', path: '/user-lists', permission: 'user-list' },
       { name: 'Permission List', path: '/permissions', permission: 'permission-list' },

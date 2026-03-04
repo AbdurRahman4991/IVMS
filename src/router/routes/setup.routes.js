@@ -149,5 +149,15 @@ export default [
       permission: 'user-list',
     },
   },
+   {
+    path: '/brand-lists',
+    name: 'brand',
+    component: () => import('../../views/inventory/setup/BrandList.vue'),
+    meta: {
+      title: 'Item category List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
   // add more inventory pages here...
 ]
