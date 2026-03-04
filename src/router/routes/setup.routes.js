@@ -108,8 +108,8 @@ export default [
       requiresAuth: true,
       permission: 'user-list',
     },
-  }, 
-   {
+  },
+  {
     path: '/item-unit-lists',
     name: 'unit-of-measurement',
     component: () => import('../../views/inventory/setup/ItemUnitList.vue'),
@@ -118,8 +118,8 @@ export default [
       requiresAuth: true,
       permission: 'user-list',
     },
-  }, 
-   {
+  },
+  {
     path: '/currency-lists',
     name: 'Currency',
     component: () => import('../../views/inventory/setup/CurrencyList.vue'),
@@ -139,7 +139,7 @@ export default [
       permission: 'user-list',
     },
   },
-   {
+  {
     path: '/item-category-lists',
     name: 'ItemCategory',
     component: () => import('../../views/inventory/setup/ItemCategoryList.vue'),
@@ -149,15 +149,35 @@ export default [
       permission: 'user-list',
     },
   },
-   {
+  {
     path: '/brand-lists',
     name: 'brand',
     component: () => import('../../views/inventory/setup/BrandList.vue'),
     meta: {
-      title: 'Item category List - Aman Group Ltd.',
+      title: 'Brand List - Aman Group Ltd.',
       requiresAuth: true,
       permission: 'user-list',
     },
   },
-  // add more inventory pages here...
+  {
+    path: '/color-lists',
+    name: 'color',
+    component: () => import('../../views/inventory/setup/ColorList.vue'),
+    meta: {
+      title: 'Color List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+   {
+    path: '/grade-lists',
+    name: 'grade',
+    component: () => import('../../views/inventory/setup/GradeList.vue'),
+    meta: {
+      title: 'Grade List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+
 ]
