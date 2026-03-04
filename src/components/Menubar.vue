@@ -76,7 +76,20 @@ const menuItems = [{ name: 'Dashboard', path: '/', permission: 'dashboard' }]
 
 const menuGroups = [
   {
-    name: 'Setting',
+    name: 'User Setup',
+    children: [
+   
+      { name: 'User List ', path: '/user-lists', permission: 'user-list' },
+      { name: 'Permission List', path: '/permissions', permission: 'permission-list' },
+      { name: 'Role List & Permission Assign', path: '/roles', permission: 'role-list' },
+      {
+        name: 'User Assign By Role',
+        path: '/assign-user-permission',
+        permission: 'assign-user-permission',
+      },
+    ],},
+    {
+    name: 'Inventory Setup',
     children: [
       { name: 'Company Group', path: '/company-group-list', permission: 'user-list' },
       { name: 'Company List', path: '/company-lists', permission: 'user-list' },
@@ -92,17 +105,12 @@ const menuGroups = [
       { name: 'Currency List', path: '/currency-lists', permission: 'user-list' },
       { name: 'Color List', path: '/color-lists', permission: 'user-list' },
       { name: 'Grade List', path: '/grade-lists', permission: 'user-list' },
+      { name: 'Model List', path: '/model-lists', permission: 'user-list' },
       { name: 'Item Category List', path: '/item-category-lists', permission: 'user-list' },
       { name: 'Brand List', path: '/brand-lists', permission: 'user-list' },
+      { name: 'Origin List', path: '/origin-lists', permission: 'user-list' },
       { name: 'Item List', path: '/item-lists', permission: 'user-list' },
-      { name: 'User List ', path: '/user-lists', permission: 'user-list' },
-      { name: 'Permission List', path: '/permissions', permission: 'permission-list' },
-      { name: 'Role List & Permission Assign', path: '/roles', permission: 'role-list' },
-      {
-        name: 'User Assign By Role',
-        path: '/assign-user-permission',
-        permission: 'assign-user-permission',
-      },
+     
     ],
   },
 ]

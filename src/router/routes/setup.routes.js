@@ -169,7 +169,7 @@ export default [
       permission: 'user-list',
     },
   },
-   {
+  {
     path: '/grade-lists',
     name: 'grade',
     component: () => import('../../views/inventory/setup/GradeList.vue'),
@@ -179,5 +179,24 @@ export default [
       permission: 'user-list',
     },
   },
-
+  {
+    path: '/model-lists',
+    name: 'model',
+    component: () => import('../../views/inventory/setup/ModelList.vue'),
+    meta: {
+      title: 'Model List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/origin-lists',
+    name: 'origin',
+    component: () => import('../../views/inventory/setup/OriginList.vue'),
+    meta: {
+      title: 'Origin List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
 ]
