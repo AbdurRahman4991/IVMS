@@ -59,12 +59,92 @@ export default [
       permission: 'user-list',
     },
   },
-    {
+  {
     path: '/location-lists',
     name: 'Location',
     component: () => import('../../views/inventory/setup/LocationList.vue'),
     meta: {
       title: 'Location List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/rack-lists',
+    name: 'Rack',
+    component: () => import('../../views/inventory/setup/RackList.vue'),
+    meta: {
+      title: 'Rack List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/financial-lists',
+    name: 'Financial',
+    component: () => import('../../views/inventory/setup/FinancialYearList.vue'),
+    meta: {
+      title: 'Financial year List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/supplier-lists',
+    name: 'Supplier',
+    component: () => import('../../views/inventory/setup/SupplierList.vue'),
+    meta: {
+      title: 'Supplier List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/item-group-lists',
+    name: 'ItemGroup',
+    component: () => import('../../views/inventory/setup/ItemGroupList.vue'),
+    meta: {
+      title: 'Item Group List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  }, 
+   {
+    path: '/item-unit-lists',
+    name: 'unit-of-measurement',
+    component: () => import('../../views/inventory/setup/ItemUnitList.vue'),
+    meta: {
+      title: 'unit-of-measurement- Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  }, 
+   {
+    path: '/currency-lists',
+    name: 'Currency',
+    component: () => import('../../views/inventory/setup/CurrencyList.vue'),
+    meta: {
+      title: 'Currency - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/item-lists',
+    name: 'Item',
+    component: () => import('../../views/inventory/setup/ItemList.vue'),
+    meta: {
+      title: 'Item List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+   {
+    path: '/item-category-lists',
+    name: 'ItemCategory',
+    component: () => import('../../views/inventory/setup/ItemCategoryList.vue'),
+    meta: {
+      title: 'Item category List - Aman Group Ltd.',
       requiresAuth: true,
       permission: 'user-list',
     },

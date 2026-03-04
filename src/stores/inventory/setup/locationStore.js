@@ -98,7 +98,7 @@ export const useLocationStore = defineStore("location", {
             try {
                 await api.delete(`/market/locations/${id}`);
                 this.locations = this.locations.filter(t => t.id !== id);
-                toastr.success('Location Type deleted successfully');
+                toastr.success('Location  deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
             }

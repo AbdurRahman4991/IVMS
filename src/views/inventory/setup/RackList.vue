@@ -1,0 +1,345 @@
+<template>
+  <div class="mob">
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="text-xl font-semibold text-gray-700">Rack Lists</h2>
+
+      <el-button v-can="'user-list'" type="primary" @click="openModal()">
+        + Add {{ title }}
+      </el-button>
+    </div>
+
+    <!-- Table (same design) -->
+    <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
+      <table class="min-w-full table-fixed border-collapse text-sm">
+        <thead class="bg-secondary text-white sticky top-0 z-10">
+          <tr>
+            <th class="th w-[70px] text-center">SL</th>
+            <th v-for="f in rackFields" :key="f.key" class="th">
+              {{ f.label }}
+            </th>
+            <th class="th w-[120px] text-center">Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr v-for="(row, index) in (store.racks ?? [])" :key="row.id ?? index">
+            <td class="td text-center font-semibold text-gray-800">
+              {{ index + 1 }}
+            </td>
+
+            <td v-for="f in rackFields" :key="f.key" class="td font-mono text-gray-800">
+              <!-- Status -->
+              <template v-if="f.key === 'status'">
+                <span
+                  :class="String(row?.status) === '1'
+                    ? 'text-green-600 font-bold'
+                    : 'text-red-600 font-bold'"
+                >
+                  {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+                </span>
+              </template>
+
+              <!-- Other -->
+              <template v-else>
+                {{ row?.[f.key] ?? '' }}
+              </template>
+            </td>
+
+            <td class="td text-center" v-can="'user-edit'">
+              <button
+                type="button"
+                @click="openModal(row)"
+                class="px-2 py-1 bg-secondary text-white rounded"
+              >
+                Edit
+              </button>
+            </td>
+          </tr>
+
+          <tr v-if="!store.racks || store.racks.length === 0">
+            <td :colspan="rackFields.length + 2" class="td text-center text-gray-500 py-6">
+              No racks found.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
+      <el-pagination
+        background
+        layout="prev, pager, next, total"
+        :current-page="store.pagination.current_page"
+        :page-size="store.pagination.per_page"
+        :total="store.pagination.total"
+        @current-change="onPageChange"
+      />
+    </div>
+
+    <!-- MODAL (same design) -->
+    <el-dialog
+      :title="isEdit ? 'Edit Rack' : 'Add Rack'"
+      v-model="isModalOpen"
+      width="760px"
+      class="rack-dialog"
+      :close-on-click-modal="false"
+      @close="handleDialogClose"
+    >
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        label-width="120px"
+        class="rack-form"
+      >
+        <div class="form-card">
+          <el-row :gutter="16">
+            <el-col :xs="24" :md="24">
+              <!-- ✅ Image-like Rack fields -->
+
+              <el-form-item label="Code" prop="code">
+                <el-input v-model="form.code" placeholder="Enter code" />
+              </el-form-item>
+
+              <el-form-item label="Name" prop="name">
+                <el-input v-model="form.name" placeholder="Enter name" />
+              </el-form-item>
+
+              <el-form-item label="Warehouse" prop="warehouse_id">
+                <el-select
+                  v-model="form.warehouse_id"
+                  placeholder="Select warehouse"
+                  class="w-full"
+                  filterable
+                >
+                  <el-option
+                    v-for="w in (store.warehouses ?? [])"
+                    :key="w.id"
+                    :label="w.name"
+                    :value="w.id"
+                  />
+                </el-select>
+              </el-form-item>
+
+              <el-form-item label="Rack Type" prop="rack_type_id">
+                <el-select
+                  v-model="form.rack_type_id"
+                  placeholder="Select rack type"
+                  class="w-full"
+                  filterable
+                >
+                  <el-option
+                    v-for="t in (store.rackTypes ?? [])"
+                    :key="t.id"
+                    :label="t.name"
+                    :value="t.id"
+                  />
+                </el-select>
+              </el-form-item>
+
+              <el-form-item label="Location" prop="location">
+                <el-input
+                  v-model="form.location"
+                  type="textarea"
+                  :rows="3"
+                  resize="none"
+                  placeholder="Enter location"
+                />
+              </el-form-item>
+
+              <el-form-item label="Remarks" prop="remarks">
+                <el-input
+                  v-model="form.remarks"
+                  type="textarea"
+                  :rows="3"
+                  resize="none"
+                  placeholder="Enter remarks"
+                />
+              </el-form-item>
+
+              <!-- Status checkbox like image -->
+              <el-form-item label="Status" prop="status">
+                <el-checkbox v-model="form.active"> </el-checkbox>
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </div>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="isModalOpen = false">Cancel</el-button>
+        <el-button type="primary" @click="saveRack" :loading="saving">
+          {{ isEdit ? 'Update' : 'Save' }}
+        </el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { ElMessage } from 'element-plus'
+import { useRackStore } from '@/stores/inventory/setup/rackStore'
+
+const store = useRackStore()
+const title = 'Rack'
+
+const isModalOpen = ref(false)
+const isEdit = ref(false)
+const saving = ref(false)
+const formRef = ref(null)
+
+const form = reactive({
+  id: null,
+  code: '',
+  name: '',
+  warehouse_id: null,
+  rack_type_id: null,
+  location: '',
+  remarks: '',
+  active: true, // checkbox UI
+})
+
+function activeToStatus(active) {
+  return active ? '1' : '0'
+}
+function statusToActive(status) {
+  return String(status ?? '1') === '1'
+}
+
+const rules = {
+  code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
+  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  warehouse_id: [{ required: true, message: 'Warehouse is required', trigger: 'change' }],
+  rack_type_id: [{ required: true, message: 'Rack Type is required', trigger: 'change' }],
+}
+
+const rackFields = [
+  { key: 'code', label: 'Code' },
+  { key: 'name', label: 'Name' },
+  { key: 'warehouse_name', label: 'Warehouse' },
+  { key: 'rack_type_name', label: 'Rack Type' },
+  { key: 'status', label: 'Status' },
+]
+
+function resetForm() {
+  form.id = null
+  form.code = ''
+  form.name = ''
+  form.warehouse_id = null
+  form.rack_type_id = null
+  form.location = ''
+  form.remarks = ''
+  form.active = true
+  formRef.value?.clearValidate?.()
+}
+
+function handleDialogClose() {
+  resetForm()
+  isEdit.value = false
+}
+
+function openModal(item = null) {
+  resetForm()
+
+  if (item) {
+    isEdit.value = true
+    form.id = item.id ?? null
+    form.code = item.code ?? ''
+    form.name = item.name ?? ''
+    form.warehouse_id = item.warehouse_id ?? null
+    form.rack_type_id = item.rack_type_id ?? null
+    form.location = item.location ?? ''
+    form.remarks = item.remarks ?? ''
+    form.active = statusToActive(item.status)
+  } else {
+    isEdit.value = false
+  }
+
+  isModalOpen.value = true
+}
+
+function onPageChange(page) {
+  store.fetchRacks(page)
+}
+
+async function saveRack() {
+  if (!formRef.value) return
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
+
+  saving.value = true
+  try {
+    const payload = {
+      id: form.id,
+      code: form.code,
+      name: form.name,
+      warehouse_id: form.warehouse_id,
+      rack_type_id: form.rack_type_id,
+      location: form.location,
+      remarks: form.remarks,
+      status: activeToStatus(form.active),
+    }
+
+    if (isEdit.value) {
+      await store.updateRack(payload)
+      ElMessage.success('Rack updated successfully!')
+    } else {
+      await store.addRack(payload)
+      ElMessage.success('Rack added successfully!')
+    }
+
+    isModalOpen.value = false
+    resetForm()
+    await store.fetchRacks(store.pagination?.current_page ?? 1)
+  } catch (e) {
+    ElMessage.error(e?.message || 'Something went wrong!')
+  } finally {
+    saving.value = false
+  }
+}
+
+onMounted(async () => {
+  await store.fetchRacks(1)
+
+  // dropdown data (if your store has these)
+  await store.fetchWarehouses?.()
+  await store.fetchRackTypes?.()
+})
+</script>
+
+<style scoped>
+.rack-dialog :deep(.el-dialog__body) {
+  padding-top: 8px;
+}
+
+.form-card {
+  background: #eef5ff;
+  border: 1px solid #d7e6ff;
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.rack-form :deep(.el-form-item) {
+  margin-bottom: 12px;
+}
+
+.rack-form :deep(.el-form-item__label) {
+  font-weight: 600;
+  color: #2b3a55;
+}
+
+.th {
+  border: 1px solid #1e40af;
+  padding: 0.5rem 1rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.td {
+  border: 1px solid #d1d5db;
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+}
+</style>
