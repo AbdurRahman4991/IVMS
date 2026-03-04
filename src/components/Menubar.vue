@@ -20,7 +20,7 @@
         <!-- Group header that triggers dropdown -->
         <button
           class="py-2 px-2 font-semibold hover:text-gray-200 transition-colors flex items-center gap-1"
-          :class="{ 'text-white': isGroupActive(group) }" 
+          :class="{ 'text-white': isGroupActive(group) }"
         >
           {{ group.name }}
           <svg
@@ -49,7 +49,7 @@
               :to="child.path"
               v-can="child.permission"
               class="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
-            active-class="active-menu-item"
+              active-class="active-menu-item"
             >
               {{ child.name }}
             </RouterLink>
@@ -83,6 +83,7 @@ const menuGroups = [
       { name: 'Department List', path: '/department-lists', permission: 'user-list' },
       { name: 'Warehouse Type List', path: '/warehouse-type-lists', permission: 'user-list' },
       { name: 'Warehouse  List', path: '/warehouse-lists', permission: 'user-list' },
+      { name: 'Location  List', path: '/location-lists', permission: 'user-list' },
       { name: 'User List ', path: '/user-lists', permission: 'user-list' },
       { name: 'Permission List', path: '/permissions', permission: 'permission-list' },
       { name: 'Role List & Permission Assign', path: '/roles', permission: 'role-list' },

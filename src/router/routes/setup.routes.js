@@ -59,5 +59,15 @@ export default [
       permission: 'user-list',
     },
   },
+    {
+    path: '/location-lists',
+    name: 'Location',
+    component: () => import('../../views/inventory/setup/LocationList.vue'),
+    meta: {
+      title: 'Location List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
   // add more inventory pages here...
 ]
