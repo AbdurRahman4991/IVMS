@@ -33,7 +33,7 @@ app.use(router)
 app.use(ElementPlus)
 app.mount('#app')
 
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/user/auth'
 const authStore = useAuthStore()
 
 if (authStore.isAuthenticated) {  // ✔ user logged in থাকলে

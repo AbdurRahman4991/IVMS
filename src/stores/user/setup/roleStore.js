@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
-import api from "../plugins/axios";
+import api from "../../../plugins/axios";
 import toastr from "toastr";
-import { useAuthStore } from "./auth";
+import { useAuthStore } from "../auth";
 
 export const useRoleStore = defineStore("role", {
     state: () => ({

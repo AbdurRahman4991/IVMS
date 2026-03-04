@@ -389,12 +389,7 @@
                     filterable
                     :disabled="!showFilter"
                   >
-                    <el-option
-                      v-for="option in filterStore.thanaFilter"
-                      :key="option.id"
-                      :label="option.name"
-                      :value="option.id"
-                    />
+                 
                   </el-select>
                 </el-form-item>
                 <p v-if="store.errors.employer_id" class="text-xs text-red-500 mt-1">
@@ -619,10 +614,9 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { useTerritoryUserStore } from '../../stores/territoryUserMappingStore'
+import { useUserStore } from '../../stores/user/userStore'
 import { storeToRefs } from 'pinia'
 import { debounce } from 'lodash'
-import { useGeograpyFilter } from '@/stores/geographyFilter'
 import UserFilterComponent from '@/components/filter/UserFilterComponent.vue'
 import { User, Avatar, Message, Phone, Lock, CircleCheck } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
@@ -630,6 +624,7 @@ import { Download, Printer } from '@element-plus/icons-vue'
 import { Check } from '@element-plus/icons-vue'
 
 const isActiveUser = ref(true)
+
 const toggleActiveUser = async () => {
   isActiveUser.value = !isActiveUser.value
 
@@ -653,11 +648,7 @@ const thanaModal = ref(false)
 const userModal = ref(false)
 
 const filterComponentRef = ref(null)
-// open modals
-const openThanaModal = (row) => {
-  selectedRow.value = row
-  thanaModal.value = true
-}
+
 
 const openUserModal = (row) => {
   selectedRow.value = row
@@ -702,8 +693,7 @@ const onSelectedItem = async ({ category, id }) => {
 }
 
 const user = JSON.parse(localStorage.getItem('user')) || null
-const store = useTerritoryUserStore()
-const filterStore = useGeograpyFilter()
+const store = useUserStore()
 const { users, filterUsers, pagination, filters, loading, error } = storeToRefs(store)
 
 const showFilter = ref(0) // controls visibility of filter div
@@ -733,29 +723,7 @@ const isLoading = ref(false)
 const progress = ref(0)
 // const loading = ref(false);
 
-// =======================
-// SAP Pull with Progress
-// =======================
-async function pullFromSap() {
-  try {
-    isLoading.value = true
-    progress.value = 0
 
-    // Simulate progress while API runs
-    const interval = setInterval(() => {
-      if (progress.value < 95) progress.value += 5
-    }, 1000)
-
-    await store.transferPull()
-
-    clearInterval(interval)
-    progress.value = 100
-  } catch (err) {
-    console.error(err)
-  } finally {
-    isLoading.value = false
-  }
-}
 
 function downloadExcel() {
   if (!users.value || users.value.length === 0) return
@@ -837,7 +805,6 @@ const tableFields = [
 function openModal(item = null) {
   resetForm()
   // Always load base filters
-  filterStore.fetchThanaFilter()
   store.fetchUserFilter()
 
   if (item) {

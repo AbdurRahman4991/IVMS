@@ -58,7 +58,7 @@
 <script setup>
 import { reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { useAuthStore } from "@/stores/auth";
+import { useAuthStore } from "@/stores/user/auth";
 
 const router = useRouter();
 const store = useAuthStore();

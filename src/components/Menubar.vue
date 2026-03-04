@@ -61,7 +61,7 @@
 </template>
 
 <script setup>
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/user/auth'
 import { useRoute } from 'vue-router'
 import { computed } from 'vue'
 
@@ -78,6 +78,10 @@ const menuGroups = [
   {
     name: 'Setting',
     children: [
+      { name: 'Company Group', path: '/company-group-list', permission: 'user-list' },
+      { name: 'Company List', path: '/company-lists', permission: 'user-list' },
+      { name: 'Department List', path: '/department-lists', permission: 'user-list' },
+      { name: 'Warehouse Type List', path: '/warehouse-type-lists', permission: 'user-list' },
       { name: 'User List ', path: '/user-lists', permission: 'user-list' },
       { name: 'Permission List', path: '/permissions', permission: 'permission-list' },
       { name: 'Role List & Permission Assign', path: '/roles', permission: 'role-list' },

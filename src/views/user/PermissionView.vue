@@ -78,14 +78,13 @@
 
 <script setup>
 import { ref, computed, watchEffect, onMounted } from 'vue'
-import { usePermissionStore } from '@/stores/permissionStore';
+import { usePermissionStore } from '@/stores/user/setup/permissionStore';
 
 
 
 
 const store = usePermissionStore()
 const user = JSON.parse(localStorage.getItem('user')) || null
-
 const form = ref({ id: null, name: '', module: '' })
 const formRef = ref();
 const isModalOpen = ref(false)

@@ -136,7 +136,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/user/auth'
 import dayjs from 'dayjs'
 import { rule } from 'postcss'
 

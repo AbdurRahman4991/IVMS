@@ -1,14 +1,13 @@
 import { defineStore } from "pinia";
-import api from "../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
+import api from "../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
 import toastr, { clear } from "toastr";
 import { useAuthStore } from "./auth";
 
-export const useTerritoryUserStore = defineStore("TerritoryUserMapStore", {
+export const useUserStore = defineStore("userStore", {
     state: () => ({
         users: [],
         filterUsers: [],
         user_profile: null,
-        thanas: [],
         filters: {},
         filterRoles: [],
         pagination: {
@@ -34,27 +33,7 @@ export const useTerritoryUserStore = defineStore("TerritoryUserMapStore", {
                 this.errors[key] = backErrors[key][0];
             }
         },
-        async transferPull() {
-
-
-            this.Loading = true
-            this.error = null
-            try {
-                const response = await api.get('transferPull')
-                // console.log('ddddd', response);
-                // start auto logout checks
-                toastr.success(response.data.message);
-                toastr.success('User Create :', response.data.inserted > 0 ? response.data.inserted : 0);
-                // toastr.success('User Update :',response.data.updated ?? 0);
-                // toastr.success('Total User:', response.data.total ?? 0);
-                // authStore.startAutoLogout()
-
-            } catch (err) {
-                this.error = err.response?.data?.message || 'login Failed'
-            } finally {
-                this.Loading = false
-            }
-        },
+       
         /**
          * 📄 Fetch users (with filters & pagination)
          */

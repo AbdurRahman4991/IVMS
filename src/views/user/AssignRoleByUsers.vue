@@ -8,31 +8,6 @@
 
 
         </div>
-
-        <!-- <div class="stats">
-
-            <div class="stat-card">
-                <div class="icon-wrapper bg-blue-100 text-blue-600">
-                    <i class="ri-group-line"></i>
-                </div>
-                <div>
-                    <h3>{{ store.pagination.total }}</h3>
-                    <span>Total Roles</span>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="icon-wrapper bg-green-100 text-green-600">
-                    <i class="ri-check-shield-line"></i>
-                </div>
-                <div>
-                    <h3>0</h3>
-                    <span>Total Users</span>
-                </div>
-            </div>
-
-        </div> -->
-
         <div class="card">
             <div class="card-header flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                 <h2 class="flex items-center gap-2">
@@ -192,7 +167,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { debounce } from 'lodash'
 // Assumed path
-import { assignRoleByUsersStore } from '@/stores/assignRoleByUsersStore'
+import { assignRoleByUsersStore } from '@/stores/user/setup/assignRoleByUsersStore'
 
 
 const usersModalVisible = ref(false)

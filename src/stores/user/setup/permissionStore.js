@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import api from "../plugins/axios";
+import api from "../../../plugins/axios";
 import toastr from "toastr";
 
 export const usePermissionStore = defineStore("permission", {

@@ -1,165 +1,190 @@
 <template>
-    <div class="role-page">
-        <div class="page-header">
-            <div>
-                <h1><i class="ri-shield-line mr-2"></i>Role Management</h1>
-                <p>Control roles & permissions across the system</p>
-            </div>
-
-
-        </div>
-
-        <div class="stats">
-
-            <div class="stat-card">
-                <div class="icon-wrapper bg-blue-100 text-blue-600">
-                    <i class="ri-group-line"></i>
-                </div>
-                <div>
-                    <h3>{{ store.pagination.total }}</h3>
-                    <span>Total Roles</span>
-                </div>
-            </div>
-
-            <div class="stat-card">
-                <div class="icon-wrapper bg-green-100 text-green-600">
-                    <i class="ri-check-shield-line"></i>
-                </div>
-                <div>
-                    <h3>{{ allPermissionsFlat.length }}</h3>
-                    <span>Total Permissions</span>
-                </div>
-            </div>
-
-        </div>
-
-        <div class="card">
-            <div class="card-header flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-                <h2 class="flex items-center gap-2">
-                    <i class="ri-list-check"></i> Role List
-                </h2>
-
-                <div class="flex items-center gap-2">
-
-                    <el-button v-can="'role-create'" type="primary" @click="openModal(null)">
-                        <i class="ri-add-line mr-1"></i> New Role
-                    </el-button>
-                </div>
-            </div>
-
-
-            <el-table :data="store.roles" stripe class="light-table" :cell-style="{ padding: '12px 0' }"
-                v-loading="store.loading">
-                <el-table-column label="#" width="60">
-                    <template #default="scope">
-                        {{ ((store.pagination.current_page || 1) - 1) * (store.pagination.per_page || 10) + scope.$index
-                            + 1 }}
-                    </template>
-                </el-table-column>
-
-                <el-table-column label="Role">
-                    <template #default="{ row }">
-                        <div class="role-info">
-                            <span class="role-pill"></span>
-                            <span class="role-name">{{ row.name }}</span>
-                        </div>
-                    </template>
-                </el-table-column>
-
-                <el-table-column label="Permissions">
-                    <template #default="{ row }">
-                        <el-tag type="info" effect="light" round>
-                            {{ row.permissions?.length || 0 }} permissions
-                        </el-tag>
-                    </template>
-                </el-table-column>
-
-                <el-table-column label="Assign Permissions" width="120" align="center">
-                    <template #default="{ row }">
-                        <div class="flex gap-2 justify-center">
-                            <!-- Assign Permissions Button -->
-                            <el-tooltip content="Assign Permissions" placement="top">
-                                <el-button v-can="'role-edit'" circle type="primary" plain size="small"
-                                    icon="ri-shield-key-line" @click="openModal(row, 'permissions')" />
-                            </el-tooltip>
-
-
-                        </div>
-                    </template>
-
-
-                </el-table-column>
-            </el-table>
-
-            <el-pagination v-if="store.pagination.total" class="pagination" background layout="prev, pager, next"
-                :total="store.pagination.total" :page-size="store.pagination.per_page"
-                :current-page="store.pagination.current_page || 1" @current-change="store.goToPage" />
-        </div>
-        <div v-if="currentModalType === 'permissions'">
-            <el-dialog v-model="isModalOpen" width="900px" destroy-on-close class="light-modal">
-
-                <template #header>
-                    <h3 class="flex items-center">
-                        <i :class="isEdit ? 'ri-pencil-line' : 'ri-add-line'" class="mr-2"></i>
-                        {{ isEdit ? 'Edit Role' : 'Create New Role' }}
-                    </h3>
-                    <p class="modal-subtitle">
-                        Assign granular permissions by module using simple selection.
-                    </p>
-                </template>
-                <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-
-                    <el-form-item label="Role Name" prop="name">
-                        <el-input v-model="form.name" placeholder="e.g. Administrator, Content Editor" size="large" />
-                    </el-form-item>
-
-                    <div class="permission-box">
-                        <div class="permission-header">
-                            <strong><i class="ri-lock-2-line mr-0"></i>Permissions</strong>
-
-                            <div class="tools">
-                                <el-button size="small" :type="isAllSelected ? 'danger' : 'primary'" plain
-                                    @click="toggleAll">
-                                    <i :class="isAllSelected ? 'ri-eraser-line' : 'ri-check-double-line'"
-                                        class="mr-1"></i>
-                                    {{ isAllSelected ? 'Clear All' : 'Select All' }}
-                                </el-button>
-                                <span class="permission-count">{{ form.permissions.length }}/{{
-                                    allPermissionsFlat.length }}
-                                    Selected</span>
-                            </div>
-                        </div>
-                        <div class="permission-groups">
-                            <div v-for="(group, module) in allPermissions" :key="module" class="permission-group">
-                                <h4 class="permission-module-title">{{ module }}</h4>
-
-                                <div class="chips">
-                                    <span v-for="perm in group" :key="perm.value" class="chip"
-                                        :class="{ active: form.permissions.includes(perm.value) }"
-                                        @click="togglePermission(perm.value)">
-                                        {{ perm.label }}
-                                    </span>
-                                </div>
-                            </div>
-                            <el-alert v-if="allPermissionsFlat.length === 0" title="No Permissions Found" type="info"
-                                description="Make sure permissions are loaded correctly from the backend." show-icon
-                                :closable="false" />
-                        </div>
-                    </div>
-
-                </el-form>
-
-                <template #footer>
-                    <el-button @click="isModalOpen = false">Cancel</el-button>
-                    <el-button type="primary" :loading="saving" @click="saveRole">
-                        <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
-                        {{ isEdit ? 'Update Role' : 'Create Role' }}
-                    </el-button>
-                </template>
-            </el-dialog>
-        </div>
-
+  <div class="role-page">
+    <div class="page-header">
+      <div>
+        <h1><i class="ri-shield-line"></i>Role Management</h1>
+        <p>Control roles & permissions across the system</p>
+      </div>
     </div>
+
+    <div class="stats">
+      <div class="stat-card">
+        <div class="icon-wrapper bg-blue-100 text-blue-600">
+          <i class="ri-group-line"></i>
+        </div>
+        <div>
+          <h3>{{ store.pagination.total }}</h3>
+          <span>Total Roles</span>
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div class="icon-wrapper bg-green-100 text-green-600">
+          <i class="ri-check-shield-line"></i>
+        </div>
+        <div>
+          <h3>{{ allPermissionsFlat.length }}</h3>
+          <span>Total Permissions</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+        <h2 class="flex items-center gap-2"><i class="ri-list-check"></i> Role List</h2>
+
+        <div class="flex items-center gap-2">
+          <el-button v-can="'role-create'" type="primary" @click="openModal(null)">
+            <i class="ri-add-line mr-1"></i> New Role
+          </el-button>
+        </div>
+      </div>
+
+      <el-table
+        :data="store.roles"
+        stripe
+        class="light-table"
+        :cell-style="{ padding: '12px 0' }"
+        v-loading="store.loading"
+      >
+        <el-table-column label="#" width="60">
+          <template #default="scope">
+            {{
+              ((store.pagination.current_page || 1) - 1) * (store.pagination.per_page || 10) +
+              scope.$index +
+              1
+            }}
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Role">
+          <template #default="{ row }">
+            <div class="role-info">
+              <span class="role-pill"></span>
+              <span class="role-name">{{ row.name }}</span>
+            </div>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Permissions">
+          <template #default="{ row }">
+            <el-tag type="info" effect="light" round>
+              {{ row.permissions?.length || 0 }} permissions
+            </el-tag>
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Assign Permissions" width="120" align="center">
+          <template #default="{ row }">
+            <div class="flex gap-2 justify-center">
+              <!-- Assign Permissions Button -->
+              <el-tooltip content="Assign Permissions" placement="top">
+                <el-button
+                  v-can="'role-edit'"
+                  circle
+                  type="primary"
+                  plain
+                  size="small"
+                  icon="ri-shield-key-line"
+                  @click="openModal(row, 'permissions')"
+                />
+              </el-tooltip>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <el-pagination
+        v-if="store.pagination.total"
+        class="pagination"
+        background
+        layout="prev, pager, next"
+        :total="store.pagination.total"
+        :page-size="store.pagination.per_page"
+        :current-page="store.pagination.current_page || 1"
+        @current-change="store.goToPage"
+      />
+    </div>
+    <div v-if="currentModalType === 'permissions'">
+      <el-dialog v-model="isModalOpen" width="900px" destroy-on-close class="light-modal">
+        <template #header>
+          <h3 class="flex items-center">
+            <i :class="isEdit ? 'ri-pencil-line' : 'ri-add-line'" class="mr-2"></i>
+            {{ isEdit ? 'Edit Role' : 'Create New Role' }}
+          </h3>
+          <p class="modal-subtitle">
+            Assign granular permissions by module using simple selection.
+          </p>
+        </template>
+        <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
+          <el-form-item label="Role Name" prop="name">
+            <el-input
+              v-model="form.name"
+              placeholder="e.g. Administrator, Content Editor"
+              size="large"
+            />
+          </el-form-item>
+
+          <div class="permission-box">
+            <div class="permission-header">
+              <strong><i class="ri-lock-2-line mr-0"></i>Permissions</strong>
+
+              <div class="tools">
+                <el-button
+                  size="small"
+                  :type="isAllSelected ? 'danger' : 'primary'"
+                  plain
+                  @click="toggleAll"
+                >
+                  <i
+                    :class="isAllSelected ? 'ri-eraser-line' : 'ri-check-double-line'"
+                    class="mr-1"
+                  ></i>
+                  {{ isAllSelected ? 'Clear All' : 'Select All' }}
+                </el-button>
+                <span class="permission-count"
+                  >{{ form.permissions.length }}/{{ allPermissionsFlat.length }} Selected</span
+                >
+              </div>
+            </div>
+            <div class="permission-groups">
+              <div v-for="(group, module) in allPermissions" :key="module" class="permission-group">
+                <h4 class="permission-module-title">{{ module }}</h4>
+
+                <div class="chips">
+                  <span
+                    v-for="perm in group"
+                    :key="perm.value"
+                    class="chip"
+                    :class="{ active: form.permissions.includes(perm.value) }"
+                    @click="togglePermission(perm.value)"
+                  >
+                    {{ perm.label }}
+                  </span>
+                </div>
+              </div>
+              <el-alert
+                v-if="allPermissionsFlat.length === 0"
+                title="No Permissions Found"
+                type="info"
+                description="Make sure permissions are loaded correctly from the backend."
+                show-icon
+                :closable="false"
+              />
+            </div>
+          </div>
+        </el-form>
+
+        <template #footer>
+          <el-button @click="isModalOpen = false">Cancel</el-button>
+          <el-button type="primary" :loading="saving" @click="saveRole">
+            <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
+            {{ isEdit ? 'Update Role' : 'Create Role' }}
+          </el-button>
+        </template>
+      </el-dialog>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -167,7 +192,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { debounce } from 'lodash'
 // Assumed path
-import { useRoleStore } from '@/stores/roleStore'
+import { useRoleStore } from '@/stores/user/setup/roleStore'
 
 const store = useRoleStore()
 const searchQuery = ref('')
@@ -178,148 +203,135 @@ const isEdit = ref(false)
 const currentModalType = ref('permissions') // 'permissions' or 'users'
 const saving = ref(false)
 
-
 const form = ref({
-    id: null,
-    name: '',
-    role_id: '',
-    permissions: []
+  id: null,
+  name: '',
+  role_id: '',
+  permissions: [],
 })
-
 
 // Pagination + Columns
 const currentPage = ref(1)
 const pageSize = ref(100) // 3 columns × 30 users
 const totalColumns = 2
 
-
 // optionally watch store if using Vuex/Pinia
 watch(
-    () => store.roles.permissions,
-    (newPermissions) => {
-        form.permissions = [...newPermissions];
-    }
-);
+  () => store.roles.permissions,
+  (newPermissions) => {
+    form.permissions = [...newPermissions]
+  },
+)
 // Permissions grouped by module (e.g., { 'Users': [...], 'Products': [...] })
 const allPermissions = computed(() => store.allPermissions)
 
 // New computed property to flatten the permissions object for total count logic
 const allPermissionsFlat = computed(() => {
-    const flat = [];
-    // Iterate over the values (the permission arrays) of the grouped permissions object
-    for (const module in allPermissions.value) {
-        if (Object.hasOwnProperty.call(allPermissions.value, module)) {
-            flat.push(...allPermissions.value[module]);
-        }
+  const flat = []
+  // Iterate over the values (the permission arrays) of the grouped permissions object
+  for (const module in allPermissions.value) {
+    if (Object.hasOwnProperty.call(allPermissions.value, module)) {
+      flat.push(...allPermissions.value[module])
     }
-    return flat;
+  }
+  return flat
 })
 
 // Corrected logic for 'Select All' state
 const isAllSelected = computed(
-    () => allPermissionsFlat.value.length > 0 && form.value.permissions.length === allPermissionsFlat.value.length
+  () =>
+    allPermissionsFlat.value.length > 0 &&
+    form.value.permissions.length === allPermissionsFlat.value.length,
 )
 
 // Corrected logic for 'Select All'/'Clear All'
 const toggleAll = () => {
-    // Map the flat array to only get the permission 'value' (the key/slug)
-    const allValues = allPermissionsFlat.value.map(p => p.value);
+  // Map the flat array to only get the permission 'value' (the key/slug)
+  const allValues = allPermissionsFlat.value.map((p) => p.value)
 
-    // If all are currently selected, clear the form permissions; otherwise, set them all.
-    form.value.permissions = isAllSelected.value
-        ? []
-        : allValues
+  // If all are currently selected, clear the form permissions; otherwise, set them all.
+  form.value.permissions = isAllSelected.value ? [] : allValues
 }
 
 const togglePermission = (value) => {
-    const i = form.value.permissions.indexOf(value)
-    // If the permission is not in the array (i === -1), add it; otherwise, remove it.
-    i === -1
-        ? form.value.permissions.push(value)
-        : form.value.permissions.splice(i, 1)
+  const i = form.value.permissions.indexOf(value)
+  // If the permission is not in the array (i === -1), add it; otherwise, remove it.
+  i === -1 ? form.value.permissions.push(value) : form.value.permissions.splice(i, 1)
 }
 
 const rules = {
-    name: [
-        { required: true, message: 'Role name required', trigger: 'blur' }
-    ],
-    // Removed required for permissions. If it's an array and empty, it's still valid data.
-    // permissions: [
-    //     { type: 'array', required: true, message: 'Select permissions', trigger: 'change' }
-    // ]
+  name: [{ required: true, message: 'Role name required', trigger: 'blur' }],
+  // Removed required for permissions. If it's an array and empty, it's still valid data.
+  // permissions: [
+  //     { type: 'array', required: true, message: 'Select permissions', trigger: 'change' }
+  // ]
 }
 
 const handleSearch = debounce(() => {
-    store.searchRoles(searchQuery.value)
+  store.searchRoles(searchQuery.value)
 }, 300)
 
 const openModal = async (item = null, type = 'permissions') => {
+  if (!isModalOpen.value) {
+    resetForm()
+  }
 
-    if (!isModalOpen.value) {
-        resetForm()
+  currentModalType.value = type
+
+  if (item) {
+    isEdit.value = true
+
+    form.value = {
+      id: item.id,
+      name: item.name,
+      role_id: item.id,
+      permissions: type === 'permissions' ? [...(item.permissions ?? [])] : [],
     }
+  } else {
+    isEdit.value = false
 
-    currentModalType.value = type
-
-    if (item) {
-        isEdit.value = true
-
-        form.value = {
-            id: item.id,
-            name: item.name,
-            role_id: item.id,
-            permissions: type === 'permissions'
-                ? [...(item.permissions ?? [])]
-                : []
-        }
-
-    } else {
-        isEdit.value = false
-
-        form.value = {
-            id: null,
-            name: '',
-            role_id: null,
-            permissions: [],
-        }
+    form.value = {
+      id: null,
+      name: '',
+      role_id: null,
+      permissions: [],
     }
+  }
 
-    isModalOpen.value = true
+  isModalOpen.value = true
 }
 
 const saveRole = async () => {
-    if (!formRef.value) return
+  if (!formRef.value) return
 
-    // Validate the form before attempting to save
-    await formRef.value.validate(async valid => {
-        if (!valid) return
+  // Validate the form before attempting to save
+  await formRef.value.validate(async (valid) => {
+    if (!valid) return
 
-        saving.value = true
-        try {
-            isEdit.value
-                ? await store.updateRole(form.value)
-                : await store.addRole(form.value)
+    saving.value = true
+    try {
+      isEdit.value ? await store.updateRole(form.value) : await store.addRole(form.value)
 
-            ElMessage.success(`Role ${isEdit.value ? 'updated' : 'created'} successfully`)
-            isModalOpen.value = false
-            // Reset form after successful save and close
-            resetForm()
-        } catch (error) {
-            // Handle error, assuming store methods show a message on error
-            ElMessage.error(`Operation failed: ${error.message || 'An unknown error occurred.'}`)
-        } finally {
-            saving.value = false
-        }
-    })
+      ElMessage.success(`Role ${isEdit.value ? 'updated' : 'created'} successfully`)
+      isModalOpen.value = false
+      // Reset form after successful save and close
+      resetForm()
+    } catch (error) {
+      // Handle error, assuming store methods show a message on error
+      ElMessage.error(`Operation failed: ${error.message || 'An unknown error occurred.'}`)
+    } finally {
+      saving.value = false
+    }
+  })
 }
 
 const resetForm = () => {
-    // Reset form to initial state
-    form.value = { id: null, name: '', permissions: [] }
-    // Clear validation state
-    if (formRef.value) {
-        formRef.value.resetFields();
-    }
+  // Reset form to initial state
+  form.value = { id: null, name: '', permissions: [] }
+  // Clear validation state
+  if (formRef.value) {
+    formRef.value.resetFields()
+  }
 }
 
 // Fetches roles when the component is mounted
@@ -333,20 +345,20 @@ onMounted(() => store.fetchRoles(1))
 /* =================================== */
 
 .role-page {
-    @apply min-h-screen bg-gray-50 p-4 md:p-24 lg:p-12;
+  @apply min-h-screen bg-gray-50 p-4 md:p-24 lg:p-12;
 }
 
 /* Header */
 .page-header {
-    @apply flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-8;
+  @apply flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-2;
 }
 
 .page-header h1 {
-    @apply text-2xl md:text-3xl font-bold text-gray-900 flex items-center;
+  @apply text-2xl md:text-3xl font-bold text-gray-900 flex items-center;
 }
 
 .page-header p {
-    @apply text-base text-gray-500;
+  @apply text-base text-gray-500;
 }
 
 /* =================================== */
@@ -354,23 +366,23 @@ onMounted(() => store.fetchRoles(1))
 /* =================================== */
 
 .stats {
-    @apply grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8;
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-6 mb-2;
 }
 
 .stat-card {
-    @apply bg-white border border-gray-200 rounded-2xl p-5 shadow-sm flex items-center gap-4;
+  @apply bg-white border border-gray-200 rounded-2xl p-1 shadow-sm flex items-center gap-4;
 }
 
 .icon-wrapper {
-    @apply w-12 h-12 rounded-full flex items-center justify-center text-xl;
+  @apply w-12 h-12 rounded-full flex items-center justify-center text-xl;
 }
 
 .stat-card h3 {
-    @apply text-xl md:text-2xl font-bold text-gray-800;
+  @apply text-xl md:text-2xl font-bold text-gray-800;
 }
 
 .stat-card span {
-    @apply text-sm text-gray-500;
+  @apply text-sm text-gray-500;
 }
 
 /* =================================== */
@@ -378,24 +390,24 @@ onMounted(() => store.fetchRoles(1))
 /* =================================== */
 
 .card {
-    @apply bg-white border border-gray-200 rounded-2xl p-5 shadow-lg;
+  @apply bg-white border border-gray-200 rounded-2xl p-5 shadow-lg;
 }
 
 .card-header {
-    @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4;
+  @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-2;
 }
 
 .card-header h2 {
-    @apply text-lg md:text-xl font-semibold text-gray-800 flex items-center;
+  @apply text-lg md:text-xl font-semibold text-gray-800 flex items-center;
 }
 
 .search-input {
-    @apply w-full sm:w-80;
+  @apply w-full sm:w-80;
 }
 
 /* Table */
 .light-table {
-    @apply text-sm w-full;
+  @apply text-sm w-full;
 }
 
 /* Hide less important columns on mobile */
@@ -408,24 +420,24 @@ onMounted(() => store.fetchRoles(1))
 
 /* Role info */
 .role-info {
-    @apply flex items-center gap-2;
+  @apply flex items-center gap-2;
 }
 
 .role-pill {
-    @apply w-2 h-2 rounded-full bg-blue-500 flex-shrink-0;
+  @apply w-2 h-2 rounded-full bg-blue-500 flex-shrink-0;
 }
 
 .role-name {
-    @apply font-semibold text-gray-900 text-base;
+  @apply font-semibold text-gray-900 text-base;
 }
 
 .role-id {
-    @apply text-xs text-gray-400 ml-2;
+  @apply text-xs text-gray-400 ml-2;
 }
 
 /* Pagination */
 .pagination {
-    @apply mt-6 flex justify-center sm:justify-end;
+  @apply mt-6 flex justify-center sm:justify-end;
 }
 
 /* =================================== */
@@ -433,115 +445,114 @@ onMounted(() => store.fetchRoles(1))
 /* =================================== */
 
 .light-modal :deep(.el-dialog) {
-    @apply rounded-2xl w-[95%] sm:w-[90%] md:w-[900px];
+  @apply rounded-2xl w-[95%] sm:w-[90%] md:w-[900px];
 }
 
 .light-modal :deep(.el-dialog__header) {
-    @apply pt-6 px-6;
+  @apply pt-6 px-6;
 }
 
 .light-modal :deep(.el-dialog__body) {
-    @apply max-h-[70vh] overflow-y-auto px-6 py-4;
+  @apply max-h-[70vh] overflow-y-auto px-6 py-4;
 }
 
 .light-modal :deep(.el-dialog__footer) {
-    @apply pb-6 px-6;
+  @apply pb-6 px-6;
 }
 
-
 .modal-subtitle {
-    @apply text-sm text-gray-500 mt-1;
+  @apply text-sm text-gray-500 mt-1;
 }
 
 /* Permission Box */
 .permission-box {
-    @apply mt-4 border border-gray-200 rounded-xl p-4 md:p-6 bg-gray-50;
+  @apply mt-4 border border-gray-200 rounded-xl p-4 md:p-6 bg-gray-50;
 }
 
 .permission-header {
-    @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-gray-200;
+  @apply flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-gray-200;
 }
 
 .permission-header strong {
-    @apply text-lg font-semibold text-gray-800;
+  @apply text-lg font-semibold text-gray-800;
 }
 
 .tools {
-    @apply flex items-center gap-2 text-sm;
+  @apply flex items-center gap-2 text-sm;
 }
 
 .permission-count {
-    @apply text-gray-600 font-medium;
+  @apply text-gray-600 font-medium;
 }
 
 /* Permission Groups */
 .permission-groups {
-    @apply space-y-5 max-h-[300px] sm:max-h-[320px] overflow-y-auto pr-2;
+  @apply space-y-5 max-h-[300px] sm:max-h-[320px] overflow-y-auto pr-2;
 }
 
 .permission-module-title {
-    @apply text-base font-semibold text-gray-700 mb-2 mt-4;
+  @apply text-base font-semibold text-gray-700 mb-2;
 }
 
 /* Chips */
 .chips {
-    @apply flex flex-wrap gap-2;
+  @apply flex flex-wrap gap-2;
 }
 
 .chip {
-    @apply px-2 py-1 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 cursor-pointer transition whitespace-nowrap;
-    @apply shadow-sm;
+  @apply px-2 py-1 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 cursor-pointer transition whitespace-nowrap;
+  @apply shadow-sm;
 }
 
 .chip:hover {
-    @apply bg-gray-100 border-gray-400;
+  @apply bg-gray-100 border-gray-400;
 }
 
 .chip.active {
-    @apply bg-blue-600 border-blue-600 text-white shadow-md;
+  @apply bg-blue-600 border-blue-600 text-white shadow-md;
 }
 
 /* Scrollbar for permissions */
 .permission-groups::-webkit-scrollbar {
-    width: 6px;
+  width: 6px;
 }
 
 .permission-groups::-webkit-scrollbar-thumb {
-    background-color: #9ca3af;
-    border-radius: 10px;
+  background-color: #9ca3af;
+  border-radius: 10px;
 }
 
 .user-column-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
 }
 
 .user-column {
-    border: 1px solid #eee;
-    padding-left: 5px;
-    border-radius: 6px;
-    background: #fafafa;
+  border: 1px solid #eee;
+  padding-left: 5px;
+  border-radius: 6px;
+  background: #fafafa;
 }
 
 .column-title {
-    font-weight: 700;
-    text-align: center;
-    margin-bottom: 10px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 10px;
 }
 
 .user-checkbox {
-    display: block;
-    margin-bottom: 6px;
-    white-space: nowrap;
+  display: block;
+  margin-bottom: 6px;
+  white-space: nowrap;
 }
 
 .light-modal .el-dialog {
-    width: 1000px !important;
-    /* auto width based on content */
-    min-width: 400px;
-    /* optional: minimum width */
-    max-width: 90vw;
-    /* optional: maximum width (viewport) */
+  width: 1000px !important;
+  /* auto width based on content */
+  min-width: 400px;
+  /* optional: minimum width */
+  max-width: 90vw;
+  /* optional: maximum width (viewport) */
 }
 </style>

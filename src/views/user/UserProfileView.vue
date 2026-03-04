@@ -158,8 +158,8 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useTerritoryGetStore } from '@/stores/territoryGetStore'
-import { useTerritoryUserStore } from '@/stores/territoryUserMappingStore'
-import { useAuthStore } from '@/stores/auth'
+import { useUserStore } from '@/stores/user/userStore'
+import { useAuthStore } from '@/stores/user/auth'
 import dayjs from 'dayjs'
 import { useRoute } from 'vue-router'
 
@@ -168,7 +168,7 @@ const auth = useAuthStore()
 
 // Stores
 const territoryGetStore = useTerritoryGetStore()
-const territoryUserStore = useTerritoryUserStore()
+const territoryUserStore = useUserStore()
 
 // Computed auth user
 const authUser = computed(() => territoryUserStore.user_profile || {})

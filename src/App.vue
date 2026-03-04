@@ -185,7 +185,7 @@ import { useRouter } from 'vue-router'
 import Menubar from './components/Menubar.vue'
 import Login from './components/Login.vue'
 import SplashScreen from './components/SplashScreen.vue'
-import { useAuthStore } from '@/stores/auth'
+import { useAuthStore } from '@/stores/user/auth'
 
 // ✅ Import logos (update paths/names to match your assets)
 import logoAman from '@/assets/logo.jpg'
@@ -214,7 +214,7 @@ const companies = ref([
 ])
 
 // Selected company ID (persisted)
-const selectedCompanyId = ref('')
+const selectedCompanyId = ref('1')
 
 // Get selected company object
 const selectedCompany = computed(() =>

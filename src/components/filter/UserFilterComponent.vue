@@ -39,13 +39,13 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 
-import { useTerritoryUserStore } from '@/stores/territoryUserMappingStore'
+import { useUserStore } from '@/stores/user/userStore'
 import { storeToRefs } from 'pinia'
 
 // Props & emits
 const emit = defineEmits(['update:selected'])
 
-const territoryUserStore = useTerritoryUserStore()
+const territoryUserStore = useUserStore()
 const { filterUsers, filterRoles } = storeToRefs(territoryUserStore)
 
 const loginStatus = ref([
