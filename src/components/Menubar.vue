@@ -109,6 +109,9 @@ const menuGroups = [
       { name: 'Item Category List', path: '/item-category-lists', permission: 'user-list' },
       { name: 'Brand List', path: '/brand-lists', permission: 'user-list' },
       { name: 'Origin List', path: '/origin-lists', permission: 'user-list' },
+      { name: 'Size List', path: '/size-lists', permission: 'user-list' },
+      { name: 'Style List', path: '/style-lists', permission: 'user-list' },
+      { name: 'Po Terms Condition List', path: '/po-terms-lists', permission: 'user-list' },
       { name: 'Item List', path: '/item-lists', permission: 'user-list' },
      
     ],

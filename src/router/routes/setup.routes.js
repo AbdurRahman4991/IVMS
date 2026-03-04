@@ -199,4 +199,34 @@ export default [
       permission: 'user-list',
     },
   },
+  {
+    path: '/size-lists',
+    name: 'size',
+    component: () => import('../../views/inventory/setup/SizeList.vue'),
+    meta: {
+      title: 'Size List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/style-lists',
+    name: 'style',
+    component: () => import('../../views/inventory/setup/StyleList.vue'),
+    meta: {
+      title: 'Style List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+   {
+    path: '/po-terms-lists',
+    name: 'terms',
+    component: () => import('../../views/inventory/setup/PoTermsList.vue'),
+    meta: {
+      title: 'terms List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
 ]
