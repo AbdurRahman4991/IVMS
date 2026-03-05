@@ -78,7 +78,6 @@ const menuGroups = [
   {
     name: 'User Setup',
     children: [
-   
       { name: 'User List ', path: '/user-lists', permission: 'user-list' },
       { name: 'Permission List', path: '/permissions', permission: 'permission-list' },
       { name: 'Role List & Permission Assign', path: '/roles', permission: 'role-list' },
@@ -87,13 +86,14 @@ const menuGroups = [
         path: '/assign-user-permission',
         permission: 'assign-user-permission',
       },
-    ],},
-    {
-    name: 'Inventory Setup',
-    children: [
       { name: 'Company Group', path: '/company-group-list', permission: 'user-list' },
       { name: 'Company List', path: '/company-lists', permission: 'user-list' },
       { name: 'Department List', path: '/department-lists', permission: 'user-list' },
+    ],
+  },
+  {
+    name: 'Inventory Setup',
+    children: [
       { name: 'Warehouse Type List', path: '/warehouse-type-lists', permission: 'user-list' },
       { name: 'Warehouse  List', path: '/warehouse-lists', permission: 'user-list' },
       { name: 'Location  List', path: '/location-lists', permission: 'user-list' },
@@ -113,7 +113,12 @@ const menuGroups = [
       { name: 'Style List', path: '/style-lists', permission: 'user-list' },
       { name: 'Po Terms Condition List', path: '/po-terms-lists', permission: 'user-list' },
       { name: 'Item List', path: '/item-lists', permission: 'user-list' },
-     
+    ],
+  },
+   {
+    name: 'Inventory',
+    children: [
+      { name: 'Item List', path: '/item-lists', permission: 'user-list' },
     ],
   },
 ]

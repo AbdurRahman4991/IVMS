@@ -31,8 +31,9 @@
               {{ row?.company_id ?? '' }}
             </td>
 
-            <td class="td font-mono text-gray-800">
-              {{ row?.terms_condition ?? '' }}
+            <!-- HTML render from editor -->
+            <td class="td text-gray-800">
+              <div class="tc-html" v-html="row?.terms_condition ?? ''"></div>
             </td>
 
             <td class="td text-center">
@@ -77,11 +78,11 @@
       />
     </div>
 
-    <!-- MODAL (same design) -->
+    <!-- MODAL -->
     <el-dialog
       :title="isEdit ? 'Edit PO Terms' : 'Add PO Terms'"
       v-model="isModalOpen"
-      width="1200px"
+      width="900px"
       class="po-terms-dialog"
       :close-on-click-modal="false"
       @close="handleDialogClose"
@@ -90,15 +91,110 @@
         ref="formRef"
         :model="form"
         :rules="rules"
-        label-width="140px"
+        
         class="po-terms-form"
       >
-        <div class="form-card">
-          <el-row :gutter="16">
-            <el-col :xs="24" :md="24">
+        <!-- Screen shot-like paper -->
+        <div class="po-paper">
+          <!-- Subject -->
+          <div class="po-row">
+            <div class="po-label">Subject</div>
+            <div class="po-field">
+              <el-form-item prop="subject" class="m-0">
+                <el-input
+                  v-model="form.subject"
+                  class="po-input"
+                  placeholder="Purchase Order for Supply"
+                />
+              </el-form-item>
+            </div>
+          </div>
 
-              <!-- Company (optional - remove if not needed) -->
-              <el-form-item label="Company" prop="company_id">
+          <!-- Top Content -->
+          <div class="po-row tall">
+            <div class="po-label">Top Content</div>
+            <div class="po-field">
+              <el-form-item prop="top_content" class="m-0">
+                <el-input
+                  v-model="form.top_content"
+                  type="textarea"
+                  class="po-textarea"
+                  resize="none"
+                  placeholder="Write top content..."
+                />
+              </el-form-item>
+            </div>
+          </div>
+
+          <!-- T & C -->
+          <div class="po-row tall">
+            <div class="po-label">T &amp; C</div>
+            <div class="po-field">
+              <el-form-item prop="terms_condition" class="m-0">
+                <div class="editor-wrap">
+                  <QuillEditor
+                    v-model:content="form.terms_condition"
+                    content-type="html"
+                    theme="snow"
+                    :toolbar="toolbar"
+                    class="quill-editor"
+                  />
+                </div>
+              </el-form-item>
+            </div>
+          </div>
+
+          <!-- Bottom -->
+          <div class="po-row tall">
+            <div class="po-label">Bottom</div>
+            <div class="po-field">
+              <el-form-item prop="bottom_text" class="m-0">
+                <el-input
+                  v-model="form.bottom_text"
+                  type="textarea"
+                  class="po-textarea"
+                  resize="none"
+                  placeholder="Write bottom text..."
+                />
+              </el-form-item>
+            </div>
+          </div>
+
+          <!-- Signature -->
+          <div class="po-row tall">
+            <div class="po-label">Signature</div>
+            <div class="po-field">
+              <el-form-item prop="signature" class="m-0">
+                <el-input
+                  v-model="form.signature"
+                  type="textarea"
+                  class="po-textarea"
+                  resize="none"
+                  placeholder="Thanking you..."
+                />
+              </el-form-item>
+            </div>
+          </div>
+
+          <!-- Enclosure -->
+          <div class="po-row">
+            <div class="po-label">Enclosure</div>
+            <div class="po-field">
+              <el-form-item prop="enclosure" class="m-0">
+                <el-input
+                  v-model="form.enclosure"
+                  class="po-input"
+                  placeholder="Enclosure (if any)..."
+                />
+              </el-form-item>
+            </div>
+          </div>
+
+          <!-- Company -->
+          <div class="po-row">
+            <div class="po-label">Company</div>
+            <div class="po-field">
+              <el-form-item prop="company_id" class="m-0">
                 <el-select
                   v-model="form.company_id"
                   class="w-full"
@@ -114,68 +210,21 @@
                   />
                 </el-select>
               </el-form-item>
+            </div>
+          </div>
 
-              <!-- Add More Rows -->
-              <div class="border rounded bg-white p-3">
-                <div class="flex justify-between items-center mb-2">
-                  <div class="font-semibold text-gray-700">Terms & Conditions</div>
-
-                  <el-button type="primary" plain @click="addRow">
-                    + Add More
-                  </el-button>
-                </div>
-
-                <div
-                  v-for="(r, idx) in form.rows"
-                  :key="idx"
-                  class="border rounded p-3 mb-3"
-                >
-                  <el-row :gutter="12">
-                    <el-col :xs="24" :md="16">
-                      <el-form-item
-                        :label="idx === 0 ? 'Terms Condition' : ''"
-                        :prop="`rows.${idx}.terms_condition`"
-                        :rules="[{ required: true, message: 'Terms condition is required', trigger: 'blur' }]"
-                      >
-                        <el-input
-                          v-model="r.terms_condition"
-                          type="textarea"
-                          :rows="2"
-                          resize="none"
-                          placeholder="Write PO terms & conditions..."
-                        />
-                      </el-form-item>
-                    </el-col>
-
-                    <el-col :xs="24" :md="6">
-                      <el-form-item
-                        :label="idx === 0 ? 'Status' : ''"
-                        :prop="`rows.${idx}.status`"
-                      >
-                        <el-select v-model="r.status" class="w-full" placeholder="Select">
-                          <el-option label="Active" value="1" />
-                          <el-option label="Inactive" value="0" />
-                        </el-select>
-                      </el-form-item>
-                    </el-col>
-
-                    <el-col :xs="24" :md="2" class="flex items-start justify-end">
-                      <el-button
-                        v-if="form.rows.length > 1"
-                        type="danger"
-                        plain
-                        @click="removeRow(idx)"
-                      >
-                        X
-                      </el-button>
-                    </el-col>
-                  </el-row>
-                </div>
-              </div>
-              <!-- /Add More Rows -->
-
-            </el-col>
-          </el-row>
+          <!-- Status -->
+          <div class="po-row">
+            <div class="po-label">Status</div>
+            <div class="po-field">
+              <el-form-item prop="status" class="m-0">
+                <el-select v-model="form.status" class="w-full" placeholder="Select">
+                  <el-option label="Active" value="1" />
+                  <el-option label="Inactive" value="0" />
+                </el-select>
+              </el-form-item>
+            </div>
+          </div>
         </div>
       </el-form>
 
@@ -194,6 +243,10 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
 
+/** Quill */
+import { QuillEditor } from '@vueup/vue-quill'
+import '@vueup/vue-quill/dist/vue-quill.snow.css'
+
 const store = usePoTermsStore()
 
 const isModalOpen = ref(false)
@@ -201,22 +254,44 @@ const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
 
+const toolbar = [
+  ['bold', 'italic', 'underline'],
+  [{ list: 'ordered' }, { list: 'bullet' }],
+  [{ align: [] }],
+  ['link'],
+  ['clean'],
+]
+
 const form = reactive({
   id: null,
   company_id: null,
-  rows: [
-    { terms_condition: '', status: '1' },
-  ],
+  subject: '',
+  top_content: '',
+  terms_condition: '', // HTML
+  bottom_text: '',
+  signature: '',
+  enclosure: '',
+  status: '1',
 })
 
 const rules = {
+  subject: [{ required: true, message: 'Subject is required', trigger: 'blur' }],
+  top_content: [{ required: true, message: 'Top content is required', trigger: 'blur' }],
+  terms_condition: [{ required: true, message: 'T & C is required', trigger: 'blur' }],
   company_id: [{ required: true, message: 'Company is required', trigger: 'change' }],
+  status: [{ required: true, message: 'Status is required', trigger: 'change' }],
 }
 
 function resetForm() {
   form.id = null
   form.company_id = null
-  form.rows = [{ terms_condition: '', status: '1' }]
+  form.subject = ''
+  form.top_content = ''
+  form.terms_condition = ''
+  form.bottom_text = ''
+  form.signature = ''
+  form.enclosure = ''
+  form.status = '1'
   formRef.value?.clearValidate?.()
 }
 
@@ -225,29 +300,20 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function addRow() {
-  form.rows.push({ terms_condition: '', status: '1' })
-}
-
-function removeRow(index) {
-  form.rows.splice(index, 1)
-  if (form.rows.length === 0) addRow()
-}
-
 function openModal(item = null) {
   resetForm()
 
   if (item) {
-    // Edit = single row edit
     isEdit.value = true
     form.id = item.id ?? null
     form.company_id = item.company_id ?? null
-    form.rows = [
-      {
-        terms_condition: item.terms_condition ?? '',
-        status: String(item.status ?? '1'),
-      },
-    ]
+    form.subject = item.subject ?? ''
+    form.top_content = item.top_content ?? ''
+    form.terms_condition = item.terms_condition ?? ''
+    form.bottom_text = item.bottom_text ?? ''
+    form.signature = item.signature ?? ''
+    form.enclosure = item.enclosure ?? ''
+    form.status = String(item.status ?? '1')
   } else {
     isEdit.value = false
   }
@@ -266,26 +332,22 @@ async function saveTerms() {
 
   saving.value = true
   try {
-    // ✅ Add mode: bulk create by rows
-    // ✅ Edit mode: update first row only (like your other screens)
+    const payload = {
+      id: form.id,
+      company_id: form.company_id,
+      subject: form.subject,
+      top_content: form.top_content,
+      terms_condition: form.terms_condition,
+      bottom_text: form.bottom_text,
+      signature: form.signature,
+      enclosure: form.enclosure,
+      status: form.status,
+    }
+
     if (isEdit.value) {
-      const r = form.rows[0]
-      const payload = {
-        id: form.id,
-        company_id: form.company_id,
-        terms_condition: r.terms_condition,
-        status: r.status,
-      }
       await store.updatePoTerms(payload)
       ElMessage.success('PO terms updated successfully!')
     } else {
-      const payload = {
-        company_id: form.company_id,
-        items: form.rows.map(r => ({
-          terms_condition: r.terms_condition,
-          status: r.status,
-        })),
-      }
       await store.addPoTerms(payload)
       ElMessage.success('PO terms added successfully!')
     }
@@ -302,7 +364,7 @@ async function saveTerms() {
 
 onMounted(async () => {
   await store.fetchPoTerms(1)
-  await store.fetchCompanies?.() // optional
+  await store.fetchCompanies?.()
 })
 </script>
 
@@ -311,32 +373,127 @@ onMounted(async () => {
   padding-top: 8px;
 }
 
-.form-card {
-  background: #eef5ff;
-  border: 1px solid #d7e6ff;
-  border-radius: 10px;
-  padding: 14px;
-}
-
-.po-terms-form :deep(.el-form-item) {
-  margin-bottom: 12px;
-}
-
-.po-terms-form :deep(.el-form-item__label) {
-  font-weight: 600;
-  color: #2b3a55;
-}
-
+/* Table styles (same) */
 .th {
   border: 1px solid #1e40af;
   padding: 0.5rem 1rem;
   text-align: left;
   white-space: nowrap;
 }
-
 .td {
   border: 1px solid #d1d5db;
   padding: 0.5rem 1rem;
-  white-space: nowrap;
+  vertical-align: top;
+}
+
+/* Paper layout */
+.po-paper {
+  border: 1px solid #cfd8e3;
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+.po-row {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  border-bottom: 1px solid #cfd8e3;
+}
+.po-row:last-child {
+  border-bottom: 0;
+}
+.po-label {
+  background: #f3f6fb;
+  border-right: 1px solid #cfd8e3;
+  padding: 4px 6px;
+  font-weight: 600;
+  color: #374151;
+  display: flex;
+  align-items: center;
+}
+.po-field {
+  padding: 6px 0; /* ✅ left margin 0 */
+  width: 100%;
+}
+
+/* Remove extra Element spacing */
+.po-terms-form :deep(.el-form-item) {
+  margin: 0;
+}
+
+/* Full width inputs */
+.po-input {
+  width: 100%;
+}
+.po-input :deep(.el-input__wrapper) {
+  width: 100%;
+  border: 1px solid #d1d5db;   /* ✅ FULL BORDER */
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+/* textarea full border + height */
+.po-textarea {
+  width: 100%;
+}
+.po-textarea :deep(.el-textarea__inner) {
+  width: 100%;
+  min-height: 120px;
+  border: 1px solid #d1d5db;   /* ✅ FULL BORDER */
+  border-radius: 4px;
+}
+
+/* focus border */
+.po-input :deep(.el-input__wrapper.is-focus) {
+  border-color: #409eff;
+}
+.po-textarea :deep(.el-textarea__inner:focus) {
+  border-color: #409eff;
+}
+
+/* ✅ FULL WIDTH editor */
+.editor-wrap {
+  width: 100%;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #fff;
+}
+.quill-editor {
+  width: 100%;
+}
+.quill-editor :deep(.ql-toolbar) {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid #e5e7eb;
+}
+.quill-editor :deep(.ql-container) {
+  width: 100%;
+  min-height: 180px;
+  border: none;
+}
+.quill-editor :deep(.ql-editor) {
+  min-height: 180px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* select full border */
+.po-field :deep(.el-select) {
+  width: 100%;
+}
+.po-field :deep(.el-select .el-input__wrapper) {
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  box-shadow: none;
+}
+
+/* HTML in table look */
+.tc-html :deep(p) {
+  margin: 0 0 6px 0;
+}
+.tc-html :deep(ol),
+.tc-html :deep(ul) {
+  padding-left: 18px;
+  margin: 0;
 }
 </style>

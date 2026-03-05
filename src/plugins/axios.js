@@ -1,10 +1,6 @@
 import axios from 'axios';
 
 const api = axios.create({
-    // baseURL: 'http://119.148.28.174:92/api',
-    // baseURL: 'http://cemmarket.amangroupbd.com:92/api',
-    // baseURL: 'https://cemmarket.amangroupbd.com:92/api',
-    // baseURL: 'http://192.168.2.217:90//api',
     baseURL: 'http://127.0.0.1:8000/api',
     headers: {
         'Content-Type': 'application/json',
