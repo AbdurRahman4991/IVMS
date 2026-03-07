@@ -22,7 +22,7 @@
                 </div>
             </div>
 
-            <el-table :data="store.roles" stripe class="light-table" :cell-style="{ padding: '12px 0' }"
+            <el-table :data="store.roles" stripe class="light-table" :cell-style="{ padding: '12px 0', backgroundColor: 'var(--table-body-bg)', color: 'var(--table-body-color)' }" :header-cell-style="{ backgroundColor: 'var(--table-header-bg)', color: 'var(--table-header-color)' }"
                 v-loading="store.loading">
                 <el-table-column label="#" width="60">
                     <template #default="scope">
@@ -57,7 +57,9 @@
                             <!-- Assign Users Button -->
                             <el-tooltip content="Assign Users" placement="top">
                                 <el-button v-can="'assign-user-permission'" circle class="!bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] border-none hover:opacity-90 shadow-sm transition-all" size="small"
-                                    icon="ri-user-add-line" @click="openModal(row, 'users')" />
+                                    @click="openModal(row, 'users')">
+                                    <i class="ri-user-settings-line"></i>
+                                </el-button>
                             </el-tooltip>
                         </div>
                     </template>
@@ -72,72 +74,140 @@
         </div>
 
         <div v-if="currentModalType === 'users'">
-            <el-dialog :class="xxl" v-model="isModalOpen" destroy-on-close class="light-modal">
+            <el-dialog v-model="isModalOpen" width="1000px" destroy-on-close class="light-modal split-pane-modal" :show-close="false">
 
                 <!-- Header -->
                 <template #header>
-                    <h3 class="flex items-center">
-                        <i :class="isEdit ? 'ri-pencil-line' : 'ri-add-line'" class="mr-2"></i>
-                        {{ isEdit ? ' Update User Assign' : 'New Assign' }}
-                    </h3>
-                    <p class="modal-subtitle">
-                        Assign users By role.
-                    </p>
+                    <div class="split-modal-header">
+                       <div>
+                          <h3 class="flex items-center text-xl text-gray-800 font-bold mb-1">
+                              <i :class="isEdit ? 'ri-pencil-line' : 'ri-user-add-line'" class="mr-2 text-green-600"></i>
+                              {{ isEdit ? 'Update Assigned Users' : 'Assign New Users' }}
+                          </h3>
+                          <p class="modal-subtitle text-gray-500 text-sm">
+                              Assign users to the "{{ form.name }}" role automatically split by alphabetical groups.
+                          </p>
+                       </div>
+                       <el-button circle class="hover:bg-gray-100 border-none" @click="isModalOpen = false">
+                          <i class="ri-close-line text-lg text-gray-600"></i>
+                       </el-button>
+                    </div>
                 </template>
 
-                <!-- Form -->
-                <el-form ref="formRef" :model="form" :rules="assignRules" label-position="top">
+                <div class="split-pane-container" v-loading="saving" element-loading-text="Assigning Users..." element-loading-background="rgba(255,255,255,0.7)">
+                   <!-- Top Form Row inside Container -->
+                   <div class="role-name-row bg-white border-b border-gray-200 p-4">
+                      <el-form ref="formRef" :model="form" :rules="assignRules" label-position="left" label-width="120px" class="flex-1" @submit.prevent>
+                       <el-form-item label="Selected Role:" prop="role_id" class="!mb-0 font-bold w-full md:w-1/2">
+                         <el-select v-model="form.role_id" placeholder="Select Role" disabled class="w-full">
+                             <el-option v-for="role in store.roles" :key="role.id" :label="role.name" :value="role.id" />
+                         </el-select>
+                       </el-form-item>
+                      </el-form>
+                   </div>
 
-                    <!-- Role Selection -->
-                    <el-form-item label="Role Name" prop="role_id">
-                        <el-select v-model="form.role_id" placeholder="Select Role" disabled="true">
-                            <el-option v-for="role in store.roles" :key="role.id" :label="role.name" :value="role.id" />
-                        </el-select>
-                    </el-form-item>
-
-                    <!-- Username Search -->
-                    <el-form-item label="Search User">
-                        <el-input v-model="searchQuery" placeholder="Search by username..." clearable>
-                            <template #prefix>
-                                <i class="ri-search-line"></i>
-                            </template>
-                        </el-input>
-                    </el-form-item>
-
-                    <!-- Assign Users 3 Column -->
-                    <el-form-item label="Assign Users" prop="users">
-
-                        <div class="user-column-grid">
-                            <div v-for="(column, colIndex) in userColumns" :key="colIndex" class="user-column">
-                                <div class="column-title">Column {{ colIndex + 1 }}</div>
-
-                                <el-checkbox v-for="(user, index) in column" :key="user.id" v-model="form.users"
-                                    :label="user.id" class="user-checkbox">
-                                    {{
-                                        (currentPage - 1) * pageSize +
-                                        colIndex * Math.ceil(paginatedUsers.length / totalColumns) +
-                                        index +
-                                        1
-                                    }}.
-                                    {{ user.username }} - {{ user.name }} - {{ user.phone }}
-                                </el-checkbox>
-                            </div>
+                   <!-- Panes -->
+                   <div class="flex h-[550px] overflow-hidden bg-gray-50">
+                     <!-- Left Pane: Alphabet Groups -->
+                     <div class="w-[320px] bg-white border-r border-gray-200 flex flex-col pointer-events-auto z-10">
+                        <div class="p-3 border-b border-gray-200 bg-gray-50 flex flex-col gap-2">
+                           <el-input v-model="searchQuery" placeholder="Search by name/username/phone..." clearable prefix-icon="ri-search-line" />
                         </div>
+                        <div class="flex-1 overflow-y-auto module-list nice-scroll">
+                           <template v-for="(users, groupLetter) in alphabetGroups" :key="groupLetter">
+                              <div 
+                                 class="module-item transition-all" 
+                                 :class="{'active-module': activeGroup === groupLetter}"
+                                 @click="activeGroup = groupLetter"
+                              >
+                                 <div class="flex justify-between items-center w-full">
+                                    <div class="flex items-center gap-2 flex-1">
+                                       <div class="w-8 h-8 rounded bg-gray-100 flex items-center justify-center font-bold text-gray-600 border border-gray-200">
+                                          {{ groupLetter }}
+                                       </div>
+                                       <span class="font-semibold text-sm truncate" :class="activeGroup === groupLetter ? 'text-green-700' : 'text-gray-700'">Users {{ groupLetter }}</span>
+                                    </div>
+                                    <el-tag size="small" :type="getGroupSelectionCount(groupLetter) === users.length ? 'success' : (getGroupSelectionCount(groupLetter) > 0 ? 'warning' : 'info')" effect="light" class="ml-2 font-mono">
+                                      {{ getGroupSelectionCount(groupLetter) }}/{{ users.length }}
+                                    </el-tag>
+                                 </div>
+                              </div>
+                           </template>
+                           <div v-if="Object.keys(alphabetGroups).length === 0" class="p-4 text-center text-gray-400 italic text-sm">
+                              No users match your criteria
+                           </div>
+                        </div>
+                     </div>
 
-                        <!-- Pagination -->
-                        <el-pagination class="mt-4" background layout="prev, pager, next" :total="filteredUsers.length"
-                            :page-size="pageSize" v-model:current-page="currentPage" />
-                    </el-form-item>
-
-                </el-form>
+                     <!-- Right Pane: Users Grid -->
+                     <div class="flex-1 flex flex-col bg-gray-50/50 relative overflow-hidden">
+                        <template v-if="activeGroup && alphabetGroups[activeGroup]">
+                           <div class="p-4 border-b border-gray-200 bg-white flex justify-between items-center sticky top-0 z-10 shadow-sm">
+                              <div class="flex items-center gap-3">
+                                 <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center font-bold text-green-700 border border-green-200 shadow-sm text-lg">
+                                    {{ activeGroup }}
+                                 </div>
+                                 <h4 class="text-lg font-bold text-gray-800">Assign Users</h4>
+                              </div>
+                              <el-switch
+                                 v-model="isCurrentGroupAllSelected"
+                                 active-text="Select All in Group"
+                                 inactive-text="Select All"
+                                 style="--el-switch-on-color: var(--success-btn-bg); --el-switch-off-color: #dcdfe6"
+                                 @change="toggleCurrentGroup"
+                              />
+                           </div>
+                           
+                           <div class="flex-1 overflow-y-auto p-4 nice-scroll">
+                              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                 <div v-for="user in alphabetGroups[activeGroup]" :key="user.id" 
+                                    class="perm-row flex items-center p-3 rounded-xl border border-gray-200 bg-white hover:border-green-300 transition-colors shadow-sm cursor-pointer"
+                                    @click.self="toggleUser(user.id)"
+                                 >
+                                    <div class="w-10 h-10 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700 font-bold mr-3 shrink-0 pointer-events-none">
+                                       {{ user.name?.charAt(0).toUpperCase() || user.username?.charAt(0).toUpperCase() || '?' }}
+                                    </div>
+                                    <div class="flex flex-col select-none pointer-events-none flex-1 truncate pr-2">
+                                       <span class="font-bold text-gray-800 truncate" :class="{'text-green-700': form.users.includes(user.id)}">{{ user.name || user.username }}</span>
+                                       <div class="flex items-center text-xs text-gray-500 font-mono mt-0.5 gap-2">
+                                          <span class="truncate"><i class="ri-user-line mr-0.5"></i>{{ user.username }}</span>
+                                          <span v-if="user.phone" class="truncate"><i class="ri-phone-line mr-0.5"></i>{{ user.phone }}</span>
+                                       </div>
+                                    </div>
+                                    <el-switch
+                                       :model-value="form.users.includes(user.id)"
+                                       @change="toggleUser(user.id)"
+                                       style="--el-switch-on-color: var(--success-btn-bg);"
+                                    />
+                                 </div>
+                              </div>
+                           </div>
+                        </template>
+                        <template v-else>
+                           <div class="flex-1 flex flex-col items-center justify-center text-gray-400">
+                              <i class="ri-team-line text-6xl mb-4 opacity-50"></i>
+                              <p class="text-lg font-medium">Select a group from the left panel</p>
+                              <p class="text-sm mt-1 opacity-70">to assign users exactly</p>
+                           </div>
+                        </template>
+                     </div>
+                   </div>
+                </div>
 
                 <!-- Footer -->
                 <template #footer>
-                    <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen=false">Cancel</el-button>
-                    <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" :loading="saving" @click="saveAssignRole">
-                        <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
-                        {{ isEdit ? 'Update Assign User' : 'Assign User' }}
-                    </el-button>
+                   <div class="flex justify-between items-center w-full px-2">
+                      <div class="text-sm font-semibold text-gray-600 bg-green-50 px-3 py-1.5 rounded text-green-800 border border-green-100">
+                         Total Users Assigned to {{ form.name }}: <span class="font-black font-mono text-green-900 ml-1">{{ form.users.length }}</span> / {{ filteredUsers.length }}
+                      </div>
+                      <div class="flex gap-2">
+                         <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen=false">Cancel</el-button>
+                         <el-button class="!bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" :loading="saving" @click="saveAssignRole">
+                             <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
+                             {{ isEdit ? 'Update Assigned Users' : 'Assign Users' }}
+                         </el-button>
+                      </div>
+                   </div>
                 </template>
 
             </el-dialog>
@@ -216,40 +286,99 @@ const currentPage = ref(1)
 const pageSize = ref(100) // 3 columns × 30 users
 const totalColumns = 2
 
-// Username search
-// const searchQuery = ref('')
-
-// Filter users by username
+// Filter users globally based on query
 const filteredUsers = computed(() => {
-    if (!searchQuery.value) return store.allUsers
-    return store.allUsers.filter(user =>
-        user.username?.toLowerCase().includes(searchQuery.value.toLowerCase())
+    if (!searchQuery.value) return store.allUsers || []
+    const q = searchQuery.value.toLowerCase()
+    return (store.allUsers || []).filter(user =>
+        (user.username && user.username.toLowerCase().includes(q)) ||
+        (user.name && user.name.toLowerCase().includes(q)) ||
+        (user.phone && String(user.phone).toLowerCase().includes(q))
     )
 })
 
-// Reset page on search change
-watch(searchQuery, () => {
-    currentPage.value = 1
+const activeGroup = ref('')
+
+// Dynamically group filtered users by the first letter of their Name/Username
+const alphabetGroups = computed(() => {
+   const groups = {}
+   filteredUsers.value.forEach(user => {
+      let char = (user.name?.trim().charAt(0) || user.username?.trim().charAt(0) || '#').toUpperCase()
+      if (!/[A-Z]/.test(char)) {
+         char = '#'
+      }
+      
+      if (!groups[char]) {
+         groups[char] = []
+      }
+      groups[char].push(user)
+   })
+   
+   // Sort keys alphabetically, keeping '#' at the end
+   const sortedKeys = Object.keys(groups).sort((a, b) => {
+      if (a === '#') return 1;
+      if (b === '#') return -1;
+      return a.localeCompare(b);
+   });
+   
+   const sortedGroups = {}
+   sortedKeys.forEach(k => {
+      sortedGroups[k] = groups[k]
+   })
+   
+   return sortedGroups
 })
 
+// Auto-select first group letter
+watch(() => Object.keys(alphabetGroups.value), (keys) => {
+   if (keys.length > 0 && (!activeGroup.value || !keys.includes(activeGroup.value))) {
+      activeGroup.value = keys[0]
+   }
+}, { immediate: true })
 
-// Paginate filtered users
-const paginatedUsers = computed(() => {
-    const start = (currentPage.value - 1) * pageSize.value
-    const end = start + pageSize.value
-    return filteredUsers.value.slice(start, end)
+const getGroupSelectionCount = (charKey) => {
+   if(!alphabetGroups.value[charKey]) return 0;
+   const uArr = alphabetGroups.value[charKey].map(u => u.id);
+   return form.value.users.filter(id => uArr.includes(id)).length;
+}
+
+const isCurrentGroupAllSelected = computed({
+   get() {
+      if(!activeGroup.value || !alphabetGroups.value[activeGroup.value]) return false;
+      const total = alphabetGroups.value[activeGroup.value].length;
+      if (total === 0) return false;
+      return getGroupSelectionCount(activeGroup.value) === total;
+   },
+   set(val) {
+      toggleCurrentGroup(val);
+   }
 })
 
-// store.assignUsers
-// Split paginated users into 3 columns
-const userColumns = computed(() => {
-    // store.assignUsers
-    const users = paginatedUsers.value
-    const perColumn = Math.ceil(users.length / totalColumns)
-    return Array.from({ length: totalColumns }, (_, i) =>
-        users.slice(i * perColumn, i * perColumn + perColumn)
-    )
-})
+const toggleCurrentGroup = (forceSet = null) => {
+   if(!activeGroup.value || !alphabetGroups.value[activeGroup.value]) return;
+   
+   const uArr = alphabetGroups.value[activeGroup.value].map(u => u.id);
+   const currentCount = getGroupSelectionCount(activeGroup.value);
+   const shouldSelectAll = forceSet !== null ? forceSet : (currentCount !== uArr.length);
+   
+   if (shouldSelectAll) {
+      // Add missing users to array
+      const toAdd = uArr.filter(id => !form.value.users.includes(id));
+      form.value.users.push(...toAdd);
+   } else {
+      // Remove all for this group
+      form.value.users = form.value.users.filter(id => !uArr.includes(id));
+   }
+}
+
+const toggleUser = (id) => {
+  const i = form.value.users.indexOf(id)
+  if (i === -1) {
+    form.value.users.push(id)
+  } else {
+    form.value.users.splice(i, 1)
+  }
+}
 
 
 
@@ -585,7 +714,39 @@ onMounted(() => store.fetchAssignUserRole(1))
     /* auto width based on content */
     min-width: 400px;
     /* optional: minimum width */
-    max-width: 90vw;
-    /* optional: maximum width (viewport) */
+}
+
+/* Split Pane Custom Styling */
+.split-pane-modal :deep(.el-dialog__header) {
+   padding: 0 !important;
+}
+
+.split-pane-modal :deep(.el-dialog__body) {
+   padding: 0 !important;
+}
+
+.split-modal-header {
+   @apply p-6 border-b border-gray-200 bg-gray-50 flex justify-between items-start;
+}
+
+.module-item {
+   @apply p-3 cursor-pointer border-b border-gray-100 hover:bg-gray-100/50 flex items-center bg-white;
+}
+
+.module-item.active-module {
+   @apply bg-green-50 border-l-4 border-l-green-600 border-b-green-100;
+}
+
+.nice-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.nice-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 10px;
+}
+
+.nice-scroll::-webkit-scrollbar-track {
+  background-color: transparent;
 }
 </style>

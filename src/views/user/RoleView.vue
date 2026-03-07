@@ -85,9 +85,10 @@
                   circle
                   class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 shadow-sm transition-all"
                   size="small"
-                  icon="ri-shield-key-line"
                   @click="openModal(row, 'permissions')"
-                />
+                >
+                  <i class="ri-settings-3-line"></i>
+                </el-button>
               </el-tooltip>
             </div>
           </template>
@@ -106,81 +107,125 @@
       />
     </div>
     <div v-if="currentModalType === 'permissions'">
-      <el-dialog v-model="isModalOpen" width="900px" destroy-on-close class="light-modal">
+      <el-dialog v-model="isModalOpen" width="1000px" destroy-on-close class="light-modal split-pane-modal" :show-close="false">
         <template #header>
-          <h3 class="flex items-center">
-            <i :class="isEdit ? 'ri-pencil-line' : 'ri-add-line'" class="mr-2"></i>
-            {{ isEdit ? 'Edit Role' : 'Create New Role' }}
-          </h3>
-          <p class="modal-subtitle">
-            Assign granular permissions by module using simple selection.
-          </p>
+          <div class="split-modal-header">
+             <div>
+                <h3 class="flex items-center text-xl text-gray-800 font-bold mb-1">
+                  <i :class="isEdit ? 'ri-pencil-line' : 'ri-shield-key-line'" class="mr-2 text-blue-600"></i>
+                  {{ isEdit ? 'Edit Role & Permissions' : 'Create Role & Permissions' }}
+                </h3>
+                <p class="modal-subtitle text-gray-500 text-sm">
+                  Assign granular permissions by selecting modules from the left pane.
+                </p>
+             </div>
+             <el-button circle class="hover:bg-gray-100 border-none" @click="isModalOpen = false">
+                <i class="ri-close-line text-lg text-gray-600"></i>
+             </el-button>
+          </div>
         </template>
-        <el-form ref="formRef" :model="form" :rules="rules" label-position="top">
-          <el-form-item label="Role Name" prop="name">
-            <el-input
-              v-model="form.name"
-              placeholder="e.g. Administrator, Content Editor"
-              size="large"
-            />
-          </el-form-item>
+        
+        <div class="split-pane-container" v-loading="saving" element-loading-text="Saving Role..." element-loading-background="rgba(255,255,255,0.7)">
+          <!-- Top Form Row inside Container -->
+          <div class="role-name-row bg-white border-b border-gray-200 p-4">
+             <el-form ref="formRef" :model="form" :rules="rules" label-position="left" label-width="100px" class="flex-1" @submit.prevent>
+              <el-form-item label="Role Name:" prop="name" class="!mb-0 font-bold w-1/2">
+                <el-input
+                  v-model="form.name"
+                  placeholder="e.g. Administrator, Store Manager"
+                />
+              </el-form-item>
+             </el-form>
+          </div>
 
-          <div class="permission-box">
-            <div class="permission-header">
-              <strong><i class="ri-lock-2-line mr-0"></i>Permissions</strong>
-
-              <div class="tools">
-                <el-button
-                  size="small"
-                  :type="isAllSelected ? 'danger' : 'primary'"
-                  plain
-                  @click="toggleAll"
-                >
-                  <i
-                    :class="isAllSelected ? 'ri-eraser-line' : 'ri-check-double-line'"
-                    class="mr-1"
-                  ></i>
-                  {{ isAllSelected ? 'Clear All' : 'Select All' }}
-                </el-button>
-                <span class="permission-count"
-                  >{{ form.permissions.length }}/{{ allPermissionsFlat.length }} Selected</span
-                >
-              </div>
+          <!-- Panes -->
+          <div class="flex h-[550px] overflow-hidden bg-gray-50">
+            <!-- Left Pane: Modules -->
+            <div class="w-[320px] bg-white border-r border-gray-200 flex flex-col pointer-events-auto z-10">
+               <div class="p-3 border-b border-gray-200 bg-gray-50">
+                  <el-input v-model="moduleSearch" placeholder="Search Modules..." clearable prefix-icon="ri-search-line" />
+               </div>
+               <div class="flex-1 overflow-y-auto module-list nice-scroll">
+                  <template v-for="(group, moduleStr) in filteredModules" :key="moduleStr">
+                     <div 
+                        class="module-item transition-all" 
+                        :class="{'active-module': activeModule === moduleStr}"
+                        @click="activeModule = moduleStr"
+                     >
+                        <div class="flex justify-between items-center w-full">
+                           <span class="font-semibold text-sm truncate flex-1" :class="activeModule === moduleStr ? 'text-blue-700' : 'text-gray-700'">{{ moduleStr }}</span>
+                           <el-tag size="small" :type="getModuleSelectionCount(moduleStr) === group.length ? 'success' : (getModuleSelectionCount(moduleStr) > 0 ? 'warning' : 'info')" effect="light" class="ml-2 font-mono">
+                             {{ getModuleSelectionCount(moduleStr) }}/{{ group.length }}
+                           </el-tag>
+                        </div>
+                     </div>
+                  </template>
+                  <div v-if="Object.keys(filteredModules).length === 0" class="p-4 text-center text-gray-400 italic text-sm">
+                     No modules found
+                  </div>
+               </div>
             </div>
-            <div class="permission-groups">
-              <div v-for="(group, module) in allPermissions" :key="module" class="permission-group">
-                <h4 class="permission-module-title">{{ module }}</h4>
 
-                <div class="chips">
-                  <span
-                    v-for="perm in group"
-                    :key="perm.value"
-                    class="chip"
-                    :class="{ active: form.permissions.includes(perm.value) }"
-                    @click="togglePermission(perm.value)"
-                  >
-                    {{ perm.label }}
-                  </span>
-                </div>
-              </div>
-              <el-alert
-                v-if="allPermissionsFlat.length === 0"
-                title="No Permissions Found"
-                type="info"
-                description="Make sure permissions are loaded correctly from the backend."
-                show-icon
-                :closable="false"
-              />
+            <!-- Right Pane: Permissions Details -->
+            <div class="flex-1 flex flex-col bg-gray-50/50 relative overflow-hidden">
+               <template v-if="activeModule && allPermissions[activeModule]">
+                  <div class="p-4 border-b border-gray-200 bg-white flex justify-between items-center sticky top-0 z-10 shadow-sm">
+                     <div>
+                        <h4 class="text-lg font-bold text-gray-800">{{ activeModule }}</h4>
+                        <p class="text-xs text-gray-500 font-medium tracking-wide uppercase mt-1">Available Actions</p>
+                     </div>
+                     <el-switch
+                        v-model="isCurrentModuleAllSelected"
+                        active-text="Select All"
+                        inactive-text="Select All"
+                        style="--el-switch-on-color: var(--success-btn-bg); --el-switch-off-color: #dcdfe6"
+                        @change="toggleCurrentModule"
+                     />
+                  </div>
+                  
+                  <div class="flex-1 overflow-y-auto p-4 nice-scroll">
+                     <div class="grid grid-cols-1 gap-2">
+                        <div v-for="perm in allPermissions[activeModule]" :key="perm.value" 
+                           class="perm-row flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-white hover:border-blue-300 transition-colors shadow-sm cursor-pointer"
+                           @click.self="togglePermission(perm.value)"
+                        >
+                           <div class="flex flex-col select-none pointer-events-none">
+                              <span class="font-bold text-gray-800" :class="{'text-blue-700': form.permissions.includes(perm.value)}">{{ perm.label }}</span>
+                              <span class="text-xs text-gray-400 font-mono mt-0.5">{{ perm.value }}</span>
+                           </div>
+                           <el-switch
+                              :model-value="form.permissions.includes(perm.value)"
+                              @change="togglePermission(perm.value)"
+                              style="--el-switch-on-color: var(--primary-btn-bg);"
+                           />
+                        </div>
+                     </div>
+                  </div>
+               </template>
+               <template v-else>
+                  <div class="flex-1 flex flex-col items-center justify-center text-gray-400">
+                     <i class="ri-list-check-2 text-6xl mb-4 opacity-50"></i>
+                     <p class="text-lg font-medium">Select a module from the left panel</p>
+                     <p class="text-sm mt-1 opacity-70">to map explicit permissions</p>
+                  </div>
+               </template>
             </div>
           </div>
-        </el-form>
+        </div>
 
         <template #footer>
-          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
-          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" :loading="saving" @click="saveRole">
-            <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
-            {{ isEdit ? 'Update Role' : 'Create Role' }}
-          </el-button>
+          <div class="flex justify-between items-center w-full px-2">
+             <div class="text-sm font-semibold text-gray-600 bg-blue-50 px-3 py-1.5 rounded text-blue-800 border border-blue-100">
+                Total System Permissions Granted: <span class="font-black font-mono text-blue-900 ml-1">{{ form.permissions.length }}</span> / {{ allPermissionsFlat.length }}
+             </div>
+             <div class="flex gap-2">
+                <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
+                <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveRole" :disabled="saving">
+                  <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
+                  {{ isEdit ? 'Update Role' : 'Create Role' }}
+                </el-button>
+             </div>
+          </div>
         </template>
       </el-dialog>
     </div>
@@ -215,20 +260,80 @@ const currentPage = ref(1)
 const pageSize = ref(100) // 3 columns × 30 users
 const totalColumns = 2
 
-// optionally watch store if using Vuex/Pinia
+// Optionally watch store if using Vuex/Pinia
 watch(
   () => store.roles.permissions,
   (newPermissions) => {
-    form.permissions = [...newPermissions]
+    form.value.permissions = [...newPermissions]
   },
 )
+
 // Permissions grouped by module (e.g., { 'Users': [...], 'Products': [...] })
 const allPermissions = computed(() => store.allPermissions)
 
-// New computed property to flatten the permissions object for total count logic
+const activeModule = ref('')
+const moduleSearch = ref('')
+
+// Filter Modules for left pane
+const filteredModules = computed(() => {
+  if (!allPermissions.value) return {}
+  if (!moduleSearch.value) return allPermissions.value
+  
+  const searchT = moduleSearch.value.toLowerCase()
+  const result = {}
+  Object.keys(allPermissions.value).forEach(mod => {
+    if (mod.toLowerCase().includes(searchT)) {
+       result[mod] = allPermissions.value[mod]
+    }
+  })
+  return result
+})
+
+// Auto-select first module if none selected
+watch(() => Object.keys(filteredModules.value), (keys) => {
+   if (keys.length > 0 && (!activeModule.value || !keys.includes(activeModule.value))) {
+      activeModule.value = keys[0]
+   }
+}, { immediate: true })
+
+const getModuleSelectionCount = (moduleKey) => {
+   if(!allPermissions.value[moduleKey]) return 0;
+   const pArr = allPermissions.value[moduleKey].map(p => p.value);
+   return form.value.permissions.filter(p => pArr.includes(p)).length;
+}
+
+const isCurrentModuleAllSelected = computed({
+   get() {
+      if(!activeModule.value || !allPermissions.value[activeModule.value]) return false;
+      const total = allPermissions.value[activeModule.value].length;
+      if (total === 0) return false;
+      return getModuleSelectionCount(activeModule.value) === total;
+   },
+   set(val) {
+      toggleCurrentModule(val);
+   }
+})
+
+const toggleCurrentModule = (forceSet = null) => {
+   if(!activeModule.value || !allPermissions.value[activeModule.value]) return;
+   
+   const pArr = allPermissions.value[activeModule.value].map(p => p.value);
+   const currentCount = getModuleSelectionCount(activeModule.value);
+   const shouldSelectAll = forceSet !== null ? forceSet : (currentCount !== pArr.length);
+   
+   if (shouldSelectAll) {
+      // Add missing
+      const toAdd = pArr.filter(p => !form.value.permissions.includes(p));
+      form.value.permissions.push(...toAdd);
+   } else {
+      // Remove all for this module
+      form.value.permissions = form.value.permissions.filter(p => !pArr.includes(p));
+   }
+}
+
+// Flatten permissions for total count logic
 const allPermissionsFlat = computed(() => {
   const flat = []
-  // Iterate over the values (the permission arrays) of the grouped permissions object
   for (const module in allPermissions.value) {
     if (Object.hasOwnProperty.call(allPermissions.value, module)) {
       flat.push(...allPermissions.value[module])
@@ -237,26 +342,13 @@ const allPermissionsFlat = computed(() => {
   return flat
 })
 
-// Corrected logic for 'Select All' state
-const isAllSelected = computed(
-  () =>
-    allPermissionsFlat.value.length > 0 &&
-    form.value.permissions.length === allPermissionsFlat.value.length,
-)
-
-// Corrected logic for 'Select All'/'Clear All'
-const toggleAll = () => {
-  // Map the flat array to only get the permission 'value' (the key/slug)
-  const allValues = allPermissionsFlat.value.map((p) => p.value)
-
-  // If all are currently selected, clear the form permissions; otherwise, set them all.
-  form.value.permissions = isAllSelected.value ? [] : allValues
-}
-
 const togglePermission = (value) => {
   const i = form.value.permissions.indexOf(value)
-  // If the permission is not in the array (i === -1), add it; otherwise, remove it.
-  i === -1 ? form.value.permissions.push(value) : form.value.permissions.splice(i, 1)
+  if (i === -1) {
+    form.value.permissions.push(value)
+  } else {
+    form.value.permissions.splice(i, 1)
+  }
 }
 
 const rules = {
@@ -552,7 +644,38 @@ onMounted(() => store.fetchRoles(1))
   /* auto width based on content */
   min-width: 400px;
   /* optional: minimum width */
-  max-width: 90vw;
-  /* optional: maximum width (viewport) */
+}
+/* Split Pane Custom Styling */
+.split-pane-modal :deep(.el-dialog__header) {
+   padding: 0 !important;
+}
+
+.split-pane-modal :deep(.el-dialog__body) {
+   padding: 0 !important;
+}
+
+.split-modal-header {
+   @apply p-6 border-b border-gray-200 bg-gray-50 flex justify-between items-start;
+}
+
+.module-item {
+   @apply p-3 cursor-pointer border-b border-gray-100 hover:bg-gray-100/50 flex items-center bg-white;
+}
+
+.module-item.active-module {
+   @apply bg-blue-50 border-l-4 border-l-blue-600 border-b-blue-100;
+}
+
+.nice-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.nice-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 10px;
+}
+
+.nice-scroll::-webkit-scrollbar-track {
+  background-color: transparent;
 }
 </style>

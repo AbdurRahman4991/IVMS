@@ -64,10 +64,10 @@
 <script setup>
 import { ref, onMounted, watch } from "vue"
 import CommonTerritoryComponent from "@/components/geo/CommonTerritoryComponent.vue"
-import { useTerritoryMappingStore } from "@/stores/territoryMappingStore"
+// import { useTerritoryMappingStore } from "@/stores/territoryMappingStore"
 
 
-const store = useTerritoryMappingStore()
+// const store = useTerritoryMappingStore()
 const activeName = ref(localStorage.getItem('selectedLevel') || 1);
 
 const user = JSON.parse(localStorage.getItem('user')) || null

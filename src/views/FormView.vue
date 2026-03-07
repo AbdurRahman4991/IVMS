@@ -157,14 +157,14 @@ import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useGeograpyFilter } from "@/stores/geographyFilter";
 import { useBrandStore } from "@/stores/brandStore";
 import { useMarketShareStore } from "@/stores/marketShareStore";
-import { useTerritoryGetStore } from '@/stores/territoryGetStore';
+// import { useTerritoryGetStore } from '@/stores/territoryGetStore';
 import toastr from 'toastr'
 import { debounce } from 'lodash';
 
 const filterStore = useGeograpyFilter();
 const brandStore = useBrandStore();
 const marketShareStore = useMarketShareStore();
-const territoryGetStore = useTerritoryGetStore();
+// const territoryGetStore = useTerritoryGetStore();
 const isLoading = ref(false);
 const progress = ref(0);
 
@@ -423,7 +423,7 @@ onMounted(async () => {  // ✅ make it async
     await filterStore.fetchThanaFilter();
 
     // Initialize formData for each brand
-    await territoryGetStore.fetchGetUserTerritories();
+    // await territoryGetStore.fetchGetUserTerritories();
 });
 </script>
 <style scoped>
