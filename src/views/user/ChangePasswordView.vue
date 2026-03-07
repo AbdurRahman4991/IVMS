@@ -46,7 +46,7 @@
                 </el-form-item>
 
                 <!-- Submit -->
-                <el-button type="primary" :loading="loading" class="w-full" @click="submitPassword">
+                <el-button :loading="loading" class="w-full !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold !h-12 !rounded-xl" @click="submitPassword">
                     Update Password
                 </el-button>
 

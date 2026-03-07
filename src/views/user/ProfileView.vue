@@ -23,9 +23,15 @@
 
         <!-- Edit Button -->
 
-        <el-button :type="isEdit ? 'default' : 'primary'" size="large" @click="toggleEdit"
-          class="!px-8 !py-3 !rounded-xl font-medium hover:!scale-105 transition-transform">
-          <i :class="isEdit ? 'el-icon-close' : 'el-icon-edit'"></i>
+        <el-button 
+          size="large" 
+          @click="toggleEdit"
+          :class="isEdit 
+            ? '!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)]' 
+            : '!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]'"
+          class="!px-8 !py-3 !rounded-xl font-medium hover:!scale-105 transition-transform border-none"
+        >
+          <i :class="isEdit ? 'el-icon-close' : 'el-icon-edit'" class="mr-2"></i>
           {{ isEdit ? 'Cancel' : 'Edit Profile' }}
         </el-button>
       </div>
@@ -120,11 +126,11 @@
 
             <!-- Buttons -->
             <div class="flex justify-end gap-4 mt-8">
-              <el-button size="large" @click="toggleEdit">Cancel</el-button>
-              <el-button type="primary" size="large" :loading="saving"
-                class="!px-8 !py-3 !rounded-xl !bg-gradient-to-r !from-primary !to-indigo-600 !border-none hover:!from-primary hover:!to-indigo-700"
+              <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" size="large" @click="toggleEdit">Cancel</el-button>
+              <el-button size="large" :loading="saving"
+                class="!px-8 !py-3 !rounded-xl !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold"
                 @click="saveProfile">
-                <i class="el-icon-check"></i> Save Changes
+                <i class="el-icon-check mr-1"></i> Save Changes
               </el-button>
             </div>
           </el-form>

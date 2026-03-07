@@ -31,7 +31,7 @@
     <!-- Table -->
     <div class="max-h-[600px] overflow-y-auto border border-gray-300 rounded shadow-sm">
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-secondary text-white sticky top-0 z-10 font-bold">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[130px]">QC Number</th>
@@ -46,7 +46,7 @@
         <tbody>
           <tr v-for="(row, index) in store.qcs" :key="row.id || index" class="hover:bg-gray-50 border-b border-gray-200">
             <td class="td text-center">{{ index + 1 }}</td>
-            <td class="td font-bold text-blue-600">{{ row.qc_no || 'TBD' }}</td>
+            <td class="td font-bold">{{ row.qc_no || 'TBD' }}</td>
             <td class="td">{{ row.date }}</td>
             <td class="td font-mono">{{ row.mrr_no }}</td>
             <td class="td font-semibold tracking-tight">{{ row.material_name }}</td>
@@ -111,7 +111,4 @@ const resetFilters = () => { store.filters = { search: '', status: '' }; store.f
 
 <style scoped>
 .qc-list { @apply bg-gray-50 p-4 min-h-screen text-gray-700; }
-.th { border: 1px solid #1e3a8a; padding: 0.6rem; text-align: left; }
-.td { border: 1px solid #e5e7eb; padding: 0.5rem 0.6rem; }
-.bg-secondary { background-color: #334155; }
 </style>

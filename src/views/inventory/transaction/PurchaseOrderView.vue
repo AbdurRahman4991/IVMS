@@ -17,10 +17,10 @@
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button @click="handlePrint" type="primary" plain class="!rounded-xl !px-6 font-bold">
+        <el-button @click="handlePrint" plain class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--warning-btn-bg)] !text-[var(--warning-btn-bg)] bg-transparent hover:bg-[var(--warning-btn-bg)] hover:text-[var(--warning-btn-color)] transition-all">
            <el-icon class="mr-2"><Printer /></el-icon> PRINT ORDER
         </el-button>
-        <el-button v-if="form.status !== 'Approved'" type="primary" class="!rounded-xl !px-8 font-black shadow-lg shadow-blue-200">
+        <el-button v-if="form.status !== 'Approved'" class="!rounded-xl !px-8 font-black shadow-lg shadow-blue-200 !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none hover:opacity-90">
            APPROVE PO
         </el-button>
       </div>
@@ -134,7 +134,7 @@
                   <p class="text-xl font-black uppercase italic tracking-tight">Approved</p>
                </div>
             </div>
-            <el-button type="white" class="!w-full !h-14 !rounded-2xl font-black !text-blue-600 shadow-xl" @click="handlePrint">GENERATE PDF</el-button>
+            <el-button class="!w-full !h-14 !rounded-2xl font-black !bg-white !text-blue-600 shadow-xl" @click="handlePrint">GENERATE PDF</el-button>
          </div>
 
          <div class="bg-white p-8 rounded-[2.5rem] shadow-xl border border-gray-50">
@@ -176,8 +176,37 @@ const handlePrint = () => window.print()
 </script>
 
 <style scoped>
-.ph-th { @apply !text-[10px] !font-black !text-gray-400 !uppercase !tracking-[0.2em] !py-8 !px-6; }
-.ph-td { @apply !py-8 !px-6 !text-sm; }
-.view-label { @apply block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1.5; }
-.view-value { @apply block text-sm font-black text-slate-800 tracking-tight; }
+.ph-th {
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.2em !important;
+  padding: 2rem 1.5rem !important;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+}
+.ph-td {
+  padding: 2rem 1.5rem !important;
+  font-size: 0.875rem !important;
+  line-height: 1.25rem !important;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+}
+.view-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 900;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.375rem;
+}
+.view-value {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 900;
+  color: #1e293b;
+  letter-spacing: -0.025em;
+}
 </style>

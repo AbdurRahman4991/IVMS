@@ -36,9 +36,24 @@
   /* Dynamic Theme Variables */
   --table-header-bg: #f3f4f6;
   --table-header-color: #374151;
+  --table-body-bg: #ffffff;
+  --table-body-color: #374151;
   --form-header-bg: #c0d5e8;
-  --primary-btn-bg: #1e40af;
+  --primary-btn-bg: #2563eb;
   --danger-btn-bg: #ef4444;
+  
+  --menu-bg: #6ab43e;
+  --menu-active-bg: #056735;
+  --menu-text: #ffffff;
+  --submenu-bg: #ffffff;
+  --submenu-text: #1f2937;
+  --submenu-hover-bg: #f3f4f6;
+
+  --primary-btn-color: #ffffff;
+  --danger-btn-color: #ffffff;
+  --success-btn-color: #ffffff;
+  --warning-btn-color: #ffffff;
+  --info-btn-color: #ffffff;
 
   --section-gap: 160px;
 }
@@ -90,4 +105,71 @@ body {
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Global Element Plus Button Overrides */
+.el-button--primary {
+  background-color: var(--primary-btn-bg) !important;
+  border-color: var(--primary-btn-bg) !important;
+  color: var(--primary-btn-color) !important;
+}
+.el-button--primary:hover {
+  opacity: 0.9;
+  background-color: var(--primary-btn-bg) !important;
+  border-color: var(--primary-btn-bg) !important;
+  color: var(--primary-btn-color) !important;
+}
+
+.el-button--danger {
+  background-color: var(--danger-btn-bg) !important;
+  border-color: var(--danger-btn-bg) !important;
+  color: var(--danger-btn-color) !important;
+}
+.el-button--danger:hover {
+  opacity: 0.9;
+  background-color: var(--danger-btn-bg) !important;
+  border-color: var(--danger-btn-bg) !important;
+  color: var(--danger-btn-color) !important;
+}
+
+.el-button--success {
+  background-color: var(--success-btn-bg) !important;
+  border-color: var(--success-btn-bg) !important;
+  color: var(--success-btn-color) !important;
+}
+
+.el-button--warning {
+  background-color: var(--warning-btn-bg) !important;
+  border-color: var(--warning-btn-bg) !important;
+  color: var(--warning-btn-color) !important;
+}
+
+.el-button--info {
+  background-color: var(--info-btn-bg) !important;
+  border-color: var(--info-btn-bg) !important;
+  color: var(--info-btn-color) !important;
+}
+
+/* Fix for outlined/plain buttons if needed */
+.el-button.is-plain:hover {
+  background-color: white !important;
+}
+
+/* Global Table Styles */
+.th {
+  border: 1px solid #d1d5db;
+  padding: 0.5rem 1rem;
+  text-align: left;
+  white-space: nowrap;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  font-weight: bold;
+}
+
+.td {
+  border: 1px solid #d1d5db;
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }

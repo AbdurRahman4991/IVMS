@@ -26,7 +26,7 @@
         <el-input v-model="filters.search" placeholder="Search Trans. No or Supplier..." size="small" class="!w-64">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
-        <el-button type="primary" size="small" class="!font-bold !bg-[#104ba9]" @click="fetchDocs">Search</el-button>
+        <el-button type="primary" size="small" class="!font-bold !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]" @click="fetchDocs">Search</el-button>
       </div>
     </div>
 
@@ -80,8 +80,8 @@
                 </div>
                 <!-- Action Buttons -->
                 <div class="flex gap-2">
-                   <el-button type="danger" plain class="!rounded-xl font-bold px-6 shadow-sm shadow-red-100 hover:!bg-red-50" @click="rejectAll">Reject Doc</el-button>
-                   <el-button type="primary" class="!rounded-xl font-black px-8 shadow-lg shadow-blue-200 !bg-[#104ba9]" @click="approveDoc">Process Approval</el-button>
+                   <el-button type="danger" plain class="!rounded-xl font-bold px-6 shadow-sm shadow-red-100 hover:!bg-red-50" :style="{ color: 'var(--danger-btn-bg)', borderColor: 'var(--danger-btn-bg)' }" @click="rejectAll">Reject Doc</el-button>
+                   <el-button type="primary" class="!rounded-xl font-black px-8 shadow-lg shadow-blue-200 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]" @click="approveDoc">Process Approval</el-button>
                 </div>
              </div>
              
@@ -126,7 +126,7 @@
                    <!-- Smart Item Table -->
                    <div class="flex-1 overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden custom-scroll">
                       <table class="min-w-full border-collapse text-[11px]">
-                         <thead class="bg-slate-50 font-black text-slate-500 uppercase tracking-tighter sticky top-0 z-10 border-b border-slate-100">
+                         <thead class="bg-[var(--table-header-bg)] font-black text-[var(--table-header-color)] uppercase tracking-tighter sticky top-0 z-10 border-b border-slate-100">
                             <tr>
                                <th class="p-3 text-center w-12">#</th>
                                <th class="p-3 text-center w-12"><el-checkbox v-model="allApproved" @change="batchToggle" /></th>
@@ -140,8 +140,8 @@
                                <th class="p-3 text-center">Status</th>
                             </tr>
                          </thead>
-                         <tbody>
-                            <tr v-for="(item, idx) in selectedDoc.items" :key="item.id" class="border-b last:border-0 hover:bg-slate-50 group">
+                          <tbody>
+                             <tr v-for="(item, idx) in selectedDoc.items" :key="item.id" class="border-b last:border-0 group" :style="{ backgroundColor: 'var(--table-body-bg)', color: 'var(--table-body-color)' }">
                                <td class="p-3 text-center text-slate-300 font-bold">{{ idx + 1 }}</td>
                                <td class="p-3 text-center">
                                   <el-checkbox v-model="item.approved" @change="checkAllState" />
@@ -339,5 +339,12 @@ const rejectAll = () => {
 
 .th { 
   border-bottom: 2px solid #f1f5f9; 
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+}
+
+.td {
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 </style>

@@ -234,27 +234,45 @@ const isGroupActive = (group) => {
 
 <style scoped>
 .bg-menu {
-  background-color: #6ab43e; /* Tailwind's green-400 */
+  background-color: var(--menu-bg);
+  color: var(--menu-text);
 }
 .active-menu-item {
   font-weight: bold;
   padding: 0.5rem 1rem;
-  background: #056735;
-  color: #fff; /* Tailwind's green-400 */
+  background-color: var(--menu-active-bg) !important;
+  color: var(--menu-text) !important;
 }
 
 .primary {
-  color: #6ab43e;
+  color: var(--menu-bg);
 }
 .secondary {
-  color: #056735;
-}
-/* Ensure dropdown appears above other content */
-.group:hover .group-hover\:visible {
-  visibility: visible;
+  color: var(--menu-active-bg);
 }
 
-.group:hover .group-hover\:opacity-100 {
-  opacity: 1;
+/* Dropdown specific styles */
+.group .absolute {
+  background-color: var(--submenu-bg);
+  color: var(--submenu-text);
+}
+
+.group .absolute .hover\:bg-gray-100:hover {
+  background-color: var(--submenu-hover-bg) !important;
+}
+
+.group .absolute .active-menu-item {
+  background-color: var(--submenu-hover-bg) !important;
+  color: var(--menu-active-bg) !important;
+}
+
+/* Ensure child menus also follow sub-menu bg */
+.group\/sub .absolute {
+  background-color: var(--submenu-bg);
+}
+
+/* Transition for rotation */
+.group-hover\:rotate-180 {
+  transform: rotate(180deg);
 }
 </style>

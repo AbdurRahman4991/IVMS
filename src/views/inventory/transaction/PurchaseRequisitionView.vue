@@ -14,15 +14,14 @@
         </div>
       </div>
       <div class="flex gap-3">
-        <el-button @click="$router.push('/purchase-requisition-lists')" class="!rounded-xl !px-6">Close</el-button>
-        <el-button type="primary" plain @click="handlePrint" class="!rounded-xl !px-6 font-bold text-blue-600">
+        <el-button @click="$router.push('/purchase-requisition-lists')" class="!rounded-xl !px-6 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] border-none">Close</el-button>
+        <el-button plain @click="handlePrint" class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--warning-btn-bg)] !text-[var(--warning-btn-bg)] bg-transparent hover:bg-[var(--warning-btn-bg)] hover:text-[var(--warning-btn-color)] transition-all">
           <el-icon class="mr-2"><Printer /></el-icon> Print PR
         </el-button>
         <el-button 
           v-if="pr?.status === 'Draft' || pr?.status === 'Open'" 
-          type="primary" 
           @click="$router.push(`/purchase-requisition-edit/${pr?.id}`)"
-          class="!h-12 !px-8 !rounded-2xl font-black !bg-blue-600 shadow-xl shadow-blue-200"
+          class="!h-12 !px-8 !rounded-2xl font-black !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none shadow-xl shadow-blue-200 hover:opacity-90 transition-all"
         >
           <el-icon class="mr-2"><Edit /></el-icon> EDIT DOCUMENT
         </el-button>
@@ -108,7 +107,7 @@
           <div class="overflow-x-auto min-h-[400px]">
             <table class="min-w-full border-collapse border-none">
               <thead>
-                <tr class="bg-gray-900 sticky top-0 z-20">
+                <tr class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-20">
                   <th class="ph-th w-[70px] text-center">SL</th>
                   <th class="ph-th w-[120px] text-center">CODE</th>
                   <th class="ph-th text-left">DESCRIPTION</th>
@@ -244,7 +243,10 @@ const handlePrint = () => {
 
 <style scoped>
 .pr-view {
-  @apply bg-[#fcfdfe] min-h-screen px-4;
+  background-color: #fcfdfe;
+  min-height: 100vh;
+  padding-left: 1rem;
+  padding-right: 1rem;
   animation: fadeInDown 0.8s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -254,31 +256,57 @@ const handlePrint = () => {
 }
 
 .detail-item {
-  @apply flex flex-col;
+  display: flex;
+  flex-direction: column;
 }
 
 .detail-label {
-  @apply text-[10px] font-black text-blue-500/60 uppercase tracking-[0.2em] mb-1;
+  font-size: 10px;
+  font-weight: 900;
+  color: rgba(59, 130, 246, 0.6);
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  margin-bottom: 0.25rem;
 }
 
 .detail-value {
-  @apply text-base font-black text-gray-800 tracking-tight;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 900;
+  color: #1f2937;
+  letter-spacing: -0.025em;
 }
 
 .ph-th {
-  @apply !text-[10px] !font-black !text-gray-400 !uppercase !tracking-[0.2em] !py-8 !px-10;
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.2em !important;
+  padding: 2rem 2.5rem !important;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .ph-td {
-  @apply !py-8 !px-10 border-none transition-all;
+  padding: 2rem 2.5rem !important;
+  border-style: none !important;
+  transition-property: all !important;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition-duration: 150ms !important;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 
 .view-status-pill {
-  @apply inline-flex items-center;
+  display: inline-flex;
+  align-items: center;
 }
 
 .view-status-pill .dot {
-  @apply w-1.5 h-1.5 rounded-full bg-current;
+  width: 0.375rem;
+  height: 0.375rem;
+  border-radius: 9999px;
+  background-color: currentColor;
 }
 
 @media print {
@@ -288,6 +316,6 @@ const handlePrint = () => {
   .lg\:col-span-9 { width: 100% !important; margin: 0 !important; }
   .rounded-\[2\.5rem\] { border-radius: 0 !important; border: none !important; box-shadow: none !important; }
   .bg-\[\#eef5ff\] { background: #f8fafc !important; border: 1px solid #eee !important; }
-  .ph-th { background: #000 !important; color: white !important; -webkit-print-color-adjust: exact; }
+  .ph-th { background: #000 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>

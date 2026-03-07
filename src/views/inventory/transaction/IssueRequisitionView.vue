@@ -15,10 +15,10 @@
         </div>
       </div>
       <div class="flex gap-3">
-        <el-button @click="$router.push('/issue-requisition-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6">
+        <el-button @click="$router.push('/issue-requisition-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] border-none hover:opacity-90">
           Back to List
         </el-button>
-        <el-button type="primary" size="large" @click="$router.push(`/issue-requisition-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20">
+        <el-button size="large" @click="$router.push(`/issue-requisition-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none hover:opacity-90">
           Edit Requisition
         </el-button>
       </div>
@@ -53,7 +53,7 @@
       </div>
       
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-slate-50 text-slate-400 uppercase tracking-widest font-black text-[9px]">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase tracking-widest font-black text-[9px]">
           <tr>
             <th class="th-view w-[60px] text-center">SL</th>
             <th class="th-view text-left">ITEM DESCRIPTION</th>
@@ -96,7 +96,7 @@
 
     <!-- Print Action -->
     <div class="mt-10 flex justify-center">
-       <el-button type="info" plain class="!rounded-2xl !border-dashed !border-2 !px-12 font-black uppercase tracking-[0.2em] text-[10px]">
+       <el-button plain class="!rounded-2xl !border-dashed !border-2 !px-12 font-black uppercase tracking-[0.2em] text-[10px] !border-[var(--warning-btn-bg)] !text-[var(--warning-btn-bg)] bg-transparent hover:bg-[var(--warning-btn-bg)] hover:text-white transition-all">
           Generate Official PDF Document
        </el-button>
     </div>
@@ -142,18 +142,26 @@ const getStatusClass = (status) => {
 
 <style scoped>
 .ir-view {
-  @apply bg-slate-50/50 min-h-screen text-slate-700;
+  background-color: rgba(248, 250, 252, 0.5);
+  min-height: 100vh;
+  color: #334155;
 }
 
 .th-view {
-  @apply px-6 py-4;
+  padding: 1rem 1.5rem !important;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .td-view {
-  @apply px-6 py-6;
+  padding: 1.5rem 1.5rem !important;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 
 .status-badge-view {
-  @apply inline-flex items-center justify-center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>

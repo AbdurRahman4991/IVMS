@@ -10,7 +10,7 @@
         <el-button @click="isFilterVisible = !isFilterVisible" :type="isFilterVisible ? 'primary' : 'default'" class="!rounded-xl !h-12 !px-6">
           <el-icon class="mr-2"><Filter /></el-icon> {{ isFilterVisible ? 'Hide Filters' : 'Toggle Filters' }}
         </el-button>
-        <el-button type="success" @click="$router.push('/purchase-order-drawer-create')" class="!h-12 !px-8 !rounded-2xl font-black shadow-xl shadow-green-200">
+        <el-button class="!h-12 !px-8 !rounded-2xl font-black shadow-xl !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="$router.push('/purchase-order-drawer-create')">
            <el-icon class="mr-2"><Plus /></el-icon> NEW ORDER
         </el-button>
       </div>

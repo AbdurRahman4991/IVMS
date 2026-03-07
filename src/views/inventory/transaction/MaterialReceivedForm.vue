@@ -12,8 +12,8 @@
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" type="primary" class="!bg-[var(--primary-btn-bg)]" @click="handleSave('Received')" :loading="saving">Save</el-button>
-        <el-button size="small" type="danger" plain class="legacy-btn" @click="$router.push('/material-received-lists')">Cancel</el-button>
+        <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Received')" :loading="saving">Save</el-button>
+        <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/material-received-lists')">Cancel</el-button>
       </div>
     </div>
 
@@ -181,8 +181,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="3" class="flex items-center gap-1 pb-1">
-            <el-button type="primary" size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !border-none" @click="addItem">Add</el-button>
-            <el-button type="warning" plain size="small" class="flex-1 !h-6 !font-black !border-[var(--primary-btn-bg)] !text-[var(--primary-btn-bg)]" @click="resetItemForm">Clear</el-button>
+            <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90" @click="addItem">Add</el-button>
+            <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">Clear</el-button>
           </el-col>
         </el-row>
       </el-form>
@@ -192,7 +192,7 @@
     <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
       <div class="max-h-[400px] overflow-auto">
         <table class="min-w-full border-collapse text-[11px]">
-          <thead class="bg-gray-100 font-bold select-none sticky top-0 z-10">
+          <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
             <tr>
               <th class="th w-[30px]"></th>
               <th class="th">Item Name</th>
@@ -391,13 +391,38 @@ const handleSave = async (status) => {
 </script>
 
 <style scoped>
-.mrr-form { @apply bg-slate-50 p-2 min-h-screen font-sans; }
-.dense-form :deep(.el-form-item) { @apply !mb-1; }
-.dense-form :deep(.el-form-item__label) { @apply !text-[11px] !pb-0 !font-bold text-slate-700; }
-.compact-input :deep(.el-input__inner) { @apply !h-6 !text-xs; }
+.mrr-form {
+  background-color: #f8fafc;
+  padding: 0.5rem;
+  min-height: 100vh;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+.dense-form :deep(.el-form-item) {
+  margin-bottom: 0.25rem !important;
+}
+.dense-form :deep(.el-form-item__label) {
+  font-size: 11px !important;
+  padding-bottom: 0 !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+}
+.compact-input :deep(.el-input__inner) {
+  height: 1.5rem !important;
+  font-size: 0.75rem !important;
+}
 
-.dense-item-form :deep(.el-form-item) { @apply !mb-0; }
-.dense-item-form :deep(.el-form-item__label) { @apply !text-[10px] !font-black !pb-0 !mb-[-4px] uppercase text-slate-500 tracking-tighter; }
+.dense-item-form :deep(.el-form-item) {
+  margin-bottom: 0 !important;
+}
+.dense-item-form :deep(.el-form-item__label) {
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  padding-bottom: 0 !important;
+  margin-bottom: -4px !important;
+  text-transform: uppercase !important;
+  color: #64748b !important;
+  letter-spacing: -0.025em !important;
+}
 
 .th { 
   border: 1px solid #ccc; padding: 4px 6px; text-align: left; 
@@ -405,9 +430,32 @@ const handleSave = async (status) => {
 }
 .td { border: 1px solid #eee; padding: 4px 6px; }
 
-.legacy-btn { @apply !rounded-none !border-[var(--primary-btn-bg)] !text-[var(--primary-btn-bg)] font-bold hover:!bg-[var(--primary-btn-bg)] hover:!text-white transition-colors min-w-[80px] shadow-sm; }
+.legacy-btn {
+  border-radius: 0 !important;
+  border: 1px solid var(--primary-btn-bg) !important;
+  color: var(--primary-btn-bg) !important;
+  font-weight: 700 !important;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+  min-width: 80px;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+.legacy-btn:hover {
+  background-color: var(--primary-btn-bg) !important;
+  color: #fff !important;
+}
 
-:deep(.el-input__wrapper) { @apply !shadow-none border border-slate-300 rounded-none; }
-:deep(.el-radio__label) { @apply !text-[10px] font-bold uppercase; }
-:deep(.el-tabs--border-card) { @apply !border-none !shadow-none; }
+:deep(.el-input__wrapper) {
+  box-shadow: none !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+}
+:deep(.el-radio__label) {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+}
+:deep(.el-tabs--border-card) {
+  border: none !important;
+  box-shadow: none !important;
+}
 </style>

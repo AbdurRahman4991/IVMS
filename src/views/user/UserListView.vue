@@ -12,30 +12,29 @@
           <UserFilterComponent ref="filterComponentRef" @update:selected="onSelectedItem" />
 
           <el-button
-            type="primary"
-            class="!h-10 !w-full lg:!w-auto"
+            class="!h-10 !w-full lg:!w-auto bg-[var(--primary-btn-bg)] text-white hover:opacity-90 transition-all border-none"
             @click="openModal()"
             v-can="'user-create'"
           >
             + Add {{ title }}
           </el-button>
 
-          <el-button type="success" class="!h-10 !w-full lg:!w-auto" @click="downloadExcel">
+          <el-button class="!h-10 !w-full lg:!w-auto bg-[var(--success-btn-bg)] text-white hover:opacity-90 transition-all border-none" @click="downloadExcel">
             <el-icon class="mr-2">
               <Download />
             </el-icon>
             Excel
           </el-button>
 
-          <el-button type="warning" class="!h-10 !w-full lg:!w-auto" @click="printPdf">
+          <el-button class="!h-10 !w-full lg:!w-auto bg-[var(--warning-btn-bg)] text-white hover:opacity-90 transition-all border-none" @click="printPdf">
             <el-icon class="mr-2">
               <Printer />
             </el-icon>
             PDF
           </el-button>
           <el-button
-            :type="isActiveUser ? 'success' : 'warning'"
-            class="!h-10 !w-full lg:!w-auto"
+            :style="{ backgroundColor: isActiveUser ? 'var(--success-btn-bg)' : 'var(--warning-btn-bg)' }"
+            class="!h-10 !w-full lg:!w-auto text-white hover:opacity-90 transition-all border-none"
             @click="toggleActiveUser"
           >
             <el-icon v-if="isActiveUser" class="mr-1">
@@ -47,7 +46,7 @@
           <button
             @click="refreshData"
             :disabled="loading"
-            class="w-full lg:w-auto bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm flex items-center justify-center gap-2 disabled:opacity-50"
+            class="w-full lg:w-auto bg-[var(--danger-btn-bg)] hover:opacity-90 text-white px-4 py-2 rounded-lg font-medium shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
           >
             <svg
               v-if="loading"
@@ -79,7 +78,7 @@
       class="hidden md:block max-h-[calc(100vh-15em)] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white"
     >
       <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-secondary text-white sticky top-0 z-1">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-1">
           <tr>
             <th class="th">SL</th>
             <th v-for="field in tableFields" :key="field.key" class="th">
@@ -150,7 +149,7 @@
             <!-- Actions -->
             <td class="td">
               <div class="flex gap-1">
-                <button @click="openModal(map)" class="p-1 bg-secondary text-white rounded">
+                <button @click="openModal(map)" class="p-1 bg-[var(--info-btn-bg)] text-white rounded">
                   <!-- Pencil icon -->
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -169,7 +168,7 @@
                 </button>
                 <RouterLink
                   :to="`/user-profile/${map.username}`"
-                  class="p-1 bg-green-500 text-white rounded"
+                  class="p-1 bg-[var(--success-btn-bg)] text-white rounded"
                 >
                   👁
                 </RouterLink>
@@ -222,12 +221,12 @@
 
         <!-- Actions -->
         <div class="flex gap-2 mt-3">
-          <button @click="openModal(map)" class="flex-1 py-1 bg-secondary text-white rounded">
+          <button @click="openModal(map)" class="flex-1 py-1 bg-[var(--info-btn-bg)] text-white rounded">
             Edit
           </button>
           <RouterLink
             :to="`/user-profile/${map.username}`"
-            class="flex-1 py-1 bg-green-500 text-white rounded text-center"
+            class="flex-1 py-1 bg-[var(--success-btn-bg)] text-white rounded text-center"
           >
             View
           </RouterLink>
@@ -485,8 +484,8 @@
             <p class="text-xs text-gray-500">By saving, you confirm the data is correct.</p>
 
             <div class="flex gap-2">
-              <el-button @click="isModalOpen = false" plain>Cancel</el-button>
-              <el-button type="primary" @click="saveUser" :loading="saving" class="!rounded-xl">
+              <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
+              <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold !rounded-xl" @click="saveUser" :loading="saving">
                 <el-icon class="mr-1"><Check /></el-icon>
                 {{ isEdit ? 'Update User' : 'Create User' }}
               </el-button>
@@ -933,11 +932,15 @@ onMounted(async () => {
   border: 1px solid #1e40af;
   padding: 0.5rem 1rem;
   text-align: left;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .td {
   border: 1px solid #d1d5db;
   padding: 0.5rem 1rem;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 
 .page-btn {
@@ -1006,12 +1009,6 @@ onMounted(async () => {
     width: 100%;
     border-collapse: collapse;
     font-size: 10pt;
-  }
-
-  .mob th,
-  .mob td {
-    border: 1px solid #000 !important;
-    padding: 4px;
   }
 }
 </style>

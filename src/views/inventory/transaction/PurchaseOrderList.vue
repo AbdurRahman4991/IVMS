@@ -37,7 +37,7 @@
     <!-- PO Table (Raw HTML Table) -->
     <div class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm">
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-secondary text-white sticky top-0 z-10 font-bold">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[130px]">PO Number</th>
@@ -55,7 +55,7 @@
             <td class="td text-center">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
-            <td class="td font-bold text-blue-600 tracking-tight">{{ row.po_no || 'DRAFT' }}</td>
+            <td class="td font-bold tracking-tight">{{ row.po_no || 'DRAFT' }}</td>
             <td class="td">{{ row.date }}</td>
             <td class="td">{{ row.supplier_name }}</td>
             <td class="td">{{ row.delivery_date }}</td>
@@ -150,16 +150,17 @@ const handleCancel = (id) => {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.025em;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .td {
-  border: 1px solid #e5e7eb;
   padding: 0.5rem 0.6rem;
   white-space: nowrap;
 }
 
 .bg-secondary {
-  background-color: #334155; /* Slate-700 */
+  /* background-color: #334155; */
 }
 
 .status-badge {

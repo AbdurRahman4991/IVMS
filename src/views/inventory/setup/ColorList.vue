@@ -4,8 +4,8 @@
       <h2 class="text-xl font-semibold text-gray-700">Color Lists</h2>
 
       <div class="flex gap-2">
-        <el-button type="info" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" type="primary" @click="openModal()">
+        <el-button class="bg-[var(--info-btn-bg)] text-white border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+        <el-button v-can="'user-list'" class="bg-[var(--primary-btn-bg)] text-white border-none hover:opacity-90" @click="openModal()">
           + Add {{ title }}
         </el-button>
       </div>
@@ -14,7 +14,7 @@
     <!-- Table (same design) -->
     <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
       <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-secondary text-white sticky top-0 z-10">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
             <th class="th w-[70px] text-center">SL</th>
             <th v-for="f in colorFields" :key="f.key" class="th">
@@ -26,11 +26,11 @@
 
         <tbody>
           <tr v-for="(row, index) in (store.colors ?? [])" :key="row.id ?? index">
-            <td class="td text-center font-semibold text-gray-800">
+            <td class="td text-center font-semibold">
               {{ index + 1 }}
             </td>
 
-            <td v-for="f in colorFields" :key="f.key" class="td font-mono text-gray-800">
+            <td v-for="f in colorFields" :key="f.key" class="td font-mono">
               <!-- Status -->
               <template v-if="f.key === 'status'">
                 <span
@@ -52,7 +52,7 @@
               <button
                 type="button"
                 @click="openModal(row)"
-                class="px-2 py-1 bg-secondary text-white rounded"
+                class="px-2 py-1 bg-[var(--info-btn-bg)] text-white rounded hover:opacity-90 transition-all shadow-sm"
               >
                 Edit
               </button>
@@ -120,8 +120,8 @@
       </el-form>
 
       <template #footer>
-        <el-button @click="isModalOpen = false">Cancel</el-button>
-        <el-button type="primary" @click="saveColor" :loading="saving">
+        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveColor" :loading="saving">
           {{ isEdit ? 'Update' : 'Save' }}
         </el-button>
       </template>
@@ -261,19 +261,5 @@ onMounted(async () => {
 
 .color-form :deep(.el-form-item__label) {
   font-weight: 600;
-  color: #2b3a55;
-}
-
-.th {
-  border: 1px solid #1e40af;
-  padding: 0.5rem 1rem;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.td {
-  border: 1px solid #d1d5db;
-  padding: 0.5rem 1rem;
-  white-space: nowrap;
 }
 </style>

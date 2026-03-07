@@ -14,7 +14,7 @@
     <!-- Table (same design) -->
     <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
       <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-secondary text-white sticky top-0 z-10">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
             <th class="th w-[70px] text-center">SL</th>
             <th class="th">Company</th>
@@ -26,16 +26,16 @@
 
         <tbody>
           <tr v-for="(row, index) in (store.poTerms ?? [])" :key="row.id ?? index">
-            <td class="td text-center font-semibold text-gray-800">
+            <td class="td text-center font-semibold">
               {{ index + 1 }}
             </td>
 
-            <td class="td font-mono text-gray-800">
+            <td class="td font-mono">
               {{ row?.company_id ?? '' }}
             </td>
 
             <!-- HTML render from editor -->
-            <td class="td text-gray-800">
+            <td class="td">
               <div class="tc-html" v-html="row?.terms_condition ?? ''"></div>
             </td>
 
@@ -53,7 +53,7 @@
               <button
                 type="button"
                 @click="openModal(row)"
-                class="px-2 py-1 bg-secondary text-white rounded"
+                class="px-2 py-1 bg-[var(--primary-btn-bg)] text-white rounded"
               >
                 Edit
               </button>
@@ -232,8 +232,8 @@
       </el-form>
 
       <template #footer>
-        <el-button @click="isModalOpen = false">Cancel</el-button>
-        <el-button type="primary" @click="saveTerms" :loading="saving">
+        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveTerms" :loading="saving">
           {{ isEdit ? 'Update' : 'Save' }}
         </el-button>
       </template>
@@ -374,19 +374,6 @@ onMounted(async () => {
 <style scoped>
 .po-terms-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
-}
-
-/* Table styles (same) */
-.th {
-  border: 1px solid #1e40af;
-  padding: 0.5rem 1rem;
-  text-align: left;
-  white-space: nowrap;
-}
-.td {
-  border: 1px solid #d1d5db;
-  padding: 0.5rem 1rem;
-  vertical-align: top;
 }
 
 /* Paper layout */

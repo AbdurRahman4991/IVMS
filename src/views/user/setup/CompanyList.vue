@@ -4,8 +4,8 @@
       <h2 class="text-xl font-semibold text-gray-700">Company Lists</h2>
 
       <div class="flex gap-2">
-        <el-button type="info" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" type="primary" @click="openModal()">
+        <el-button class="bg-[var(--info-btn-bg)] text-white border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+        <el-button v-can="'user-list'" class="bg-[var(--primary-btn-bg)] text-white border-none hover:opacity-90" @click="openModal()">
           + Add {{ title }}
         </el-button>
       </div>
@@ -14,7 +14,7 @@
     <!-- Table -->
     <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
       <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-secondary text-white sticky top-0 z-10">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
             <th class="th">SL</th>
             <th v-for="f in companyFields" :key="f.key" class="th">
@@ -65,7 +65,7 @@
               <button
                 type="button"
                 @click="openModal(row)"
-                class="px-2 py-1 bg-secondary text-white rounded mr-2"
+                class="px-2 py-1 bg-[var(--info-btn-bg)] text-white rounded mr-2 hover:opacity-90 transition-all shadow-sm"
               >
                 Edit
               </button>
@@ -195,8 +195,8 @@
       </el-form>
 
       <template #footer>
-        <el-button @click="isModalOpen = false">Cancel</el-button>
-        <el-button type="primary" @click="saveCompany" :loading="saving">
+        <el-button class="bg-[var(--danger-btn-bg)] text-white border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+        <el-button class="bg-[var(--primary-btn-bg)] text-white border-none hover:opacity-90" @click="saveCompany" :loading="saving">
           {{ isEdit ? 'Update' : 'Save' }}
         </el-button>
       </template>
@@ -447,10 +447,14 @@ onMounted(() => {
   border: 1px solid #1e40af;
   padding: 0.5rem 1rem;
   text-align: left;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .td {
   border: 1px solid #d1d5db;
   padding: 0.5rem 1rem;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 </style>

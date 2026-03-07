@@ -31,8 +31,83 @@
                     </p>
                 </el-form-item>
 
-                <!-- Logo (Show only, not editable on update) -->
-                <el-form-item label="Logo">
+                <!-- Theme Settings -->
+                <el-card shadow="never" class="!rounded-2xl border border-gray-100 mt-6">
+                    <template #header>
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2 text-gray-700 font-semibold">
+                                <el-icon><Brush /></el-icon>
+                                <span>Theme Settings</span>
+                            </div>
+                            <el-button size="small" type="danger" plain @click="themeStore.resetTheme()">Reset Defaults</el-button>
+                        </div>
+                    </template>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Table Header Settings -->
+                        <div class="space-y-4">
+                            <h4 class="text-sm font-bold text-gray-500 uppercase tracking-widest border-b pb-1">Table Header</h4>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Background Color</span>
+                                <el-color-picker v-model="themeStore.tableHeaderBg" @change="(val) => themeStore.setTheme('tableHeaderBg', val)" />
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Text Color</span>
+                                <el-color-picker v-model="themeStore.tableHeaderColor" @change="(val) => themeStore.setTheme('tableHeaderColor', val)" />
+                            </div>
+                        </div>
+
+                        <!-- Table Body Settings -->
+                        <div class="space-y-4">
+                            <h4 class="text-sm font-bold text-gray-500 uppercase tracking-widest border-b pb-1">Table Body</h4>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Background Color</span>
+                                <el-color-picker v-model="themeStore.tableBodyBg" @change="(val) => themeStore.setTheme('tableBodyBg', val)" />
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Text Color</span>
+                                <el-color-picker v-model="themeStore.tableBodyColor" @change="(val) => themeStore.setTheme('tableBodyColor', val)" />
+                            </div>
+                        </div>
+
+                        <!-- Form & General Settings -->
+                        <div class="space-y-4">
+                            <h4 class="text-sm font-bold text-gray-500 uppercase tracking-widest border-b pb-1">Forms</h4>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Form Header Background</span>
+                                <el-color-picker v-model="themeStore.formHeaderBg" @change="(val) => themeStore.setTheme('formHeaderBg', val)" />
+                            </div>
+                        </div>
+
+                        <!-- Button Settings -->
+                        <div class="space-y-4">
+                            <h4 class="text-sm font-bold text-gray-500 uppercase tracking-widest border-b pb-1">Global Buttons</h4>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Primary Color (Save/Update)</span>
+                                <el-color-picker v-model="themeStore.primaryBtnBg" @change="(val) => themeStore.setTheme('primaryBtnBg', val)" />
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Danger Color (Cancel/Delete)</span>
+                                <el-color-picker v-model="themeStore.dangerBtnBg" @change="(val) => themeStore.setTheme('dangerBtnBg', val)" />
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Success Color (Excel/Add)</span>
+                                <el-color-picker v-model="themeStore.successBtnBg" @change="(val) => themeStore.setTheme('successBtnBg', val)" />
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Warning Color (PDF/Status)</span>
+                                <el-color-picker v-model="themeStore.warningBtnBg" @change="(val) => themeStore.setTheme('warningBtnBg', val)" />
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Info Color (Back/Filter)</span>
+                                <el-color-picker v-model="themeStore.infoBtnBg" @change="(val) => themeStore.setTheme('infoBtnBg', val)" />
+                            </div>
+                        </div>
+                    </div>
+                </el-card>
+
+                <!-- Logo Section -->
+                <el-form-item label="Logo" class="mt-6">
                     <div class="relative w-full">
                         <!-- Editable upload (only for new settings) -->
                         <el-upload v-if="!isExistingSettings" class="w-full" :auto-upload="false" :show-file-list="false"
@@ -116,15 +191,18 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useSettingsStore } from '@/stores/settingsStore'
+import { useThemeStore } from '@/stores/themeStore'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
     Edit,
     UploadFilled,
     Delete,
     Check,
-    RefreshLeft
+    RefreshLeft,
+    Brush
 } from '@element-plus/icons-vue'
 
+const themeStore = useThemeStore()
 const settingsStore = useSettingsStore()
 const loading = ref(false)
 const formRef = ref(null)

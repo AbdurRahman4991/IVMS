@@ -12,14 +12,14 @@
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" @click="$router.push('/purchase-requisition-lists')">Cancel</el-button>
-        <el-button size="small" type="primary" plain @click="handleSave('Draft')" :loading="saving">Save Draft</el-button>
-        <el-button size="small" type="primary" @click="handleSave('Pending')" :loading="saving">Submit</el-button>
+        <el-button size="small" class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.push('/purchase-requisition-lists')">Cancel</el-button>
+        <el-button size="small" :loading="saving" class="!border-2 !border-[var(--primary-btn-bg)] !text-[var(--primary-btn-bg)] bg-transparent hover:bg-[var(--primary-btn-bg)] hover:text-[var(--primary-btn-color)] transition-all font-bold" @click="handleSave('Draft')">Save Draft</el-button>
+        <el-button size="small" :loading="saving" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Pending')">Submit</el-button>
       </div>
     </div>
 
     <!-- Main Form Grid (Dense Screenshot Style - Refined) -->
-    <div class="bg-[#c0d5e8] p-4 rounded border border-gray-400 shadow-inner mb-4">
+    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
       <el-form :model="form" label-position="left" label-width="100px" size="small" class="dense-form">
         <el-row :gutter="20">
           <!-- Left Col -->
@@ -181,12 +181,12 @@
               </div>
             </el-form-item>
           </el-col>
-          <el-col :span="4" class="flex items-end pb-1 gap-1">
-            <el-button type="primary" class="flex-1 !h-8 !font-black sm-btn shadow-sm" @click="addItem">
-              <el-icon class="mr-1"><Plus /></el-icon> ADD
+          <el-col :span="24" class="flex justify-end pb-1 gap-2 mt-2">
+            <el-button class="!w-36 !h-9 !font-black sm-btn shadow-md hover:shadow-lg !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all active:scale-95" @click="addItem">
+              <el-icon class="mr-1 text-lg"><Plus /></el-icon> ADD ITEM
             </el-button>
-            <el-button type="warning" plain class="flex-1 !h-8 !font-black sm-btn !border-2 !border-warning/30" @click="resetItemForm">
-              <el-icon class="mr-1"><RefreshRight /></el-icon> CLEAR
+            <el-button class="!w-36 !h-9 !font-black sm-btn shadow-md hover:shadow-lg !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">
+              <el-icon class="mr-1 text-lg"><RefreshRight /></el-icon> CLEAR FORM
             </el-button>
           </el-col>
         </el-row>
@@ -196,7 +196,7 @@
     <!-- Result Table (Matches ItemList style) -->
     <div class="overflow-x-auto border border-gray-300 rounded shadow-sm">
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-gray-100 font-bold select-none">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none">
           <tr>
             <th class="th w-[80px]">Code</th>
             <th class="th">Item</th>
@@ -373,38 +373,48 @@ const handleSave = async (status) => {
 
 <style scoped>
 .pr-form {
-  @apply bg-gray-50 p-2 min-h-screen;
+  background-color: #f9fafb;
+  padding: 0.5rem;
+  min-height: 100vh;
 }
 
 .dense-form :deep(.el-form-item) {
-  @apply !mb-1;
+  margin-bottom: 0.25rem !important;
 }
 
 .dense-form :deep(.el-form-item__label) {
-  @apply !text-[11px] !pb-0;
+  font-size: 11px !important;
+  padding-bottom: 0 !important;
 }
 
 .compact-input :deep(.el-input__inner) {
-  @apply !h-6 !text-xs;
+  height: 1.5rem !important;
+  font-size: 0.75rem !important;
 }
 
 .dense-item-form :deep(.el-form-item) {
-  @apply !mb-0;
+  margin-bottom: 0 !important;
 }
 
 .dense-item-form :deep(.el-form-item__label) {
-  @apply !text-[10px] !font-bold !pb-0 !mb-[-4px];
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  padding-bottom: 0 !important;
+  margin-bottom: -4px !important;
 }
 
 .th {
   border: 1px solid #ccc;
   padding: 4px;
   text-align: left;
-  background-color: #f3f4f6;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .td {
   border: 1px solid #eee;
   padding: 4px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 </style>

@@ -133,8 +133,8 @@
 
                 <!-- Footer -->
                 <template #footer>
-                    <el-button @click="isModalOpen=false">Cancel</el-button>
-                    <el-button type="primary" :loading="saving" @click="saveAssignRole">
+                    <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen=false">Cancel</el-button>
+                    <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" :loading="saving" @click="saveAssignRole">
                         <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
                         {{ isEdit ? 'Update Assign User' : 'Assign User' }}
                     </el-button>
@@ -152,7 +152,7 @@
             </el-table>
 
             <template #footer>
-                <el-button @click="usersModalVisible = false">
+                <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="usersModalVisible = false">
                     Close
                 </el-button>
             </template>

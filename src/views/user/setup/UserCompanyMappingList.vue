@@ -2,13 +2,13 @@
   <div class="mob">
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">User-Company Mapping</h2>
-      <el-button type="info" @click="$router.back()">Back</el-button>
+      <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
     </div>
 
     <!-- Table Section -->
     <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
       <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-secondary text-white sticky top-0 z-10">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
             <th class="th w-[70px] text-center">SL</th>
             <th class="th text-left">Full Name</th>
@@ -40,7 +40,7 @@
               <button
                 type="button"
                 @click="openMappingModal(row)"
-                class="px-3 py-1 bg-secondary text-white rounded text-xs font-semibold hover:bg-opacity-90 transition-all"
+                class="px-3 py-1 bg-[var(--primary-btn-bg)] text-white rounded text-xs font-semibold hover:bg-opacity-90 transition-all"
               >
                 Assign
               </button>
@@ -132,12 +132,11 @@
 
       <template #footer>
         <div class="flex justify-end gap-3 px-2">
-          <el-button @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
           <el-button
-            type="primary"
             :loading="saving"
             @click="handleSave"
-            class="!px-10 font-bold"
+            class="!px-10 font-bold !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90"
           >
             Save Mapping
           </el-button>
@@ -222,12 +221,16 @@ const handleSave = async () => {
   border: 1px solid #1e40af;
   padding: 0.75rem 1rem;
   white-space: nowrap;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .td {
   border: 1px solid #d1d5db;
   padding: 0.75rem 1rem;
   white-space: nowrap;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 
 :deep(.el-checkbox__label) {

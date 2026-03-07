@@ -146,7 +146,7 @@
     <template #footer>
       <div class="flex gap-3 p-2">
         <el-button @click="visible = false" class="flex-1 !h-12 !rounded-xl">Discard</el-button>
-        <el-button type="primary" @click="handleSubmit" class="flex-1 !h-12 !rounded-xl font-bold shadow-lg shadow-blue-200">
+        <el-button type="primary" @click="handleSubmit" class="flex-1 !h-12 !rounded-xl font-bold shadow-lg shadow-blue-200 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none">
           {{ isEdit ? 'Save Changes' : 'Confirm & Add Item' }}
         </el-button>
       </div>

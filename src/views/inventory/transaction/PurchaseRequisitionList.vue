@@ -37,7 +37,7 @@
     <!-- Table (ItemList style - Raw HTML Table) -->
     <div class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm">
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-secondary text-white sticky top-0 z-10">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[120px]">PR No</th>
@@ -54,7 +54,7 @@
             <td class="td text-center">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
-            <td class="td font-bold text-blue-600">{{ row.pr_no || 'Draft' }}</td>
+            <td class="td font-bold">{{ row.pr_no || 'Draft' }}</td>
             <td class="td">{{ row.date }}</td>
             <td class="td uppercase">{{ row.department_name }}</td>
             <td class="td text-center">{{ row.items_count }}</td>
@@ -133,15 +133,16 @@ const resetFilters = () => {
   padding: 0.5rem;
   text-align: left;
   white-space: nowrap;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .td {
-  border: 1px solid #d1d5db; /* Gray border */
   padding: 0.4rem 0.5rem;
   white-space: nowrap;
 }
 
 .bg-secondary {
-  background-color: #3b4b61; /* Navy header */
+  /* background-color: #3b4b61; */ /* Navy header overridden by .th bg */
 }
 </style>

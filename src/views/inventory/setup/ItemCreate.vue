@@ -37,7 +37,7 @@
                           :value="c.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('category')"
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('category')"
                         >+</el-button
                       >
                     </div>
@@ -58,7 +58,7 @@
                           :value="g.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('group')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('group')">+</el-button>
                     </div>
                   </el-form-item>
 
@@ -77,7 +77,7 @@
                           :value="u.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('unit')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('unit')">+</el-button>
                     </div>
                   </el-form-item>
                 </el-col>
@@ -102,7 +102,7 @@
                           :value="c.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('color')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('color')">+</el-button>
                     </div>
                   </el-form-item>
 
@@ -121,7 +121,7 @@
                           :value="t.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('style')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('style')">+</el-button>
                     </div>
                   </el-form-item>
 
@@ -140,7 +140,7 @@
                           :value="b.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('brand')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('brand')">+</el-button>
                     </div>
                   </el-form-item>
 
@@ -159,7 +159,7 @@
                           :value="m.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('model')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('model')">+</el-button>
                     </div>
                   </el-form-item>
                 </el-col>
@@ -182,7 +182,7 @@
                           :value="s.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('size')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('size')">+</el-button>
                     </div>
                   </el-form-item>
 
@@ -201,7 +201,7 @@
                           :value="g.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('grade')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('grade')">+</el-button>
                     </div>
                   </el-form-item>
                 </el-col>
@@ -222,7 +222,7 @@
                           :value="o.id"
                         />
                       </el-select>
-                      <el-button type="primary" circle @click="openSubModal('origin')">+</el-button>
+                      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('origin')">+</el-button>
                     </div>
                   </el-form-item>
 
@@ -250,8 +250,8 @@
         </div>
 
         <div class="flex justify-end gap-4 mt-8">
-          <el-button @click="$router.back()">Cancel</el-button>
-          <el-button type="primary" @click="saveItem" :loading="saving">Save Item</el-button>
+          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="$router.back()">Cancel</el-button>
+          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveItem" :loading="saving">Save Item</el-button>
         </div>
       </el-form>
     </div>
@@ -292,8 +292,8 @@
         </div>
       </el-form>
       <template #footer>
-        <el-button @click="closeSubModal">Cancel</el-button>
-        <el-button type="primary" @click="saveSubEntity" :loading="subModal.saving">Save</el-button>
+        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="closeSubModal">Cancel</el-button>
+        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveSubEntity" :loading="subModal.saving">Save</el-button>
       </template>
     </el-dialog>
   </div>

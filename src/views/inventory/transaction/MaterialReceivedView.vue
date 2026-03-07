@@ -17,10 +17,10 @@
         </div>
       </div>
       <div class="flex gap-3">
-        <el-button @click="$router.push('/material-received-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6">
+        <el-button @click="$router.push('/material-received-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] border-none hover:opacity-90">
           Back to List
         </el-button>
-        <el-button type="primary" size="large" @click="$router.push(`/material-received-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20">
+        <el-button size="large" @click="$router.push(`/material-received-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none hover:opacity-90">
           Edit Receipt
         </el-button>
       </div>
@@ -55,7 +55,7 @@
       </div>
       
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-slate-50 text-slate-400 uppercase tracking-widest font-black text-[9px]">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase tracking-widest font-black text-[9px]">
           <tr>
             <th class="th-ve w-[60px] text-center">SL</th>
             <th class="th-ve text-left">MATERIAL DESCRIPTION</th>
@@ -146,7 +146,19 @@ const getStatusClass = (status) => {
 </script>
 
 <style scoped>
-.mrr-view { @apply bg-slate-50/50 min-h-screen text-slate-700; }
-.th-ve { @apply px-6 py-4; }
-.td-ve { @apply px-6 py-6; }
+.mrr-view {
+  background-color: rgba(248, 250, 252, 0.5);
+  min-height: 100vh;
+  color: #334155;
+}
+.th-ve {
+  padding: 1rem 1.5rem !important;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+}
+.td-ve {
+  padding: 1.5rem 1.5rem !important;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+}
 </style>

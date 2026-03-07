@@ -37,7 +37,7 @@
     <!-- Table -->
     <div class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm">
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-secondary text-white sticky top-0 z-10 font-bold">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[130px]">IR Number</th>
@@ -54,7 +54,7 @@
             <td class="td text-center">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
-            <td class="td font-bold text-blue-600 tracking-tight">{{ row.ir_no || 'DRAFT' }}</td>
+            <td class="td font-bold tracking-tight">{{ row.ir_no || 'DRAFT' }}</td>
             <td class="td whitespace-nowrap">{{ row.date }}</td>
             <td class="td font-semibold italic">{{ row.department_name }}</td>
             <td class="td text-center">{{ row.items_count }}</td>
@@ -145,9 +145,12 @@ const resetFilters = () => {
 
 <style scoped>
 .ir-list { @apply bg-gray-50 p-4 min-h-screen text-gray-700; }
-.th { border: 1px solid #1e3a8a; padding: 0.6rem; text-align: left; }
-.td { border: 1px solid #e5e7eb; padding: 0.5rem 0.6rem; }
-.bg-secondary { background-color: #334155; }
+.th { 
+  @apply border border-blue-900 p-2 text-left;
+}
+.td { 
+  @apply border border-gray-200 p-2;
+}
+.bg-secondary { /* background-color: #334155; */ }
 .status-badge { @apply px-2 py-0.5 rounded text-[10px] uppercase font-black; }
 </style>
-

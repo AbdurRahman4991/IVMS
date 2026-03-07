@@ -12,8 +12,8 @@
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" type="primary" class="!bg-[var(--primary-btn-bg)]" @click="handleSave('Verified')" :loading="saving">Save</el-button>
-        <el-button size="small" type="danger" plain class="legacy-btn" @click="$router.push('/quality-certificate-lists')">Cancel</el-button>
+        <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Verified')" :loading="saving">Save</el-button>
+        <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/quality-certificate-lists')">Cancel</el-button>
       </div>
     </div>
 
@@ -100,7 +100,7 @@
     <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
       <div class="max-h-[400px] overflow-auto">
         <table class="min-w-full border-collapse text-[11px]">
-          <thead class="bg-gray-100 font-bold select-none sticky top-0 z-10">
+          <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
             <tr>
               <th class="th w-[80px]">Code</th>
               <th class="th">Item</th>
@@ -240,10 +240,25 @@ const handleSave = async (status) => {
 </script>
 
 <style scoped>
-.qc-form { @apply bg-slate-50 p-2 min-h-screen font-sans; }
-.dense-form :deep(.el-form-item) { @apply !mb-1; }
-.dense-form :deep(.el-form-item__label) { @apply !text-[11px] !pb-0 !font-bold text-slate-700; }
-.compact-input :deep(.el-input__inner) { @apply !h-6 !text-xs; }
+.qc-form {
+  background-color: #f8fafc;
+  padding: 0.5rem;
+  min-height: 100vh;
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+.dense-form :deep(.el-form-item) {
+  margin-bottom: 0.25rem !important;
+}
+.dense-form :deep(.el-form-item__label) {
+  font-size: 11px !important;
+  padding-bottom: 0 !important;
+  font-weight: 700 !important;
+  color: #334155 !important;
+}
+.compact-input :deep(.el-input__inner) {
+  height: 1.5rem !important;
+  font-size: 0.75rem !important;
+}
 
 .th { 
   border: 1px solid #ccc; padding: 4px 6px; text-align: left; 
@@ -251,8 +266,27 @@ const handleSave = async (status) => {
 }
 .td { border: 1px solid #eee; padding: 4px 6px; }
 
-.legacy-btn { @apply !rounded-none !border-[var(--primary-btn-bg)] !text-[var(--primary-btn-bg)] font-bold hover:!bg-[var(--primary-btn-bg)] hover:!text-white transition-colors min-w-[80px] shadow-sm; }
+.legacy-btn {
+  border-radius: 0 !important;
+  border: 1px solid var(--primary-btn-bg) !important;
+  color: var(--primary-btn-bg) !important;
+  font-weight: 700 !important;
+  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
+  min-width: 80px;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+}
+.legacy-btn:hover {
+  background-color: var(--primary-btn-bg) !important;
+  color: #fff !important;
+}
 
-:deep(.el-input__wrapper) { @apply !shadow-none border border-slate-300 rounded-none; }
-:deep(.el-input-number.is-controls-right .el-input__wrapper) { @apply !px-0; }
+:deep(.el-input__wrapper) {
+  box-shadow: none !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 0 !important;
+}
+:deep(.el-input-number.is-controls-right .el-input__wrapper) {
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
 </style>

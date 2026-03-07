@@ -34,7 +34,7 @@
         <h2 class="flex items-center gap-2"><i class="ri-list-check"></i> Role List</h2>
 
         <div class="flex items-center gap-2">
-          <el-button v-can="'role-create'" type="primary" @click="openModal(null)">
+          <el-button v-can="'role-create'" type="primary" @click="openModal(null)" class="!bg-[var(--primary-btn-bg)]">
             <i class="ri-add-line mr-1"></i> New Role
           </el-button>
         </div>
@@ -44,7 +44,8 @@
         :data="store.roles"
         stripe
         class="light-table"
-        :cell-style="{ padding: '12px 0' }"
+        :cell-style="{ padding: '12px 0', backgroundColor: 'var(--table-body-bg)', color: 'var(--table-body-color)' }"
+        :header-cell-style="{ backgroundColor: 'var(--table-header-bg)', color: 'var(--table-header-color)' }"
         v-loading="store.loading"
       >
         <el-table-column label="#" width="60">
@@ -176,8 +177,8 @@
         </el-form>
 
         <template #footer>
-          <el-button @click="isModalOpen = false">Cancel</el-button>
-          <el-button type="primary" :loading="saving" @click="saveRole">
+          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" :loading="saving" @click="saveRole">
             <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
             {{ isEdit ? 'Update Role' : 'Create Role' }}
           </el-button>

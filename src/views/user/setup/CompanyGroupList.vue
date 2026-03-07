@@ -13,7 +13,7 @@
     <!-- Table -->
     <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
       <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-secondary text-white sticky top-0 z-1">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-1">
           <tr>
             <th class="th">SL</th>
             <th v-for="f in groupCompanyFields" :key="f.key" class="th">
@@ -55,7 +55,7 @@
             </td>
 
             <td class="td" v-can="'brand-edit'">
-              <button @click="openModal(row)" class="px-2 py-1 bg-secondary text-white rounded mr-2">
+              <button @click="openModal(row)" class="px-2 py-1 bg-[var(--primary-btn-bg)] text-white rounded mr-2">
                 Edit
               </button>
             </td>
@@ -400,10 +400,14 @@ onMounted(() => store.fetchGroups(1))
   border: 1px solid #1e40af;
   padding: 0.5rem 1rem;
   text-align: left;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
 
 .td {
   border: 1px solid #d1d5db;
   padding: 0.5rem 1rem;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 </style>

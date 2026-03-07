@@ -1,6 +1,6 @@
 <template>
   <!-- Navbar -->
-  <header class="bg-white text-white h-6 fixed top-0 inset-x-0 z-50">
+  <header class="bg-white text-white h-4 fixed top-0 inset-x-0 z-50">
     <div class="container mx-auto flex justify-between items-center py-1 px-4">
       <h1 class="flex items-center gap-2 text-lg lg:text-xl font-bold tracking-wide">
         <img class="h-6" :src="img" alt="logo" />
@@ -13,7 +13,7 @@
       <div v-if="auth.token" class="relative hidden md:block" ref="dropdownRef">
         <button
           @click="toggleDropdown"
-          class="flex items-center gap-1 bg-primary hover:bg-secondary px-3 py-2 rounded text-sm font-medium transition"
+          class="flex items-center gap-1 bg-primary hover:bg-secondary px-1 py-1 rounded text-sm font-medium transition"
         >
           <span>{{ auth.user?.name || 'User' }}</span>
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

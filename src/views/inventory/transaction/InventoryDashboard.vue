@@ -112,7 +112,8 @@ const operations = [
 
 <style scoped>
 .inventory-dashboard {
-  background-color: #f8fafc; /* Slate 50 */
+  background-color: var(--table-body-bg);
+  min-height: 100vh;
 }
 
 .operation-card {

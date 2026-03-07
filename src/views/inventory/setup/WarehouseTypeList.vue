@@ -4,8 +4,8 @@
       <h2 class="text-xl font-semibold text-gray-700">Warehouse Type Lists</h2>
 
       <div class="flex gap-2">
-        <el-button type="info" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" type="primary" @click="openModal()">
+        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+        <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="openModal()">
           + Add {{ title }}
         </el-button>
       </div>
@@ -14,31 +14,29 @@
     <!-- Table -->
     <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
       <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-secondary text-white sticky top-0 z-10">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
-            <th class="th">SL</th>
+            <th class="th w-[70px] text-center">SL</th>
             <th v-for="f in warehouseTypeFields" :key="f.key" class="th">
               {{ f.label }}
             </th>
-            <th class="th">Action</th>
+            <th class="th w-[120px] text-center">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in store.warehouseTypes" :key="row.id">
-            <td class="td text-center font-semibold text-gray-800">
+          <tr v-for="(row, index) in (store.warehouseTypes ?? [])" :key="row.id ?? index">
+            <td class="td text-center font-semibold">
               {{ index + 1 }}
             </td>
 
-            <td v-for="f in warehouseTypeFields" :key="f.key" class="td font-mono text-gray-800">
+            <td v-for="f in warehouseTypeFields" :key="f.key" class="td font-mono text-center">
               <!-- Status -->
               <template v-if="f.key === 'status'">
                 <span
-                  :class="
-                    String(row?.status) === '1'
-                      ? 'text-green-600 font-bold'
-                      : 'text-red-600 font-bold'
-                  "
+                  :class="String(row?.status) === '1'
+                    ? 'text-green-600 font-bold'
+                    : 'text-red-600 font-bold'"
                 >
                   {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
                 </span>
@@ -50,20 +48,20 @@
               </template>
             </td>
 
-            <td class="td" v-can="'user-edit'">
+            <td class="td text-center" v-can="'user-edit'">
               <button
                 type="button"
                 @click="openModal(row)"
-                class="px-2 py-1 bg-secondary text-white rounded mr-2"
+                class="px-2 py-1 bg-[var(--info-btn-bg)] text-white rounded hover:opacity-90 transition-all shadow-sm"
               >
                 Edit
               </button>
             </td>
           </tr>
 
-          <tr v-if="!store.warehouses || store.warehouses.length === 0">
+          <tr v-if="!store.warehouseTypes || store.warehouseTypes.length === 0">
             <td :colspan="warehouseTypeFields.length + 2" class="td text-center text-gray-500 py-6">
-              No Warehouses found.
+              No warehouse types found.
             </td>
           </tr>
         </tbody>
@@ -84,10 +82,10 @@
 
     <!-- MODAL -->
     <el-dialog
-      :title="isEdit ? 'Edit Warehouse' : 'Add Warehouse'"
+      :title="isEdit ? 'Edit Warehouse Type' : 'Add Warehouse Type'"
       v-model="isModalOpen"
       width="760px"
-      class="warehouse-dialog"
+      class="warehouse-type-dialog"
       :close-on-click-modal="false"
       @close="handleDialogClose"
     >
@@ -95,14 +93,14 @@
         ref="formRef"
         :model="form"
         :rules="rules"
-        label-width="120px"
+        label-width="140px"
         class="warehouse-type-form"
       >
         <div class="form-card">
           <el-row :gutter="16">
             <el-col :xs="24" :md="24">
               <el-form-item label="Name" prop="name">
-                <el-input v-model="form.name" placeholder="Enter warehouse name" />
+                <el-input v-model="form.name" placeholder="Enter warehouse type name" />
               </el-form-item>
 
               <el-form-item label="Description" prop="description">
@@ -114,11 +112,9 @@
                   resize="none"
                 />
               </el-form-item>
-              <el-form-item label="Status" prop="status">
-                <el-select v-model="form.status" placeholder="Select status" class="w-full">
-                  <el-option label="Active" value="1" />
-                  <el-option label="Inactive" value="0" />
-                </el-select>
+
+              <el-form-item label="Active ?" prop="active">
+                <el-checkbox v-model="form.active"></el-checkbox>
               </el-form-item>
             </el-col>
           </el-row>
@@ -126,8 +122,8 @@
       </el-form>
 
       <template #footer>
-        <el-button @click="isModalOpen = false">Cancel</el-button>
-        <el-button type="primary" @click="saveWarehouseType" :loading="saving">
+        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
+        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveWarehouseType" :loading="saving">
           {{ isEdit ? 'Update' : 'Save' }}
         </el-button>
       </template>
@@ -141,20 +137,26 @@ import { ElMessage } from 'element-plus'
 import { useWarehouseTypeStore } from '@/stores/inventory/setup/warehouseTypeStore'
 
 const store = useWarehouseTypeStore()
-const title = 'Warehouse'
+const title = 'Warehouse Type'
 
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
-
-const formRef = ref()
+const formRef = ref(null)
 
 const form = reactive({
   id: null,
   name: '',
-  short_name: '',
-  status: '1',
+  description: '',
+  active: true,
 })
+
+function activeToStatus(active) {
+  return active ? '1' : '0'
+}
+function statusToActive(status) {
+  return String(status ?? '1') === '1'
+}
 
 const rules = {
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
@@ -168,8 +170,8 @@ const warehouseTypeFields = [
 function resetForm() {
   form.id = null
   form.name = ''
-  form.short_name = ''
-  form.status = '1'
+  form.description = ''
+  form.active = true
   formRef.value?.clearValidate?.()
 }
 
@@ -186,7 +188,7 @@ function openModal(item = null) {
     form.id = item.id ?? null
     form.name = item.name ?? ''
     form.description = item.description ?? ''
-    form.status = String(item.status ?? '1')
+    form.active = statusToActive(item.status)
   } else {
     isEdit.value = false
   }
@@ -200,7 +202,6 @@ function onPageChange(page) {
 
 async function saveWarehouseType() {
   if (!formRef.value) return
-
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
@@ -210,20 +211,20 @@ async function saveWarehouseType() {
       id: form.id,
       name: form.name,
       description: form.description,
-      status: form.status,
+      status: activeToStatus(form.active),
     }
 
     if (isEdit.value) {
       await store.updateWarehouseType(payload)
-      ElMessage.success('Warehouse updated successfully!')
+      ElMessage.success('Warehouse Type updated successfully!')
     } else {
       await store.addWarehouseType(payload)
-      ElMessage.success('Warehouse added successfully!')
+      ElMessage.success('Warehouse Type added successfully!')
     }
 
     isModalOpen.value = false
     resetForm()
-    store.fetchWarehouseTypes(store.pagination?.current_page ?? 1)
+    await store.fetchWarehouseTypes(store.pagination?.current_page ?? 1)
   } catch (e) {
     ElMessage.error(e?.message || 'Something went wrong!')
   } finally {
@@ -231,8 +232,8 @@ async function saveWarehouseType() {
   }
 }
 
-onMounted(() => {
-  store.fetchWarehouseTypes(1)
+onMounted(async () => {
+  await store.fetchWarehouseTypes(1)
 })
 </script>
 
@@ -254,17 +255,5 @@ onMounted(() => {
 
 .warehouse-type-form :deep(.el-form-item__label) {
   font-weight: 600;
-  color: #2b3a55;
-}
-
-.th {
-  border: 1px solid #1e40af;
-  padding: 0.5rem 1rem;
-  text-align: left;
-}
-
-.td {
-  border: 1px solid #d1d5db;
-  padding: 0.5rem 1rem;
 }
 </style>

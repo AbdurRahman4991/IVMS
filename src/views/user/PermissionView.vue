@@ -10,7 +10,7 @@
         <!-- Table -->
         <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
             <table class="min-w-full table-fixed border-collapse text-sm">
-                <thead class="bg-secondary text-white sticky top-0 z-1">
+                <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-1">
                     <tr>
                         <th class="th">SL</th>
                         <th class="th">Name</th>
@@ -20,15 +20,15 @@
                 </thead>
                 <tbody>
                     <tr v-for="(value, index) in store.permissions" :key="value.id"
-                        :style="{ backgroundColor: moduleColors[value.module], color: '#fff' }">
+                        :style="{ opacity: 0.9 }">
                         <!-- Serial Number -->
-                        <td class="td text-center font-semibold text-gray-800">{{ index + 1 }}</td>
+                        <td class="td text-center font-semibold">{{ index + 1 }}</td>
 
-                        <td class="td font-mono text-gray-800">
+                        <td class="td font-mono">
 
                             {{ value.name ?? 'N/A' }}
                         </td>
-                        <td class="td font-mono text-gray-800">
+                        <td class="td font-mono">
 
                             {{ value.module ?? 'N/A' }}
                         </td>
@@ -66,8 +66,8 @@
             </el-form>
 
             <template #footer>
-                <el-button @click="isModalOpen = false">Cancel</el-button>
-                <el-button type="primary" @click="savePermission" :loading="saving">
+                <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
+                <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="savePermission" :loading="saving">
                     {{ isEdit ? "Update" : "Save" }}
                 </el-button>
             </template>
@@ -182,11 +182,15 @@ onMounted(() => store.fetchPermissions(1))
     border: 1px solid #1e40af;
     padding: 0.5rem 1rem;
     text-align: left;
+    background-color: var(--table-header-bg);
+    color: var(--table-header-color);
 }
 
 .td {
     border: 1px solid #d1d5db;
     padding: 0.5rem 1rem;
+    background-color: var(--table-body-bg);
+    color: var(--table-body-color);
 }
 
 .page-btn {
