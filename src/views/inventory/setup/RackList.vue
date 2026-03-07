@@ -4,8 +4,8 @@
       <h2 class="text-xl font-semibold text-gray-700">Rack Lists</h2>
 
       <div class="flex gap-2">
-        <el-button type="info" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" type="primary" @click="openModal()">
+        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+        <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
           + Add {{ title }}
         </el-button>
       </div>
@@ -52,7 +52,7 @@
               <button
                 type="button"
                 @click="openModal(row)"
-                class="px-2 py-1 bg-[var(--primary-btn-bg)] text-white rounded"
+                class="px-2 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded hover:opacity-90 transition-all shadow-sm"
               >
                 Edit
               </button>

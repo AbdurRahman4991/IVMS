@@ -1,0 +1,122 @@
+<template>
+  <div class="mob qc-return-list">
+    <!-- Header -->
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">QC Return List</h2>
+      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/quality-certificate-return-create')">
+        <el-icon class="mr-1"><Plus /></el-icon> New QC Return
+      </el-button>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white p-3 border border-gray-200 rounded shadow-sm mb-4">
+      <el-form :inline="true" :model="store.filters" size="default">
+        <el-form-item label="Search">
+          <el-input v-model="store.filters.search" placeholder="Return No / QC No..." clearable @keyup.enter="handleSearch" class="!w-48" />
+        </el-form-item>
+        <el-form-item label="Status">
+          <el-select v-model="store.filters.status" placeholder="All" clearable class="!w-32">
+            <el-option label="Pending" value="Pending" />
+            <el-option label="Completed" value="Completed" />
+            <el-option label="Cancelled" value="Cancelled" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">Search</el-button>
+          <el-button @click="resetFilters">Reset</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <!-- Table -->
+    <div class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm">
+      <table class="min-w-full border-collapse text-xs">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
+          <tr>
+            <th class="th w-[50px] text-center">SL</th>
+            <th class="th w-[130px]">Return Number</th>
+            <th class="th w-[100px]">Date</th>
+            <th class="th w-[150px]">QC Ref Number</th>
+            <th class="th w-[100px] text-center">Items</th>
+            <th class="th w-[100px]">Status</th>
+            <th class="th w-[120px] text-center">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, index) in store.returns" :key="row.id || index" class="hover:bg-gray-50 border-b border-gray-200">
+            <td class="td text-center">{{ index + 1 }}</td>
+            <td class="td font-bold">{{ row.return_no || 'Pending' }}</td>
+            <td class="td">{{ row.date }}</td>
+            <td class="td font-mono">{{ row.qc_ref }}</td>
+            <td class="td text-center">{{ row.items_count }}</td>
+            <td class="td">
+              <span :class="getStatusClass(row.status)" class="px-2 py-0.5 rounded text-[10px] font-black uppercase">
+                {{ row.status }}
+              </span>
+            </td>
+            <td class="td text-center">
+              <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                <el-button size="small" 
+                  class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
+                  @click="handleView(row.id)" 
+                  
+                >
+                  View
+                </el-button>
+                <el-button size="small" 
+                  class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
+                  @click="$router.push(`/quality-certificate-return-edit/${row.id}`)" 
+                  
+                >
+                  Edit
+                </el-button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="store.returns.length === 0">
+            <td colspan="7" class="td text-center text-gray-400 py-16 bg-gray-50 italic">No records found.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useQCReturnStore } from '@/stores/inventory/transaction/qcReturnStore'
+import { Plus } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+
+const store = useQCReturnStore()
+const router = useRouter()
+
+onMounted(() => store.fetchReturns())
+
+const getStatusClass = (status) => {
+  if (status === 'Pending') return 'bg-orange-100 text-orange-600'
+  if (status === 'Completed') return 'bg-green-100 text-green-700'
+  return 'bg-gray-100 text-gray-500'
+}
+
+const handleSearch = () => store.fetchReturns(1)
+const resetFilters = () => {
+  store.filters = { search: '', status: '' }
+  store.fetchReturns(1)
+}
+
+const handleView = (id) => {
+  ElMessage.info('View mode is under development.')
+}
+</script>
+
+<style scoped>
+.qc-return-list { background-color: #f9fafb; padding: 1rem; min-height: 100vh; color: #374151; }
+.th { 
+  border: 1px solid #1e3a8a; padding: 0.6rem; text-align: left; 
+}
+.td { 
+  border: 1px solid #e5e7eb; padding: 0.5rem 0.6rem; 
+}
+</style>

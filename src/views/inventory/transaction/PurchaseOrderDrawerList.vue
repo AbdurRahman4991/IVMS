@@ -59,7 +59,7 @@
                    <el-button circle size="small" @click="$router.push(`/purchase-order-view/${row.id}`)" class="!bg-slate-50 border-none hover:shadow-lg">
                       <el-icon><View /></el-icon>
                    </el-button>
-                   <el-button circle size="small" type="primary" plain @click="$router.push(`/purchase-order-drawer-edit/${row.id}`)" class="hover:shadow-lg">
+                   <el-button circle size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" @click="$router.push(`/purchase-order-drawer-edit/${row.id}`)" class="hover:shadow-lg">
                       <el-icon><Edit /></el-icon>
                    </el-button>
                 </div>

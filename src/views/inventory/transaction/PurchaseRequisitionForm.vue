@@ -224,7 +224,7 @@
             <td class="td text-center">{{ item.required_date }}</td>
             <td class="td">{{ item.warehouse_name }}</td>
             <td class="td text-center">
-              <button @click="removeItem(idx)" class="bg-gray-200 hover:bg-red-500 hover:text-white px-2 rounded font-bold">X</button>
+              <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
             </td>
             <td class="td">{{ item.rack_name }}</td>
             <td class="td text-gray-500 italic">{{ item.item_remarks }}</td>

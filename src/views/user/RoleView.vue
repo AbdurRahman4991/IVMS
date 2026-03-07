@@ -34,7 +34,7 @@
         <h2 class="flex items-center gap-2"><i class="ri-list-check"></i> Role List</h2>
 
         <div class="flex items-center gap-2">
-          <el-button v-can="'role-create'" type="primary" @click="openModal(null)" class="!bg-[var(--primary-btn-bg)]">
+          <el-button v-can="'role-create'" @click="openModal(null)" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold">
             <i class="ri-add-line mr-1"></i> New Role
           </el-button>
         </div>
@@ -83,8 +83,7 @@
                 <el-button
                   v-can="'role-edit'"
                   circle
-                  type="primary"
-                  plain
+                  class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 shadow-sm transition-all"
                   size="small"
                   icon="ri-shield-key-line"
                   @click="openModal(row, 'permissions')"

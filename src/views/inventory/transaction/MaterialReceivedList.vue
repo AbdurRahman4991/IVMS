@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">Material Received (MRR) List</h2>
-      <el-button type="primary" @click="$router.push('/material-received-create')">
+      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/material-received-create')">
         <el-icon class="mr-1"><Plus /></el-icon> New MRR
       </el-button>
     </div>
@@ -58,21 +58,17 @@
             </td>
             <td class="td text-center">
               <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                <el-button 
-                  size="small" 
-                  type="info" 
-                  plain 
+                <el-button size="small" 
+                  class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
                   @click="$router.push(`/material-received-view/${row.id}`)" 
-                  class="!border-none !bg-slate-100 hover:!bg-slate-200 !text-slate-600 font-bold"
+                  
                 >
                   View
                 </el-button>
-                <el-button 
-                  size="small" 
-                  type="primary" 
-                  plain 
+                <el-button size="small" 
+                  class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
                   @click="$router.push(`/material-received-edit/${row.id}`)" 
-                  class="hover:shadow-md !border-sky-200 !text-sky-600 font-bold"
+                  
                 >
                   Edit
                 </el-button>

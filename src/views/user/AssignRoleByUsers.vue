@@ -56,7 +56,7 @@
 
                             <!-- Assign Users Button -->
                             <el-tooltip content="Assign Users" placement="top">
-                                <el-button v-can="'assign-user-permission'" circle type="success" plain size="small"
+                                <el-button v-can="'assign-user-permission'" circle class="!bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] border-none hover:opacity-90 shadow-sm transition-all" size="small"
                                     icon="ri-user-add-line" @click="openModal(row, 'users')" />
                             </el-tooltip>
                         </div>

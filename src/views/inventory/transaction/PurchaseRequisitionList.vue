@@ -3,7 +3,7 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Purchase Requisition List</h2>
-      <el-button type="primary" @click="$router.push('/purchase-requisition-create')">
+      <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/purchase-requisition-create')">
         <el-icon class="mr-1"><Plus /></el-icon> New PR
       </el-button>
     </div>
@@ -66,8 +66,8 @@
             </td>
             <td class="td text-center">
               <div class="flex justify-center gap-1">
-                <el-button size="small" type="info" plain @click="$router.push(`/purchase-requisition-view/${row.id}`)">View</el-button>
-                <el-button size="small" type="primary" plain @click="$router.push(`/purchase-requisition-edit/${row.id}`)">Edit</el-button>
+                <el-button size="small" class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" @click="$router.push(`/purchase-requisition-view/${row.id}`)">View</el-button>
+                <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" @click="$router.push(`/purchase-requisition-edit/${row.id}`)">Edit</el-button>
               </div>
             </td>
           </tr>

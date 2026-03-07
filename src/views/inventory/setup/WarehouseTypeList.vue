@@ -52,7 +52,7 @@
               <button
                 type="button"
                 @click="openModal(row)"
-                class="px-2 py-1 bg-[var(--info-btn-bg)] text-white rounded hover:opacity-90 transition-all shadow-sm"
+                class="px-2 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded hover:opacity-90 transition-all shadow-sm"
               >
                 Edit
               </button>

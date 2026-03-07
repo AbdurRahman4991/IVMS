@@ -12,21 +12,21 @@
           <UserFilterComponent ref="filterComponentRef" @update:selected="onSelectedItem" />
 
           <el-button
-            class="!h-10 !w-full lg:!w-auto bg-[var(--primary-btn-bg)] text-white hover:opacity-90 transition-all border-none"
+            class="!h-10 !w-full lg:!w-auto !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] hover:opacity-90 transition-all border-none font-bold"
             @click="openModal()"
             v-can="'user-create'"
           >
             + Add {{ title }}
           </el-button>
 
-          <el-button class="!h-10 !w-full lg:!w-auto bg-[var(--success-btn-bg)] text-white hover:opacity-90 transition-all border-none" @click="downloadExcel">
+          <el-button class="!h-10 !w-full lg:!w-auto !bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] hover:opacity-90 transition-all border-none font-bold" @click="downloadExcel">
             <el-icon class="mr-2">
               <Download />
             </el-icon>
             Excel
           </el-button>
 
-          <el-button class="!h-10 !w-full lg:!w-auto bg-[var(--warning-btn-bg)] text-white hover:opacity-90 transition-all border-none" @click="printPdf">
+          <el-button class="!h-10 !w-full lg:!w-auto !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] hover:opacity-90 transition-all border-none font-bold" @click="printPdf">
             <el-icon class="mr-2">
               <Printer />
             </el-icon>
@@ -46,7 +46,7 @@
           <button
             @click="refreshData"
             :disabled="loading"
-            class="w-full lg:w-auto bg-[var(--danger-btn-bg)] hover:opacity-90 text-white px-4 py-2 rounded-lg font-medium shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+            class="w-full lg:w-auto bg-[var(--danger-btn-bg)] hover:opacity-90 text-[var(--danger-btn-color)] px-4 py-2 rounded-lg font-medium shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
           >
             <svg
               v-if="loading"
@@ -148,8 +148,8 @@
 
             <!-- Actions -->
             <td class="td">
-              <div class="flex gap-1">
-                <button @click="openModal(map)" class="p-1 bg-[var(--info-btn-bg)] text-white rounded">
+              <div class="flex gap-1 justify-center">
+                <button @click="openModal(map)" class="p-1.5 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] rounded hover:opacity-90 transition-all shadow-sm">
                   <!-- Pencil icon -->
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -168,7 +168,7 @@
                 </button>
                 <RouterLink
                   :to="`/user-profile/${map.username}`"
-                  class="p-1 bg-[var(--success-btn-bg)] text-white rounded"
+                  class="p-1.5 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] rounded hover:opacity-90 transition-all shadow-sm flex items-center justify-center"
                 >
                   👁
                 </RouterLink>
@@ -221,12 +221,12 @@
 
         <!-- Actions -->
         <div class="flex gap-2 mt-3">
-          <button @click="openModal(map)" class="flex-1 py-1 bg-[var(--info-btn-bg)] text-white rounded">
+          <button @click="openModal(map)" class="flex-1 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded shadow-sm hover:opacity-90">
             Edit
           </button>
           <RouterLink
             :to="`/user-profile/${map.username}`"
-            class="flex-1 py-1 bg-[var(--success-btn-bg)] text-white rounded text-center"
+            class="flex-1 py-1 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] font-bold rounded text-center shadow-sm hover:opacity-90"
           >
             View
           </RouterLink>
@@ -605,7 +605,7 @@
       </template>
 
       <template #footer>
-        <el-button @click="userModal = false">Close</el-button>
+        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="userModal = false">Close</el-button>
       </template>
     </el-dialog>
   </div>

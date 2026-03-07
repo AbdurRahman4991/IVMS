@@ -188,4 +188,76 @@ export default [
     meta: { title: 'Theme Settings - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
   },
   // add more inventory pages here...
+  {
+    path: '/material-received-return-lists',
+    name: 'materialReceivedReturnList',
+    component: () => import('../../views/inventory/transaction/MaterialReceivedReturnList.vue'),
+    meta: { title: 'MRR Return List - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/material-received-return-create',
+    name: 'materialReceivedReturnCreate',
+    component: () => import('../../views/inventory/transaction/MaterialReceivedReturnForm.vue'),
+    meta: { title: 'Create MRR Return - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/material-received-return-edit/:id',
+    name: 'materialReceivedReturnEdit',
+    component: () => import('../../views/inventory/transaction/MaterialReceivedReturnForm.vue'),
+    meta: { title: 'Edit MRR Return - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/quality-certificate-return-lists',
+    name: 'qualityCertificateReturnList',
+    component: () => import('../../views/inventory/transaction/QualityCertificateReturnList.vue'),
+    meta: { title: 'QC Return List - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/quality-certificate-return-create',
+    name: 'qualityCertificateReturnCreate',
+    component: () => import('../../views/inventory/transaction/QualityCertificateReturnForm.vue'),
+    meta: { title: 'Create QC Return - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/quality-certificate-return-edit/:id',
+    name: 'qualityCertificateReturnEdit',
+    component: () => import('../../views/inventory/transaction/QualityCertificateReturnForm.vue'),
+    meta: { title: 'Edit QC Return - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/issue-return-lists',
+    name: 'issueReturnList',
+    component: () => import('../../views/inventory/transaction/IssueReturnList.vue'),
+    meta: { title: 'Issue Return List - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/issue-return-create',
+    name: 'issueReturnCreate',
+    component: () => import('../../views/inventory/transaction/IssueReturnForm.vue'),
+    meta: { title: 'Create Issue Return - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/issue-return-edit/:id',
+    name: 'issueReturnEdit',
+    component: () => import('../../views/inventory/transaction/IssueReturnForm.vue'),
+    meta: { title: 'Edit Issue Return - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/adjustment-lists',
+    name: 'adjustmentList',
+    component: () => import('../../views/inventory/transaction/AdjustmentList.vue'),
+    meta: { title: 'Adjustment List - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/adjustment-create',
+    name: 'adjustmentCreate',
+    component: () => import('../../views/inventory/transaction/AdjustmentForm.vue'),
+    meta: { title: 'Create Adjustment - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
+    path: '/adjustment-edit/:id',
+    name: 'adjustmentEdit',
+    component: () => import('../../views/inventory/transaction/AdjustmentForm.vue'),
+    meta: { title: 'Edit Adjustment - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
 ];

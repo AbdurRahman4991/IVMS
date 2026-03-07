@@ -34,7 +34,7 @@
                         </td>
 
                         <td class="td " v-show="user?.id == 1" v-can="'permission-edit'">
-                            <button @click="openModal(value)" class="px-2 py-1 bg-secondary text-white rounded mr-2"
+                            <button @click="openModal(value)" class="px-3 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded mr-2 hover:opacity-90 shadow-sm transition-all"
                                 v-show="user?.id == 1" v-can="'permission-edit'">
                                 Edit</button>
                             <!-- <button @click="deletepermission(value.id)" class="px-2 py-1 bg-red-500 text-white rounded">🗑 Delete</button> -->

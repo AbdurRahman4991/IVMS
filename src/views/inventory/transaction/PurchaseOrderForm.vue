@@ -202,7 +202,7 @@
                   <td class="td"></td>
                   <td class="td">{{ item.location_name }}</td>
                   <td class="td text-center p-0">
-                    <button @click="removeItem(idx)" class="bg-gray-200 hover:bg-red-500 hover:text-white px-2 rounded font-bold">X</button>
+                    <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
                   </td>
                 </tr>
               </tbody>

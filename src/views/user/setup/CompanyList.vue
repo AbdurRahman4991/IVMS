@@ -4,8 +4,8 @@
       <h2 class="text-xl font-semibold text-gray-700">Company Lists</h2>
 
       <div class="flex gap-2">
-        <el-button class="bg-[var(--info-btn-bg)] text-white border-none hover:opacity-90" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" class="bg-[var(--primary-btn-bg)] text-white border-none hover:opacity-90" @click="openModal()">
+        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
+        <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
           + Add {{ title }}
         </el-button>
       </div>
@@ -65,7 +65,7 @@
               <button
                 type="button"
                 @click="openModal(row)"
-                class="px-2 py-1 bg-[var(--info-btn-bg)] text-white rounded mr-2 hover:opacity-90 transition-all shadow-sm"
+                class="px-3 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded mr-2 hover:opacity-90 transition-all shadow-sm"
               >
                 Edit
               </button>
@@ -195,8 +195,8 @@
       </el-form>
 
       <template #footer>
-        <el-button class="bg-[var(--danger-btn-bg)] text-white border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
-        <el-button class="bg-[var(--primary-btn-bg)] text-white border-none hover:opacity-90" @click="saveCompany" :loading="saving">
+        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
+        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveCompany" :loading="saving">
           {{ isEdit ? 'Update' : 'Save' }}
         </el-button>
       </template>
