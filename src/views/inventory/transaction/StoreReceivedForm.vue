@@ -12,13 +12,13 @@
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" type="primary" class="!bg-[#1e40af]" @click="handleSave('Received')" :loading="saving">Save</el-button>
+        <el-button size="small" type="primary" class="!bg-[var(--primary-btn-bg)]" @click="handleSave('Received')" :loading="saving">Save</el-button>
         <el-button size="small" type="danger" plain class="legacy-btn" @click="$router.push('/store-received-lists')">Cancel</el-button>
       </div>
     </div>
 
     <!-- SR Header Grid (bg-[#c0d5e8]) -->
-    <div class="bg-[#c0d5e8] p-4 rounded border border-gray-400 shadow-inner mb-4">
+    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
       <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1 -->
@@ -141,8 +141,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="4" class="flex gap-1 pb-1">
-            <el-button type="primary" size="small" class="flex-1 !h-6 !font-black !bg-[#1e40af] !border-none" @click="addItem">Add</el-button>
-            <el-button type="primary" size="small" class="flex-1 !h-6 !font-black !bg-[#1e40af] !border-none" @click="resetItemForm">Clear</el-button>
+            <el-button type="primary" size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !border-none" @click="addItem">Add</el-button>
+            <el-button type="primary" size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !border-none" @click="resetItemForm">Clear</el-button>
           </el-col>
         </el-row>
       </el-form>
@@ -341,11 +341,11 @@ const handleSave = async (status) => {
 
 .th { 
   border: 1px solid #ccc; padding: 4px 6px; text-align: left; 
-  background-color: #f3f4f6; color: #374151; font-weight: 800; text-transform: uppercase;
+  background-color: var(--table-header-bg); color: var(--table-header-color); font-weight: 800; text-transform: uppercase;
 }
 .td { border: 1px solid #eee; padding: 4px 6px; }
 
-.legacy-btn { @apply !rounded-none !border-[#1e3a8a] !text-[#1e3a8a] font-bold hover:!bg-[#1e3a8a] hover:!text-white transition-colors min-w-[80px] shadow-sm; }
+.legacy-btn { @apply !rounded-none !border-[var(--primary-btn-bg)] !text-[var(--primary-btn-bg)] font-bold hover:!bg-[var(--primary-btn-bg)] hover:!text-white transition-colors min-w-[80px] shadow-sm; }
 
 :deep(.el-input__wrapper) { @apply !shadow-none border border-slate-300 rounded-none; }
 </style>

@@ -181,5 +181,11 @@ export default [
     component: () => import('../../views/inventory/transaction/DocumentApproval.vue'),
     meta: { title: 'Document Approval - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
   },
+  {
+    path: '/theme-settings',
+    name: 'themeSettings',
+    component: () => import('../../views/settings/ThemeSettings.vue'),
+    meta: { title: 'Theme Settings - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
   // add more inventory pages here...
 ];

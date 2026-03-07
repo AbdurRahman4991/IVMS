@@ -186,6 +186,7 @@ import Menubar from './components/Menubar.vue'
 import Login from './components/Login.vue'
 import SplashScreen from './components/SplashScreen.vue'
 import { useAuthStore } from '@/stores/user/auth'
+import { useThemeStore } from '@/stores/themeStore'
 
 // ✅ Import logos (update paths/names to match your assets)
 import logoAman from '@/assets/logo.jpg'
@@ -194,6 +195,7 @@ import logoFeed from '@/assets/logo3.png'
 
 const router = useRouter()
 const auth = useAuthStore()
+const themeStore = useThemeStore()
 
 const currentYear = new Date().getFullYear()
 
@@ -282,6 +284,7 @@ const logout = () => {
 
 // ✅ Single onMounted
 onMounted(() => {
+  themeStore.applyTheme()
   const saved = localStorage.getItem('selectedCompanyId')
   selectedCompanyId.value = saved || String(companies.value[0]?.id || '1')
 

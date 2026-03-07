@@ -113,7 +113,10 @@ const user = computed(() => auth.user)
 /* ===========================
    MENU CONFIG
 =========================== */
-const menuItems = [{ name: 'Dashboard', path: '/', permission: 'dashboard' }]
+const menuItems = [
+  { name: 'Dashboard', path: '/', permission: 'dashboard' },
+  { name: 'Settings', path: '/theme-settings', permission: 'dashboard' }
+]
 
 const menuGroups = [
   {

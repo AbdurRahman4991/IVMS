@@ -33,6 +33,13 @@
   --color-heading: var(--vt-c-text-light-1);
   --color-text: var(--vt-c-text-light-1);
 
+  /* Dynamic Theme Variables */
+  --table-header-bg: #f3f4f6;
+  --table-header-color: #374151;
+  --form-header-bg: #c0d5e8;
+  --primary-btn-bg: #1e40af;
+  --danger-btn-bg: #ef4444;
+
   --section-gap: 160px;
 }
 
