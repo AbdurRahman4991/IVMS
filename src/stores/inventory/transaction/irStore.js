@@ -29,6 +29,19 @@ export const useIRStore = defineStore('irStore', {
   }),
 
   actions: {
+    async fetchIR(id) {
+      if (!id) return null
+      this.loading = true
+      try {
+        const response = await axios.get(`/inventory/issue-requisitions/${id}`)
+        return response.data.data
+      } catch (error) {
+        console.error('Error fetching IR:', error)
+        return null
+      } finally {
+        this.loading = false
+      }
+    },
     async fetchIRs(page = 1) {
       this.loading = true
       try {

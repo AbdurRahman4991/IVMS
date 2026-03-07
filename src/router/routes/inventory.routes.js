@@ -175,5 +175,11 @@ export default [
     component: () => import('../../views/inventory/transaction/IssueRequisitionView.vue'),
     meta: { title: 'View IR - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
   },
+  {
+    path: '/document-approvals',
+    name: 'documentApproval',
+    component: () => import('../../views/inventory/transaction/DocumentApproval.vue'),
+    meta: { title: 'Document Approval - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
   // add more inventory pages here...
 ];

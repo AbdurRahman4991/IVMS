@@ -184,6 +184,7 @@ const menuGroups = [
       { name: 'Quality Certificate(QC)', path: '/quality-certificate-lists', permission: 'user-list' },
       { name: 'Store Received(SR)', path: '/store-received-lists', permission: 'user-list' },
       { name: 'Issue Requisition(IR)', path: '/issue-requisition-lists', permission: 'user-list' },
+      { name: 'Document Approval', path: '/document-approvals', permission: 'user-list' },
     ],
   },
 ]

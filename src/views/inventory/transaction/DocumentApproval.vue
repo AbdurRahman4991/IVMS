@@ -1,0 +1,343 @@
+<template>
+  <div class="approval-system h-screen flex flex-col bg-slate-50">
+    <!-- Top Search & Filter Bar (Smart Dashboard Style) -->
+    <div class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shadow-sm z-20">
+      <div class="flex items-center gap-4">
+        <h1 class="text-lg font-black text-slate-800 uppercase tracking-tighter italic">Approval Dashboard</h1>
+        <div class="h-6 w-px bg-slate-200"></div>
+        <div class="flex gap-2">
+          <el-select v-model="filters.type" size="small" class="!w-48">
+            <el-option label="Purchase Order" value="Purchase Order" />
+            <el-option label="Purchase Requisition" value="Purchase Requisition" />
+            <el-option label="Issue Requisition" value="Issue Requisition" />
+          </el-select>
+          <el-date-picker
+            v-model="dateRange"
+            type="daterange"
+            range-separator="To"
+            start-placeholder="Start"
+            end-placeholder="End"
+            size="small"
+            class="!w-64"
+          />
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <el-input v-model="filters.search" placeholder="Search Trans. No or Supplier..." size="small" class="!w-64">
+          <template #prefix><el-icon><Search /></el-icon></template>
+        </el-input>
+        <el-button type="primary" size="small" class="!font-bold !bg-[#104ba9]" @click="fetchDocs">Search</el-button>
+      </div>
+    </div>
+
+    <!-- Main Content: Master-Detail Layout -->
+    <div class="flex-1 flex overflow-hidden">
+      <!-- Master: Pending List (Left Sidebar) -->
+      <div class="w-80 border-r border-slate-200 bg-white flex flex-col shadow-inner">
+        <div class="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
+          <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Pending Documents: {{ pendingDocs.length }}</span>
+          <el-tag size="small" type="warning" effect="dark" round class="!text-[9px] !font-bold">Needs Review</el-tag>
+        </div>
+        <div class="flex-1 overflow-auto p-2 space-y-2 custom-scroll">
+          <div
+            v-for="doc in pendingDocs"
+            :key="doc.id"
+            class="approval-card p-3 rounded-xl border transition-all cursor-pointer group"
+            :class="selectedDoc?.id === doc.id ? 'active-card' : 'bg-white border-slate-100 hover:border-blue-400 hover:shadow-md'"
+            @click="selectDoc(doc)"
+          >
+            <div class="flex justify-between items-start mb-1">
+              <span class="text-xs font-black text-slate-800">{{ doc.trans_no }}</span>
+              <span class="text-[9px] font-bold text-slate-400">{{ doc.date }}</span>
+            </div>
+            <p class="text-[10px] font-bold text-blue-600 truncate">{{ doc.supplier }}</p>
+            <div class="mt-2 flex items-center justify-between">
+              <span class="text-[9px] px-1.5 py-0.5 bg-slate-100 text-slate-600 rounded font-bold">{{ doc.department }}</span>
+              <el-icon class="text-slate-300 group-hover:text-blue-500 transform translate-x-2 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 transition-all"><ArrowRight /></el-icon>
+            </div>
+          </div>
+          <div v-if="pendingDocs.length === 0" class="py-20 text-center opacity-30 italic text-sm">No pending items.</div>
+        </div>
+      </div>
+
+      <!-- Detail: Selected Doc View (Main Content) -->
+      <div class="flex-1 flex flex-col bg-slate-50 overflow-hidden relative">
+        <div v-if="selectedDoc" class="flex-1 flex flex-col overflow-hidden">
+          <!-- Detail Header -->
+          <div class="p-6 bg-white border-b border-slate-200 shadow-sm">
+             <div class="flex justify-between items-start">
+                <div class="flex items-center gap-4">
+                   <div class="w-12 h-12 bg-blue-50 rounded-2xl flex items-center justify-center border border-blue-100 text-blue-600 shadow-sm">
+                      <el-icon class="text-2xl"><Document /></el-icon>
+                   </div>
+                   <div>
+                      <div class="flex items-center gap-2">
+                         <h2 class="text-2xl font-black text-slate-800 tracking-tighter uppercase italic">{{ selectedDoc.trans_no }}</h2>
+                         <el-tag size="small" effect="plain" class="!bg-blue-50 !text-blue-600 !border-blue-200 font-bold">Pending Approval</el-tag>
+                      </div>
+                      <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Reference: {{ selectedDoc.remarks }} | Date: {{ selectedDoc.date }}</p>
+                   </div>
+                </div>
+                <!-- Action Buttons -->
+                <div class="flex gap-2">
+                   <el-button type="danger" plain class="!rounded-xl font-bold px-6 shadow-sm shadow-red-100 hover:!bg-red-50" @click="rejectAll">Reject Doc</el-button>
+                   <el-button type="primary" class="!rounded-xl font-black px-8 shadow-lg shadow-blue-200 !bg-[#104ba9]" @click="approveDoc">Process Approval</el-button>
+                </div>
+             </div>
+             
+             <!-- Master Info Stats -->
+             <div class="grid grid-cols-4 gap-4 mt-6">
+                <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50">
+                    <span class="text-[9px] font-black text-blue-400 uppercase tracking-widest block mb-1">Supplier</span>
+                    <span class="text-xs font-bold text-slate-700">{{ selectedDoc.supplier }}</span>
+                </div>
+                <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50">
+                    <span class="text-[9px] font-black text-blue-400 uppercase tracking-widest block mb-1">Department</span>
+                    <span class="text-xs font-bold text-slate-700">{{ selectedDoc.department }}</span>
+                </div>
+                <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50">
+                    <span class="text-[9px] font-black text-blue-400 uppercase tracking-widest block mb-1">Total Items</span>
+                    <span class="text-lg font-black text-blue-700 tracking-tighter leading-none">{{ selectedDoc.items.length }}</span>
+                </div>
+                <div class="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100/50">
+                    <span class="text-[9px] font-black text-emerald-400 uppercase tracking-widest block mb-1">Total Amount</span>
+                    <span class="text-lg font-black text-emerald-700 tracking-tighter leading-none">${{ calculateTotal }}</span>
+                </div>
+             </div>
+          </div>
+
+          <!-- Tabs for Items, History, etc. -->
+          <div class="flex-1 flex flex-col p-6 overflow-hidden">
+             <el-tabs v-model="activeTab" class="approval-tabs flex-1 flex flex-col h-full overflow-hidden">
+                <el-tab-pane label="ITEM DETAILS" name="items" class="h-full overflow-hidden flex flex-col">
+                   <div class="flex justify-between items-center mb-4 mt-2">
+                       <div class="flex items-center gap-2">
+                          <span class="w-1.5 h-6 bg-blue-500 rounded-full shadow-sm shadow-blue-200"></span>
+                          <h3 class="font-black text-slate-700 uppercase tracking-widest text-[11px]">Material Selection</h3>
+                       </div>
+                       <div class="flex gap-2">
+                          <el-button-group>
+                             <el-button size="small" @click="batchToggle(true)" class="!text-[10px] !font-bold">Approve All</el-button>
+                             <el-button size="small" @click="batchToggle(false)" class="!text-[10px] !font-bold">Reset</el-button>
+                          </el-button-group>
+                       </div>
+                   </div>
+                   
+                   <!-- Smart Item Table -->
+                   <div class="flex-1 overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden custom-scroll">
+                      <table class="min-w-full border-collapse text-[11px]">
+                         <thead class="bg-slate-50 font-black text-slate-500 uppercase tracking-tighter sticky top-0 z-10 border-b border-slate-100">
+                            <tr>
+                               <th class="p-3 text-center w-12">#</th>
+                               <th class="p-3 text-center w-12"><el-checkbox v-model="allApproved" @change="batchToggle" /></th>
+                               <th class="p-3 text-left">Material/Description</th>
+                               <th class="p-3 text-right">Qty</th>
+                               <th class="p-3 text-left">Unit</th>
+                               <th class="p-3 text-right">Rate</th>
+                               <th class="p-3 text-right">Amount</th>
+                               <th class="p-3 text-right">Stock</th>
+                               <th class="p-3 text-left">LP Info</th>
+                               <th class="p-3 text-center">Status</th>
+                            </tr>
+                         </thead>
+                         <tbody>
+                            <tr v-for="(item, idx) in selectedDoc.items" :key="item.id" class="border-b last:border-0 hover:bg-slate-50 group">
+                               <td class="p-3 text-center text-slate-300 font-bold">{{ idx + 1 }}</td>
+                               <td class="p-3 text-center">
+                                  <el-checkbox v-model="item.approved" @change="checkAllState" />
+                               </td>
+                               <td class="p-3">
+                                  <div class="flex flex-col">
+                                     <span class="font-black text-slate-800 group-hover:text-blue-600 transition-colors uppercase italic">{{ item.item_name }}</span>
+                                     <span class="text-[9px] font-bold text-slate-400 tracking-widest">{{ item.code }}</span>
+                                  </div>
+                               </td>
+                               <td class="p-3 text-right font-black text-slate-600">{{ item.quantity }}</td>
+                               <td class="p-3 text-left font-bold text-slate-400 uppercase">{{ item.unit }}</td>
+                               <td class="p-3 text-right font-bold text-emerald-600">{{ item.rate }}</td>
+                               <td class="p-3 text-right font-black text-emerald-700 bg-emerald-50/20">${{ (item.quantity * item.rate).toFixed(2) }}</td>
+                               <td class="p-3 text-right">
+                                  <span :class="item.stock_qty < item.quantity ? 'text-red-500 font-black' : 'text-slate-500 font-bold'">{{ item.stock_qty }}</span>
+                               </td>
+                               <td class="p-3">
+                                  <div v-if="item.lp_date" class="flex flex-col text-[9px]">
+                                     <span class="font-bold text-slate-500">{{ item.lp_supplier }}</span>
+                                     <span class="text-slate-400">Rate: {{ item.lp_rate }} | {{ item.lp_date }}</span>
+                                  </div>
+                                  <span v-else class="text-slate-300 italic">No LP</span>
+                               </td>
+                               <td class="p-3 text-center">
+                                  <div class="flex items-center justify-center gap-1">
+                                     <div :class="item.approved ? 'bg-emerald-500' : 'bg-red-500'" class="w-2 h-2 rounded-full animate-pulse shadow-sm"></div>
+                                     <span class="font-black text-[9px] uppercase tracking-tighter" :class="item.approved ? 'text-emerald-600' : 'text-red-600'">
+                                        {{ item.approved ? 'Approved' : 'Pending' }}
+                                     </span>
+                                  </div>
+                               </td>
+                            </tr>
+                         </tbody>
+                      </table>
+                   </div>
+                </el-tab-pane>
+                <el-tab-pane label="APPROVAL HISTORY" name="history">
+                   <div class="max-w-3xl mx-auto py-10">
+                      <el-timeline>
+                        <el-timeline-item
+                          v-for="(log, index) in selectedDoc.history"
+                          :key="index"
+                          :timestamp="log.date"
+                          placement="top"
+                          type="primary"
+                        >
+                          <div class="card p-4 rounded-xl border border-slate-100 shadow-sm bg-white">
+                            <div class="flex justify-between items-center mb-2">
+                               <h4 class="font-black text-slate-800 uppercase tracking-tighter text-xs">{{ log.user }}</h4>
+                               <span class="text-[9px] font-bold text-slate-400">{{ log.trans_no }}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 italic border-l-4 border-blue-400 pl-3 py-1 bg-blue-50/30 rounded-r">{{ log.comments }}</p>
+                          </div>
+                        </el-timeline-item>
+                      </el-timeline>
+                   </div>
+                </el-tab-pane>
+                <el-tab-pane label="ATTACHMENTS" name="attachments">
+                   <div class="flex flex-col items-center justify-center py-20 opacity-30">
+                      <el-icon class="text-6xl mb-4"><Paperclip /></el-icon>
+                      <p class="font-black uppercase tracking-[0.2em] text-xs underline underline-offset-8 decoration-slate-400 leading-loose">No Attachments Provided</p>
+                   </div>
+                </el-tab-pane>
+             </el-tabs>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div v-else class="flex-1 flex flex-col items-center justify-center opacity-40">
+           <div class="relative mb-6">
+              <div class="absolute -inset-4 bg-blue-100/50 rounded-full animate-ping"></div>
+              <div class="relative w-24 h-24 bg-white rounded-3xl flex items-center justify-center border-4 border-slate-50 shadow-xl overflow-hidden group">
+                 <el-icon class="text-5xl text-blue-500 transform group-hover:scale-110 transition-transform"><Check /></el-icon>
+                 <div class="absolute inset-0 border-2 border-blue-100 rounded-3xl pointer-events-none"></div>
+              </div>
+           </div>
+           <h2 class="text-xl font-black text-slate-800 tracking-tighter uppercase italic">Select a Document</h2>
+           <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Pick a pending requisition or order to review items</p>
+        </div>
+        
+        <!-- Smart Footer Info (Only if selected) -->
+        <div v-if="selectedDoc" class="absolute bottom-6 right-10 flex gap-4 pointer-events-none opacity-0 hover:opacity-100 transition-opacity">
+           <div class="bg-white/90 backdrop-blur-md px-4 py-2 border border-slate-200 rounded-full shadow-2xl flex items-center gap-2 pointer-events-auto cursor-help">
+              <div class="w-2 h-2 bg-emerald-500 rounded-full"></div>
+              <span class="text-[9px] font-black uppercase text-slate-600 tracking-tighter">Stock Sufficient</span>
+           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted, computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useApprovalStore } from '@/stores/inventory/transaction/approvalStore'
+import { Search, ArrowRight, Document, Check, ArrowLeft, Paperclip, Delete } from '@element-plus/icons-vue'
+
+const router = useRouter()
+const store = useApprovalStore()
+
+const activeTab = ref('items')
+const filters = reactive(store.filters)
+const dateRange = ref([])
+const allApproved = ref(true)
+
+const pendingDocs = computed(() => store.pendingDocs)
+const selectedDoc = computed(() => store.selectedDoc)
+
+const calculateTotal = computed(() => {
+  if (!selectedDoc.value) return 0
+  return selectedDoc.value.items.reduce((sum, item) => sum + (item.quantity * item.rate), 0).toLocaleString()
+})
+
+onMounted(() => {
+  store.fetchPendingDocs()
+})
+
+const fetchDocs = () => store.fetchPendingDocs()
+
+const selectDoc = (doc) => {
+  store.fetchDocDetails(doc.id)
+  activeTab.value = 'items'
+}
+
+const batchToggle = (val) => {
+  if (!selectedDoc.value) return
+  selectedDoc.value.items.forEach(item => item.approved = val)
+}
+
+const checkAllState = () => {
+  if (!selectedDoc.value) return
+  allApproved.value = selectedDoc.value.items.every(item => item.approved)
+}
+
+const approveDoc = async () => {
+  // Logic to process approval
+  await store.processApproval({ id: selectedDoc.value.id, items: selectedDoc.value.items })
+}
+
+const rejectAll = () => {
+  if (!selectedDoc.value) return
+  selectedDoc.value.items.forEach(item => item.approved = false)
+}
+</script>
+
+<style scoped>
+.approval-system {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+.approval-card {
+  @apply relative;
+}
+
+.active-card {
+  @apply bg-blue-600 border-blue-600 shadow-lg shadow-blue-200;
+}
+.active-card * {
+  @apply !text-white opacity-100 filter brightness-110;
+}
+
+.active-card::before {
+  content: '';
+  @apply absolute left-0 top-1/2 -translate-y-1/2 w-1 h-8 bg-white rounded-r-full shadow-sm;
+}
+
+.approval-tabs :deep(.el-tabs__header) {
+  @apply !m-0;
+}
+.approval-tabs :deep(.el-tabs__nav-wrap::after) {
+  @apply !h-px !bg-slate-200;
+}
+.approval-tabs :deep(.el-tabs__item) {
+  @apply !text-[10px] !font-black !px-6 !h-12 !uppercase !tracking-widest !text-slate-400 transition-all;
+}
+.approval-tabs :deep(.el-tabs__item.is-active) {
+  @apply !text-blue-600;
+}
+.approval-tabs :deep(.el-tabs__active-bar) {
+  @apply !bg-blue-600 !h-1 !rounded-t-full;
+}
+
+/* Custom Webkit Scrollbar */
+.custom-scroll::-webkit-scrollbar {
+  width: 4px;
+}
+.custom-scroll::-webkit-scrollbar-track {
+  @apply bg-transparent;
+}
+.custom-scroll::-webkit-scrollbar-thumb {
+  @apply bg-slate-200 rounded-full hover:bg-slate-300;
+}
+
+.th { 
+  border-bottom: 2px solid #f1f5f9; 
+}
+</style>

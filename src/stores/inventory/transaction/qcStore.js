@@ -18,6 +18,19 @@ export const useQCStore = defineStore('qcStore', {
     }
   }),
   actions: {
+    async fetchQC(id) {
+      if (!id) return null
+      this.loading = true
+      try {
+        const res = await api.get(`/inventory/quality-certificates/${id}`)
+        return res.data.data
+      } catch (err) {
+        console.error('Fetch QC failed:', err)
+        return null
+      } finally {
+        this.loading = false
+      }
+    },
     async fetchQCs(page = 1) {
       this.loading = true
       try {

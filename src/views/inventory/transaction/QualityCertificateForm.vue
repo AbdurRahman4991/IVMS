@@ -1,160 +1,258 @@
 <template>
   <div class="mob qc-form pb-10">
-    <!-- Action Header -->
+    <!-- Action Header (Premium Standard Style) -->
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
-        <el-button circle @click="$router.push('/quality-certificate-lists')" size="small"><el-icon><ArrowLeft /></el-icon></el-button>
+        <el-button circle @click="$router.push('/quality-certificate-lists')" size="small">
+          <el-icon><ArrowLeft /></el-icon>
+        </el-button>
         <div>
           <h1 class="text-xl font-bold text-gray-800 tracking-tight">Quality Certificate (QC)</h1>
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Laboratory Inspection Log</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" @click="$router.push('/quality-certificate-lists')">Cancel</el-button>
-        <el-button size="small" type="success" @click="handleSave('Passed')" :loading="saving">Verify & Pass</el-button>
-        <el-button size="small" type="danger" plain @click="handleSave('Failed')" :loading="saving">Flag as Failed</el-button>
+        <el-button size="small" type="primary" class="!bg-[#1e40af]" @click="handleSave('Verified')" :loading="saving">Save</el-button>
+        <el-button size="small" type="danger" plain class="legacy-btn" @click="$router.push('/quality-certificate-lists')">Cancel</el-button>
       </div>
     </div>
 
-    <!-- QC Header Grid -->
-    <div class="bg-[#e0f2fe] p-4 rounded border border-blue-200 shadow-inner mb-4">
+    <!-- QC Header Grid (bg-[#c0d5e8]) -->
+    <div class="bg-[#c0d5e8] p-4 rounded border border-gray-400 shadow-inner mb-4">
       <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
-        <el-row :gutter="20">
+        <el-row :gutter="15">
+          <!-- Column 1: Core Info -->
           <el-col :span="6">
-             <el-form-item label="QC Number:">
-                <el-input v-model="form.qc_no" readonly placeholder="QC-XXXX/XX" />
-             </el-form-item>
-             <el-form-item label="Date:">
-                <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" />
-             </el-form-item>
+            <el-form-item label="Inv. Cost Center:">
+              <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--">
+                <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="QC Date:">
+              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+            </el-form-item>
+            <el-form-item label="QC Ref No:">
+              <el-input v-model="form.qc_no" placeholder="QC-953/25" class="compact-input" readonly />
+            </el-form-item>
+            <el-form-item label="MRR Ref No:">
+              <el-select v-model="form.mrr_id" class="w-full" filterable placeholder="Select MRR No" @change="onMRRChange">
+                 <el-option v-for="m in pendingMRRs" :key="m.id" :label="m.mrr_no" :value="m.id" />
+              </el-select>
+            </el-form-item>
           </el-col>
-          <el-col :span="6">
-             <el-form-item label="Ref (MRR):">
-                <el-select v-model="form.mrr_id" class="w-full" filterable placeholder="Select MRR No">
-                   <el-option v-for="m in mrrs" :key="m.id" :label="m.mrr_no" :value="m.id" />
-                </el-select>
-             </el-form-item>
-             <el-form-item label="Inspector:">
-                <el-input v-model="form.inspector_name" />
-             </el-form-item>
-          </el-col>
+
+          <!-- Column 2: Pending QC List (Smarter Searchable Table) -->
           <el-col :span="12">
-             <el-form-item label="Overall Result:">
-                <el-input v-model="form.remarks" type="textarea" :rows="2" placeholder="Summary of quality test..." />
-             </el-form-item>
+            <fieldset class="border border-blue-400 p-1 rounded bg-white/60 h-full shadow-sm">
+              <legend class="text-[10px] font-black text-blue-800 px-2 py-0.5 uppercase bg-white border border-blue-400 rounded-full tracking-tighter">Pending QC List</legend>
+              <div class="flex flex-col h-full mt-1">
+                <el-input v-model="pendingSearch" placeholder="Search by MRR No or Challan..." size="mini" class="mb-1 !h-5 text-[10px]">
+                  <template #prefix><el-icon class="!text-[10px]"><Search /></el-icon></template>
+                </el-input>
+                <div class="max-h-[95px] overflow-auto border border-slate-300 rounded overflow-hidden">
+                   <table class="min-w-full border-collapse text-[10px] bg-white">
+                      <thead class="bg-blue-50 font-black sticky top-0 z-10 border-b border-blue-100 text-blue-900 uppercase tracking-tighter">
+                         <tr>
+                            <th class="p-1 text-left border-r border-slate-200">MRR No</th>
+                            <th class="p-1 text-left border-r border-slate-200">Challan</th>
+                            <th class="p-1 text-left border-r border-slate-200">Date</th>
+                            <th class="p-1 text-center">Status</th>
+                         </tr>
+                      </thead>
+                      <tbody>
+                         <tr v-for="m in filteredPendingMRRs" :key="m.id" 
+                             class="hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-none transition-colors"
+                             :class="{'!bg-blue-600 !text-white font-bold': form.mrr_id === m.id}"
+                             @click="toggleMRRSelection(m.id)">
+                            <td class="p-1 border-r border-slate-200">{{ m.mrr_no }}</td>
+                            <td class="p-1 border-r border-slate-200 truncate max-w-[80px]">{{ m.challan_no }}</td>
+                            <td class="p-1 border-r border-slate-200 text-center">{{ m.date }}</td>
+                            <td class="p-1 text-center">
+                               <span :class="form.mrr_id === m.id ? 'text-white' : 'text-blue-500'" class="font-bold">{{ m.status }}</span>
+                            </td>
+                         </tr>
+                         <tr v-if="filteredPendingMRRs.length === 0">
+                            <td colspan="4" class="p-4 text-center text-slate-400 italic">No matches found.</td>
+                         </tr>
+                      </tbody>
+                   </table>
+                </div>
+              </div>
+            </fieldset>
+          </el-col>
+
+          <!-- Column 3: Status & Remarks -->
+          <el-col :span="6">
+            <el-form-item label="Status:">
+              <el-select v-model="form.status" class="w-full" size="small">
+                 <el-option label="Open" value="Open" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="Remarks:">
+              <el-input v-model="form.remarks" type="textarea" :rows="3" />
+            </el-form-item>
           </el-col>
         </el-row>
       </el-form>
     </div>
 
-    <!-- Inspection Lines Grid -->
-    <fieldset class="border border-blue-300 p-3 rounded mb-4 bg-white/60">
-       <legend class="text-[10px] font-black text-blue-700 px-3 py-0.5 uppercase bg-blue-50 border border-blue-300 rounded-full tracking-widest">Inspection Metrics</legend>
-       <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
-          <el-row :gutter="5">
-             <el-col :span="6">
-                <el-form-item label="Material Line">
-                   <el-select v-model="itemForm.item_id" class="w-full" @change="onItemChange">
-                      <el-option v-for="i in items" :key="i.id" :label="i.name" :value="i.id" />
-                   </el-select>
-                </el-form-item>
-             </el-col>
-             <el-col :span="3">
-                <el-form-item label="Parameter">
-                   <el-input v-model="itemForm.parameter" placeholder="e.g. Strength" />
-                </el-form-item>
-             </el-col>
-             <el-col :span="3">
-                <el-form-item label="Standard">
-                   <el-input v-model="itemForm.standard_val" />
-                </el-form-item>
-             </el-col>
-             <el-col :span="3">
-                <el-form-item label="Actual Val">
-                   <el-input v-model="itemForm.actual_val" />
-                </el-form-item>
-             </el-col>
-             <el-col :span="3">
-                <el-form-item label="Status">
-                   <el-select v-model="itemForm.status" class="w-full">
-                      <el-option label="Passed" value="Passed" />
-                      <el-option label="Failed" value="Failed" />
-                   </el-select>
-                </el-form-item>
-             </el-col>
-             <el-col :span="6" class="flex items-end pb-1 gap-1">
-                <el-button type="primary" class="flex-1 font-black !h-8" @click="addItem">LOG TEST</el-button>
-                <el-button type="warning" plain class="flex-1 font-black !h-8" @click="resetItemForm">CLEAR</el-button>
-             </el-col>
-          </el-row>
-       </el-form>
-    </fieldset>
-
     <!-- Detailed Table -->
-    <div class="overflow-x-auto border border-blue-100 rounded shadow-sm">
-       <table class="min-w-full border-collapse text-xs">
-          <thead class="bg-blue-900 text-white font-bold font-mono">
-             <tr>
-                <th class="th w-[50px] text-center border-blue-800">SL</th>
-                <th class="th border-blue-800">Material</th>
-                <th class="th w-[130px] border-blue-800">Parameter</th>
-                <th class="th w-[100px] border-blue-800">Standard</th>
-                <th class="th w-[100px] border-blue-800">Actual</th>
-                <th class="th w-[100px] text-center border-blue-800">Result</th>
-                <th class="th w-[60px] text-center border-blue-800">X</th>
-             </tr>
+    <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
+      <div class="max-h-[400px] overflow-auto">
+        <table class="min-w-full border-collapse text-[11px]">
+          <thead class="bg-gray-100 font-bold select-none sticky top-0 z-10">
+            <tr>
+              <th class="th w-[80px]">Code</th>
+              <th class="th">Item</th>
+              <th class="th w-[50px]">Unit</th>
+              <th class="th w-[100px]">Ware House</th>
+              <th class="th w-[80px]">Rack</th>
+              <th class="th w-[80px]">Batch</th>
+              <th class="th w-[80px] text-right">MRQty</th>
+              <th class="th w-[80px] text-right">Prev QC Qty</th>
+              <th class="th w-[80px] text-right">Pending Qty</th>
+              <th class="th w-[90px] text-right">Accept Qty</th>
+              <th class="th w-[90px] text-right">Reject Qty</th>
+              <th class="th w-[150px]">Reasons</th>
+            </tr>
           </thead>
           <tbody>
-             <tr v-for="(item, idx) in form.items" :key="idx" class="bg-white border-b border-blue-50 group">
-                <td class="td text-center font-bold text-blue-200">{{ idx + 1 }}</td>
-                <td class="td font-black text-slate-700">{{ item.item_name }}</td>
-                <td class="td italic text-blue-600">{{ item.parameter }}</td>
-                <td class="td font-mono">{{ item.standard_val }}</td>
-                <td class="td font-mono font-bold">{{ item.actual_val }}</td>
-                <td class="td text-center">
-                   <span :class="item.status === 'Passed' ? 'text-green-600' : 'text-red-600'" class="font-black text-[10px] uppercase">{{ item.status }}</span>
-                </td>
-                <td class="td text-center">
-                   <el-button size="small" type="danger" link @click="removeItem(idx)" class="opacity-0 group-hover:opacity-100 transition-opacity"><el-icon><Delete /></el-icon></el-button>
-                </td>
-             </tr>
+            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50">
+              <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
+              <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
+              <td class="td text-center">{{ item.unit_name }}</td>
+              <td class="td">{{ item.warehouse_name }}</td>
+              <td class="td">{{ item.rack_name }}</td>
+              <td class="td"><el-input v-model="item.batch" size="small" class="compact-input" /></td>
+              <td class="td text-right font-bold">{{ Number(item.mrr_qty || 0).toFixed(3) }}</td>
+              <td class="td text-right">{{ Number(item.prev_qc_qty || 0).toFixed(4) }}</td>
+              <td class="td text-right font-bold text-blue-600">{{ Number(item.pending_qty || 0).toFixed(4) }}</td>
+              <td class="td text-center p-0">
+                <el-input-number v-model="item.accept_qty" :min="0" :max="item.pending_qty" size="small" controls-position="right" class="!w-full border-none" />
+              </td>
+              <td class="td text-center p-0">
+                <el-input-number v-model="item.reject_qty" :min="0" :max="item.pending_qty - item.accept_qty" size="small" controls-position="right" class="!w-full border-none" />
+              </td>
+              <td class="td p-0">
+                <el-input v-model="item.reason" size="small" class="compact-input" placeholder="Reasons..." />
+              </td>
+            </tr>
+            <tr v-if="form.items.length === 0">
+              <td colspan="12" class="td text-center text-gray-400 py-20 bg-gray-50 italic font-bold">No records found. Select an MRR from the pending list.</td>
+            </tr>
           </tbody>
-       </table>
+        </table>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useQCStore } from '@/stores/inventory/transaction/qcStore'
-import { ArrowLeft, Plus, Delete } from '@element-plus/icons-vue'
+import { ArrowLeft, Search } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
+import api from '@/plugins/axios'
 
 const router = useRouter()
+const route = useRoute()
 const store = useQCStore()
 const saving = ref(false)
+const isEdit = computed(() => !!route.params.id)
 
-const form = reactive({ qc_no: '', date: dayjs().format('YYYY-MM-DD'), mrr_id: null, inspector_name: '', remarks: '', items: [] })
-const itemForm = reactive({ item_id: null, item_name: '', parameter: '', standard_val: '', actual_val: '', status: 'Passed' })
+const pendingSearch = ref('')
+const costCenters = ref([{ id: 1, name: 'Aman Group QC Lab' }])
+const pendingMRRs = ref([
+  { id: 1, mrr_no: 'MR-781/24', challan_no: 'B-3456', date: '16/09/2024', status: 'Initial' },
+  { id: 2, mrr_no: 'MR-2/25', challan_no: '17459', date: '02/01/2025', status: 'Initial' },
+  { id: 3, mrr_no: 'MR-968/25', challan_no: '1150,1000', date: '22/10/2025', status: 'Initial' },
+  { id: 4, mrr_no: 'MR-1017/25', challan_no: '2975,3138, 31...', date: '29/10/2025', status: 'Initial' },
+  { id: 5, mrr_no: 'MR-1018/25', challan_no: '6041, 016, 011,', date: '29/10/2025', status: 'Initial' },
+  { id: 6, mrr_no: 'MR-1043/25', challan_no: '123456', date: '20/11/2025', status: 'Initial' },
+])
 
-const items = ref([{ id: 1, name: 'Cotton Fibre Batch A' }])
-const mrrs = ref([{ id: 1, mrr_no: 'MRR-2025/112' }])
+const filteredPendingMRRs = computed(() => {
+  if (!pendingSearch.value) return pendingMRRs.value
+  const q = pendingSearch.value.toLowerCase()
+  return pendingMRRs.value.filter(m => 
+    m.mrr_no.toLowerCase().includes(q) || 
+    m.challan_no.toLowerCase().includes(q)
+  )
+})
 
-const onItemChange = (val) => { const s = items.value.find(i => i.id === val); if (s) itemForm.item_name = s.name }
-const addItem = () => { if (!itemForm.item_id) return; form.items.push({ ...itemForm }); resetItemForm() }
-const removeItem = (idx) => form.items.splice(idx, 1)
-const resetItemForm = () => Object.assign(itemForm, { item_id: null, item_name: '', parameter: '', actual_val: '' })
+const form = reactive({
+  id: null,
+  cost_center_id: null,
+  date: dayjs().format('YYYY-MM-DD'),
+  qc_no: 'QC-953/25',
+  mrr_id: null,
+  status: 'Open',
+  remarks: '',
+  items: []
+})
 
-const handleSave = async (s) => { saving.value = true; await store.saveQC(form); router.push('/quality-certificate-lists') }
+onMounted(async () => {
+  if (isEdit.value) {
+    const data = await store.fetchQC(route.params.id)
+    if (data) Object.assign(form, data)
+  }
+})
+
+const toggleMRRSelection = (id) => {
+  if (form.mrr_id === id) {
+    form.mrr_id = null
+    form.items = []
+  } else {
+    form.mrr_id = id
+    onMRRChange(id)
+  }
+}
+
+const onMRRChange = (val) => {
+  if (val === 6) {
+    form.items = [
+      { code: 'GI-1001', item_name: 'Ball Pen (Black)', unit_name: 'Pcs', warehouse_name: 'Admin Store', rack_name: '', batch: '', mrr_qty: 100, prev_qc_qty: 10, pending_qty: 90, accept_qty: 90, reject_qty: 0, reason: '' },
+      { code: 'GI-229', item_name: 'Ball Pen (Blue)', unit_name: 'Pcs', warehouse_name: 'Admin Store', rack_name: '', batch: '', mrr_qty: 200, prev_qc_qty: 0, pending_qty: 200, accept_qty: 200, reject_qty: 0, reason: '' },
+      { code: 'GI-730', item_name: 'Ball Pen (Red)', unit_name: 'Pcs', warehouse_name: 'Admin Store', rack_name: '', batch: '', mrr_qty: 250, prev_qc_qty: 0, pending_qty: 250, accept_qty: 250, reject_qty: 0, reason: '' },
+      { code: 'GI-1878', item_name: 'Ball Pen White', unit_name: 'Pcs', warehouse_name: 'Admin Store', rack_name: '', batch: '', mrr_qty: 120, prev_qc_qty: 0, pending_qty: 120, accept_qty: 120, reject_qty: 0, reason: '' },
+    ]
+  } else if (val) {
+     form.items = [
+       { code: 'ITM-99', item_name: 'Dynamic Item ' + val, unit_name: 'Kg', warehouse_name: 'Main Store', rack_name: 'R-10', batch: 'BT-X', mrr_qty: 50.00, prev_qc_qty: 0, pending_qty: 50.00, accept_qty: 50.00, reject_qty: 0, reason: '' }
+     ]
+  } else {
+     form.items = []
+  }
+}
+
+const handleSave = async (status) => {
+  saving.value = true
+  try {
+    await store.saveQC(form)
+    router.push('/quality-certificate-lists')
+  } catch (err) {
+    console.error('Save QC failed:', err)
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <style scoped>
-.qc-form { @apply bg-[#f8fbff] p-3 min-h-screen font-sans; }
-.dense-form :deep(.el-form-item) { @apply !mb-1.5; }
-.dense-form :deep(.el-form-item__label) { @apply !text-[11px] !pb-0 !font-bold text-blue-800/60; }
-.dense-item-form :deep(.el-form-item) { @apply !mb-0; }
-.dense-item-form :deep(.el-form-item__label) { @apply !text-[10px] !font-black !pb-0 !mb-[-4px] uppercase text-blue-400; }
-.th { border: 1px solid #1e3a8a; padding: 6px; text-align: left; }
-.td { border: 1px solid #e2e8f0; padding: 6px; }
+.qc-form { @apply bg-slate-50 p-2 min-h-screen font-sans; }
+.dense-form :deep(.el-form-item) { @apply !mb-1; }
+.dense-form :deep(.el-form-item__label) { @apply !text-[11px] !pb-0 !font-bold text-slate-700; }
+.compact-input :deep(.el-input__inner) { @apply !h-6 !text-xs; }
+
+.th { 
+  border: 1px solid #ccc; padding: 4px 6px; text-align: left; 
+  background-color: #f3f4f6; color: #374151; font-weight: 800; text-transform: uppercase;
+}
+.td { border: 1px solid #eee; padding: 4px 6px; }
+
+.legacy-btn { @apply !rounded-none !border-[#1e3a8a] !text-[#1e3a8a] font-bold hover:!bg-[#1e3a8a] hover:!text-white transition-colors min-w-[80px] shadow-sm; }
+
+:deep(.el-input__wrapper) { @apply !shadow-none border border-slate-300 rounded-none; }
+:deep(.el-input-number.is-controls-right .el-input__wrapper) { @apply !px-0; }
 </style>

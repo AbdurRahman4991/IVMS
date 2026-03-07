@@ -18,6 +18,19 @@ export const useSRStore = defineStore('srStore', {
     }
   }),
   actions: {
+    async fetchSR(id) {
+      if (!id) return null
+      this.loading = true
+      try {
+        const res = await api.get(`/inventory/store-received/${id}`)
+        return res.data.data
+      } catch (err) {
+        console.error('Fetch SR failed:', err)
+        return null
+      } finally {
+        this.loading = false
+      }
+    },
     async fetchSRs(page = 1) {
       this.loading = true
       try {

@@ -1,170 +1,351 @@
 <template>
   <div class="mob sr-form pb-10">
-    <!-- Action Header -->
+    <!-- Action Header (Premium Standard Style) -->
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
-        <el-button circle @click="$router.push('/store-received-lists')" size="small"><el-icon><ArrowLeft /></el-icon></el-button>
+        <el-button circle @click="$router.push('/store-received-lists')" size="small">
+          <el-icon><ArrowLeft /></el-icon>
+        </el-button>
         <div>
-          <h1 class="text-xl font-bold text-gray-800 tracking-tight text-emerald-800">Store Received (SR)</h1>
-          <p class="text-[10px] font-bold text-emerald-600 uppercase tracking-widest">Final Inventory Placement</p>
+          <h1 class="text-xl font-bold text-gray-800 tracking-tight">Store Received (SR)</h1>
+          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Final Inventory Placement</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" @click="$router.push('/store-received-lists')">Cancel</el-button>
-        <el-button size="small" type="success" @click="handleSave('Stored')" :loading="saving">Finalize Storage</el-button>
+        <el-button size="small" type="primary" class="!bg-[#1e40af]" @click="handleSave('Received')" :loading="saving">Save</el-button>
+        <el-button size="small" type="danger" plain class="legacy-btn" @click="$router.push('/store-received-lists')">Cancel</el-button>
       </div>
     </div>
 
-    <!-- SR Header Grid -->
-    <div class="bg-[#ecfdf5] p-4 rounded border border-emerald-200 shadow-inner mb-4">
+    <!-- SR Header Grid (bg-[#c0d5e8]) -->
+    <div class="bg-[#c0d5e8] p-4 rounded border border-gray-400 shadow-inner mb-4">
       <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
-        <el-row :gutter="20">
-          <el-col :span="6">
-             <el-form-item label="SR Number:">
-                <el-input v-model="form.sr_no" readonly placeholder="Auto-gen" />
-             </el-form-item>
-             <el-form-item label="Date:">
-                <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" />
-             </el-form-item>
+        <el-row :gutter="15">
+          <!-- Column 1 -->
+          <el-col :span="8">
+            <el-form-item label="SR Ref No:">
+              <el-input v-model="form.sr_no" placeholder="ISR-2214/25" class="compact-input" readonly />
+            </el-form-item>
+            <el-form-item label="Department:">
+              <el-select v-model="form.department_id" class="w-full" filterable placeholder="Admin">
+                <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="Remarks:">
+              <el-input v-model="form.remarks" type="textarea" :rows="2" />
+            </el-form-item>
           </el-col>
-          <el-col :span="6">
-             <el-form-item label="Ref (MRR):">
-                <el-select v-model="form.mrr_id" class="w-full" filterable placeholder="Select MRR No">
-                   <el-option v-for="m in mrrs" :key="m.id" :label="m.mrr_no" :value="m.id" />
-                </el-select>
-             </el-form-item>
-             <el-form-item label="Warehouse:">
-                <el-select v-model="form.warehouse_id" class="w-full">
-                   <el-option v-for="w in warehouses" :key="w.id" :label="w.name" :value="w.id" />
-                </el-select>
-             </el-form-item>
+
+          <!-- Column 2 -->
+          <el-col :span="8">
+            <el-form-item label="Date:">
+              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+            </el-form-item>
+            <el-form-item label="Pref. Delivery Date:">
+              <el-date-picker v-model="form.preferred_delivery_date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+            </el-form-item>
           </el-col>
-          <el-col :span="12">
-             <el-form-item label="Remarks:">
-                <el-input v-model="form.remarks" type="textarea" :rows="2" placeholder="Storage location details..." />
-             </el-form-item>
+
+          <!-- Column 3 -->
+          <el-col :span="8">
+            <el-form-item label="Project:">
+              <el-select v-model="form.project_id" class="w-full" filterable placeholder="--Select--">
+                <el-option v-for="p in projects" :key="p.id" :label="p.name" :value="p.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="Cost Center:">
+              <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--">
+                <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="Document Status:">
+              <el-select v-model="form.doc_status" class="w-full" placeholder="--Select--">
+                <el-option label="Pending" value="Pending" />
+                <el-option label="Approved" value="Approved" />
+              </el-select>
+            </el-form-item>
           </el-col>
         </el-row>
       </el-form>
     </div>
 
-    <!-- Storage Asset Grid -->
-    <fieldset class="border border-emerald-300 p-3 rounded mb-4 bg-white/60">
-       <legend class="text-[10px] font-black text-emerald-700 px-3 py-0.5 uppercase bg-emerald-50 border border-emerald-300 rounded-full tracking-widest">Stock Allocation</legend>
-       <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
-          <el-row :gutter="5">
-             <el-col :span="5">
-                <el-form-item label="Item">
-                   <el-select v-model="itemForm.item_id" class="w-full" @change="onItemChange">
-                      <el-option v-for="i in items" :key="i.id" :label="i.name" :value="i.id" />
-                   </el-select>
-                </el-form-item>
-             </el-col>
-             <el-col :span="2">
-                <el-form-item label="Code">
-                   <el-input v-model="itemForm.code" readonly />
-                </el-form-item>
-             </el-col>
-             <el-col :span="3">
-                <el-form-item label="Rack">
-                   <el-select v-model="itemForm.rack_id" class="w-full">
-                      <el-option v-for="r in racks" :key="r.id" :label="r.name" :value="r.id" />
-                   </el-select>
-                </el-form-item>
-             </el-col>
-             <el-col :span="3">
-                <el-form-item label="Qty Received">
-                   <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
-                </el-form-item>
-             </el-col>
-             <el-col :span="3">
-                <el-form-item label="Unit">
-                   <el-input v-model="itemForm.unit_name" readonly />
-                </el-form-item>
-             </el-col>
-             <el-col :span="4">
-                <el-form-item label="Condition">
-                   <el-select v-model="itemForm.condition" class="w-full">
-                      <el-option label="Good" value="Good" />
-                      <el-option label="Minor Damaged" value="Minor Damaged" />
-                   </el-select>
-                </el-form-item>
-             </el-col>
-             <el-col :span="4" class="flex items-end pb-1 gap-1">
-                <el-button type="success" class="flex-1 font-black !h-8" @click="addItem">ALLOCATE</el-button>
-                <el-button type="warning" plain class="flex-1 font-black !h-8" @click="resetItemForm">CLEAR</el-button>
-             </el-col>
-          </el-row>
-       </el-form>
+    <!-- Item List Inline Input (Fieldset Style) -->
+    <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
+      <legend class="text-xs font-bold text-blue-800 px-2 uppercase bg-white border border-blue-400 rounded">Item List</legend>
+      <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
+        <el-row :gutter="5">
+          <el-col :span="6">
+            <el-form-item label="Item Name">
+              <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" @change="onItemChange" placeholder="-Select-">
+                <el-option v-for="i in items" :key="i.id" :label="i.name" :value="i.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="4">
+            <el-form-item label="Category">
+              <el-select v-model="itemForm.category_id" class="w-full" placeholder="General Items">
+                <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="4">
+            <el-form-item label="Group">
+              <el-select v-model="itemForm.group_id" class="w-full" placeholder="Stationery">
+                <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="g.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="4">
+            <el-form-item label="Ware House">
+              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-">
+                <el-option v-for="w in warehouses" :key="w.id" :label="w.name" :value="w.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="3">
+            <el-form-item label="Rack">
+              <el-select v-model="itemForm.rack_id" class="w-full" placeholder="">
+                <el-option v-for="r in racks" :key="r.id" :label="r.name" :value="r.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="3">
+            <el-form-item label="Req Quantity">
+              <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        
+        <el-row :gutter="5" class="mt-2 items-end">
+          <el-col :span="5">
+            <el-form-item label="Specification">
+              <el-input v-model="itemForm.specification" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="7">
+            <el-form-item label="Remarks">
+              <el-input v-model="itemForm.item_remarks" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="2">
+            <el-form-item label="Unit">
+              <el-select v-model="itemForm.unit_name" class="w-full" placeholder="">
+                 <el-option label="Pcs" value="Pcs" />
+                 <el-option label="Kg" value="Kg" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="3">
+            <el-form-item label="Current Stock">
+              <el-input v-model="itemForm.current_stock" readonly />
+            </el-form-item>
+          </el-col>
+          <el-col :span="4" class="flex gap-1 pb-1">
+            <el-button type="primary" size="small" class="flex-1 !h-6 !font-black !bg-[#1e40af] !border-none" @click="addItem">Add</el-button>
+            <el-button type="primary" size="small" class="flex-1 !h-6 !font-black !bg-[#1e40af] !border-none" @click="resetItemForm">Clear</el-button>
+          </el-col>
+        </el-row>
+      </el-form>
     </fieldset>
 
-    <!-- Table -->
-    <div class="overflow-x-auto border border-emerald-100 rounded shadow-sm">
-       <table class="min-w-full border-collapse text-xs">
-          <thead class="bg-emerald-900 text-white font-bold tracking-widest">
-             <tr>
-                <th class="th w-[50px] text-center border-emerald-800">SL</th>
-                <th class="th border-emerald-800">Item Name</th>
-                <th class="th w-[120px] text-center border-emerald-800">Rack</th>
-                <th class="th w-[100px] text-center border-emerald-800">Qty</th>
-                <th class="th w-[80px] text-center border-emerald-800">Unit</th>
-                <th class="th w-[120px] border-emerald-800">Condition</th>
-                <th class="th w-[60px] text-center border-emerald-800">X</th>
-             </tr>
+    <!-- Detailed Table -->
+    <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
+      <div class="max-h-[400px] overflow-auto">
+        <table class="min-w-full border-collapse text-[11px]">
+          <thead class="bg-gray-100 font-bold select-none sticky top-0 z-10">
+            <tr>
+              <th class="th w-[100px]">Code</th>
+              <th class="th">Item Name</th>
+              <th class="th w-[80px] text-right">Quantity</th>
+              <th class="th w-[80px] text-right">Open Qty</th>
+              <th class="th w-[60px]">Unit</th>
+              <th class="th w-[120px]">Ware House</th>
+              <th class="th w-[150px]">Remarks</th>
+              <th class="th w-[100px]">Rack</th>
+              <th class="th w-[150px]">Specification</th>
+              <th class="th w-[30px] text-center">X</th>
+            </tr>
           </thead>
           <tbody>
-             <tr v-for="(item, idx) in form.items" :key="idx" class="bg-white border-b border-emerald-50 hover:bg-emerald-50/50">
-                <td class="td text-center font-bold text-emerald-200">{{ idx + 1 }}</td>
-                <td class="td font-black text-slate-800 uppercase italic">{{ item.item_name }}</td>
-                <td class="td text-center font-mono font-bold">{{ item.rack_name }}</td>
-                <td class="td text-center font-black text-emerald-700 bg-emerald-50/20">{{ item.quantity }}</td>
-                <td class="td text-center font-bold text-slate-400 uppercase">{{ item.unit_name }}</td>
-                <td class="td">
-                   <span class="px-2 py-0.5 bg-emerald-100 text-emerald-700 rounded text-[9px] font-black uppercase">{{ item.condition }}</span>
-                </td>
-                <td class="td text-center">
-                   <el-button size="small" type="danger" link @click="removeItem(idx)"><el-icon><Delete /></el-icon></el-button>
-                </td>
-             </tr>
+            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50">
+              <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
+              <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
+              <td class="td text-right">{{ Number(item.quantity).toFixed(0) }}</td>
+              <td class="td text-right"></td>
+              <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
+              <td class="td">{{ item.warehouse_name }}</td>
+              <td class="td italic text-slate-500">{{ item.item_remarks }}</td>
+              <td class="td">{{ item.rack_name }}</td>
+              <td class="td">{{ item.specification }}</td>
+              <td class="td text-center p-0">
+                <button @click="removeItem(idx)" class="bg-gray-200 hover:bg-red-500 hover:text-white px-2 rounded font-bold">X</button>
+              </td>
+            </tr>
+            <tr v-if="form.items.length === 0">
+              <td colspan="10" class="td text-center text-gray-400 py-20 bg-gray-50 italic font-bold">No records found.</td>
+            </tr>
           </tbody>
-       </table>
+        </table>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="bg-[#c0d5e8] p-4 rounded border border-gray-400 mt-2 shadow-inner">
+       <div class="grid grid-cols-12 gap-4">
+          <div class="col-span-8 flex items-center">
+             <span class="text-[11px] font-bold text-slate-700 w-32">Cancel Reason:</span>
+             <el-input v-model="form.cancel_reason" type="textarea" :rows="2" class="flex-1 shadow-sm" />
+          </div>
+          <div class="col-span-4">
+             <div class="flex items-center mb-2">
+                <span class="text-[11px] font-bold text-slate-700 w-32">Reference Type:</span>
+                <el-select v-model="form.ref_type" class="flex-1" size="small" placeholder="--Select--">
+                   <el-option label="Purchase Order" value="Purchase Order" />
+                </el-select>
+             </div>
+             <div class="text-[11px] font-bold text-slate-800 text-right uppercase tracking-tighter">
+                Total Record:{{ form.items.length }}
+             </div>
+          </div>
+       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, reactive, onMounted, computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
 import { useSRStore } from '@/stores/inventory/transaction/srStore'
-import { ArrowLeft, Plus, Delete } from '@element-plus/icons-vue'
+import { ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
+import api from '@/plugins/axios'
 
 const router = useRouter()
+const route = useRoute()
 const store = useSRStore()
 const saving = ref(false)
+const isEdit = computed(() => !!route.params.id)
 
-const form = reactive({ sr_no: '', date: dayjs().format('YYYY-MM-DD'), mrr_id: null, warehouse_id: 1, remarks: '', items: [] })
-const itemForm = reactive({ item_id: null, item_name: '', code: '', rack_id: null, rack_name: '', quantity: 0, unit_name: 'Pcs', condition: 'Good' })
+const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
+const projects = ref([])
+const costCenters = ref([])
+const categories = ref([{ id: 1, name: 'General Items' }])
+const groups = ref([{ id: 1, name: 'Stationery' }])
+const warehouses = ref([{ id: 1, name: 'Admin Store' }, { id: 2, name: 'Main Store' }])
+const racks = ref([])
+const items = ref([])
 
-const items = ref([{ id: 1, name: 'Cotton Yarn 40s', code: 'ITM-40S' }])
-const warehouses = ref([{ id: 1, name: 'Main Production Store' }])
-const racks = ref([{ id: 1, name: 'RACK-B12' }])
-const mrrs = ref([{ id: 1, mrr_no: 'MRR-2025/112' }])
+const form = reactive({
+  id: null,
+  sr_no: 'ISR-2214/25',
+  date: '2025-11-20',
+  department_id: 1,
+  preferred_delivery_date: '2025-11-20',
+  project_id: null,
+  cost_center_id: null,
+  remarks: 'For Admin Dept.',
+  doc_status: null,
+  cancel_reason: '',
+  ref_type: null,
+  items: []
+})
 
-const onItemChange = (val) => { const s = items.value.find(i => i.id === val); if (s) { itemForm.item_name = s.name; itemForm.code = s.code } }
-const addItem = () => { if (!itemForm.item_id) return; const r = racks.value.find(x => x.id === itemForm.rack_id); itemForm.rack_name = r?.name || 'TBD'; form.items.push({ ...itemForm }); resetItemForm() }
+const itemForm = reactive({
+  item_id: null,
+  item_name: '',
+  code: '',
+  category_id: 1,
+  group_id: 1,
+  warehouse_id: null,
+  rack_id: null,
+  quantity: 0,
+  specification: '',
+  item_remarks: '',
+  unit_name: 'Pcs',
+  current_stock: '0.0'
+})
+
+onMounted(async () => {
+  if (isEdit.value) {
+    const data = await store.fetchSR(route.params.id)
+    if (data) Object.assign(form, data)
+  } else {
+    // Initial mock data as per image
+    form.items = [
+      { code: 'GI-1001', item_name: 'Ball Pen (Black)', quantity: 10, unit_name: 'Pcs', warehouse_name: 'Admin Store', item_remarks: '', rack_name: '', specification: '' },
+      { code: 'GI-229', item_name: 'Ball Pen (Blue)', quantity: 15, unit_name: 'Pcs', warehouse_name: 'Admin Store', item_remarks: '', rack_name: '', specification: '' }
+    ]
+  }
+})
+
+const fetchItems = async (query) => {
+  if (!query) return
+  try {
+    const res = await api.get('/inventory/items', { params: { search: query } })
+    items.value = res.data.data
+  } catch (e) { console.error(e) }
+}
+
+const onItemChange = (val) => {
+  const s = items.value.find(i => i.id === val)
+  if (s) {
+    itemForm.item_name = s.name
+    itemForm.code = s.code
+    itemForm.unit_name = s.unit_name || 'Pcs'
+    itemForm.current_stock = s.current_stock || 0
+  }
+}
+
+const addItem = () => {
+  if (!itemForm.item_id) return
+  const wh = warehouses.value.find(w => w.id === itemForm.warehouse_id)
+  const rk = racks.value.find(r => r.id === itemForm.rack_id)
+  form.items.push({
+    ...itemForm,
+    warehouse_name: wh?.name || '',
+    rack_name: rk?.name || ''
+  })
+  resetItemForm()
+}
+
 const removeItem = (idx) => form.items.splice(idx, 1)
-const resetItemForm = () => Object.assign(itemForm, { item_id: null, item_name: '', code: '', rack_id: null, quantity: 0 })
 
-const handleSave = async (s) => { saving.value = true; await store.saveSR(form); router.push('/store-received-lists') }
+const resetItemForm = () => {
+  Object.assign(itemForm, {
+    item_id: null, item_name: '', code: '', warehouse_id: null, rack_id: null,
+    quantity: 0, specification: '', item_remarks: '', current_stock: '0.0'
+  })
+}
+
+const handleSave = async (status) => {
+  saving.value = true
+  try {
+    await store.saveSR(form)
+    router.push('/store-received-lists')
+  } catch (err) {
+    console.error('Save SR failed:', err)
+  } finally {
+    saving.value = false
+  }
+}
 </script>
 
 <style scoped>
-.sr-form { @apply bg-[#f0fdf4] p-3 min-h-screen font-sans; }
-.dense-form :deep(.el-form-item) { @apply !mb-1.5; }
-.dense-form :deep(.el-form-item__label) { @apply !text-[11px] !pb-0 !font-bold text-emerald-800/60; }
+.sr-form { @apply bg-slate-50 p-2 min-h-screen font-sans; }
+.dense-form :deep(.el-form-item) { @apply !mb-1; }
+.dense-form :deep(.el-form-item__label) { @apply !text-[11px] !pb-0 !font-bold text-slate-700; }
+.compact-input :deep(.el-input__inner) { @apply !h-6 !text-xs; }
+
 .dense-item-form :deep(.el-form-item) { @apply !mb-0; }
-.dense-item-form :deep(.el-form-item__label) { @apply !text-[10px] !font-black !pb-0 !mb-[-4px] uppercase text-emerald-400; }
-.th { border: 1px solid #064e3b; padding: 6px; text-align: left; }
-.td { border: 1px solid #10b9811a; padding: 6px; }
+.dense-item-form :deep(.el-form-item__label) { @apply !text-[10px] !font-black !pb-0 !mb-[-4px] uppercase text-slate-500 tracking-tighter; }
+
+.th { 
+  border: 1px solid #ccc; padding: 4px 6px; text-align: left; 
+  background-color: #f3f4f6; color: #374151; font-weight: 800; text-transform: uppercase;
+}
+.td { border: 1px solid #eee; padding: 4px 6px; }
+
+.legacy-btn { @apply !rounded-none !border-[#1e3a8a] !text-[#1e3a8a] font-bold hover:!bg-[#1e3a8a] hover:!text-white transition-colors min-w-[80px] shadow-sm; }
+
+:deep(.el-input__wrapper) { @apply !shadow-none border border-slate-300 rounded-none; }
 </style>
