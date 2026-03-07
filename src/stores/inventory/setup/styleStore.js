@@ -57,11 +57,11 @@ export const useStyleStore = defineStore("size", {
 
                 toastr.success('styles created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newStyle;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create styles");
+                throw err;
             }
         },
 

@@ -57,11 +57,11 @@ export const useOriginStore = defineStore("origin", {
 
                 toastr.success('Origin created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newOrigin;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create origins");
+                throw err;
             }
         },
 

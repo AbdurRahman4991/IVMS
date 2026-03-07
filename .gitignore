@@ -14,8 +14,18 @@ dist-ssr
 coverage
 *.local
 
+# Auto-generated files
+auto-imports.d.ts
+components.d.ts
+
+# Cypress
 /cypress/videos/
 /cypress/screenshots/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
 
 # Editor directories and files
 .vscode/*
@@ -27,4 +37,29 @@ coverage
 *.sln
 *.sw?
 
+# TypeScript
 *.tsbuildinfo
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+
+# Executables
+*.exe
+*.msi
+
+# Spreadsheets & Data (often used for reports/exports)
+*.xlsx
+*.xls
+*.csv
+*.pdf
+*.docx
+
+# Vite/Build
+vite.config.js.timestamp-*
+.eslintcache
+.stylelintcache
+
+# Local setup
+.npm
+.yarn-integrity

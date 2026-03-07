@@ -50,18 +50,18 @@ export const useItemGroupStore = defineStore("itemGroup", {
             try {
                 const res = await api.post("/market/item-group", payload);
 
-                const newItem = res.data.item || res.data.data; // depends on your API response
+                const newItem = res.data.item || res.data.item_group || res.data.data; // depends on your API response
 
                 // Add new items_groups at the beginning of the array reactively
                 this.items_groups.unshift(newItem);
 
                 toastr.success('items_groups created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newItem;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create items_groups");
+                throw err;
             }
         },
 

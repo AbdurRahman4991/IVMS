@@ -57,11 +57,11 @@ export const useItemUnitStore = defineStore("itemUnit", {
 
                 toastr.success('items_units created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newItemUnit;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create items_units");
+                throw err;
             }
         },
 

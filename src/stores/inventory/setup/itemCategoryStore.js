@@ -57,11 +57,11 @@ export const useCategoryStore = defineStore("category", {
 
                 toastr.success('categories created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newCategory;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create categories");
+                throw err;
             }
         },
 

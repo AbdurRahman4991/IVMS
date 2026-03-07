@@ -57,11 +57,11 @@ export const useModelStore = defineStore("model", {
 
                 toastr.success('Model created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newModel;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create Models");
+                throw err;
             }
         },
 

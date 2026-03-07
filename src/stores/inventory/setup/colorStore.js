@@ -53,15 +53,15 @@ export const useColorStore = defineStore("color", {
                 const newColor = res.data.color || res.data.data; // depends on your API response
 
                 // Add new Colors at the beginning of the array reactively
-                this.Colors.unshift(newColor);
+                this.colors.unshift(newColor);
 
                 toastr.success('Colors created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newColor;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create Colors");
+                throw err;
             }
         },
 

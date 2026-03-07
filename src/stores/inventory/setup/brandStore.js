@@ -57,11 +57,11 @@ export const useBrandStore = defineStore("brand", {
 
                 toastr.success('brands created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newBrand;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create brands");
+                throw err;
             }
         },
 

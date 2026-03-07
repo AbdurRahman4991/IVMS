@@ -30,6 +30,26 @@ export default [
     },
   },
   {
+    path: '/user-company-mapping',
+    name: 'UserCompanyMapping',
+    component: () => import('../../views/user/setup/UserCompanyMappingList.vue'),
+    meta: {
+      title: 'User-Company Mapping - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/department-company-mapping',
+    name: 'DepartmentCompanyMapping',
+    component: () => import('../../views/user/setup/CompanyDepartmentMappingList.vue'),
+    meta: {
+      title: 'Department-Company Mapping - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
     path: '/department-lists',
     name: 'DepartmentList',
     component: () => import('../../views/user/setup/DepartmentList.vue'),
@@ -135,6 +155,16 @@ export default [
     component: () => import('../../views/inventory/setup/ItemList.vue'),
     meta: {
       title: 'Item List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'user-list',
+    },
+  },
+  {
+    path: '/item-create',
+    name: 'ItemCreate',
+    component: () => import('../../views/inventory/setup/ItemCreate.vue'),
+    meta: {
+      title: 'Add New Item - Aman Group Ltd.',
       requiresAuth: true,
       permission: 'user-list',
     },

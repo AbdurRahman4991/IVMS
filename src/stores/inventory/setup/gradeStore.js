@@ -57,11 +57,11 @@ export const useGradeStore = defineStore("grade", {
 
                 toastr.success('grades created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newGrade;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create grades");
+                throw err;
             }
         },
 

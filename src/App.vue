@@ -1,9 +1,9 @@
 <template>
   <!-- Navbar -->
-  <header class="bg-white text-white h-12 fixed top-0 inset-x-0 z-50">
+  <header class="bg-white text-white h-6 fixed top-0 inset-x-0 z-50">
     <div class="container mx-auto flex justify-between items-center py-1 px-4">
       <h1 class="flex items-center gap-2 text-lg lg:text-xl font-bold tracking-wide">
-        <img class="h-10" :src="img" alt="logo" />
+        <img class="h-6" :src="img" alt="logo" />
         <span class="text-gray-800">
           {{ selectedCompany?.name ?? '' }}
         </span>

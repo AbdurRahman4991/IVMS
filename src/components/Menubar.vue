@@ -20,7 +20,7 @@
         <!-- Group header that triggers dropdown -->
         <button
           class="py-2 px-2 font-semibold hover:text-gray-200 transition-colors flex items-center gap-1"
-          :class="{ 'text-white': isGroupActive(group) }"
+          :class="{ 'text-white font-bold underline': isGroupActive(group) }"
         >
           {{ group.name }}
           <svg
@@ -38,21 +38,62 @@
           </svg>
         </button>
 
-        <!-- Dropdown content -->
+        <!-- Dropdown content (Level 2) -->
         <div
-          class="absolute left-0 top-full mt-1 w-48 bg-white text-gray-800 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 border border-gray-200"
+          class="absolute left-0 top-full mt-1 w-56 bg-white text-gray-800 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 border border-gray-200"
         >
           <div class="py-1">
-            <RouterLink
-              v-for="child in group.children"
-              :key="child.name"
-              :to="child.path"
-              v-can="child.permission"
-              class="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
-              active-class="active-menu-item"
-            >
-              {{ child.name }}
-            </RouterLink>
+            <template v-for="child in group.children" :key="child.name">
+              <!-- If child has sub-children (Level 3) -->
+              <div v-if="child.children" class="relative group/sub">
+                <button
+                  class="w-full flex justify-between items-center px-4 py-2 text-sm hover:bg-gray-100 transition-colors text-left"
+                  :class="{ 'bg-gray-50 font-semibold text-secondary': isPathActive(child) }"
+                >
+                  {{ child.name }}
+                  <svg
+                    class="w-4 h-4 -rotate-90"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </button>
+
+                <!-- Sub-dropdown (Level 3) -->
+                <div
+                  class="absolute left-full top-0 ml-0 w-56 bg-white border border-gray-200 rounded-md shadow-xl opacity-0 invisible group-hover/sub:opacity-100 group-hover/sub:visible transition-all duration-200"
+                >
+                  <div class="py-1">
+                    <RouterLink
+                      v-for="sub in child.children"
+                      :key="sub.name"
+                      :to="sub.path"
+                      class="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
+                      active-class="active-menu-item"
+                    >
+                      {{ sub.name }}
+                    </RouterLink>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Standard Link (Level 2) -->
+              <RouterLink
+                v-else
+                :to="child.path"
+                class="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
+                active-class="active-menu-item"
+              >
+                {{ child.name }}
+              </RouterLink>
+            </template>
           </div>
         </div>
       </div>
@@ -89,61 +130,101 @@ const menuGroups = [
       { name: 'Company Group', path: '/company-group-list', permission: 'user-list' },
       { name: 'Company List', path: '/company-lists', permission: 'user-list' },
       { name: 'Department List', path: '/department-lists', permission: 'user-list' },
+      { name: 'User-Company Mapping', path: '/user-company-mapping', permission: 'user-list' },
+      { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'user-list' },
     ],
   },
   {
     name: 'Inventory Setup',
     children: [
-      { name: 'Warehouse Type List', path: '/warehouse-type-lists', permission: 'user-list' },
-      { name: 'Warehouse  List', path: '/warehouse-lists', permission: 'user-list' },
-      { name: 'Location  List', path: '/location-lists', permission: 'user-list' },
-      { name: 'Rack  List', path: '/rack-lists', permission: 'user-list' },
-      { name: 'Financial  List', path: '/financial-lists', permission: 'user-list' },
+      {
+        name: 'Warehouse',
+        children: [
+          { name: 'Warehouse Type List', path: '/warehouse-type-lists', permission: 'user-list' },
+          { name: 'Warehouse  List', path: '/warehouse-lists', permission: 'user-list' },
+        ],
+      },
+      {
+        name: 'Item Setup',
+        children: [
+          { name: 'Location  List', path: '/location-lists', permission: 'user-list' },
+          { name: 'Rack  List', path: '/rack-lists', permission: 'user-list' },
+          { name: 'Financial  List', path: '/financial-lists', permission: 'user-list' },
+          { name: 'Item Group List', path: '/item-group-lists', permission: 'user-list' },
+          { name: 'Item Unit List', path: '/item-unit-lists', permission: 'user-list' },
+          { name: 'Currency List', path: '/currency-lists', permission: 'user-list' },
+          { name: 'Color List', path: '/color-lists', permission: 'user-list' },
+          { name: 'Grade List', path: '/grade-lists', permission: 'user-list' },
+          { name: 'Model List', path: '/model-lists', permission: 'user-list' },
+          { name: 'Item Category List', path: '/item-category-lists', permission: 'user-list' },
+          { name: 'Brand List', path: '/brand-lists', permission: 'user-list' },
+          { name: 'Origin List', path: '/origin-lists', permission: 'user-list' },
+          { name: 'Size List', path: '/size-lists', permission: 'user-list' },
+          { name: 'Style List', path: '/style-lists', permission: 'user-list' },
+        ],
+      },
       { name: 'Supplier  List', path: '/supplier-lists', permission: 'user-list' },
-      { name: 'Item Group List', path: '/item-group-lists', permission: 'user-list' },
-      { name: 'Item Unit List', path: '/item-unit-lists', permission: 'user-list' },
-      { name: 'Currency List', path: '/currency-lists', permission: 'user-list' },
-      { name: 'Color List', path: '/color-lists', permission: 'user-list' },
-      { name: 'Grade List', path: '/grade-lists', permission: 'user-list' },
-      { name: 'Model List', path: '/model-lists', permission: 'user-list' },
-      { name: 'Item Category List', path: '/item-category-lists', permission: 'user-list' },
-      { name: 'Brand List', path: '/brand-lists', permission: 'user-list' },
-      { name: 'Origin List', path: '/origin-lists', permission: 'user-list' },
-      { name: 'Size List', path: '/size-lists', permission: 'user-list' },
-      { name: 'Style List', path: '/style-lists', permission: 'user-list' },
-      { name: 'Po Terms Condition List', path: '/po-terms-lists', permission: 'user-list' },
       { name: 'Item List', path: '/item-lists', permission: 'user-list' },
     ],
   },
-   {
+  {
     name: 'Inventory',
     children: [
-      { name: 'Item List', path: '/item-lists', permission: 'user-list' },
+      {
+        name: 'Purchase Requisition',
+        path: '/purchase-requisition-lists',
+        permission: 'user-list',
+      },
+      {
+        name: 'Purchase Order',
+        path: '/purchase-order-lists',
+        permission: 'user-list',
+      },
+      { name: 'Material Received(MRR)', path: '/material-received-lists', permission: 'user-list' },
+      { name: 'Quality Certificate(QC)', path: '/quality-certificate-lists', permission: 'user-list' },
+      { name: 'Store Received(SR)', path: '/store-received-lists', permission: 'user-list' },
+      { name: 'Issue Requisition(IR)', path: '/issue-requisition-lists', permission: 'user-list' },
     ],
   },
 ]
 
 /* ===========================
-   FILTER BY PERMISSION
+   FILTER BY PERMISSION (Recursive)
 =========================== */
+const filterMenu = (items) => {
+  return items
+    .map((item) => {
+      if (item.children) {
+        const filteredChildren = filterMenu(item.children)
+        if (filteredChildren.length > 0) {
+          return { ...item, children: filteredChildren }
+        }
+        return null
+      }
+      return auth.permissions.includes(item.permission) ? item : null
+    })
+    .filter(Boolean)
+}
+
 const filteredMenuItems = computed(() =>
   menuItems.filter((item) => auth.permissions.includes(item.permission)),
 )
 
-const filteredGroups = computed(() =>
-  menuGroups
-    .map((group) => ({
-      ...group,
-      children: group.children.filter((child) => auth.permissions.includes(child.permission)),
-    }))
-    .filter((group) => group.children.length > 0),
-)
+const filteredGroups = computed(() => filterMenu(menuGroups))
 
 /* ===========================
-   Check if any child in group is active
+   Check if any child in group is active (Recursive)
 =========================== */
+const isPathActive = (item) => {
+  if (item.path && route.path.startsWith(item.path)) return true
+  if (item.children) {
+    return item.children.some((child) => isPathActive(child))
+  }
+  return false
+}
+
 const isGroupActive = (group) => {
-  return group.children.some((child) => route.path.startsWith(child.path))
+  return isPathActive(group)
 }
 </script>
 

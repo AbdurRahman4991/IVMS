@@ -57,11 +57,11 @@ export const useSizeStore = defineStore("size", {
 
                 toastr.success('sizes created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newSize;
             } catch (err) {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create sizes");
+                throw err;
             }
         },
 

@@ -3,9 +3,12 @@
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Warehouse Type Lists</h2>
 
-      <el-button v-can="'user-list'" type="primary" @click="openModal()">
-        + Add {{ title }}
-      </el-button>
+      <div class="flex gap-2">
+        <el-button type="info" @click="$router.back()">Back</el-button>
+        <el-button v-can="'user-list'" type="primary" @click="openModal()">
+          + Add {{ title }}
+        </el-button>
+      </div>
     </div>
 
     <!-- Table -->
