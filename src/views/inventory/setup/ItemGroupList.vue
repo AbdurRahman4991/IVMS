@@ -5,10 +5,10 @@
 
       <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
-          <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
             + Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -53,15 +53,24 @@
             </td>
 
             <td class="td text-center" v-can="'user-edit'">
-              <el-tooltip content="Edit Group" placement="top">
-                <button
-                  type="button"
-                  @click="openModal(row)"
-                  class="px-2 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded hover:opacity-90 transition-all shadow-sm"
-                >
-                  Edit
-                </button>
-              </el-tooltip>
+              <div class="flex justify-center gap-1">
+                <el-tooltip content="Edit Group" placement="top">
+                  <el-button 
+                    size="small" 
+                    :icon="Edit"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    @click="openModal(row)"
+                  />
+                </el-tooltip>
+                <el-tooltip content="Delete Group" placement="top">
+                  <el-button 
+                    size="small" 
+                    :icon="Delete"
+                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    @click="handleDelete(row.id)"
+                  />
+                </el-tooltip>
+              </div>
             </td>
           </tr>
 
@@ -136,7 +145,7 @@
 
       <template #footer>
         <el-tooltip content="Cancel and Close" placement="top">
-          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update Group' : 'Save Group'" placement="top">
           <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveGroup" :loading="saving">
@@ -150,7 +159,8 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 
 const store = useItemGroupStore()
@@ -248,6 +258,23 @@ async function saveGroup() {
     ElMessage.error(e?.message || 'Something went wrong!')
   } finally {
     saving.value = false
+  }
+}
+
+const handleDelete = async (id) => {
+  try {
+    await ElMessageBox.confirm('Are you sure to delete this item group?', 'Warning', {
+      confirmButtonText: 'OK',
+      cancelButtonText: 'Cancel',
+      type: 'warning',
+    })
+    await store.deleteItemGroup(id)
+    ElMessage.success('Item group deleted successfully!')
+    store.fetchItemGroups(store.pagination?.current_page ?? 1)
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || 'Delete failed')
+    }
   }
 }
 

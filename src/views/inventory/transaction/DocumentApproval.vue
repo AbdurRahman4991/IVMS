@@ -27,7 +27,7 @@
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
         <el-tooltip content="Search Pending Documents" placement="top">
-          <el-button type="primary" size="small" class="!font-bold !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]" @click="fetchDocs">Search</el-button>
+          <el-button size="small" class="!font-bold !bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none" @click="fetchDocs">Search</el-button>
         </el-tooltip>
       </div>
     </div>
@@ -83,10 +83,10 @@
                 <!-- Action Buttons -->
                 <div class="flex gap-2">
                    <el-tooltip content="Reject Entire Document" placement="top">
-                     <el-button type="danger" plain class="!rounded-xl font-bold px-6 shadow-sm shadow-red-100 hover:!bg-red-50" :style="{ color: 'var(--danger-btn-bg)', borderColor: 'var(--danger-btn-bg)' }" @click="rejectAll">Reject Doc</el-button>
+                     <el-button class="!rounded-xl font-bold px-6 shadow-sm shadow-red-100 !bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] !border-none" @click="rejectAll">Reject Doc</el-button>
                    </el-tooltip>
                    <el-tooltip content="Approve and Finalize Document" placement="top">
-                     <el-button type="primary" class="!rounded-xl font-black px-8 shadow-lg shadow-blue-200 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]" @click="approveDoc">Process Approval</el-button>
+                     <el-button class="!rounded-xl font-black px-8 shadow-lg shadow-blue-200 !bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none" @click="approveDoc">Process Approval</el-button>
                    </el-tooltip>
                 </div>
              </div>
@@ -127,7 +127,7 @@
                                 <el-button size="small" @click="batchToggle(true)" class="!text-[10px] !font-bold">Approve All</el-button>
                               </el-tooltip>
                               <el-tooltip content="Reset All Toggles to Pending" placement="top">
-                                <el-button size="small" @click="batchToggle(false)" class="!text-[10px] !font-bold">Reset</el-button>
+                                <el-button size="small" @click="batchToggle(false)" class="!text-[10px] !font-bold !bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none">Reset</el-button>
                               </el-tooltip>
                            </el-button-group>
                         </div>

@@ -1,5 +1,11 @@
 export default [
   {
+    path: '/procurement-summary',
+    name: 'procurementSummary',
+    component: () => import('../../views/inventory/ProcurementSummary.vue'),
+    meta: { title: 'Procurement Summary - Aman Group Ltd.', requiresAuth: true, permission: 'user-list' },
+  },
+  {
     path: '/purchase-requisition-lists',
     name: 'purchaseRequisitionList',
     component: () => import('../../views/inventory/transaction/PurchaseRequisitionList.vue'),

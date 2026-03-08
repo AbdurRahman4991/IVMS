@@ -4,7 +4,7 @@
     <div class="flex justify-between items-center mb-8 bg-white p-6 rounded-3xl shadow-sm border border-gray-100 sticky top-0 z-40">
       <div class="flex items-center gap-4">
         <el-tooltip content="Go Back" placement="top">
-          <el-button circle @click="$router.back()" class="!border-none !bg-gray-50">
+          <el-button circle @click="$router.back()" class="!border-none !bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)]">
             <el-icon><ArrowLeft /></el-icon>
           </el-button>
         </el-tooltip>
@@ -20,12 +20,12 @@
       </div>
       <div class="flex gap-2">
         <el-tooltip content="Print Purchase Order" placement="top">
-          <el-button @click="handlePrint" plain class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--warning-btn-bg)] !text-[var(--warning-btn-bg)] bg-transparent hover:bg-[var(--warning-btn-bg)] hover:text-[var(--warning-btn-color)] transition-all">
+          <el-button @click="handlePrint" plain class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--save-btn-bg)] !text-[var(--save-btn-bg)] bg-transparent hover:bg-[var(--save-btn-bg)] hover:text-[var(--save-btn-color)] transition-all">
              <el-icon class="mr-2"><Printer /></el-icon> PRINT ORDER
           </el-button>
         </el-tooltip>
         <el-tooltip v-if="form.status !== 'Approved'" content="Approve this Purchase Order" placement="top">
-          <el-button class="!rounded-xl !px-8 font-black shadow-lg shadow-blue-200 !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none hover:opacity-90">
+          <el-button class="!rounded-xl !px-8 font-black shadow-lg shadow-blue-200 !bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none hover:opacity-90">
              APPROVE PO
           </el-button>
         </el-tooltip>
@@ -141,7 +141,7 @@
                </div>
             </div>
             <el-tooltip content="Generate PDF Report" placement="top">
-              <el-button class="!w-full !h-14 !rounded-2xl font-black !bg-white !text-blue-600 shadow-xl" @click="handlePrint">GENERATE PDF</el-button>
+              <el-button class="!w-full !h-14 !rounded-2xl font-black !bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none shadow-xl hover:opacity-90" @click="handlePrint">GENERATE PDF</el-button>
             </el-tooltip>
          </div>
 

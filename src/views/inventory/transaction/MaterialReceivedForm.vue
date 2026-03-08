@@ -4,7 +4,7 @@
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
         <el-tooltip content="Back to List" placement="top">
-          <el-button circle @click="$router.push('/material-received-lists')" size="small">
+          <el-button circle @click="$router.push('/material-received-lists')" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none">
             <el-icon><ArrowLeft /></el-icon>
           </el-button>
         </el-tooltip>
@@ -15,10 +15,10 @@
       </div>
       <div class="flex gap-2">
         <el-tooltip content="Save MRR Record" placement="top">
-          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Received')" :loading="saving">Save</el-button>
+          <el-button size="small" class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Received')" :loading="saving">Save</el-button>
         </el-tooltip>
         <el-tooltip content="Cancel and Go Back" placement="top">
-          <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/material-received-lists')">Cancel</el-button>
+          <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/material-received-lists')">Cancel</el-button>
         </el-tooltip>
       </div>
     </div>
@@ -188,10 +188,10 @@
           </el-col>
           <el-col :span="3" class="flex items-center gap-1 pb-1">
             <el-tooltip content="Add Item to Table" placement="top">
-              <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90" @click="addItem">Add</el-button>
+              <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] !border-none hover:opacity-90" @click="addItem">Add</el-button>
             </el-tooltip>
             <el-tooltip content="Clear Entry Form" placement="top">
-              <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">Clear</el-button>
+              <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">Clear</el-button>
             </el-tooltip>
           </el-col>
         </el-row>
@@ -233,7 +233,13 @@
               <td class="td text-right">{{ item.open_qty }}</td>
               <td class="td text-center p-0">
                 <el-tooltip content="Remove Item" placement="top">
-                  <button @click="removeItem(idx)" class="bg-gray-200 hover:bg-red-500 hover:text-white px-2 rounded font-bold">Delete</button>
+                  <el-button
+                    @click="removeItem(idx)"
+                    size="small"
+                    class="!w-6 !h-6 !p-0 !min-w-0 !bg-[var(--delete-btn-bg)] !border-none hover:opacity-90 !text-[var(--delete-btn-color)] !font-black !rounded shadow-sm transition-all"
+                  >
+                    X
+                  </el-button>
                 </el-tooltip>
               </td>
             </tr>
@@ -444,15 +450,15 @@ const handleSave = async (status) => {
 
 .legacy-btn {
   border-radius: 0 !important;
-  border: 1px solid var(--primary-btn-bg) !important;
-  color: var(--primary-btn-bg) !important;
+  border: 1px solid var(--save-btn-bg) !important;
+  color: var(--save-btn-bg) !important;
   font-weight: 700 !important;
   transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
   min-width: 80px;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
 }
 .legacy-btn:hover {
-  background-color: var(--primary-btn-bg) !important;
+  background-color: var(--save-btn-bg) !important;
   color: #fff !important;
 }
 

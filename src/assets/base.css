@@ -39,21 +39,25 @@
   --table-body-bg: #ffffff;
   --table-body-color: #374151;
   --form-header-bg: #c0d5e8;
-  --primary-btn-bg: #2563eb;
-  --danger-btn-bg: #ef4444;
-  
-  --menu-bg: #6ab43e;
-  --menu-active-bg: #056735;
-  --menu-text: #ffffff;
-  --submenu-bg: #ffffff;
-  --submenu-text: #1f2937;
-  --submenu-hover-bg: #f3f4f6;
-
-  --primary-btn-color: #ffffff;
-  --danger-btn-color: #ffffff;
-  --success-btn-color: #ffffff;
-  --warning-btn-color: #ffffff;
-  --info-btn-color: #ffffff;
+  /* Specialized Button Theme Variables */
+  --search-btn-bg: #2563eb;
+  --search-btn-color: #ffffff;
+  --reset-btn-bg: #f97316;
+  --reset-btn-color: #ffffff;
+  --add-btn-bg: #2563eb;
+  --add-btn-color: #ffffff;
+  --save-btn-bg: #10b981;
+  --save-btn-color: #ffffff;
+  --edit-btn-bg: #2563eb;
+  --edit-btn-color: #ffffff;
+  --show-btn-bg: #6366f1;
+  --show-btn-color: #ffffff;
+  --delete-btn-bg: #ef4444;
+  --delete-btn-color: #ffffff;
+  --cancel-btn-bg: #ef4444;
+  --cancel-btn-color: #ffffff;
+  --list-btn-bg: #6366f1;
+  --list-btn-color: #ffffff;
 
   --section-gap: 160px;
 }
@@ -108,46 +112,32 @@ body {
 }
 
 /* Global Element Plus Button Overrides */
+/* Global Element Plus Button Overrides - Mapping to specialized defaults if possible, 
+   but ideally use explicit classes or variables in components */
 .el-button--primary {
-  background-color: var(--primary-btn-bg) !important;
-  border-color: var(--primary-btn-bg) !important;
-  color: var(--primary-btn-color) !important;
+  background-color: var(--add-btn-bg) !important;
+  border-color: var(--add-btn-bg) !important;
+  color: var(--add-btn-color) !important;
 }
-.el-button--primary:hover {
-  opacity: 0.9;
-  background-color: var(--primary-btn-bg) !important;
-  border-color: var(--primary-btn-bg) !important;
-  color: var(--primary-btn-color) !important;
-}
-
 .el-button--danger {
-  background-color: var(--danger-btn-bg) !important;
-  border-color: var(--danger-btn-bg) !important;
-  color: var(--danger-btn-color) !important;
+  background-color: var(--delete-btn-bg) !important;
+  border-color: var(--delete-btn-bg) !important;
+  color: var(--delete-btn-color) !important;
 }
-.el-button--danger:hover {
-  opacity: 0.9;
-  background-color: var(--danger-btn-bg) !important;
-  border-color: var(--danger-btn-bg) !important;
-  color: var(--danger-btn-color) !important;
-}
-
 .el-button--success {
-  background-color: var(--success-btn-bg) !important;
-  border-color: var(--success-btn-bg) !important;
-  color: var(--success-btn-color) !important;
+  background-color: var(--save-btn-bg) !important;
+  border-color: var(--save-btn-bg) !important;
+  color: var(--save-btn-color) !important;
 }
-
 .el-button--warning {
-  background-color: var(--warning-btn-bg) !important;
-  border-color: var(--warning-btn-bg) !important;
-  color: var(--warning-btn-color) !important;
+  background-color: var(--reset-btn-bg) !important;
+  border-color: var(--reset-btn-bg) !important;
+  color: var(--reset-btn-color) !important;
 }
-
 .el-button--info {
-  background-color: var(--info-btn-bg) !important;
-  border-color: var(--info-btn-bg) !important;
-  color: var(--info-btn-color) !important;
+  background-color: var(--show-btn-bg) !important;
+  border-color: var(--show-btn-bg) !important;
+  color: var(--show-btn-color) !important;
 }
 
 /* Fix for outlined/plain buttons if needed */

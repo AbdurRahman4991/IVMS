@@ -1,3 +1,4 @@
+```
 <template>
   <div class="mob">
     <div class="flex justify-between items-center mb-4">
@@ -5,10 +6,10 @@
 
       <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
-          <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip content="Add New Terms" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
             + Add New
           </el-button>
         </el-tooltip>
@@ -53,16 +54,25 @@
               </span>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
-              <el-tooltip content="Edit Terms" placement="top">
-                <button
-                  type="button"
-                  @click="openModal(row)"
-                  class="px-2 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded hover:opacity-90 transition-all shadow-sm"
-                >
-                  Edit
-                </button>
-              </el-tooltip>
+            <td class="td text-center">
+              <div v-can="'user-edit'" class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
+                <el-tooltip content="Edit Terms" placement="top">
+                  <el-button
+                    size="small"
+                    :icon="Edit"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="handleEdit(row)"
+                  />
+                </el-tooltip>
+                <el-tooltip content="Delete Terms" placement="top">
+                  <el-button
+                    size="small"
+                    :icon="Delete"
+                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="handleDelete(row.id)"
+                  />
+                </el-tooltip>
+              </div>
             </td>
           </tr>
 
@@ -100,7 +110,7 @@
         ref="formRef"
         :model="form"
         :rules="rules"
-        
+
         class="po-terms-form"
       >
         <!-- Screen shot-like paper -->
@@ -239,7 +249,7 @@
 
       <template #footer>
         <el-tooltip content="Cancel and Close" placement="top">
-          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update Terms' : 'Save Terms'" placement="top">
           <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveTerms" :loading="saving">
@@ -253,7 +263,8 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
 
 /** Quill */
@@ -372,6 +383,27 @@ async function saveTerms() {
     ElMessage.error(e?.message || 'Something went wrong!')
   } finally {
     saving.value = false
+  }
+}
+
+const handleEdit = (row) => {
+  openModal(row)
+}
+
+const handleDelete = async (id) => {
+  try {
+    await ElMessageBox.confirm('Are you sure to delete this term?', 'Warning', {
+      confirmButtonText: 'OK',
+      cancelButtonText: 'Cancel',
+      type: 'warning',
+    })
+    await store.deletePoTerm(id)
+    ElMessage.success('Term deleted successfully!')
+    store.fetchPoTerms()
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || 'Delete failed')
+    }
   }
 }
 

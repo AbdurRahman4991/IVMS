@@ -4,7 +4,7 @@
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">Issue Requisition List</h2>
       <el-tooltip content="Create New Issue Requisition" placement="top">
-        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/issue-requisition-create')">
+        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/issue-requisition-create')">
           <el-icon class="mr-1"><Plus /></el-icon> New Issue Slip
         </el-button>
       </el-tooltip>
@@ -31,10 +31,10 @@
         </el-form-item>
         <el-form-item>
           <el-tooltip content="Run Search" placement="top">
-            <el-button type="primary" @click="handleSearch">Search</el-button>
+            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
           </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
@@ -72,21 +72,29 @@
             </td>
             <td class="td text-center">
               <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                <el-tooltip content="View Requisition Details" placement="top">
-                  <el-button size="small" 
-                    class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/issue-requisition-view/${row.id}`)" 
-                  >
-                    View
-                  </el-button>
+                <el-tooltip content="View Issue Requisition" placement="top">
+                  <el-button 
+                    size="small" 
+                    :icon="View"
+                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
+                    @click="$router.push(`/issue-requisition-view/${row.id}`)"
+                  />
                 </el-tooltip>
-                <el-tooltip content="Edit Requisition" placement="top">
-                  <el-button size="small" 
-                    class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/issue-requisition-edit/${row.id}`)" 
-                  >
-                    Edit
-                  </el-button>
+                <el-tooltip content="Edit Issue Requisition" placement="top">
+                  <el-button 
+                    size="small" 
+                    :icon="Edit"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
+                    @click="$router.push(`/issue-requisition-edit/${row.id}`)"
+                  />
+                </el-tooltip>
+                <el-tooltip content="Delete Issue Requisition" placement="top">
+                  <el-button 
+                    size="small" 
+                    :icon="Delete"
+                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    @click="handleDelete(row.id)"
+                  />
                 </el-tooltip>
               </div>
             </td>
@@ -117,7 +125,8 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useIRStore()
 const router = useRouter()
@@ -145,16 +154,46 @@ const resetFilters = () => {
   store.filters = { search: '', status: '', department_id: null }
   store.fetchIRs(1)
 }
+
+const handleDelete = async (id) => {
+  try {
+    await ElMessageBox.confirm('Are you sure to delete this issue requisition?', 'Warning', {
+      confirmButtonText: 'OK',
+      cancelButtonText: 'Cancel',
+      type: 'warning',
+    })
+    await store.deleteIR(id)
+    ElMessage.success('Issue requisition deleted successfully!')
+    store.fetchIRs(store.pagination?.current_page ?? 1)
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || 'Delete failed')
+    }
+  }
+}
 </script>
 
 <style scoped>
-.ir-list { @apply bg-gray-50 p-4 min-h-screen text-gray-700; }
+.ir-list {
+  background-color: #f9fafb;
+  padding: 1rem;
+  min-height: 100vh;
+  color: #374151;
+}
 .th { 
-  @apply border border-blue-900 p-2 text-left;
+  border: 1px solid #1e3a8a;
+  padding: 0.5rem;
+  text-align: left;
 }
 .td { 
-  @apply border border-gray-200 p-2;
+  border: 1px solid #e5e7eb;
+  padding: 0.5rem;
 }
-.bg-secondary { /* background-color: #334155; */ }
-.status-badge { @apply px-2 py-0.5 rounded text-[10px] uppercase font-black; }
+.status-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 900;
+}
 </style>

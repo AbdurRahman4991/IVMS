@@ -3,7 +3,7 @@
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Add New Item</h2>
       <el-tooltip content="Go Back" placement="top">
-        <el-button type="info" @click="$router.back()">Back</el-button>
+        <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
       </el-tooltip>
     </div>
 
@@ -40,7 +40,7 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Category" placement="top">
-                        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('category')"
+                        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('category')"
                           >+</el-button
                         >
                       </el-tooltip>
@@ -63,7 +63,7 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Group" placement="top">
-                        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('group')">+</el-button>
+                        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('group')">+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -84,7 +84,7 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Unit" placement="top">
-                        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('unit')">+</el-button>
+                        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('unit')">+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -199,7 +199,7 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Size" placement="top">
-                        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('size')">+</el-button>
+                        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('size')">+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -220,7 +220,7 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Grade" placement="top">
-                        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('grade')">+</el-button>
+                        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('grade')">+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -243,7 +243,7 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Origin" placement="top">
-                        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('origin')">+</el-button>
+                        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('origin')">+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -273,10 +273,10 @@
 
         <div class="flex justify-end gap-4 mt-8">
           <el-tooltip content="Discard and Back" placement="top">
-            <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="$router.back()">Cancel</el-button>
+            <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="$router.back()">Cancel</el-button>
           </el-tooltip>
           <el-tooltip content="Save New Item" placement="top">
-            <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveItem" :loading="saving">Save Item</el-button>
+            <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveItem" :loading="saving">Save Item</el-button>
           </el-tooltip>
         </div>
       </el-form>
@@ -319,10 +319,10 @@
       </el-form>
       <template #footer>
         <el-tooltip content="Cancel and Close" placement="top">
-          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="closeSubModal">Cancel</el-button>
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="closeSubModal">Cancel</el-button>
         </el-tooltip>
         <el-tooltip content="Save Entity" placement="top">
-          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveSubEntity" :loading="subModal.saving">Save</el-button>
+          <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveSubEntity" :loading="subModal.saving">Save</el-button>
         </el-tooltip>
       </template>
     </el-dialog>

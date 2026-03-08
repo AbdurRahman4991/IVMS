@@ -5,12 +5,12 @@
 
       <div class="flex gap-2">
         <el-tooltip content="Go Back to Previous Page" placement="top">
-          <el-button class="!bg-[var(--info-btn-bg)] !text-white border-none hover:opacity-90" @click="$router.back()">
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">
             <el-icon class="mr-1"><ArrowLeft /></el-icon> Back
           </el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-white border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
             <el-icon class="mr-1"><Plus /></el-icon> Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -55,15 +55,24 @@
             </td>
 
             <td class="td text-center" v-can="'user-edit'">
-              <el-tooltip content="Edit Currency" placement="top">
-                <el-button
-                  size="small"
-                  @click="openModal(row)"
-                  class="!bg-[var(--info-btn-bg)] !text-white font-bold border-none hover:opacity-90 transition-all shadow-sm"
-                >
-                  <el-icon><Edit /></el-icon>
-                </el-button>
-              </el-tooltip>
+              <div class="flex justify-center gap-1">
+                <el-tooltip content="Edit Currency" placement="top">
+                  <el-button
+                    size="small"
+                    :icon="Edit"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] font-bold border-none hover:opacity-90 transition-all shadow-sm"
+                    @click="openModal(row)"
+                  />
+                </el-tooltip>
+                <el-tooltip content="Delete Currency" placement="top">
+                  <el-button
+                    size="small"
+                    :icon="Delete"
+                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] font-bold border-none hover:opacity-90 transition-all shadow-sm"
+                    @click="handleDelete(row.id)"
+                  />
+                </el-tooltip>
+              </div>
             </td>
           </tr>
 
@@ -129,7 +138,7 @@
 
       <template #footer>
         <el-tooltip content="Discard Changes" placement="top">
-          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update Currency' : 'Save Currency'" placement="top">
           <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="saveCurrency" :loading="saving">
@@ -144,8 +153,8 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { Plus, Edit, ArrowLeft, Check } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus, Edit, ArrowLeft, Check, Delete } from '@element-plus/icons-vue'
 import { useCurrencyStore } from '@/stores/inventory/setup/currencyStore'
 
 const store = useCurrencyStore()
@@ -249,6 +258,23 @@ async function saveCurrency() {
     ElMessage.error(e?.message || 'Something went wrong!')
   } finally {
     saving.value = false
+  }
+}
+
+const handleDelete = async (id) => {
+  try {
+    await ElMessageBox.confirm('Are you sure to delete this currency?', 'Warning', {
+      confirmButtonText: 'OK',
+      cancelButtonText: 'Cancel',
+      type: 'warning',
+    })
+    await store.deleteCurrency(id)
+    ElMessage.success('Currency deleted successfully!')
+    store.fetchCurrencies(store.pagination?.current_page ?? 1)
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || 'Delete failed')
+    }
   }
 }
 

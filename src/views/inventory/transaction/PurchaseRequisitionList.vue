@@ -4,7 +4,7 @@
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Purchase Requisition List</h2>
       <el-tooltip content="Create New Purchase Requisition" placement="top">
-        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/purchase-requisition-create')">
+        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/purchase-requisition-create')">
           <el-icon class="mr-1"><Plus /></el-icon> New PR
         </el-button>
       </el-tooltip>
@@ -31,10 +31,10 @@
         </el-form-item>
         <el-form-item>
           <el-tooltip content="Run Search" placement="top">
-            <el-button type="primary" @click="handleSearch">Search</el-button>
+            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
           </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
@@ -70,13 +70,23 @@
                 {{ row.status }}
               </span>
             </td>
-            <td class="td text-center">
-              <div class="flex justify-center gap-1">
+            <td class="td text-center border">
+              <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                 <el-tooltip content="View Requisition" placement="top">
-                  <el-button size="small" class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" @click="$router.push(`/purchase-requisition-view/${row.id}`)">View</el-button>
+                  <el-button 
+                    size="small" 
+                    :icon="View"
+                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
+                    @click="$router.push(`/purchase-requisition-view/${row.id}`)"
+                  />
                 </el-tooltip>
-                <el-tooltip content="Edit Requisition" placement="top">
-                  <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" @click="$router.push(`/purchase-requisition-edit/${row.id}`)">Edit</el-button>
+                <el-tooltip content="Delete Requisition" placement="top">
+                  <el-button 
+                    size="small" 
+                    :icon="Delete"
+                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
+                    @click="handleDelete(row.id)"
+                  />
                 </el-tooltip>
               </div>
             </td>
@@ -107,7 +117,8 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = usePRStore()
 const router = useRouter()
@@ -129,13 +140,32 @@ const handlePageChange = (page) => store.fetchPRs(page)
 const handleSearch = () => store.fetchPRs(1)
 const resetFilters = () => {
   store.filters = { search: '', status: '', department_id: null }
-  store.fetchPRs(1)
+  store.fetchPrs(1)
+}
+
+const handleDelete = async (id) => {
+  try {
+    await ElMessageBox.confirm('Are you sure to delete this requisition?', 'Warning', {
+      confirmButtonText: 'OK',
+      cancelButtonText: 'Cancel',
+      type: 'warning',
+    })
+    await store.deletePR(id)
+    ElMessage.success('Requisition deleted successfully!')
+    store.fetchPrs(store.pagination?.current_page ?? 1)
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || 'Delete failed')
+    }
+  }
 }
 </script>
 
 <style scoped>
 .pr-list {
-  @apply bg-gray-50 p-4 min-h-screen;
+  background-color: #f9fafb;
+  padding: 1rem;
+  min-height: 100vh;
 }
 
 .th {
@@ -150,9 +180,5 @@ const resetFilters = () => {
 .td {
   padding: 0.4rem 0.5rem;
   white-space: nowrap;
-}
-
-.bg-secondary {
-  /* background-color: #3b4b61; */ /* Navy header overridden by .th bg */
 }
 </style>

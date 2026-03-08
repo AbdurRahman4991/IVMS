@@ -4,7 +4,7 @@
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">Quality Certificate (QC) List</h2>
       <el-tooltip content="Create New Quality Certificate" placement="top">
-        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/quality-certificate-create')">
+        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/quality-certificate-create')">
           <el-icon class="mr-1"><Plus /></el-icon> New QC
         </el-button>
       </el-tooltip>
@@ -25,10 +25,10 @@
         </el-form-item>
         <el-form-item>
           <el-tooltip content="Run Search" placement="top">
-            <el-button type="primary" @click="handleSearch">Search</el-button>
+            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
           </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
@@ -63,22 +63,30 @@
               </span>
             </td>
             <td class="td text-center">
-              <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                <el-tooltip content="View QC Details" placement="top">
-                  <el-button size="small" 
-                    class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/quality-certificate-view/${row.id}`)" 
-                  >
-                    View
-                  </el-button>
+              <div class="flex justify-center gap-1">
+                <el-tooltip content="View Quality Certificate" placement="top">
+                  <el-button 
+                    size="small" 
+                    :icon="View"
+                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
+                    @click="$router.push(`/quality-certificate-view/${row.id}`)"
+                  />
                 </el-tooltip>
-                <el-tooltip content="Verify Quality Certificate" placement="top">
-                  <el-button size="small" 
-                    class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/quality-certificate-edit/${row.id}`)" 
-                  >
-                    Verify
-                  </el-button>
+                <el-tooltip content="Edit QC" placement="top" v-if="row.status === 'Pending'">
+                  <el-button 
+                    size="small" 
+                    :icon="Edit"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
+                    @click="$router.push(`/quality-certificate-edit/${row.id}`)"
+                  />
+                </el-tooltip>
+                <el-tooltip content="Delete QC" placement="top">
+                  <el-button 
+                    size="small" 
+                    :icon="Delete"
+                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    @click="handleDelete(row.id)"
+                  />
                 </el-tooltip>
               </div>
             </td>
@@ -96,7 +104,8 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useQCStore } from '@/stores/inventory/transaction/qcStore'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useQCStore()
 const router = useRouter()
@@ -110,9 +119,34 @@ const getStatusClass = (status) => {
 }
 
 const handleSearch = () => store.fetchQCs(1)
-const resetFilters = () => { store.filters = { search: '', status: '' }; store.fetchQCs(1) }
+const resetFilters = () => {
+  store.filters = { search: '', status: '' }
+  store.fetchQCs(1)
+}
+
+const handleDelete = async (id) => {
+  try {
+    await ElMessageBox.confirm('Are you sure to delete this quality certificate?', 'Warning', {
+      confirmButtonText: 'OK',
+      cancelButtonText: 'Cancel',
+      type: 'warning',
+    })
+    await store.deleteQC(id)
+    ElMessage.success('Quality certificate deleted successfully!')
+    store.fetchQCs(store.pagination?.current_page ?? 1)
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || 'Delete failed')
+    }
+  }
+}
 </script>
 
 <style scoped>
-.qc-list { @apply bg-gray-50 p-4 min-h-screen text-gray-700; }
+.qc-list {
+  background-color: #f9fafb;
+  padding: 1rem;
+  min-height: 100vh;
+  color: #374151;
+}
 </style>

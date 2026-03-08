@@ -16,12 +16,12 @@
       </div>
       <div class="flex gap-3">
         <el-tooltip content="Return to Requisition List" placement="top">
-          <el-button @click="$router.push('/issue-requisition-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] border-none hover:opacity-90">
+          <el-button @click="$router.push('/issue-requisition-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 !bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none hover:opacity-90">
             Back to List
           </el-button>
         </el-tooltip>
         <el-tooltip content="Modify this Requisition" placement="top">
-          <el-button size="large" @click="$router.push(`/issue-requisition-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none hover:opacity-90">
+          <el-button size="large" @click="$router.push(`/issue-requisition-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90">
             Edit Requisition
           </el-button>
         </el-tooltip>
@@ -101,7 +101,7 @@
     <!-- Print Action -->
     <div class="mt-10 flex justify-center">
        <el-tooltip content="Download Report as PDF" placement="top">
-         <el-button plain class="!rounded-2xl !border-dashed !border-2 !px-12 font-black uppercase tracking-[0.2em] text-[10px] !border-[var(--warning-btn-bg)] !text-[var(--warning-btn-bg)] bg-transparent hover:bg-[var(--warning-btn-bg)] hover:text-white transition-all">
+         <el-button plain class="!rounded-2xl !border-dashed !border-2 !px-12 font-black uppercase tracking-[0.2em] text-[10px] !border-[var(--save-btn-bg)] !text-[var(--save-btn-bg)] bg-transparent hover:bg-[var(--save-btn-bg)] hover:text-[var(--save-btn-color)] transition-all">
             Generate Official PDF Document
          </el-button>
        </el-tooltip>

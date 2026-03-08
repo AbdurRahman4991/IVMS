@@ -180,6 +180,7 @@ const menuGroups = [
   {
     name: 'Inventory',
     children: [
+      { name: 'Procurement Summary', path: '/procurement-summary', permission: 'user-list' },
       {
         name: 'Purchase Requisition',
         path: '/purchase-requisition-lists',
