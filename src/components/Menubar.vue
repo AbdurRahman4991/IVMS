@@ -135,6 +135,7 @@ const menuGroups = [
       { name: 'Department List', path: '/department-lists', permission: 'user-list' },
       { name: 'User-Company Mapping', path: '/user-company-mapping', permission: 'user-list' },
       { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'user-list' },
+      { name: 'Approval Setup', path: '/approval-setup/workflows', permission: 'user-list' },
     ],
   },
   {

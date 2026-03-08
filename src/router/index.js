@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/user/auth'
 import authRoutes from './routes/auth.routes'
 import userRoutes from './routes/user.routes'
 import inventoryRoutes from './routes/inventory.routes'
+import approvalSetupRoutes from '../router/modules/approvalSetup'
 import settingsRoutes from './routes/settings.routes'
 import setupRoutes from './routes/setup.routes'
 
@@ -35,6 +36,7 @@ const router = createRouter({
     ...inventoryRoutes,
     ...settingsRoutes,
     ...setupRoutes,
+    ...approvalSetupRoutes,
   ],
 })
 
