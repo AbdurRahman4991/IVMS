@@ -11,62 +11,55 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex gap-2">
           <UserFilterComponent ref="filterComponentRef" @update:selected="onSelectedItem" />
 
-          <el-button
-            class="!h-10 !w-full lg:!w-auto !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] hover:opacity-90 transition-all border-none font-bold"
-            @click="openModal()"
-            v-can="'user-create'"
-          >
-            + Add {{ title }}
-          </el-button>
-
-          <el-button class="!h-10 !w-full lg:!w-auto !bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] hover:opacity-90 transition-all border-none font-bold" @click="downloadExcel">
-            <el-icon class="mr-2">
-              <Download />
-            </el-icon>
-            Excel
-          </el-button>
-
-          <el-button class="!h-10 !w-full lg:!w-auto !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] hover:opacity-90 transition-all border-none font-bold" @click="printPdf">
-            <el-icon class="mr-2">
-              <Printer />
-            </el-icon>
-            PDF
-          </el-button>
-          <el-button
-            :style="{ backgroundColor: isActiveUser ? 'var(--success-btn-bg)' : 'var(--warning-btn-bg)' }"
-            class="!h-10 !w-full lg:!w-auto text-white hover:opacity-90 transition-all border-none"
-            @click="toggleActiveUser"
-          >
-            <el-icon v-if="isActiveUser" class="mr-1">
-              <Check />
-            </el-icon>
-            {{ isActiveUser ? 'Active User ' : 'InActive User ' }}
-          </el-button>
-
-          <button
-            @click="refreshData"
-            :disabled="loading"
-            class="w-full lg:w-auto bg-[var(--danger-btn-bg)] hover:opacity-90 text-[var(--danger-btn-color)] px-4 py-2 rounded-lg font-medium shadow-sm flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
-          >
-            <svg
-              v-if="loading"
-              class="animate-spin w-5 h-5"
-              xmlns="http://www.w3.org/2000/svg"
-              fill="none"
-              viewBox="0 0 24 24"
+          <el-tooltip :content="'Add New ' + title" placement="top">
+            <el-button
+              class="!h-10 !w-full lg:!w-auto !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] hover:opacity-90 transition-all border-none font-bold"
+              @click="openModal()"
+              v-can="'user-create'"
             >
-              <circle
-                class="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                stroke-width="4"
-              />
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-            </svg>
-            {{ loading ? 'Refreshing...' : 'Refresh' }}
-          </button>
+              + Add {{ title }}
+            </el-button>
+          </el-tooltip>
+
+          <el-tooltip content="Download Excel" placement="top">
+            <el-button class="!h-10 !w-full lg:!w-auto !bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] hover:opacity-90 transition-all border-none font-bold" @click="downloadExcel">
+              <el-icon class="mr-2">
+                <Download />
+              </el-icon>
+              Excel
+            </el-button>
+          </el-tooltip>
+
+          <el-tooltip content="Print PDF" placement="top">
+            <el-button class="!h-10 !w-full lg:!w-auto !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] hover:opacity-90 transition-all border-none font-bold" @click="printPdf">
+              <el-icon class="mr-2">
+                <Printer />
+              </el-icon>
+              PDF
+            </el-button>
+          </el-tooltip>
+          <el-tooltip :content="'Show ' + (isActiveUser ? 'Inactive' : 'Active') + ' Users'" placement="top">
+            <el-button
+              :style="{ backgroundColor: isActiveUser ? 'var(--success-btn-bg)' : 'var(--warning-btn-bg)' }"
+              class="!h-10 !w-full lg:!w-auto text-white hover:opacity-90 transition-all border-none"
+              @click="toggleActiveUser"
+            >
+              <el-icon v-if="isActiveUser" class="mr-1">
+                <Check />
+              </el-icon>
+              {{ isActiveUser ? 'Active User ' : 'InActive User ' }}
+            </el-button>
+          </el-tooltip>
+
+          <el-tooltip content="Refresh Data" placement="top">
+            <el-button
+              @click="refreshData"
+              :loading="loading"
+              class="!h-10 !w-full lg:!w-auto !bg-[var(--danger-btn-bg)] hover:opacity-90 !text-[var(--danger-btn-color)] border-none font-bold shadow-sm"
+            >
+              {{ loading ? 'Refreshing...' : 'Refresh' }}
+            </el-button>
+          </el-tooltip>
         </div>
       </div>
     </div>
@@ -149,29 +142,23 @@
             <!-- Actions -->
             <td class="td">
               <div class="flex gap-1 justify-center">
-                <button @click="openModal(map)" class="p-1.5 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] rounded hover:opacity-90 transition-all shadow-sm">
-                  <!-- Pencil icon -->
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    class="w-4 h-4"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    stroke-width="2"
+                <el-tooltip content="Edit User" placement="top">
+                  <el-button 
+                    size="small"
+                    @click="openModal(map)" 
+                    class="!p-1.5 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all shadow-sm"
                   >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="M16.862 3.487a2.121 2.121 0 113 3L7.5 18.85l-4 1 1-4 12.362-12.363z"
-                    />
-                  </svg>
-                </button>
-                <RouterLink
-                  :to="`/user-profile/${map.username}`"
-                  class="p-1.5 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] rounded hover:opacity-90 transition-all shadow-sm flex items-center justify-center"
-                >
-                  👁
-                </RouterLink>
+                    <el-icon><Edit /></el-icon>
+                  </el-button>
+                </el-tooltip>
+                <el-tooltip content="View Profile" placement="top">
+                  <RouterLink
+                    :to="`/user-profile/${map.username}`"
+                    class="p-1.5 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] rounded hover:opacity-90 transition-all shadow-sm flex items-center justify-center font-bold"
+                  >
+                    <el-icon><View /></el-icon>
+                  </RouterLink>
+                </el-tooltip>
               </div>
             </td>
           </tr>
@@ -221,15 +208,19 @@
 
         <!-- Actions -->
         <div class="flex gap-2 mt-3">
-          <button @click="openModal(map)" class="flex-1 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded shadow-sm hover:opacity-90">
-            Edit
-          </button>
-          <RouterLink
-            :to="`/user-profile/${map.username}`"
-            class="flex-1 py-1 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] font-bold rounded text-center shadow-sm hover:opacity-90"
-          >
-            View
-          </RouterLink>
+          <el-tooltip content="Edit User" placement="top">
+            <el-button @click="openModal(map)" class="flex-1 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] font-bold border-none shadow-sm hover:opacity-90">
+              Edit
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="View Profile" placement="top">
+            <RouterLink
+              :to="`/user-profile/${map.username}`"
+              class="flex-1 py-1 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] font-bold rounded text-center shadow-sm hover:opacity-90"
+            >
+              View
+            </RouterLink>
+          </el-tooltip>
         </div>
       </div>
     </div>
@@ -484,11 +475,15 @@
             <p class="text-xs text-gray-500">By saving, you confirm the data is correct.</p>
 
             <div class="flex gap-2">
-              <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
-              <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold !rounded-xl" @click="saveUser" :loading="saving">
-                <el-icon class="mr-1"><Check /></el-icon>
-                {{ isEdit ? 'Update User' : 'Create User' }}
-              </el-button>
+              <el-tooltip content="Cancel and Close" placement="top">
+                <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
+              </el-tooltip>
+              <el-tooltip :content="isEdit ? 'Update User Information' : 'Permanent Save User'" placement="top">
+                <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold !rounded-xl" @click="saveUser" :loading="saving">
+                  <el-icon class="mr-1"><Check /></el-icon>
+                  {{ isEdit ? 'Update User' : 'Create User' }}
+                </el-button>
+              </el-tooltip>
             </div>
           </div>
         </div>
@@ -605,7 +600,9 @@
       </template>
 
       <template #footer>
-        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="userModal = false">Close</el-button>
+        <el-tooltip content="Close Company List" placement="top">
+          <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="userModal = false">Close</el-button>
+        </el-tooltip>
       </template>
     </el-dialog>
   </div>
@@ -617,10 +614,8 @@ import { useUserStore } from '../../stores/user/userStore'
 import { storeToRefs } from 'pinia'
 import { debounce } from 'lodash'
 import UserFilterComponent from '@/components/filter/UserFilterComponent.vue'
-import { User, Avatar, Message, Phone, Lock, CircleCheck } from '@element-plus/icons-vue'
+import { User, Avatar, Message, Phone, Lock, CircleCheck, Edit, View, Download, Printer, Check } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
-import { Download, Printer } from '@element-plus/icons-vue'
-import { Check } from '@element-plus/icons-vue'
 
 const isActiveUser = ref(true)
 

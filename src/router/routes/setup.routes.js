@@ -250,11 +250,11 @@ export default [
     },
   },
    {
-    path: '/po-terms-lists',
+    path: '/term-condition-lists',
     name: 'terms',
-    component: () => import('../../views/inventory/setup/PoTermsList.vue'),
+    component: () => import('../../views/inventory/setup/TermConditionList.vue'),
     meta: {
-      title: 'terms List - Aman Group Ltd.',
+      title: 'Terms & Condition - Aman Group Ltd.',
       requiresAuth: true,
       permission: 'user-list',
     },

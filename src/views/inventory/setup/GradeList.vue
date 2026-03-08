@@ -4,10 +4,14 @@
       <h2 class="text-xl font-semibold text-gray-700">Grade Lists</h2>
 
       <div class="flex gap-2">
-        <el-button type="info" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" type="primary" @click="openModal()">
-          + Add {{ title }}
-        </el-button>
+        <el-tooltip content="Go Back" placement="top">
+          <el-button type="info" @click="$router.back()">Back</el-button>
+        </el-tooltip>
+        <el-tooltip :content="'Add New ' + title" placement="top">
+          <el-button v-can="'user-list'" type="primary" @click="openModal()">
+            + Add {{ title }}
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -49,13 +53,15 @@
             </td>
 
             <td class="td text-center" v-can="'user-edit'">
-              <button
-                type="button"
-                @click="openModal(row)"
-                class="px-2 py-1 bg-[var(--primary-btn-bg)] text-white rounded"
-              >
-                Edit
-              </button>
+              <el-tooltip content="Edit Grade" placement="top">
+                <button
+                  type="button"
+                  @click="openModal(row)"
+                  class="px-2 py-1 bg-[var(--primary-btn-bg)] text-white rounded"
+                >
+                  Edit
+                </button>
+              </el-tooltip>
             </td>
           </tr>
 
@@ -116,10 +122,14 @@
       </el-form>
 
       <template #footer>
-        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
-        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveGrade" :loading="saving">
-          {{ isEdit ? 'Update' : 'Save' }}
-        </el-button>
+        <el-tooltip content="Cancel and Close" placement="top">
+          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+        </el-tooltip>
+        <el-tooltip :content="isEdit ? 'Update Grade' : 'Save Grade'" placement="top">
+          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveGrade" :loading="saving">
+            {{ isEdit ? 'Update' : 'Save' }}
+          </el-button>
+        </el-tooltip>
       </template>
     </el-dialog>
   </div>

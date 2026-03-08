@@ -2,9 +2,9 @@ import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
 
-export const useSRStore = defineStore('srStore', {
+export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
   state: () => ({
-    srs: [],
+    storeRequisitions: [],
     loading: false,
     pagination: {
       current_page: 1,
@@ -18,25 +18,25 @@ export const useSRStore = defineStore('srStore', {
     }
   }),
   actions: {
-    async fetchSR(id) {
+    async fetchStoreRequisition(id) {
       if (!id) return null
       this.loading = true
       try {
         const res = await api.get(`/inventory/store-received/${id}`)
         return res.data.data
       } catch (err) {
-        console.error('Fetch SR failed:', err)
+        console.error('Fetch Store Requisition failed:', err)
         return null
       } finally {
         this.loading = false
       }
     },
-    async fetchSRs(page = 1) {
+    async fetchStoreRequisitions(page = 1) {
       this.loading = true
       try {
         const params = { page, per_page: this.pagination.per_page, ...this.filters }
         const res = await api.get('/inventory/store-received', { params })
-        this.srs = res.data.data || []
+        this.storeRequisitions = res.data.data || []
         this.pagination = {
           current_page: res.data.current_page || 1,
           last_page: res.data.last_page || 1,
@@ -44,23 +44,23 @@ export const useSRStore = defineStore('srStore', {
           total: res.data.total || 0,
         }
       } catch (err) {
-        console.error('Fetch SRs failed:', err)
+        console.error('Fetch Store Requisitions failed:', err)
       } finally {
         this.loading = false
       }
     },
-    async saveSR(payload) {
+    async saveStoreRequisition(payload) {
       this.loading = true
       try {
         if (payload.id) {
           await api.patch(`/inventory/store-received/${payload.id}`, payload)
-          toastr.success('SR updated')
+          toastr.success('Store Requisition updated')
         } else {
           await api.post('/inventory/store-received', payload)
-          toastr.success('SR created')
+          toastr.success('Store Requisition created')
         }
       } catch (err) {
-        toastr.error('Failed to save SR')
+        toastr.error('Failed to save Store Requisition')
         throw err
       } finally {
         this.loading = false

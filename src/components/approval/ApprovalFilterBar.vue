@@ -28,14 +28,17 @@
       @change="emitFilter"
     />
     
-    <el-button type="primary" @click="emitFilter" plain>
-      <i class="ri-search-line mr-1"></i> Filter
-    </el-button>
+    <el-tooltip content="Apply Filters" placement="top">
+      <el-button type="primary" @click="emitFilter" plain>
+        <el-icon class="mr-1"><Search /></el-icon> Filter
+      </el-button>
+    </el-tooltip>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { Search } from '@element-plus/icons-vue'
 
 const emit = defineEmits(['filter'])
 

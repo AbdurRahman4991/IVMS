@@ -2,7 +2,9 @@
   <div class="mob">
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">User-Company Mapping</h2>
-      <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
+      <el-tooltip content="Back to Previous Page" placement="top">
+        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
+      </el-tooltip>
     </div>
 
     <!-- Table Section -->
@@ -37,13 +39,15 @@
               </el-tag>
             </td>
             <td class="td text-center">
-              <button
-                type="button"
-                @click="openMappingModal(row)"
-                class="px-3 py-1 bg-[var(--primary-btn-bg)] text-white rounded text-xs font-semibold hover:bg-opacity-90 transition-all"
-              >
-                Assign
-              </button>
+              <el-tooltip content="Assign Companies" placement="top">
+                <button
+                  type="button"
+                  @click="openMappingModal(row)"
+                  class="px-3 py-1 bg-[var(--primary-btn-bg)] text-white rounded text-xs font-semibold hover:bg-opacity-90 transition-all font-bold"
+                >
+                  Assign
+                </button>
+              </el-tooltip>
             </td>
           </tr>
 
@@ -132,14 +136,18 @@
 
       <template #footer>
         <div class="flex justify-end gap-3 px-2">
-          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
-          <el-button
-            :loading="saving"
-            @click="handleSave"
-            class="!px-10 font-bold !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90"
-          >
-            Save Mapping
-          </el-button>
+          <el-tooltip content="Discard and Close" placement="top">
+            <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
+          </el-tooltip>
+          <el-tooltip content="Save Mapping Changes" placement="top">
+            <el-button
+              :loading="saving"
+              @click="handleSave"
+              class="!px-10 font-bold !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90"
+            >
+              Save Mapping
+            </el-button>
+          </el-tooltip>
         </div>
       </template>
     </el-dialog>

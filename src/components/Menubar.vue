@@ -18,25 +18,27 @@
       <!-- Group menu with dropdown -->
       <div v-for="group in filteredGroups" :key="group.name" class="relative group">
         <!-- Group header that triggers dropdown -->
-        <button
-          class="py-2 px-2 font-semibold hover:text-gray-200 transition-colors flex items-center gap-1"
-          :class="{ 'text-white font-bold underline': isGroupActive(group) }"
-        >
-          {{ group.name }}
-          <svg
-            class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
+  
+          <button
+            class="py-2 px-2 font-semibold hover:text-gray-200 transition-colors flex items-center gap-1"
+            :class="{ 'text-white font-bold underline': isGroupActive(group) }"
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
-        </button>
+            {{ group.name }}
+            <svg
+              class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M5 15l7-7 7 7"
+              />
+            </svg>
+          </button>
+     
 
         <!-- Dropdown content (Level 2) -->
         <div
@@ -46,25 +48,27 @@
             <template v-for="child in group.children" :key="child.name">
               <!-- If child has sub-children (Level 3) -->
               <div v-if="child.children" class="relative group/sub">
-                <button
-                  class="w-full flex justify-between items-center px-4 py-2 text-sm hover:bg-gray-100 transition-colors text-left"
-                  :class="{ 'bg-gray-50 font-semibold text-secondary': isPathActive(child) }"
-                >
-                  {{ child.name }}
-                  <svg
-                    class="w-4 h-4 -rotate-90"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
+                
+                  <button
+                    class="w-full flex justify-between items-center px-4 py-2 text-sm hover:bg-gray-100 transition-colors text-left"
+                    :class="{ 'bg-gray-50 font-semibold text-secondary': isPathActive(child) }"
                   >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      stroke-width="2"
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </button>
+                    {{ child.name }}
+                    <svg
+                      class="w-4 h-4 -rotate-90"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+           
 
                 <!-- Sub-dropdown (Level 3) -->
                 <div
@@ -138,6 +142,7 @@ const menuGroups = [
       { name: 'Approval Setup', path: '/approval-setup/workflows', permission: 'user-list' },
     ],
   },
+ 
   {
     name: 'Inventory Setup',
     children: [
@@ -165,6 +170,7 @@ const menuGroups = [
           { name: 'Origin List', path: '/origin-lists', permission: 'user-list' },
           { name: 'Size List', path: '/size-lists', permission: 'user-list' },
           { name: 'Style List', path: '/style-lists', permission: 'user-list' },
+          { name: 'Terms & Condition', path: '/term-condition-lists', permission: 'user-list' },
         ],
       },
       { name: 'Supplier  List', path: '/supplier-lists', permission: 'user-list' },
@@ -188,7 +194,7 @@ const menuGroups = [
       { name: 'MRR Return', path: '/material-received-return-lists', permission: 'user-list' },
       { name: 'Quality Certificate(QC)', path: '/quality-certificate-lists', permission: 'user-list' },
       { name: 'QC Return', path: '/quality-certificate-return-lists', permission: 'user-list' },
-      { name: 'Store Received(SR)', path: '/store-received-lists', permission: 'user-list' },
+      { name: 'Store Requisition(SR)', path: '/store-requisition-lists', permission: 'user-list' },
       { name: 'Issue Requisition(IR)', path: '/issue-requisition-lists', permission: 'user-list' },
       { name: 'Issue Return', path: '/issue-return-lists', permission: 'user-list' },
       { name: 'Adjustment', path: '/adjustment-lists', permission: 'user-list' },
@@ -280,4 +286,5 @@ const isGroupActive = (group) => {
 .group-hover\:rotate-180 {
   transform: rotate(180deg);
 }
+
 </style>

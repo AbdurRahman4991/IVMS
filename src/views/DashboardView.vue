@@ -85,10 +85,18 @@
                 </div>
 
                 <div style="display:flex; gap: .5rem; flex-wrap:wrap;">
-                  <button class="filter-btn" :class="{ activeBtn: alertFilter === 'all' }" @click="alertFilter='all'">All</button>
-                  <button class="filter-btn" :class="{ activeBtn: alertFilter === 'low' }" @click="alertFilter='low'">Low</button>
-                  <button class="filter-btn" :class="{ activeBtn: alertFilter === 'stockout' }" @click="alertFilter='stockout'">Stockout</button>
-                  <button class="filter-btn" :class="{ activeBtn: alertFilter === 'overdue_po' }" @click="alertFilter='overdue_po'">Overdue PO</button>
+                  <el-tooltip content="Show All Alerts" placement="top">
+                    <button class="filter-btn" :class="{ activeBtn: alertFilter === 'all' }" @click="alertFilter='all'">All</button>
+                  </el-tooltip>
+                  <el-tooltip content="Show Low Stock Alerts" placement="top">
+                    <button class="filter-btn" :class="{ activeBtn: alertFilter === 'low' }" @click="alertFilter='low'">Low</button>
+                  </el-tooltip>
+                  <el-tooltip content="Show Stockout Alerts" placement="top">
+                    <button class="filter-btn" :class="{ activeBtn: alertFilter === 'stockout' }" @click="alertFilter='stockout'">Stockout</button>
+                  </el-tooltip>
+                  <el-tooltip content="Show Overdue Purchase Orders" placement="top">
+                    <button class="filter-btn" :class="{ activeBtn: alertFilter === 'overdue_po' }" @click="alertFilter='overdue_po'">Overdue PO</button>
+                  </el-tooltip>
                 </div>
               </div>
 

@@ -3,9 +3,21 @@
     <div class="flex justify-between items-center mb-2 border-b pb-2">
       <h3 class="text-sm font-bold text-gray-700">Step {{ step.stepNo }}: {{ step.name || 'New Step' }}</h3>
       <div class="flex gap-1">
-        <el-button type="primary" plain size="small" :disabled="isFirst" @click="$emit('move-up')"><i class="ri-arrow-up-line"></i></el-button>
-        <el-button type="primary" plain size="small" :disabled="isLast" @click="$emit('move-down')"><i class="ri-arrow-down-line"></i></el-button>
-        <el-button type="danger" plain size="small" @click="$emit('remove')"><i class="ri-delete-bin-line"></i></el-button>
+        <el-tooltip content="Move Up" placement="top">
+          <el-button type="primary" size="small" :disabled="isFirst" class="!bg-[var(--primary-btn-bg)] !text-white border-none hover:opacity-90 font-bold" @click="$emit('move-up')">
+            <el-icon style="color: white !important;"><ArrowUp /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Move Down" placement="top">
+          <el-button type="primary" size="small" :disabled="isLast" class="!bg-[var(--primary-btn-bg)] !text-white border-none hover:opacity-90 font-bold" @click="$emit('move-down')">
+            <el-icon style="color: white !important;"><ArrowDown /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Remove" placement="top">
+          <el-button type="danger" size="small" class="!bg-[var(--danger-btn-bg)] !text-white border-none hover:opacity-90 font-bold shadow-sm" @click="$emit('remove')">
+            <el-icon style="color: white !important;"><Delete /></el-icon>
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
     <el-form :model="step" label-position="top" size="small" class="dense-item-form">
@@ -57,6 +69,7 @@
 <script setup lang="ts">
 
 import ApproverSelector from '@/components/approval/ApproverSelector.vue'
+import { ArrowUp, ArrowDown, Delete } from '@element-plus/icons-vue'
 
 const props = defineProps({
   step: {

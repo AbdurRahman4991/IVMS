@@ -3,17 +3,23 @@
     <!-- Action Header -->
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
-        <el-button circle @click="$router.push('/material-received-return-lists')" size="small">
-          <el-icon><ArrowLeft /></el-icon>
-        </el-button>
+        <el-tooltip content="Back to MRR List" placement="top">
+          <el-button circle @click="$router.push('/material-received-return-lists')" size="small">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+        </el-tooltip>
         <div>
           <h1 class="text-xl font-bold text-gray-800 tracking-tight">Material Received Return</h1>
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Return Goods to Supplier</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Completed')" :loading="saving">Save</el-button>
-        <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/material-received-return-lists')">Cancel</el-button>
+        <el-tooltip content="Save Return" placement="top">
+          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Completed')" :loading="saving">Save</el-button>
+        </el-tooltip>
+        <el-tooltip content="Discard changes" placement="top">
+          <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/material-received-return-lists')">Cancel</el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -95,9 +101,17 @@
                <el-input v-model="itemForm.reason" placeholder="e.g. Damaged" />
             </el-form-item>
           </el-col>
-          <el-col :span="3" class="flex items-end gap-1 pb-1">
-            <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90" @click="addItem">Add</el-button>
-            <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">Clear</el-button>
+          <el-col :span="3">
+            <el-form-item label="&nbsp;">
+              <div class="flex gap-2">
+                <el-tooltip content="Add Item to List" placement="top">
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 transition-all font-bold" @click="addItem">Add</el-button>
+                </el-tooltip>
+                <el-tooltip content="Clear Inputs" placement="top">
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] !border-none hover:opacity-90 transition-all font-bold" @click="resetItemForm">Clear</el-button>
+                </el-tooltip>
+              </div>
+            </el-form-item>
           </el-col>
         </el-row>
       </el-form>
@@ -127,7 +141,9 @@
               <td class="td text-right">{{ Number(item.unit_price || 0).toFixed(2) }}</td>
               <td class="td">{{ item.reason }}</td>
               <td class="td text-center p-0">
-                <button @click="removeItem(idx)" class="bg-gray-200 hover:bg-red-500 hover:text-white px-2 rounded font-bold">Delete</button>
+                <el-tooltip content="Remove Item" placement="top">
+                  <button @click="removeItem(idx)" class="bg-gray-200 hover:bg-red-500 hover:text-white px-2 rounded font-bold">Delete</button>
+                </el-tooltip>
               </td>
             </tr>
             <tr v-if="form.items.length === 0">

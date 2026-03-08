@@ -3,18 +3,24 @@
     <!-- Action Header -->
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
-        <el-button circle @click="$router.push('/purchase-requisition-lists')" size="small">
-          <el-icon><ArrowLeft /></el-icon>
-        </el-button>
+        <el-tooltip content="Back to PR List" placement="top">
+          <el-button circle @click="$router.push('/purchase-requisition-lists')" size="small">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+        </el-tooltip>
         <div>
           <h1 class="text-xl font-bold text-gray-800 tracking-tight">Purchase Requisition</h1>
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Aman Group Inventory System</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.push('/purchase-requisition-lists')">Cancel</el-button>
-        <el-button size="small" :loading="saving" class="!border-2 !border-[var(--primary-btn-bg)] !text-[var(--primary-btn-bg)] bg-transparent hover:bg-[var(--primary-btn-bg)] hover:text-[var(--primary-btn-color)] transition-all font-bold" @click="handleSave('Draft')">Save Draft</el-button>
-        <el-button size="small" :loading="saving" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Pending')">Submit</el-button>
+         <el-tooltip content="Save Requisition" placement="top">
+          <el-button size="small" :loading="saving" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="handleSave('Pending')">Save</el-button>
+        </el-tooltip>
+        <el-tooltip content="Cancel and Go Back" placement="top">
+          <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/purchase-requisition-lists')">Cancel</el-button>
+        </el-tooltip>
+       
       </div>
     </div>
 
@@ -129,12 +135,12 @@
         </el-row>
         
         <el-row :gutter="5" class="mt-2">
-          <el-col :span="3">
+          <el-col :span="2">
             <el-form-item label="Brand/Origin">
               <el-input v-model="itemForm.brand_origin" />
             </el-form-item>
           </el-col>
-          <el-col :span="3">
+          <el-col :span="2">
             <el-form-item label="Specification">
               <el-input v-model="itemForm.specification" />
             </el-form-item>
@@ -144,12 +150,12 @@
               <el-input v-model="itemForm.item_remarks" />
             </el-form-item>
           </el-col>
-          <el-col :span="3">
+          <el-col :span="2">
             <el-form-item label="Last Pur. Price">
               <el-input v-model="itemForm.last_purchase_price" readonly />
             </el-form-item>
           </el-col>
-          <el-col :span="3">
+          <el-col :span="2">
             <el-form-item label="Proposed Rate">
               <el-input-number v-model="itemForm.proposed_rate" :min="0" :precision="2" controls-position="right" class="!w-full" />
             </el-form-item>
@@ -173,7 +179,7 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="3">
+          <el-col :span="2">
             <el-form-item label="Required Date">
               <div class="flex items-center gap-1">
                 <el-checkbox v-model="itemForm.has_date" />
@@ -181,13 +187,17 @@
               </div>
             </el-form-item>
           </el-col>
-          <el-col :span="24" class="flex justify-end pb-1 gap-2 mt-2">
-            <el-button class="!w-36 !h-9 !font-black sm-btn shadow-md hover:shadow-lg !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all active:scale-95" @click="addItem">
-              <el-icon class="mr-1 text-lg"><Plus /></el-icon> ADD ITEM
-            </el-button>
-            <el-button class="!w-36 !h-9 !font-black sm-btn shadow-md hover:shadow-lg !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">
-              <el-icon class="mr-1 text-lg"><RefreshRight /></el-icon> CLEAR FORM
-            </el-button>
+          <el-col :span="5">
+            <el-form-item label="&nbsp;">
+              <div class="flex gap-2">
+                <el-tooltip content="Add Item to List" placement="top">
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="addItem">Add</el-button>
+                </el-tooltip>
+                <el-tooltip content="Clear Form Inputs" placement="top">
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="resetItemForm">Clear</el-button>
+                </el-tooltip>
+              </div>
+            </el-form-item>
           </el-col>
         </el-row>
       </el-form>
@@ -224,7 +234,9 @@
             <td class="td text-center">{{ item.required_date }}</td>
             <td class="td">{{ item.warehouse_name }}</td>
             <td class="td text-center">
-              <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+              <el-tooltip content="Remove Item" placement="top">
+                <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+              </el-tooltip>
             </td>
             <td class="td">{{ item.rack_name }}</td>
             <td class="td text-gray-500 italic">{{ item.item_remarks }}</td>

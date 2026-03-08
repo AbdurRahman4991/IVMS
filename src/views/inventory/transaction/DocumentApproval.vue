@@ -26,7 +26,9 @@
         <el-input v-model="filters.search" placeholder="Search Trans. No or Supplier..." size="small" class="!w-64">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
-        <el-button type="primary" size="small" class="!font-bold !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]" @click="fetchDocs">Search</el-button>
+        <el-tooltip content="Search Pending Documents" placement="top">
+          <el-button type="primary" size="small" class="!font-bold !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]" @click="fetchDocs">Search</el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -80,8 +82,12 @@
                 </div>
                 <!-- Action Buttons -->
                 <div class="flex gap-2">
-                   <el-button type="danger" plain class="!rounded-xl font-bold px-6 shadow-sm shadow-red-100 hover:!bg-red-50" :style="{ color: 'var(--danger-btn-bg)', borderColor: 'var(--danger-btn-bg)' }" @click="rejectAll">Reject Doc</el-button>
-                   <el-button type="primary" class="!rounded-xl font-black px-8 shadow-lg shadow-blue-200 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]" @click="approveDoc">Process Approval</el-button>
+                   <el-tooltip content="Reject Entire Document" placement="top">
+                     <el-button type="danger" plain class="!rounded-xl font-bold px-6 shadow-sm shadow-red-100 hover:!bg-red-50" :style="{ color: 'var(--danger-btn-bg)', borderColor: 'var(--danger-btn-bg)' }" @click="rejectAll">Reject Doc</el-button>
+                   </el-tooltip>
+                   <el-tooltip content="Approve and Finalize Document" placement="top">
+                     <el-button type="primary" class="!rounded-xl font-black px-8 shadow-lg shadow-blue-200 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]" @click="approveDoc">Process Approval</el-button>
+                   </el-tooltip>
                 </div>
              </div>
              
@@ -115,12 +121,16 @@
                           <span class="w-1.5 h-6 bg-blue-500 rounded-full shadow-sm shadow-blue-200"></span>
                           <h3 class="font-black text-slate-700 uppercase tracking-widest text-[11px]">Material Selection</h3>
                        </div>
-                       <div class="flex gap-2">
-                          <el-button-group>
-                             <el-button size="small" @click="batchToggle(true)" class="!text-[10px] !font-bold">Approve All</el-button>
-                             <el-button size="small" @click="batchToggle(false)" class="!text-[10px] !font-bold">Reset</el-button>
-                          </el-button-group>
-                       </div>
+                        <div class="flex gap-2">
+                           <el-button-group>
+                              <el-tooltip content="Approve All Selected Items" placement="top">
+                                <el-button size="small" @click="batchToggle(true)" class="!text-[10px] !font-bold">Approve All</el-button>
+                              </el-tooltip>
+                              <el-tooltip content="Reset All Toggles to Pending" placement="top">
+                                <el-button size="small" @click="batchToggle(false)" class="!text-[10px] !font-bold">Reset</el-button>
+                              </el-tooltip>
+                           </el-button-group>
+                        </div>
                    </div>
                    
                    <!-- Smart Item Table -->

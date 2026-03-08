@@ -4,10 +4,16 @@
       <h2 class="text-xl font-semibold text-gray-700">Brand Lists</h2>
 
       <div class="flex gap-2">
-        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
-          + Add {{ title }}
-        </el-button>
+        <el-tooltip content="Go Back to Previous Page" placement="top">
+          <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90" @click="$router.back()">
+            <el-icon class="mr-1"><ArrowLeft /></el-icon> Back
+          </el-button>
+        </el-tooltip>
+        <el-tooltip :content="'Add New ' + title" placement="top">
+          <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+            <el-icon class="mr-1"><Plus /></el-icon> Add {{ title }}
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -49,13 +55,15 @@
             </td>
 
             <td class="td text-center" v-can="'user-edit'">
-              <button
-                type="button"
-                @click="openModal(row)"
-                class="px-2 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded hover:opacity-90 transition-all shadow-sm"
-              >
-                Edit
-              </button>
+              <el-tooltip content="Edit Brand" placement="top">
+                <el-button
+                  size="small"
+                  @click="openModal(row)"
+                  class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] font-bold border-none hover:opacity-90 transition-all shadow-sm"
+                >
+                  <el-icon><Edit /></el-icon>
+                </el-button>
+              </el-tooltip>
             </td>
           </tr>
 
@@ -120,10 +128,15 @@
       </el-form>
 
       <template #footer>
-        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
-        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveBrand" :loading="saving">
-          {{ isEdit ? 'Update' : 'Save' }}
-        </el-button>
+        <el-tooltip content="Discard Changes" placement="top">
+          <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
+        </el-tooltip>
+        <el-tooltip :content="isEdit ? 'Update Brand' : 'Save Brand'" placement="top">
+          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="saveBrand" :loading="saving">
+            <el-icon class="mr-1"><Check /></el-icon>
+            {{ isEdit ? 'Update' : 'Save' }}
+          </el-button>
+        </el-tooltip>
       </template>
     </el-dialog>
   </div>
@@ -132,6 +145,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Plus, Edit, ArrowLeft, Check } from '@element-plus/icons-vue'
 import { useBrandStore } from '@/stores/inventory/setup/brandStore'
 
 const store = useBrandStore()

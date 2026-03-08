@@ -3,17 +3,23 @@
     <!-- Action Header (Premium Standard Style) -->
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
-        <el-button circle @click="router.push('/approval-setup/workflows')" size="small">
-          <i class="ri-arrow-left-line"></i>
-        </el-button>
+        <el-tooltip content="Back to Workflow List" placement="top">
+          <el-button circle @click="router.push('/approval-setup/workflows')" size="small" class="hover:!bg-gray-100">
+            <i class="ri-arrow-left-line !text-gray-700"></i>
+          </el-button>
+        </el-tooltip>
         <div>
           <h1 class="text-xl font-bold text-gray-800 tracking-tight">{{ isEdit ? 'Edit Workflow' : 'Create Workflow' }}</h1>
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Approval Configuration</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="save">Save</el-button>
-        <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="router.push('/approval-setup/workflows')">Cancel</el-button>
+        <el-tooltip content="Save Workflow" placement="top">
+          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="save">Save</el-button>
+        </el-tooltip>
+        <el-tooltip content="Discard changes" placement="top">
+          <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="router.push('/approval-setup/workflows')">Cancel</el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -73,9 +79,11 @@
       </div>
       
       <div class="mt-4 border-t border-dashed border-gray-300 pt-3 flex justify-center">
-        <el-button size="small" class="!bg-blue-500 !text-white border-none hover:bg-blue-600 font-bold" @click="addStep">
-          <i class="ri-add-line mr-1"></i> Add Step
-        </el-button>
+        <el-tooltip content="Add New Approval Step" placement="top">
+          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="addStep">
+            <i class="ri-add-line mr-1" style="color: var(--primary-btn-color) !important;"></i> Add Step
+          </el-button>
+        </el-tooltip>
       </div>
     </fieldset>
   </div>

@@ -1,5 +1,5 @@
 <template>
-  <div class="mob sr-view pt-6 pb-20 max-w-5xl mx-auto">
+  <div class="mob store-requisition-view pt-6 pb-20 max-w-5xl mx-auto">
     <!-- Header Card -->
     <div class="flex justify-between items-center mb-8 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
       <div class="flex items-center gap-4">
@@ -8,21 +8,25 @@
         </div>
         <div>
           <div class="flex items-center gap-3">
-            <h2 class="text-3xl font-black text-slate-800 tracking-tighter uppercase italic">SR Details</h2>
+            <h2 class="text-3xl font-black text-slate-800 tracking-tighter uppercase italic">Store Requisition Details</h2>
             <span :class="getStatusClass(form.status)" class="px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border">
               {{ form.status }}
             </span>
           </div>
-          <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mt-1">Storage Ref: {{ form.sr_no || 'TBD' }}</p>
+          <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mt-1">Requisition Ref: {{ form.sr_no || 'TBD' }}</p>
         </div>
       </div>
       <div class="flex gap-3">
-        <el-button @click="$router.push('/store-received-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] border-none hover:opacity-90">
-          Back to List
-        </el-button>
-        <el-button size="large" @click="$router.push(`/store-received-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none hover:opacity-90">
-          Update Placement
-        </el-button>
+        <el-tooltip content="Return to Store Requisition List" placement="top">
+          <el-button @click="$router.push('/store-requisition-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] border-none hover:opacity-90">
+            Back to List
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Modify Requisition Details" placement="top">
+          <el-button size="large" @click="$router.push(`/store-requisition-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none hover:opacity-90">
+            Update Placement
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -101,12 +105,12 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { useSRStore } from '@/stores/inventory/transaction/srStore'
+import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRequisitionStore'
 import { House, Document } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
-const store = useSRStore()
+const store = useStoreRequisitionStore()
 
 const form = ref({
   id: route.params.id,
@@ -124,7 +128,7 @@ const form = ref({
 
 onMounted(async () => {
   if (route.params.id) {
-    const data = await store.fetchSR(route.params.id)
+    const data = await store.fetchStoreRequisition(route.params.id)
     if (data) form.value = data
   }
 })
@@ -137,7 +141,7 @@ const getStatusClass = (status) => {
 </script>
 
 <style scoped>
-.sr-view {
+.store-requisition-view {
   background-color: rgba(248, 250, 252, 0.5);
   min-height: 100vh;
   color: #334155;

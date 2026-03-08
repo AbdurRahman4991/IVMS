@@ -2,7 +2,7 @@
   <div class="role-page">
     <div class="page-header">
       <div>
-        <h1><i class="ri-shield-line"></i>Role Management</h1>
+        <h1><el-icon class="mr-2"><Lock /></el-icon>Role Management</h1>
         <p>Control roles & permissions across the system</p>
       </div>
     </div>
@@ -10,7 +10,7 @@
     <div class="stats">
       <div class="stat-card">
         <div class="icon-wrapper bg-blue-100 text-blue-600">
-          <i class="ri-group-line"></i>
+          <el-icon><UserFilled /></el-icon>
         </div>
         <div>
           <h3>{{ store.pagination.total }}</h3>
@@ -20,7 +20,7 @@
 
       <div class="stat-card">
         <div class="icon-wrapper bg-green-100 text-green-600">
-          <i class="ri-check-shield-line"></i>
+          <el-icon><CircleCheck /></el-icon>
         </div>
         <div>
           <h3>{{ allPermissionsFlat.length }}</h3>
@@ -31,12 +31,14 @@
 
     <div class="card">
       <div class="card-header flex flex-col md:flex-row md:items-center md:justify-between gap-2">
-        <h2 class="flex items-center gap-2"><i class="ri-list-check"></i> Role List</h2>
+        <h2 class="flex items-center gap-2"><el-icon><List /></el-icon> Role List</h2>
 
         <div class="flex items-center gap-2">
-          <el-button v-can="'role-create'" @click="openModal(null)" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold">
-            <i class="ri-add-line mr-1"></i> New Role
-          </el-button>
+          <el-tooltip content="Create a New System Role" placement="top">
+            <el-button v-can="'role-create'" @click="openModal(null)" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold">
+              <el-icon class="mr-1"><Plus /></el-icon> New Role
+            </el-button>
+          </el-tooltip>
         </div>
       </div>
 
@@ -87,7 +89,7 @@
                   size="small"
                   @click="openModal(row, 'permissions')"
                 >
-                  <i class="ri-settings-3-line"></i>
+                  <el-icon><Setting /></el-icon>
                 </el-button>
               </el-tooltip>
             </div>
@@ -112,16 +114,20 @@
           <div class="split-modal-header">
              <div>
                 <h3 class="flex items-center text-xl text-gray-800 font-bold mb-1">
-                  <i :class="isEdit ? 'ri-pencil-line' : 'ri-shield-key-line'" class="mr-2 text-blue-600"></i>
+                  <el-icon class="mr-2 text-blue-600">
+                    <component :is="isEdit ? Edit : Lock" />
+                  </el-icon>
                   {{ isEdit ? 'Edit Role & Permissions' : 'Create Role & Permissions' }}
                 </h3>
                 <p class="modal-subtitle text-gray-500 text-sm">
                   Assign granular permissions by selecting modules from the left pane.
                 </p>
              </div>
-             <el-button circle class="hover:bg-gray-100 border-none" @click="isModalOpen = false">
-                <i class="ri-close-line text-lg text-gray-600"></i>
-             </el-button>
+             <el-tooltip content="Close Window" placement="top">
+               <el-button circle class="hover:bg-gray-100 border-none" @click="isModalOpen = false">
+                  <el-icon class="text-lg text-gray-600"><Close /></el-icon>
+               </el-button>
+             </el-tooltip>
           </div>
         </template>
         
@@ -143,7 +149,7 @@
             <!-- Left Pane: Modules -->
             <div class="w-[320px] bg-white border-r border-gray-200 flex flex-col pointer-events-auto z-10">
                <div class="p-3 border-b border-gray-200 bg-gray-50">
-                  <el-input v-model="moduleSearch" placeholder="Search Modules..." clearable prefix-icon="ri-search-line" />
+                  <el-input v-model="moduleSearch" placeholder="Search Modules..." clearable :prefix-icon="Search" />
                </div>
                <div class="flex-1 overflow-y-auto module-list nice-scroll">
                   <template v-for="(group, moduleStr) in filteredModules" :key="moduleStr">
@@ -204,7 +210,7 @@
                </template>
                <template v-else>
                   <div class="flex-1 flex flex-col items-center justify-center text-gray-400">
-                     <i class="ri-list-check-2 text-6xl mb-4 opacity-50"></i>
+                     <el-icon class="text-6xl mb-4 opacity-50"><List /></el-icon>
                      <p class="text-lg font-medium">Select a module from the left panel</p>
                      <p class="text-sm mt-1 opacity-70">to map explicit permissions</p>
                   </div>
@@ -219,11 +225,15 @@
                 Total System Permissions Granted: <span class="font-black font-mono text-blue-900 ml-1">{{ form.permissions.length }}</span> / {{ allPermissionsFlat.length }}
              </div>
              <div class="flex gap-2">
-                <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
-                <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveRole" :disabled="saving">
-                  <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
-                  {{ isEdit ? 'Update Role' : 'Create Role' }}
-                </el-button>
+                <el-tooltip content="Discard Changes" placement="top">
+                   <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
+                </el-tooltip>
+                <el-tooltip :content="isEdit ? 'Update Existing Role' : 'Save New Role'" placement="top">
+                   <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveRole" :disabled="saving">
+                     <el-icon class="mr-1"><component :is="isEdit ? Edit : Check" /></el-icon>
+                     {{ isEdit ? 'Update Role' : 'Create Role' }}
+                   </el-button>
+                </el-tooltip>
              </div>
           </div>
         </template>
@@ -235,6 +245,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Plus, Setting, Close, Edit, Check, Lock, UserFilled, CircleCheck, List, Search } from '@element-plus/icons-vue'
 import { debounce } from 'lodash'
 // Assumed path
 import { useRoleStore } from '@/stores/user/setup/roleStore'

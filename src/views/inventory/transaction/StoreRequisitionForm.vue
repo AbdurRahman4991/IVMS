@@ -1,19 +1,25 @@
 <template>
-  <div class="mob sr-form pb-10">
+  <div class="mob store-requisition-form pb-10">
     <!-- Action Header (Premium Standard Style) -->
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
-        <el-button circle @click="$router.push('/store-received-lists')" size="small">
-          <el-icon><ArrowLeft /></el-icon>
-        </el-button>
+        <el-tooltip content="Back to List" placement="top">
+          <el-button circle @click="$router.push('/store-requisition-lists')" size="small">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+        </el-tooltip>
         <div>
-          <h1 class="text-xl font-bold text-gray-800 tracking-tight">Store Received (SR)</h1>
-          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Final Inventory Placement</p>
+          <h1 class="text-xl font-bold text-gray-800 tracking-tight">Store Requisition</h1>
+          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Inventory Request</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Received')" :loading="saving">Save</el-button>
-        <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/store-received-lists')">Cancel</el-button>
+        <el-tooltip content="Save Record" placement="top">
+          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Received')" :loading="saving">Save</el-button>
+        </el-tooltip>
+        <el-tooltip content="Cancel and Go Back" placement="top">
+          <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/store-requisition-lists')">Cancel</el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -23,8 +29,8 @@
         <el-row :gutter="15">
           <!-- Column 1 -->
           <el-col :span="8">
-            <el-form-item label="SR Ref No:">
-              <el-input v-model="form.sr_no" placeholder="ISR-2214/25" class="compact-input" readonly />
+            <el-form-item label="Requisition No:">
+              <el-input v-model="form.sr_no" placeholder="SRQ-2214/25" class="compact-input" readonly />
             </el-form-item>
             <el-form-item label="Department:">
               <el-select v-model="form.department_id" class="w-full" filterable placeholder="Admin">
@@ -140,9 +146,17 @@
               <el-input v-model="itemForm.current_stock" readonly />
             </el-form-item>
           </el-col>
-          <el-col :span="4" class="flex gap-1 pb-1">
-            <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90" @click="addItem">Add</el-button>
-            <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] !border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">Clear</el-button>
+          <el-col :span="4">
+            <el-form-item label="&nbsp;">
+              <div class="flex gap-2">
+                <el-tooltip content="Add Item to Table" placement="top">
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 transition-all font-bold" @click="addItem">Add</el-button>
+                </el-tooltip>
+                <el-tooltip content="Clear Entry Form" placement="top">
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] !border-none hover:opacity-90 transition-all font-bold" @click="resetItemForm">Clear</el-button>
+                </el-tooltip>
+              </div>
+            </el-form-item>
           </el-col>
         </el-row>
       </el-form>
@@ -178,7 +192,9 @@
               <td class="td">{{ item.rack_name }}</td>
               <td class="td">{{ item.specification }}</td>
               <td class="td text-center p-0">
-                <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                <el-tooltip content="Remove Item" placement="top">
+                  <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                </el-tooltip>
               </td>
             </tr>
             <tr v-if="form.items.length === 0">
@@ -215,14 +231,14 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
-import { useSRStore } from '@/stores/inventory/transaction/srStore'
+import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRequisitionStore'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
 
 const router = useRouter()
 const route = useRoute()
-const store = useSRStore()
+const store = useStoreRequisitionStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
 
@@ -267,7 +283,7 @@ const itemForm = reactive({
 
 onMounted(async () => {
   if (isEdit.value) {
-    const data = await store.fetchSR(route.params.id)
+    const data = await store.fetchStoreRequisition(route.params.id)
     if (data) Object.assign(form, data)
   } else {
     // Initial mock data as per image
@@ -320,10 +336,10 @@ const resetItemForm = () => {
 const handleSave = async (status) => {
   saving.value = true
   try {
-    await store.saveSR(form)
-    router.push('/store-received-lists')
+    await store.saveStoreRequisition(form)
+    router.push('/store-requisition-lists')
   } catch (err) {
-    console.error('Save SR failed:', err)
+    console.error('Save Store Requisition failed:', err)
   } finally {
     saving.value = false
   }
@@ -331,7 +347,7 @@ const handleSave = async (status) => {
 </script>
 
 <style scoped>
-.sr-form {
+.store-requisition-form {
   background-color: #f8fafc;
   padding: 0.5rem;
   min-height: 100vh;

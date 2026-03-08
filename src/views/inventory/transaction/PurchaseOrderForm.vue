@@ -3,17 +3,23 @@
     <!-- Action Header (PR Style) -->
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
-        <el-button circle @click="$router.push('/purchase-order-lists')" size="small">
-          <el-icon><ArrowLeft /></el-icon>
-        </el-button>
+        <el-tooltip content="Back to List" placement="top">
+          <el-button circle @click="$router.push('/purchase-order-lists')" size="small">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+        </el-tooltip>
         <div>
           <h1 class="text-xl font-bold text-gray-800 tracking-tight">Purchase Order</h1>
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Aman Group Inventory System</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Post')" :loading="saving">Save</el-button>
-        <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/purchase-order-lists')">Cancel</el-button>
+        <el-tooltip content="Save Purchase Order" placement="top">
+          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Post')" :loading="saving">Save</el-button>
+        </el-tooltip>
+        <el-tooltip content="Cancel and Go Back" placement="top">
+          <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/purchase-order-lists')">Cancel</el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -139,7 +145,7 @@
               <el-input v-model="itemForm.brand" />
             </el-form-item>
           </el-col>
-          <el-col :span="5">
+          <el-col :span="4">
             <el-form-item label="Specification">
               <el-input v-model="itemForm.specification" />
             </el-form-item>
@@ -156,9 +162,17 @@
               <el-input v-model="itemForm.item_remarks" />
             </el-form-item>
           </el-col>
-          <el-col :span="4" class="pb-1 flex gap-2">
-            <el-button class="flex-1 !h-8 !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="addItem">Add</el-button>
-            <el-button class="flex-1 !h-8 !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="resetForm">Clear</el-button>
+          <el-col :span="4">
+            <el-form-item label="&nbsp;">
+              <div class="flex gap-2">
+                <el-tooltip content="Add Item to Table" placement="top">
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="addItem">Add</el-button>
+                </el-tooltip>
+                <el-tooltip content="Clear Entry Form" placement="top">
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="resetForm">Clear</el-button>
+                </el-tooltip>
+              </div>
+            </el-form-item>
           </el-col>
         </el-row>
       </el-form>
@@ -202,7 +216,9 @@
                   <td class="td"></td>
                   <td class="td">{{ item.location_name }}</td>
                   <td class="td text-center p-0">
-                    <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                    <el-tooltip content="Remove Item" placement="top">
+                      <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                    </el-tooltip>
                   </td>
                 </tr>
               </tbody>
@@ -224,7 +240,9 @@
              <div>
                 <span class="text-[11px] font-bold text-slate-700 block mb-1">Terms and Condition:</span>
                 <div class="flex gap-2">
-                   <el-button size="small" class="!text-[10px] !h-10 !px-2 bg-white !border-slate-300 hover:!border-[var(--primary-btn-bg)] hover:!text-[var(--primary-btn-bg)] transition-colors">Select New TC</el-button>
+                   <el-tooltip content="Fetch Preset Terms" placement="top">
+                      <el-button size="small" class="!text-[10px] !h-10 !px-2 bg-white !border-slate-300 hover:!border-[var(--primary-btn-bg)] hover:!text-[var(--primary-btn-bg)] transition-colors" @click="openTCModal">Select New TC</el-button>
+                   </el-tooltip>
                    <el-input v-model="form.terms_condition" type="textarea" :rows="6" class="flex-1 shadow-sm" />
                 </div>
              </div>
@@ -271,6 +289,37 @@
           </div>
        </div>
     </div>
+
+    <!-- TC Selection Modal -->
+    <el-dialog title="Select Terms & Condition" v-model="isTCModalOpen" width="800px">
+      <div class="max-h-[500px] overflow-auto border rounded shadow-sm">
+        <table class="min-w-full border-collapse text-xs">
+          <thead class="bg-gray-100 sticky top-0 font-bold">
+            <tr>
+              <th class="th w-[50px] text-center">SL</th>
+              <th class="th w-[150px]">Subject</th>
+              <th class="th">Terms Condition</th>
+              <th class="th w-[100px] text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(row, index) in poTermsStore.poTerms" :key="row.id" class="hover:bg-blue-50 border-b">
+              <td class="td text-center">{{ index + 1 }}</td>
+              <td class="td">{{ row.subject }}</td>
+              <td class="td">
+                <div class="line-clamp-3 text-[11px]" v-html="row.terms_condition"></div>
+              </td>
+              <td class="td text-center">
+                <el-button size="small" type="primary" plain @click="applyTC(row)">Apply</el-button>
+              </td>
+            </tr>
+            <tr v-if="!poTermsStore.poTerms.length">
+              <td colspan="4" class="td text-center text-gray-500 py-6">No terms found.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </el-dialog>
   </div>
 </template>
 
@@ -278,6 +327,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
+import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
 import { ArrowLeft, Plus, RefreshRight, CaretRight } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
@@ -285,9 +335,11 @@ import api from '@/plugins/axios'
 const router = useRouter()
 const route = useRoute()
 const store = usePOStore()
+const poTermsStore = usePoTermsStore()
 
 const isEdit = ref(false)
 const saving = ref(false)
+const isTCModalOpen = ref(false)
 
 const items = ref([])
 const suppliers = ref([{ id: 1, name: 'ACI Limited' }, { id: 2, name: 'Standard Suppliers' }])
@@ -407,6 +459,27 @@ const handleSave = async (status) => {
   } finally {
     saving.value = false
   }
+}
+
+const openTCModal = async () => {
+  if (!poTermsStore.poTerms.length) {
+    await poTermsStore.fetchPoTerms(1)
+  }
+  isTCModalOpen.value = true
+}
+
+const applyTC = (tc) => {
+  // Convert HTML to text or keep as is depending on PR Style requirement. 
+  // The user requested "oy model dekhabe" which usually means applying the content.
+  // We'll strip HTML tags if needed or keep them if the textarea supports it.
+  // Since it's a textarea, we should probably strip tags or just use the text.
+  const div = document.createElement('div')
+  div.innerHTML = tc.terms_condition
+  const plainText = div.innerText || div.textContent
+  
+  form.subject = tc.subject || form.subject
+  form.terms_condition = plainText
+  isTCModalOpen.value = false
 }
 </script>
 

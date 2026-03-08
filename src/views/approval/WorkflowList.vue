@@ -2,9 +2,11 @@
   <div class="p-6">
     <div class="flex justify-between items-center mb-4">
       <h1 class="text-2xl font-semibold">Approval Workflows</h1>
-      <el-button type="primary" @click="router.push('/approval-setup/workflows/create')">
-        <i class="ri-add-line mr-1"></i> New Workflow
-      </el-button>
+      <el-tooltip content="Create New Workflow" placement="top">
+        <el-button type="primary" @click="router.push('/approval-setup/workflows/create')">
+          <i class="ri-add-line mr-1"></i> New Workflow
+        </el-button>
+      </el-tooltip>
     </div>
     <el-table :data="workflows" class="light-table" :cell-style="{ backgroundColor: 'var(--table-body-bg)', color: 'var(--table-body-color)' }" :header-cell-style="{ backgroundColor: 'var(--table-header-bg)', color: 'var(--table-header-color)' }" style="width: 100%">
       <el-table-column prop="name" label="Workflow Name" />
@@ -16,8 +18,12 @@
       </el-table-column>
       <el-table-column label="Actions" width="180" align="center">
         <template #default="{ row }">
-          <el-button size="small" @click="edit(row.id)"><i class="ri-edit-line"></i></el-button>
-          <el-button size="small" type="danger" @click="remove(row.id)"><i class="ri-delete-bin-line"></i></el-button>
+          <el-tooltip content="Edit Workflow" placement="top">
+            <el-button size="small" @click="edit(row.id)"><i class="ri-edit-line"></i></el-button>
+          </el-tooltip>
+          <el-tooltip content="Delete Workflow" placement="top">
+            <el-button size="small" type="danger" @click="remove(row.id)"><i class="ri-delete-bin-line"></i></el-button>
+          </el-tooltip>
         </template>
       </el-table-column>
     </el-table>

@@ -7,12 +7,16 @@
         <p class="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mt-0.5">Corporate Procurement Pipeline</p>
       </div>
       <div class="flex gap-3">
-        <el-button @click="isFilterVisible = !isFilterVisible" :type="isFilterVisible ? 'primary' : 'default'" class="!rounded-xl !h-12 !px-6">
-          <el-icon class="mr-2"><Filter /></el-icon> {{ isFilterVisible ? 'Hide Filters' : 'Toggle Filters' }}
-        </el-button>
-        <el-button class="!h-12 !px-8 !rounded-2xl font-black shadow-xl !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="$router.push('/purchase-order-drawer-create')">
-           <el-icon class="mr-2"><Plus /></el-icon> NEW ORDER
-        </el-button>
+        <el-tooltip :content="isFilterVisible ? 'Hide Filters' : 'Show Filters'" placement="top">
+          <el-button @click="isFilterVisible = !isFilterVisible" :type="isFilterVisible ? 'primary' : 'default'" class="!rounded-xl !h-12 !px-6">
+            <el-icon class="mr-2"><Filter /></el-icon> {{ isFilterVisible ? 'Hide Filters' : 'Toggle Filters' }}
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Create New Purchase Order" placement="top">
+          <el-button class="!h-12 !px-8 !rounded-2xl font-black shadow-xl !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="$router.push('/purchase-order-drawer-create')">
+             <el-icon class="mr-2"><Plus /></el-icon> NEW ORDER
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -56,12 +60,16 @@
               </td>
               <td class="ph-td text-center border-none">
                 <div class="flex gap-2 justify-center">
-                   <el-button circle size="small" @click="$router.push(`/purchase-order-view/${row.id}`)" class="!bg-slate-50 border-none hover:shadow-lg">
-                      <el-icon><View /></el-icon>
-                   </el-button>
-                   <el-button circle size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" @click="$router.push(`/purchase-order-drawer-edit/${row.id}`)" class="hover:shadow-lg">
-                      <el-icon><Edit /></el-icon>
-                   </el-button>
+                   <el-tooltip content="View Details" placement="top">
+                     <el-button circle size="small" @click="$router.push(`/purchase-order-view/${row.id}`)" class="!bg-slate-50 border-none hover:shadow-lg">
+                        <el-icon><View /></el-icon>
+                     </el-button>
+                   </el-tooltip>
+                   <el-tooltip content="Edit Order" placement="top">
+                     <el-button circle size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all hover:shadow-lg" @click="$router.push(`/purchase-order-drawer-edit/${row.id}`)">
+                        <el-icon><Edit /></el-icon>
+                     </el-button>
+                   </el-tooltip>
                 </div>
               </td>
             </tr>

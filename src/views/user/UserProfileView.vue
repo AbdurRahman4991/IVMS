@@ -20,17 +20,21 @@
                 </p>
                 <!-- Edit Button -->
                 <div class="mt-8" v-can="'user-edit'">
-                    <el-button 
-                        size="large" 
-                        @click="toggleEdit"
-                        :class="isEdit 
-                            ? '!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)]' 
-                            : '!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]'"
-                        class="!px-8 !py-3 !rounded-xl font-medium hover:!scale-105 transition-transform border-none"
-                    >
-                        <i :class="isEdit ? 'el-icon-close' : 'el-icon-edit'" class="mr-2"></i>
-                        {{ isEdit ? 'Cancel' : 'Edit Profile' }}
-                    </el-button>
+                    <el-tooltip :content="isEdit ? 'Cancel Editing' : 'Edit User Profile'" placement="top">
+                        <el-button 
+                            size="large" 
+                            @click="toggleEdit"
+                            :class="isEdit 
+                                ? '!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)]' 
+                                : '!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)]'"
+                            class="!px-8 !py-3 !rounded-xl font-medium hover:!scale-105 transition-transform border-none"
+                        >
+                            <el-icon class="mr-2">
+                                <component :is="isEdit ? Close : Edit" />
+                            </el-icon>
+                            {{ isEdit ? 'Cancel' : 'Edit Profile' }}
+                        </el-button>
+                    </el-tooltip>
                 </div>
             </div>
 
@@ -147,12 +151,16 @@
 
                         <!-- Buttons -->
                         <div v-can="'user-edit'" class="flex justify-end gap-4 mt-8">
-                            <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" size="large" @click="toggleEdit">Cancel</el-button>
-                            <el-button size="large" :loading="saving"
-                                class="!px-8 !py-3 !rounded-xl !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold"
-                                @click="saveProfile">
-                                <i class="el-icon-check mr-1"></i> Save Changes
-                            </el-button>
+                            <el-tooltip content="Cancel and Revert Changes" placement="top">
+                                <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" size="large" @click="toggleEdit">Cancel</el-button>
+                            </el-tooltip>
+                            <el-tooltip content="Save Profile Changes" placement="top">
+                                <el-button size="large" :loading="saving"
+                                    class="!px-8 !py-3 !rounded-xl !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold"
+                                    @click="saveProfile">
+                                    <el-icon class="mr-1"><Check /></el-icon> Save Changes
+                                </el-button>
+                            </el-tooltip>
                         </div>
                     </el-form>
                 </div>
@@ -163,6 +171,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { Edit, Close, Check } from '@element-plus/icons-vue'
 // import { useTerritoryGetStore } from '@/stores/territoryGetStore'
 import { useUserStore } from '@/stores/user/userStore'
 import { useAuthStore } from '@/stores/user/auth'

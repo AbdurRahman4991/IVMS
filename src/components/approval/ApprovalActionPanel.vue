@@ -1,33 +1,37 @@
 <template>
   <div class="bg-white rounded-lg shadow p-6 mb-6 flex gap-4" v-if="availableActions && availableActions.length">
-    <el-button 
-      v-if="availableActions.includes('approve')" 
-      type="success" 
-      @click="emitAction('approve')"
-    >
-      <i class="ri-check-line mr-1"></i> Approve
-    </el-button>
+    <el-tooltip content="Approve Document" placement="top" v-if="availableActions.includes('approve')">
+      <el-button 
+        type="success" 
+        @click="emitAction('approve')"
+      >
+        <el-icon class="mr-1"><Check /></el-icon> Approve
+      </el-button>
+    </el-tooltip>
 
-    <el-button 
-      v-if="availableActions.includes('reject')" 
-      type="danger" 
-      @click="emitAction('reject')"
-    >
-      <i class="ri-close-line mr-1"></i> Reject
-    </el-button>
+    <el-tooltip content="Reject Document" placement="top" v-if="availableActions.includes('reject')">
+      <el-button 
+        type="danger" 
+        @click="emitAction('reject')"
+      >
+        <el-icon class="mr-1"><Close /></el-icon> Reject
+      </el-button>
+    </el-tooltip>
 
-    <el-button 
-      v-if="availableActions.includes('send_back')" 
-      type="warning" 
-      @click="emitAction('send_back')"
-    >
-      <i class="ri-arrow-go-back-line mr-1"></i> Send Back
-    </el-button>
+    <el-tooltip content="Send Back to Previous Step" placement="top" v-if="availableActions.includes('send_back')">
+      <el-button 
+        type="warning" 
+        @click="emitAction('send_back')"
+      >
+        <el-icon class="mr-1"><RefreshLeft /></el-icon> Send Back
+      </el-button>
+    </el-tooltip>
   </div>
 </template>
 
 <script setup lang="ts">
 
+import { Check, Close, RefreshLeft } from '@element-plus/icons-vue'
 
 const props = defineProps<{
   requestId: string

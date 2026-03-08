@@ -1,6 +1,6 @@
 <template>
   <!-- Navbar -->
-  <header class="bg-white text-white h-4 fixed top-0 inset-x-0 z-50">
+  <header class="bg-white text-white h-10 fixed top-0 inset-x-0 z-50">
     <div class="container mx-auto flex justify-between items-center py-1 px-4">
       <h1 class="flex items-center gap-2 text-lg lg:text-xl font-bold tracking-wide">
         <img class="h-6" :src="img" alt="logo" />
@@ -11,20 +11,22 @@
 
       <!-- User Dropdown (Desktop) -->
       <div v-if="auth.token" class="relative hidden md:block" ref="dropdownRef">
-        <button
-          @click="toggleDropdown"
-          class="flex items-center gap-1 bg-primary hover:bg-secondary px-1 py-1 rounded text-sm font-medium transition"
-        >
-          <span>{{ auth.user?.name || 'User' }}</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              d="M19 9l-7 7-7-7"
-            />
-          </svg>
-        </button>
+        <el-tooltip content="View Profile and Account Options" placement="bottom">
+          <button
+            @click="toggleDropdown"
+            class="flex items-center gap-1 bg-primary hover:bg-secondary px-1 py-1 rounded text-sm font-medium transition"
+          >
+            <span>{{ auth.user?.name || 'User' }}</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M19 9l-7 7-7-7"
+              />
+            </svg>
+          </button>
+        </el-tooltip>
 
         <transition name="fade">
           <div
@@ -68,23 +70,27 @@
               </li>
 
               <li>
-                <button
-                  @click="logout"
-                  class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
-                >
-                  <span class="mr-2">🚪</span> Logout
-                </button>
+                <el-tooltip content="Logout from System" placement="left">
+                  <button
+                    @click="logout"
+                    class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
+                  >
+                    <span class="mr-2">🚪</span> Logout
+                  </button>
+                </el-tooltip>
               </li>
             </ul>
 
             <ul v-else>
               <li>
-                <button
-                  @click="logout"
-                  class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
-                >
-                  <span class="mr-2">🚪</span> Logout
-                </button>
+                <el-tooltip content="Logout from System" placement="left">
+                  <button
+                    @click="logout"
+                    class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
+                  >
+                    <span class="mr-2">🚪</span> Logout
+                  </button>
+                </el-tooltip>
               </li>
             </ul>
           </div>
@@ -93,25 +99,27 @@
 
       <!-- User Dropdown (Mobile) -->
       <div v-if="auth.token" class="relative lg:hidden" ref="dropdownRefMob">
-        <button
-          @click="toggleDropdownMob"
-          class="flex items-center gap-1 py-2 rounded text-sm font-medium transition"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke-width="1.5"
-            stroke="currentColor"
-            class="size-6 text-gray-700"
+        <el-tooltip content="Menu" placement="bottom">
+          <button
+            @click="toggleDropdownMob"
+            class="flex items-center gap-1 py-2 rounded text-sm font-medium transition"
           >
-            <path
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z"
-            />
-          </svg>
-        </button>
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-6 text-gray-700"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 6.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 12.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5ZM12 18.75a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z"
+              />
+            </svg>
+          </button>
+        </el-tooltip>
 
         <transition name="fade">
           <div
@@ -134,23 +142,27 @@
               </li>
 
               <li>
-                <button
-                  @click="logout"
-                  class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
-                >
-                  <span class="mr-2">🚪</span> Logout
-                </button>
+                <el-tooltip content="Logout" placement="left">
+                  <button
+                    @click="logout"
+                    class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
+                  >
+                    <span class="mr-2">🚪</span> Logout
+                  </button>
+                </el-tooltip>
               </li>
             </ul>
 
             <ul v-else>
               <li>
-                <button
-                  @click="logout"
-                  class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
-                >
-                  <span class="mr-2">🚪</span> Logout
-                </button>
+                <el-tooltip content="Logout" placement="left">
+                  <button
+                    @click="logout"
+                    class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
+                  >
+                    <span class="mr-2">🚪</span> Logout
+                  </button>
+                </el-tooltip>
               </li>
             </ul>
           </div>
@@ -162,7 +174,7 @@
   </header>
 
   <!-- Main Content -->
-  <main class="mt-16" v-if="auth.token">
+  <main class="mt-16 " v-if="auth.token">
     <SplashScreen v-if="showSplash" @loaded="onSplashComplete" />
     <router-view />
   </main>

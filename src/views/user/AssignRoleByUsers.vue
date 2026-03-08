@@ -2,7 +2,7 @@
     <div class="role-page">
         <div class="page-header">
             <div>
-                <h1><i class="ri-shield-line mr-2"></i>Role Wise users</h1>
+                <h1><el-icon class="mr-2"><Lock /></el-icon>Role Wise users</h1>
                 <p>Control roles & permissions & Users across the system</p>
             </div>
 
@@ -11,7 +11,7 @@
         <div class="card">
             <div class="card-header flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                 <h2 class="flex items-center gap-2">
-                    <i class="ri-list-check"></i> Assign User By Role List
+                    <el-icon><List /></el-icon> Assign User By Role List
                 </h2>
 
                 <div class="flex items-center gap-2">
@@ -58,7 +58,7 @@
                             <el-tooltip content="Assign Users" placement="top">
                                 <el-button v-can="'assign-user-permission'" circle class="!bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] border-none hover:opacity-90 shadow-sm transition-all" size="small"
                                     @click="openModal(row, 'users')">
-                                    <i class="ri-user-settings-line"></i>
+                                    <el-icon><UserFilled /></el-icon>
                                 </el-button>
                             </el-tooltip>
                         </div>
@@ -81,16 +81,20 @@
                     <div class="split-modal-header">
                        <div>
                           <h3 class="flex items-center text-xl text-gray-800 font-bold mb-1">
-                              <i :class="isEdit ? 'ri-pencil-line' : 'ri-user-add-line'" class="mr-2 text-green-600"></i>
+                              <el-icon class="mr-2 text-green-600">
+                                  <component :is="isEdit ? Edit : UserFilled" />
+                              </el-icon>
                               {{ isEdit ? 'Update Assigned Users' : 'Assign New Users' }}
                           </h3>
                           <p class="modal-subtitle text-gray-500 text-sm">
                               Assign users to the "{{ form.name }}" role automatically split by alphabetical groups.
                           </p>
                        </div>
-                       <el-button circle class="hover:bg-gray-100 border-none" @click="isModalOpen = false">
-                          <i class="ri-close-line text-lg text-gray-600"></i>
-                       </el-button>
+                       <el-tooltip content="Close" placement="top">
+                          <el-button circle class="hover:bg-gray-100 border-none" @click="isModalOpen = false">
+                             <el-icon class="text-lg text-gray-600"><Close /></el-icon>
+                          </el-button>
+                       </el-tooltip>
                     </div>
                 </template>
 
@@ -111,7 +115,7 @@
                      <!-- Left Pane: Alphabet Groups -->
                      <div class="w-[320px] bg-white border-r border-gray-200 flex flex-col pointer-events-auto z-10">
                         <div class="p-3 border-b border-gray-200 bg-gray-50 flex flex-col gap-2">
-                           <el-input v-model="searchQuery" placeholder="Search by name/username/phone..." clearable prefix-icon="ri-search-line" />
+                           <el-input v-model="searchQuery" placeholder="Search by name/username/phone..." clearable :prefix-icon="Search" />
                         </div>
                         <div class="flex-1 overflow-y-auto module-list nice-scroll">
                            <template v-for="(users, groupLetter) in alphabetGroups" :key="groupLetter">
@@ -170,8 +174,8 @@
                                     <div class="flex flex-col select-none pointer-events-none flex-1 truncate pr-2">
                                        <span class="font-bold text-gray-800 truncate" :class="{'text-green-700': form.users.includes(user.id)}">{{ user.name || user.username }}</span>
                                        <div class="flex items-center text-xs text-gray-500 font-mono mt-0.5 gap-2">
-                                          <span class="truncate"><i class="ri-user-line mr-0.5"></i>{{ user.username }}</span>
-                                          <span v-if="user.phone" class="truncate"><i class="ri-phone-line mr-0.5"></i>{{ user.phone }}</span>
+                                          <span class="truncate"><el-icon class="mr-0.5"><User /></el-icon>{{ user.username }}</span>
+                                          <span v-if="user.phone" class="truncate"><el-icon class="mr-0.5"><Phone /></el-icon>{{ user.phone }}</span>
                                        </div>
                                     </div>
                                     <el-switch
@@ -185,7 +189,7 @@
                         </template>
                         <template v-else>
                            <div class="flex-1 flex flex-col items-center justify-center text-gray-400">
-                              <i class="ri-team-line text-6xl mb-4 opacity-50"></i>
+                              <el-icon class="text-6xl mb-4 opacity-50"><Avatar /></el-icon>
                               <p class="text-lg font-medium">Select a group from the left panel</p>
                               <p class="text-sm mt-1 opacity-70">to assign users exactly</p>
                            </div>
@@ -201,11 +205,15 @@
                          Total Users Assigned to {{ form.name }}: <span class="font-black font-mono text-green-900 ml-1">{{ form.users.length }}</span> / {{ filteredUsers.length }}
                       </div>
                       <div class="flex gap-2">
-                         <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen=false">Cancel</el-button>
-                         <el-button class="!bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" :loading="saving" @click="saveAssignRole">
-                             <i :class="isEdit ? 'ri-save-line' : 'ri-check-line'" class="mr-1"></i>
-                             {{ isEdit ? 'Update Assigned Users' : 'Assign Users' }}
-                         </el-button>
+                         <el-tooltip content="Discard and Close" placement="top">
+                            <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen=false">Cancel</el-button>
+                         </el-tooltip>
+                         <el-tooltip :content="isEdit ? 'Update Assigned Users' : 'Assign Users to Role'" placement="top">
+                            <el-button class="!bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" :loading="saving" @click="saveAssignRole">
+                                <el-icon class="mr-1"><component :is="isEdit ? Check : Plus" /></el-icon>
+                                {{ isEdit ? 'Update Assigned Users' : 'Assign Users' }}
+                            </el-button>
+                         </el-tooltip>
                       </div>
                    </div>
                 </template>
@@ -222,9 +230,11 @@
             </el-table>
 
             <template #footer>
-                <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="usersModalVisible = false">
-                    Close
-                </el-button>
+                <el-tooltip content="Close List" placement="top">
+                    <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="usersModalVisible = false">
+                        Close
+                    </el-button>
+                </el-tooltip>
             </template>
         </el-dialog>
 
@@ -235,6 +245,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Lock, List, UserFilled, Edit, Close, Search, User, Phone, Avatar, Check, Plus } from '@element-plus/icons-vue'
 import { debounce } from 'lodash'
 // Assumed path
 import { assignRoleByUsersStore } from '@/stores/user/setup/assignRoleByUsersStore'

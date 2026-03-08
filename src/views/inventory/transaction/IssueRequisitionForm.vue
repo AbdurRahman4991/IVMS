@@ -3,17 +3,23 @@
     <!-- Action Header (Premium Standard Style) -->
     <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
       <div class="flex items-center gap-3">
-        <el-button circle @click="$router.push('/issue-requisition-lists')" size="small">
-          <el-icon><ArrowLeft /></el-icon>
-        </el-button>
+        <el-tooltip content="Back to List" placement="top">
+          <el-button circle @click="$router.push('/issue-requisition-lists')" size="small">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+        </el-tooltip>
         <div>
           <h1 class="text-xl font-bold text-gray-800 tracking-tight">Issue Requisition (IR)</h1>
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Departmental Stock Request</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Submitted')" :loading="saving">Save</el-button>
-        <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/issue-requisition-lists')">Cancel</el-button>
+        <el-tooltip content="Save Requisition" placement="top">
+          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Submitted')" :loading="saving">Save</el-button>
+        </el-tooltip>
+        <el-tooltip content="Cancel and Go Back" placement="top">
+          <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/issue-requisition-lists')">Cancel</el-button>
+        </el-tooltip>
       </div>
     </div>
 
@@ -145,8 +151,12 @@
             </el-form-item>
           </el-col>
           <el-col :span="4" class="flex gap-1 pb-1">
-            <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90" @click="addItem">Update</el-button>
-            <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] !border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">Clear</el-button>
+            <el-tooltip content="Add/Update Item" placement="top">
+              <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90" @click="addItem">Update</el-button>
+            </el-tooltip>
+            <el-tooltip content="Clear Entry Form" placement="top">
+              <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] !border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">Clear</el-button>
+            </el-tooltip>
           </el-col>
         </el-row>
       </el-form>
@@ -185,7 +195,9 @@
               <td class="td">{{ item.warehouse_name }}</td>
               <td class="td">{{ item.rack_name }}</td>
               <td class="td text-center p-0">
-                <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                <el-tooltip content="Remove Item" placement="top">
+                  <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                </el-tooltip>
               </td>
               <td class="td">{{ item.batch }}</td>
             </tr>

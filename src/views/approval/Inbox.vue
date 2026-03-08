@@ -14,7 +14,9 @@
       </el-table-column>
       <el-table-column label="Actions" width="180" align="center">
         <template #default="{ row }">
-          <el-button size="small" @click="router.push(`/approval-setup/requests/${row.id}`)"><i class="ri-eye-line"></i></el-button>
+          <el-tooltip content="View Approval Details" placement="top">
+            <el-button size="small" @click="router.push(`/approval-setup/requests/${row.id}`)"><i class="ri-eye-line"></i></el-button>
+          </el-tooltip>
         </template>
       </el-table-column>
     </el-table>

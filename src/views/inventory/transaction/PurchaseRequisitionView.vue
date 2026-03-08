@@ -3,9 +3,11 @@
     <!-- Action Header -->
     <div class="flex justify-between items-center mb-8 bg-white p-6 rounded-[2rem] shadow-2xl shadow-gray-100 border border-gray-50 sticky top-0 z-30">
       <div class="flex items-center gap-4">
-        <el-button circle @click="$router.push('/purchase-requisition-lists')" class="!border-none !bg-gray-50 hover:!bg-blue-50">
-          <el-icon><ArrowLeft /></el-icon>
-        </el-button>
+        <el-tooltip content="Go Back to Requisition List" placement="top">
+          <el-button circle @click="$router.push('/purchase-requisition-lists')" class="!border-none !bg-gray-50 hover:!bg-blue-50">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+        </el-tooltip>
         <div>
           <h1 class="text-2xl font-black text-gray-800 tracking-tight">Requisition Overview</h1>
           <p class="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em] mt-0.5 underline decoration-blue-500/30 underline-offset-4">
@@ -14,17 +16,22 @@
         </div>
       </div>
       <div class="flex gap-3">
-        <el-button @click="$router.push('/purchase-requisition-lists')" class="!rounded-xl !px-6 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] border-none">Close</el-button>
-        <el-button plain @click="handlePrint" class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--warning-btn-bg)] !text-[var(--warning-btn-bg)] bg-transparent hover:bg-[var(--warning-btn-bg)] hover:text-[var(--warning-btn-color)] transition-all">
-          <el-icon class="mr-2"><Printer /></el-icon> Print PR
-        </el-button>
-        <el-button 
-          v-if="pr?.status === 'Draft' || pr?.status === 'Open'" 
-          @click="$router.push(`/purchase-requisition-edit/${pr?.id}`)"
-          class="!h-12 !px-8 !rounded-2xl font-black !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none shadow-xl shadow-blue-200 hover:opacity-90 transition-all"
-        >
-          <el-icon class="mr-2"><Edit /></el-icon> EDIT DOCUMENT
-        </el-button>
+        <el-tooltip content="Close Document View" placement="top">
+          <el-button @click="$router.push('/purchase-requisition-lists')" class="!rounded-xl !px-6 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] border-none">Close</el-button>
+        </el-tooltip>
+        <el-tooltip content="Print Requisition" placement="top">
+          <el-button plain @click="handlePrint" class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--warning-btn-bg)] !text-[var(--warning-btn-bg)] bg-transparent hover:bg-[var(--warning-btn-bg)] hover:text-[var(--warning-btn-color)] transition-all">
+            <el-icon class="mr-2"><Printer /></el-icon> Print PR
+          </el-button>
+        </el-tooltip>
+        <el-tooltip v-if="pr?.status === 'Draft' || pr?.status === 'Open'" content="Edit Requisition Details" placement="top">
+          <el-button 
+            @click="$router.push(`/purchase-requisition-edit/${pr?.id}`)"
+            class="!h-12 !px-8 !rounded-2xl font-black !bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] border-none shadow-xl shadow-blue-200 hover:opacity-90 transition-all"
+          >
+            <el-icon class="mr-2"><Edit /></el-icon> EDIT DOCUMENT
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
 
