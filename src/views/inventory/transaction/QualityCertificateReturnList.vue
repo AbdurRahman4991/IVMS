@@ -25,10 +25,10 @@
         </el-form-item>
         <el-form-item>
           <el-tooltip content="Run Search" placement="top">
-            <el-button type="primary" @click="handleSearch">Search</el-button>
+            <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold" @click="handleSearch">Search</el-button>
           </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] !border-none hover:opacity-90 font-bold" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>

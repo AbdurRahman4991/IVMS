@@ -139,7 +139,7 @@
               <td class="td">{{ item.reason }}</td>
               <td class="td text-center p-0">
                 <el-tooltip content="Remove Item" placement="top">
-                  <button @click="removeItem(idx)" class="bg-gray-200 hover:bg-red-500 hover:text-white px-2 rounded font-bold">Delete</button>
+                  <button @click="removeItem(idx)" class="bg-[var(--danger-btn-bg)] text-[var(--danger-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
                 </el-tooltip>
               </td>
             </tr>

@@ -25,10 +25,10 @@
         </el-form-item>
         <el-form-item>
           <el-tooltip content="Run Search" placement="top">
-            <el-button type="primary" @click="handleSearch">Search</el-button>
+            <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold" @click="handleSearch">Search</el-button>
           </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--warning-btn-bg)] !text-[var(--warning-btn-color)] !border-none hover:opacity-90 font-bold" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
@@ -122,7 +122,12 @@ const handleView = (id) => {
 </script>
 
 <style scoped>
-.mrr-return-list { @apply bg-gray-50 p-4 min-h-screen text-gray-700; }
+.mrr-return-list { 
+  background-color: #f9fafb;
+  padding: 1rem;
+  min-height: 100vh;
+  color: #374151;
+}
 .th { 
   border: 1px solid #1e3a8a; padding: 0.6rem; text-align: left; 
 }
