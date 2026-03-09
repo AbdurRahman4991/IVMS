@@ -9,8 +9,20 @@
         </span>
       </h1>
 
+      <!-- Mobile/Tablet Hamburger Menu Toggle -->
+      <div v-if="auth.token" class="lg:hidden flex items-center mr-2">
+        <button
+          @click="openMobileMenu"
+          class="p-2 text-gray-700 hover:text-primary transition-colors focus:outline-none"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+      </div>
+
       <!-- User Dropdown (Desktop) -->
-      <div v-if="auth.token" class="relative hidden md:block" ref="dropdownRef">
+      <div v-if="auth.token" class="relative hidden md:block ml-auto mr-4" ref="dropdownRef">
         <el-tooltip content="View Profile and Account Options" placement="bottom">
           <button
             @click="toggleDropdown"
@@ -98,7 +110,7 @@
       </div>
 
       <!-- User Dropdown (Mobile) -->
-      <div v-if="auth.token" class="relative lg:hidden" ref="dropdownRefMob">
+      <div v-if="auth.token" class="relative lg:hidden ml-auto" ref="dropdownRefMob">
         <el-tooltip content="Menu" placement="bottom">
           <button
             @click="toggleDropdownMob"
@@ -170,7 +182,7 @@
       </div>
     </div>
 
-    <Menubar v-if="auth.token" />
+    <Menubar v-if="auth.token" ref="menubarRef" />
   </header>
 
   <!-- Main Content -->
@@ -219,6 +231,11 @@ const open = ref(false)
 const openMob = ref(false)
 const dropdownRef = ref(null)
 const dropdownRefMob = ref(null)
+const menubarRef = ref(null)
+
+const openMobileMenu = () => {
+  menubarRef.value?.openMobileMenu()
+}
 
 // Companies
 const companies = ref([

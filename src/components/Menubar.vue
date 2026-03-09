@@ -1,4 +1,5 @@
 <template>
+  <!-- Desktop Menu -->
   <div class="bg-menu text-white hidden lg:block" v-if="user?.is_first_login == 0">
     <nav
       class="flex flex-wrap space-x-6 text-sm mx-auto container text-white xl:justify-center px-1 justify-start"
@@ -103,16 +104,107 @@
       </div>
     </nav>
   </div>
+
+  <!-- Mobile Drawer Menu -->
+  <el-drawer
+    v-model="isMobileMenuOpen"
+    direction="ltr"
+    size="80%"
+    :with-header="false"
+    class="mobile-menu-drawer"
+  >
+    <div class="flex flex-col h-full bg-white text-gray-800" v-if="user?.is_first_login == 0">
+      <div class="p-4 border-b flex justify-between items-center bg-gray-50">
+        <h2 class="text-lg font-bold text-primary">Menu</h2>
+        <button @click="isMobileMenuOpen = false" class="text-gray-500 hover:text-gray-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto w-full">
+        <el-menu
+          class="mobile-el-menu pb-10"
+          :default-active="route.path"
+          @select="handleMobileSelect"
+          :unique-opened="true"
+        >
+          <!-- Single Mobile Items -->
+          <el-menu-item
+            v-for="item in filteredMenuItems"
+            :key="item.name"
+            :index="item.path"
+            v-can="item.permission"
+          >
+            {{ item.name }}
+          </el-menu-item>
+
+          <!-- Group Mobile Items -->
+          <el-sub-menu
+             v-for="group in filteredGroups"
+             :key="group.name"
+             :index="group.name"
+          >
+            <template #title>
+              <span class="font-semibold">{{ group.name }}</span>
+            </template>
+
+            <template v-for="child in group.children" :key="child.name">
+              <!-- Level 3 submenu -->
+              <el-sub-menu v-if="child.children" :index="child.name">
+                <template #title>
+                  <span>{{ child.name }}</span>
+                </template>
+                <el-menu-item
+                  v-for="sub in child.children"
+                  :key="sub.name"
+                  :index="sub.path"
+                >
+                  {{ sub.name }}
+                </el-menu-item>
+              </el-sub-menu>
+
+              <!-- Level 2 item -->
+              <el-menu-item v-else :index="child.path">
+                {{ child.name }}
+              </el-menu-item>
+            </template>
+          </el-sub-menu>
+        </el-menu>
+      </div>
+    </div>
+  </el-drawer>
 </template>
 
 <script setup>
 import { useAuthStore } from '@/stores/user/auth'
-import { useRoute } from 'vue-router'
-import { computed } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { computed, ref } from 'vue'
 
 const auth = useAuthStore()
+const router = useRouter()
 const route = useRoute()
 const user = computed(() => auth.user)
+
+// Mobile Menu State
+const isMobileMenuOpen = ref(false)
+
+const openMobileMenu = () => {
+  isMobileMenuOpen.value = true
+}
+
+const handleMobileSelect = (index) => {
+  if (index) {
+    router.push(index)
+    isMobileMenuOpen.value = false
+  }
+}
+
+// Expose method to parent App.vue
+defineExpose({
+  openMobileMenu
+})
 
 /* ===========================
    MENU CONFIG
@@ -288,4 +380,23 @@ const isGroupActive = (group) => {
   transform: rotate(180deg);
 }
 
+/* Mobile Menu Overrides */
+:deep(.mobile-menu-drawer .el-drawer__body) {
+  padding: 0 !important;
+}
+
+:deep(.mobile-el-menu) {
+  border-right: none;
+}
+:deep(.mobile-el-menu .el-menu-item) {
+  font-size: 14px;
+}
+:deep(.mobile-el-menu .el-sub-menu__title) {
+  font-size: 14px;
+}
+:deep(.mobile-el-menu .el-menu-item.is-active) {
+  background-color: var(--menu-active-bg) !important;
+  color: var(--menu-text) !important;
+  font-weight: bold;
+}
 </style>

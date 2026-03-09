@@ -1,14 +1,21 @@
 <template>
     <div class="mob">
-        <div class="flex justify-between items-center mb-4">
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
             <h2 class="text-xl font-semibold text-gray-700"> Permission Lists</h2>
-            <el-button v-show="user?.id == 1" v-can="'permission-create'" type="primary" @click="openModal()">+ Add {{
-                title }}</el-button>
+            <el-button 
+                v-show="user?.id == 1" 
+                v-can="'permission-create'" 
+                class="lg:!inline-flex !hidden border-none hover:opacity-90 font-bold" 
+                style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+                @click="openModal()"
+            >
+                + Add {{ title }}
+            </el-button>
         </div>
 
         <!-- <pre>{{ store.permissions }}</pre> -->
-        <!-- Table -->
-        <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
+        <!-- Table (Desktop) -->
+        <div class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
             <table class="min-w-full table-fixed border-collapse text-sm">
                 <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-1">
                     <tr>
@@ -25,24 +32,48 @@
                         <td class="td text-center font-semibold">{{ index + 1 }}</td>
 
                         <td class="td font-mono">
-
                             {{ value.name ?? 'N/A' }}
                         </td>
                         <td class="td font-mono">
-
                             {{ value.module ?? 'N/A' }}
                         </td>
 
                         <td class="td " v-show="user?.id == 1" v-can="'permission-edit'">
-                            <button @click="openModal(value)" class="px-3 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded mr-2 hover:opacity-90 shadow-sm transition-all"
+                            <button @click="openModal(value)" 
+                                class="px-3 py-1 border-none font-bold rounded mr-2 hover:opacity-90 shadow-sm transition-all"
+                                style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
                                 v-show="user?.id == 1" v-can="'permission-edit'">
                                 Edit</button>
-                            <!-- <button @click="deletepermission(value.id)" class="px-2 py-1 bg-red-500 text-white rounded">🗑 Delete</button> -->
-
                         </td>
                     </tr>
                 </tbody>
             </table>
+        </div>
+
+        <!-- Mobile Card View -->
+        <div class="md:hidden mt-6 space-y-4 pb-20">
+            <div v-for="(value, index) in store.permissions" :key="value.id"
+                class="bg-white p-4 rounded-xl shadow border border-gray-100">
+                <div class="flex justify-between items-start mb-2">
+                    <span class="text-xs font-bold text-gray-400">#{{ index + 1 }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold" 
+                        :style="{ backgroundColor: moduleColors[value.module], color: '#333' }">
+                        {{ value.module }}
+                    </span>
+                </div>
+                <h3 class="font-bold text-gray-800 break-all">{{ value.name }}</h3>
+                
+                <div class="mt-4 flex justify-end" v-show="user?.id == 1" v-can="'permission-edit'">
+                    <el-button 
+                        size="small"
+                        class="border-none font-bold shadow-sm"
+                        style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+                        @click="openModal(value)"
+                    >
+                        Edit
+                    </el-button>
+                </div>
+            </div>
         </div>
         <!-- <pre>{{ store.pagination }}</pre> -->
         <!-- Pagination -->
@@ -52,7 +83,7 @@
                 @current-change="store.goToPage" />
         </div>
 
-        <el-dialog :title="isEdit ? 'Edit Permission' : 'Add Permission'" v-model="isModalOpen" width="500px">
+        <el-dialog :title="isEdit ? 'Edit Permission' : 'Add Permission'" v-model="isModalOpen" :width="dialogWidth">
             <el-form ref="formRef" :model="form" :rules="rules" label-width="140px" enctype="multipart/form-data">
 
                 <!-- permission Name -->
@@ -66,18 +97,42 @@
             </el-form>
 
             <template #footer>
-                <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
-                <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="savePermission" :loading="saving">
+                <el-button 
+                    class="border-none hover:opacity-90 font-bold" 
+                    style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
+                    @click="isModalOpen = false"
+                >
+                    Cancel
+                </el-button>
+                <el-button 
+                    class="border-none hover:opacity-90 font-bold" 
+                    style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+                    @click="savePermission" 
+                    :loading="saving"
+                >
                     {{ isEdit ? "Update" : "Save" }}
                 </el-button>
             </template>
         </el-dialog>
 
+        <!-- Mobile FAB for Add Permission -->
+        <div class="lg:hidden fixed bottom-6 right-6 z-50" v-show="user?.id == 1" v-can="'permission-create'">
+            <button
+                @click="openModal()"
+                class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
+                style="background-color: var(--primary-btn-bg) !important;"
+            >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[var(--primary-btn-color)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4" />
+                </svg>
+            </button>
+        </div>
+
     </div>
 </template>
 
 <script setup>
-import { ref, computed, watchEffect, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { usePermissionStore } from '@/stores/user/setup/permissionStore';
 
 
@@ -90,6 +145,27 @@ const formRef = ref();
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false);
+
+const title = 'Permission'
+
+// Modal Responsiveness logic
+const windowWidth = ref(window.innerWidth)
+const updateWidth = () => {
+    windowWidth.value = window.innerWidth
+}
+
+onMounted(() => {
+    window.addEventListener('resize', updateWidth)
+})
+
+onBeforeUnmount(() => {
+    window.removeEventListener('resize', updateWidth)
+})
+
+const dialogWidth = computed(() => {
+    if (windowWidth.value < 768) return '95%'
+    return '500px'
+})
 
 
 

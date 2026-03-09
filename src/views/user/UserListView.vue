@@ -240,7 +240,7 @@
     <el-dialog
       v-model="isModalOpen"
       :title="null"
-      width="980px"
+      :width="dialogWidth"
       top="6vh"
       class="!rounded-2xl overflow-hidden"
       :destroy-on-close="true"
@@ -491,7 +491,7 @@
     </el-dialog>
 
     <!-- ================= USER MODAL ================= -->
-    <el-dialog v-model="userModal" title="Assigned Company List" width="1000px" destroy-on-close>
+    <el-dialog v-model="userModal" title="Assigned Company List" :width="dialogWidth" destroy-on-close>
       <template v-if="selectedRow?.assign_users?.length">
         <!-- ================= DESKTOP TABLE (md+) ================= -->
         <div class="hidden md:block overflow-x-auto rounded-xl shadow-lg bg-white">
@@ -609,7 +609,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useUserStore } from '../../stores/user/userStore'
 import { storeToRefs } from 'pinia'
 import { debounce } from 'lodash'
@@ -618,6 +618,26 @@ import { User, Avatar, Message, Phone, Lock, CircleCheck, Edit, View, Download, 
 import dayjs from 'dayjs'
 
 const isActiveUser = ref(true)
+
+// Modal Responsiveness logic
+const windowWidth = ref(window.innerWidth)
+const updateWidth = () => {
+  windowWidth.value = window.innerWidth
+}
+
+onMounted(() => {
+  window.addEventListener('resize', updateWidth)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateWidth)
+})
+
+const dialogWidth = computed(() => {
+  if (windowWidth.value < 768) return '95%'
+  if (windowWidth.value < 1024) return '85%'
+  return '980px'
+})
 
 const toggleActiveUser = async () => {
   isActiveUser.value = !isActiveUser.value

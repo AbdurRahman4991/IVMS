@@ -5,10 +5,15 @@
 
       <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
-          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+          <el-button class="border-none hover:opacity-90" style="background-color: var(--list-btn-bg) !important; color: var(--list-btn-color) !important;" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.push('/item-create')">
+          <el-button 
+            v-can="'user-list'" 
+            class="border-none hover:opacity-90 font-bold" 
+            style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;"
+            @click="$router.push('/item-create')"
+          >
             + Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -232,13 +237,25 @@
               <el-row :gutter="16">
                 <el-col :xs="24" :md="12">
                   <el-form-item label="Active ?" prop="active">
-                    <el-checkbox v-model="form.active"> </el-checkbox>
+                    <el-switch 
+                      v-model="form.active" 
+                      inline-prompt
+                      active-text="Yes"
+                      inactive-text="No"
+                      style="--el-switch-on-color: var(--primary-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
+                    />
                   </el-form-item>
                 </el-col>
 
                 <el-col :xs="24" :md="12">
                   <el-form-item label="Is Service Item ?" prop="is_service_item">
-                    <el-checkbox v-model="form.is_service_item"> </el-checkbox>
+                    <el-switch 
+                      v-model="form.is_service_item" 
+                      inline-prompt
+                      active-text="Yes"
+                      inactive-text="No"
+                      style="--el-switch-on-color: var(--primary-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
+                    />
                   </el-form-item>
                 </el-col>
               </el-row>
@@ -263,10 +280,10 @@
 
       <template #footer>
         <el-tooltip content="Cancel and Close" placement="top">
-          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="border-none hover:opacity-90 font-bold px-6" style="background-color: var(--cancel-btn-bg) !important; color: var(--cancel-btn-color) !important;" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update Item' : 'Save Item'" placement="top">
-          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveItem" :loading="saving">
+          <el-button class="border-none hover:opacity-90 font-bold px-8" style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" @click="saveItem" :loading="saving">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </el-tooltip>
