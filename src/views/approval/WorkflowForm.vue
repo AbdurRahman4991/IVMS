@@ -15,7 +15,7 @@
       </div>
       <div class="flex gap-2">
         <el-tooltip content="Save Workflow" placement="top">
-          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="save">Save</el-button>
+          <el-button size="small" class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="save">Save</el-button>
         </el-tooltip>
         <el-tooltip content="Discard changes" placement="top">
           <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="router.push('/approval-setup/workflows')">Cancel</el-button>
@@ -28,7 +28,7 @@
       <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1 -->
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <el-form-item label="Workflow Name:">
               <el-input v-model="form.name" placeholder="Enter name" class="compact-input" />
             </el-form-item>
@@ -44,7 +44,7 @@
             </el-form-item>
           </el-col>
           <!-- Column 2 -->
-          <el-col :span="8">
+          <el-col :xs="24" :sm="12" :md="8">
             <el-form-item label="Department:">
               <el-select v-model="form.department" placeholder="Select department" clearable class="w-full">
                 <el-option label="IT" value="IT" />
@@ -53,9 +53,6 @@
                 <el-option label="Sales" value="Sales" />
               </el-select>
             </el-form-item>
-          </el-col>
-          <!-- Column 3 (Empty) -->
-          <el-col :span="8">
           </el-col>
         </el-row>
       </el-form>

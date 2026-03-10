@@ -35,7 +35,7 @@
 
         <div class="flex items-center gap-2">
           <el-tooltip content="Create a New System Role" placement="top">
-            <el-button v-can="'role-create'" @click="openModal(null)" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold">
+            <el-button v-can="'role-create'" @click="openModal(null)" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold">
               <el-icon class="mr-1"><Plus /></el-icon> New Role
             </el-button>
           </el-tooltip>
@@ -109,7 +109,7 @@
       />
     </div>
     <div v-if="currentModalType === 'permissions'">
-      <el-dialog v-model="isModalOpen" width="1000px" destroy-on-close class="light-modal split-pane-modal" :show-close="false">
+      <el-dialog v-model="isModalOpen" width="95%" :style="{ maxWidth: '1000px' }" destroy-on-close class="light-modal split-pane-modal" :show-close="false">
         <template #header>
           <div class="split-modal-header">
              <div>
@@ -134,8 +134,8 @@
         <div class="split-pane-container" v-loading="saving" element-loading-text="Saving Role..." element-loading-background="rgba(255,255,255,0.7)">
           <!-- Top Form Row inside Container -->
           <div class="role-name-row bg-white border-b border-gray-200 p-4">
-             <el-form ref="formRef" :model="form" :rules="rules" label-position="left" label-width="100px" class="flex-1" @submit.prevent>
-              <el-form-item label="Role Name:" prop="name" class="!mb-0 font-bold w-1/2">
+             <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="flex-1" @submit.prevent>
+              <el-form-item label="Role Name:" prop="name" class="!mb-0 font-bold w-full md:w-1/2">
                 <el-input
                   v-model="form.name"
                   placeholder="e.g. Administrator, Store Manager"
@@ -145,9 +145,9 @@
           </div>
 
           <!-- Panes -->
-          <div class="flex h-[550px] overflow-hidden bg-gray-50">
+          <div class="flex flex-col md:flex-row h-[700px] md:h-[550px] overflow-hidden bg-gray-50">
             <!-- Left Pane: Modules -->
-            <div class="w-[320px] bg-white border-r border-gray-200 flex flex-col pointer-events-auto z-10">
+            <div class="w-full md:w-[320px] h-[250px] md:h-full shrink-0 bg-white border-b md:border-b-0 md:border-r border-gray-200 flex flex-col pointer-events-auto z-10">
                <div class="p-3 border-b border-gray-200 bg-gray-50">
                   <el-input v-model="moduleSearch" placeholder="Search Modules..." clearable :prefix-icon="Search" />
                </div>
@@ -173,20 +173,29 @@
             </div>
 
             <!-- Right Pane: Permissions Details -->
-            <div class="flex-1 flex flex-col bg-gray-50/50 relative overflow-hidden">
+            <div class="flex-1 flex flex-col bg-gray-50/50 relative overflow-hidden h-[450px] md:h-full">
                <template v-if="activeModule && allPermissions[activeModule]">
-                  <div class="p-4 border-b border-gray-200 bg-white flex justify-between items-center sticky top-0 z-10 shadow-sm">
+                  <div class="p-4 border-b border-gray-200 bg-white flex flex-col sm:flex-row justify-between sm:items-center sticky top-0 z-10 shadow-sm gap-2">
                      <div>
                         <h4 class="text-lg font-bold text-gray-800">{{ activeModule }}</h4>
                         <p class="text-xs text-gray-500 font-medium tracking-wide uppercase mt-1">Available Actions</p>
                      </div>
-                     <el-switch
-                        v-model="isCurrentModuleAllSelected"
-                        active-text="Select All"
-                        inactive-text="Select All"
-                        style="--el-switch-on-color: var(--success-btn-bg); --el-switch-off-color: #dcdfe6"
-                        @change="toggleCurrentModule"
-                     />
+                     <div class="flex items-center gap-3">
+                        <el-button 
+                           class="!bg-[#000000] !text-white border-none hover:opacity-80 font-semibold px-3 py-1 shadow-sm !h-auto !min-h-[28px] rounded"
+                           @click="resetCurrentModule"
+                        >
+                           Reset
+                        </el-button>
+                        <el-switch
+                           v-model="isCurrentModuleAllSelected"
+                           active-text="Select All"
+                           inactive-text="Reset All"
+                           class="custom-state-switch"
+                           :style="`--el-switch-on-color: var(--success-btn-bg, #10b981); --el-switch-off-color: #000000;`"
+                           @change="toggleCurrentModule"
+                        />
+                     </div>
                   </div>
                   
                   <div class="flex-1 overflow-y-auto p-4 nice-scroll">
@@ -202,7 +211,8 @@
                            <el-switch
                               :model-value="form.permissions.includes(perm.value)"
                               @change="togglePermission(perm.value)"
-                              style="--el-switch-on-color: var(--primary-btn-bg);"
+                              class="custom-state-switch"
+                             :style="`--el-switch-on-color: var(--success-btn-bg, #10b981); --el-switch-off-color: #000000;`"
                            />
                         </div>
                      </div>
@@ -220,16 +230,21 @@
         </div>
 
         <template #footer>
-          <div class="flex justify-between items-center w-full px-2">
-             <div class="text-sm font-semibold text-gray-600 bg-blue-50 px-3 py-1.5 rounded text-blue-800 border border-blue-100">
+          <div class="flex flex-col sm:flex-row justify-between items-center w-full px-2 gap-3">
+             <div class="text-sm font-semibold text-gray-600 bg-blue-50 px-3 py-1.5 rounded text-blue-800 border border-blue-100 w-full sm:w-auto text-center">
                 Total System Permissions Granted: <span class="font-black font-mono text-blue-900 ml-1">{{ form.permissions.length }}</span> / {{ allPermissionsFlat.length }}
              </div>
-             <div class="flex gap-2">
+             <div class="flex gap-2 w-full sm:w-auto justify-end">
                 <el-tooltip content="Discard Changes" placement="top">
-                   <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
+                   <el-button 
+                     class="border-none hover:opacity-90 font-bold px-4 sm:px-6 shadow-sm" 
+                     style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
+                     @click="isModalOpen = false">
+                     Cancel
+                   </el-button>
                 </el-tooltip>
                 <el-tooltip :content="isEdit ? 'Update Existing Role' : 'Save New Role'" placement="top">
-                   <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveRole" :disabled="saving">
+                   <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-4 sm:px-8 shadow-sm flex-1 sm:flex-none" @click="saveRole" :disabled="saving">
                      <el-icon class="mr-1"><component :is="isEdit ? Edit : Check" /></el-icon>
                      {{ isEdit ? 'Update Role' : 'Create Role' }}
                    </el-button>
@@ -340,6 +355,14 @@ const toggleCurrentModule = (forceSet = null) => {
       // Remove all for this module
       form.value.permissions = form.value.permissions.filter(p => !pArr.includes(p));
    }
+}
+
+const resetCurrentModule = () => {
+   if(!activeModule.value || !allPermissions.value[activeModule.value]) return;
+   
+   const pArr = allPermissions.value[activeModule.value].map(p => p.value);
+   // Remove all permissions for the currently active module
+   form.value.permissions = form.value.permissions.filter(p => !pArr.includes(p));
 }
 
 // Flatten permissions for total count logic
@@ -548,7 +571,7 @@ onMounted(() => store.fetchRoles(1))
 /* =================================== */
 
 .light-modal :deep(.el-dialog) {
-  @apply rounded-2xl w-[95%] sm:w-[90%] md:w-[900px];
+  @apply rounded-2xl w-[95%] sm:w-[90%] lg:w-[1000px] xl:w-[1000px] 2xl:w-[1000px];
 }
 
 .light-modal :deep(.el-dialog__header) {
@@ -651,9 +674,8 @@ onMounted(() => store.fetchRoles(1))
 }
 
 .light-modal .el-dialog {
-  width: 1000px !important;
   /* auto width based on content */
-  min-width: 400px;
+  min-width: 320px;
   /* optional: minimum width */
 }
 /* Split Pane Custom Styling */
@@ -688,5 +710,23 @@ onMounted(() => store.fetchRoles(1))
 
 .nice-scroll::-webkit-scrollbar-track {
   background-color: transparent;
+}
+
+/* Custom state switch for Select All */
+.custom-state-switch :deep(.el-switch__label) {
+  color: white !important;
+  background-color: #000000;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.custom-state-switch.is-checked :deep(.el-switch__label) {
+  background-color: var(--success-btn-bg, #10b981) !important;
+}
+
+.custom-state-switch :deep(.el-switch__core) {
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 </style>

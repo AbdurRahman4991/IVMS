@@ -5,14 +5,14 @@
 
       <div class="flex gap-2">
         <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+        <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" @click="openModal()">
           + Add {{ title }}
         </el-button>
       </div>
     </div>
 
     <!-- Table -->
-    <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
+    <div class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
       <table class="min-w-full table-fixed border-collapse text-sm">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
@@ -81,6 +81,52 @@
       </table>
     </div>
 
+    <!-- Mobile Card View -->
+    <div class="md:hidden mt-6 space-y-4 pb-20">
+      <div v-for="(row, index) in store.companies" :key="'card-'+row.id"
+           class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
+        <div class="flex justify-between items-start">
+          <span class="text-xs font-bold text-gray-400">#{{ index + 1 }}</span>
+          <span :class="String(row?.status) === '1' ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
+            {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+        
+        <div class="flex gap-4 items-center">
+            <template v-if="row?.icon">
+                <img :src="row.icon" height="50" width="50" class="rounded border bg-white object-contain" />
+            </template>
+            <div v-else class="w-[50px] h-[50px] rounded border bg-gray-50 flex items-center justify-center text-xs text-gray-400 font-medium">
+                No Logo
+            </div>
+            
+            <div class="flex flex-col">
+                <h3 class="font-bold text-gray-800 text-lg">{{ row?.name }}</h3>
+                <span class="text-sm font-mono text-gray-500">{{ row?.code }}</span>
+            </div>
+        </div>
+        
+        <div class="text-sm text-gray-600 flex flex-col gap-1 mt-1">
+            <div v-if="row?.phone" class="flex items-center gap-2"><strong class="text-gray-400">Phone:</strong> {{ row.phone }}</div>
+            <div v-if="row?.address" class="flex items-start gap-2"><strong class="text-gray-400">Address:</strong> <span class="leading-tight">{{ row.address }}</span></div>
+        </div>
+
+        <div class="mt-2 flex justify-end" v-can="'user-edit'">
+          <el-button 
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+            @click="openModal(row)"
+          >
+            Edit
+          </el-button>
+        </div>
+      </div>
+      <div v-if="!store.companies || store.companies.length === 0" class="text-center text-gray-500 py-6">
+        No companies found.
+      </div>
+    </div>
+
     <!-- Pagination -->
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
@@ -97,7 +143,8 @@
     <el-dialog
       :title="isEdit ? 'Edit Company ' : 'Add Company'"
       v-model="isModalOpen"
-      width="760px"
+      width="95%"
+      :style="{ maxWidth: '760px' }"
       class="company-dialog"
       :close-on-click-modal="false"
       @close="handleDialogClose"
@@ -107,6 +154,7 @@
         :model="form"
         :rules="rules"
         label-width="120px"
+        label-position="top"
         class="company-form"
       >
         <div class="form-card">
@@ -195,12 +243,25 @@
       </el-form>
 
       <template #footer>
-        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
-        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="saveCompany" :loading="saving">
+        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
+        <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveCompany" :loading="saving">
           {{ isEdit ? 'Update' : 'Save' }}
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- Mobile FAB for Add Company -->
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'user-list'">
+        <button
+            @click="openModal()"
+            class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
+            style="background-color: var(--add-btn-bg) !important;"
+        >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[var(--add-btn-color)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4" />
+            </svg>
+        </button>
+    </div>
   </div>
 </template>
 

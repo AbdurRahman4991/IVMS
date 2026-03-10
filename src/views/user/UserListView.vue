@@ -479,7 +479,7 @@
                 <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
               </el-tooltip>
               <el-tooltip :content="isEdit ? 'Update User Information' : 'Permanent Save User'" placement="top">
-                <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold !rounded-xl" @click="saveUser" :loading="saving">
+                <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold !rounded-xl shadow-sm" @click="saveUser" :loading="saving">
                   <el-icon class="mr-1"><Check /></el-icon>
                   {{ isEdit ? 'Update User' : 'Create User' }}
                 </el-button>
