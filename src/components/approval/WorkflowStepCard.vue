@@ -22,12 +22,12 @@
     </div>
     <el-form :model="step" label-position="top" size="small" class="dense-item-form">
       <el-row :gutter="10">
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <el-form-item label="Step Name">
             <el-input v-model="step.name" placeholder="Enter step name" />
           </el-form-item>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <el-form-item label="Approver Type">
             <el-select v-model="step.approverType" placeholder="Select type" @change="resetApprover" class="w-full">
               <el-option label="User" value="user" />
@@ -37,12 +37,12 @@
             </el-select>
           </el-form-item>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <el-form-item label="Approver">
             <ApproverSelector :type="step.approverType" v-model="step.approverId" class="w-full" />
           </el-form-item>
         </el-col>
-        <el-col :span="6">
+        <el-col :xs="24" :sm="12" :md="6">
           <el-form-item label="Approval Mode">
             <el-select v-model="step.mode" class="w-full">
               <el-option label="ANYONE" value="ANYONE" />
@@ -50,13 +50,13 @@
             </el-select>
           </el-form-item>
         </el-col>
-        <el-col :span="4">
+        <el-col :xs="12" :sm="8" :md="4">
           <el-form-item label="Min Approvers">
             <el-input-number v-model="step.minApprovers" :min="1" controls-position="right" class="w-full" />
           </el-form-item>
         </el-col>
-        <el-col :span="4">
-          <div class="flex gap-4 items-center h-full pt-6">
+        <el-col :xs="24" :sm="16" :md="8">
+          <div class="flex gap-4 items-center h-full pt-1 md:pt-6">
             <el-checkbox v-model="step.canReject" label="Can Reject" />
             <el-checkbox v-model="step.canSendBack" label="Can Send Back" />
           </div>

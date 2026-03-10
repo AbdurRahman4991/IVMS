@@ -8,7 +8,7 @@
     </div>
 
     <!-- Table Section -->
-    <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
+    <div class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
       <table class="min-w-full table-fixed border-collapse text-sm">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
@@ -60,6 +60,45 @@
       </table>
     </div>
 
+    <!-- Mobile Card View -->
+    <div class="md:hidden mt-6 space-y-4 pb-20">
+      <div v-for="(row, index) in store.users" :key="'card-'+row.id"
+           class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
+        <div class="flex justify-between items-start">
+          <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
+          <el-tag
+            type="success"
+            effect="light"
+            round
+            size="small"
+            class="cursor-pointer font-bold"
+            @click="openMappingModal(row)"
+          >
+            {{ row.companies_count || 0 }} Companies
+          </el-tag>
+        </div>
+        
+        <div class="flex flex-col">
+            <h3 class="font-bold text-gray-800 text-lg">{{ row.name }}</h3>
+            <span class="text-sm font-mono text-gray-500">Username: {{ row.username }}</span>
+        </div>
+
+        <div class="mt-2 flex justify-end">
+          <el-button 
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+            @click="openMappingModal(row)"
+          >
+            Assign
+          </el-button>
+        </div>
+      </div>
+      <div v-if="!store.users || store.users.length === 0" class="text-center text-gray-500 py-6">
+        No users found.
+      </div>
+    </div>
+
     <!-- Pagination -->
     <div v-if="store.pagination.total > 0" class="mt-4 flex justify-end">
       <el-pagination
@@ -75,7 +114,8 @@
     <!-- Mapping Modal -->
     <el-dialog
       v-model="isModalOpen"
-      width="900px"
+      width="95%"
+      :style="{ maxWidth: '900px' }"
       class="item-dialog !rounded-2xl overflow-hidden"
       destroy-on-close
     >
@@ -89,19 +129,19 @@
       <div class="px-2">
         <div class="form-card">
           <!-- Search & Select All -->
-          <div class="flex items-center justify-between gap-4 mb-4">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
             <el-input
               v-model="searchQuery"
               placeholder="Search companies..."
               clearable
-              class="!w-64"
+              class="w-full md:!w-64"
             >
               <template #prefix>
                 <el-icon><Search /></el-icon>
               </template>
             </el-input>
 
-            <div class="flex items-center gap-4">
+            <div class="flex items-center justify-between gap-4 w-full md:w-auto">
               <span class="text-sm font-semibold text-blue-800 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
                 Selected: {{ selectedCompanyIds.length }}
               </span>
@@ -143,7 +183,7 @@
             <el-button
               :loading="saving"
               @click="handleSave"
-              class="!px-10 font-bold !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90"
+              class="!px-10 font-bold !bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 shadow-sm"
             >
               Save Mapping
             </el-button>

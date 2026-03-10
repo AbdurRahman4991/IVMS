@@ -74,7 +74,7 @@
         </div>
 
         <div v-if="currentModalType === 'users'">
-            <el-dialog v-model="isModalOpen" width="1000px" destroy-on-close class="light-modal split-pane-modal" :show-close="false">
+            <el-dialog v-model="isModalOpen" width="95%" :style="{ maxWidth: '1000px' }" destroy-on-close class="light-modal split-pane-modal" :show-close="false">
 
                 <!-- Header -->
                 <template #header>
@@ -101,7 +101,7 @@
                 <div class="split-pane-container" v-loading="saving" element-loading-text="Assigning Users..." element-loading-background="rgba(255,255,255,0.7)">
                    <!-- Top Form Row inside Container -->
                    <div class="role-name-row bg-white border-b border-gray-200 p-4">
-                      <el-form ref="formRef" :model="form" :rules="assignRules" label-position="left" label-width="120px" class="flex-1" @submit.prevent>
+                      <el-form ref="formRef" :model="form" :rules="assignRules" label-position="top" class="flex-1" @submit.prevent>
                        <el-form-item label="Selected Role:" prop="role_id" class="!mb-0 font-bold w-full md:w-1/2">
                          <el-select v-model="form.role_id" placeholder="Select Role" disabled class="w-full">
                              <el-option v-for="role in store.roles" :key="role.id" :label="role.name" :value="role.id" />
@@ -111,9 +111,9 @@
                    </div>
 
                    <!-- Panes -->
-                   <div class="flex h-[550px] overflow-hidden bg-gray-50">
+                   <div class="flex flex-col md:flex-row h-[700px] md:h-[550px] overflow-hidden bg-gray-50">
                      <!-- Left Pane: Alphabet Groups -->
-                     <div class="w-[320px] bg-white border-r border-gray-200 flex flex-col pointer-events-auto z-10">
+                     <div class="w-full md:w-[320px] h-[250px] md:h-full shrink-0 bg-white border-b md:border-b-0 md:border-r border-gray-200 flex flex-col pointer-events-auto z-10">
                         <div class="p-3 border-b border-gray-200 bg-gray-50 flex flex-col gap-2">
                            <el-input v-model="searchQuery" placeholder="Search by name/username/phone..." clearable :prefix-icon="Search" />
                         </div>
@@ -144,11 +144,11 @@
                      </div>
 
                      <!-- Right Pane: Users Grid -->
-                     <div class="flex-1 flex flex-col bg-gray-50/50 relative overflow-hidden">
+                     <div class="flex-1 flex flex-col bg-gray-50/50 relative overflow-hidden h-[450px] md:h-full">
                         <template v-if="activeGroup && alphabetGroups[activeGroup]">
-                           <div class="p-4 border-b border-gray-200 bg-white flex justify-between items-center sticky top-0 z-10 shadow-sm">
+                           <div class="p-4 border-b border-gray-200 bg-white flex flex-col sm:flex-row justify-between sm:items-center sticky top-0 z-10 shadow-sm gap-2">
                               <div class="flex items-center gap-3">
-                                 <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center font-bold text-green-700 border border-green-200 shadow-sm text-lg">
+                                 <div class="w-10 h-10 rounded-lg bg-green-50 flex items-center justify-center font-bold text-green-700 border border-green-200 shadow-sm text-lg shrink-0">
                                     {{ activeGroup }}
                                  </div>
                                  <h4 class="text-lg font-bold text-gray-800">Assign Users</h4>
@@ -157,7 +157,8 @@
                                  v-model="isCurrentGroupAllSelected"
                                  active-text="Select All in Group"
                                  inactive-text="Select All"
-                                 style="--el-switch-on-color: var(--success-btn-bg); --el-switch-off-color: #dcdfe6"
+                                 class="custom-state-switch"
+                                 :style="`--el-switch-on-color: var(--success-btn-bg, #10b981); --el-switch-off-color: #000000;`"
                                  @change="toggleCurrentGroup"
                               />
                            </div>
@@ -178,11 +179,12 @@
                                           <span v-if="user.phone" class="truncate"><el-icon class="mr-0.5"><Phone /></el-icon>{{ user.phone }}</span>
                                        </div>
                                     </div>
-                                    <el-switch
-                                       :model-value="form.users.includes(user.id)"
-                                       @change="toggleUser(user.id)"
-                                       style="--el-switch-on-color: var(--success-btn-bg);"
-                                    />
+                                     <el-switch
+                                        :model-value="form.users.includes(user.id)"
+                                        @change="toggleUser(user.id)"
+                                        class="custom-state-switch"
+                                        :style="`--el-switch-on-color: var(--success-btn-bg, #10b981); --el-switch-off-color: #000000;`"
+                                     />
                                  </div>
                               </div>
                            </div>
@@ -200,16 +202,16 @@
 
                 <!-- Footer -->
                 <template #footer>
-                   <div class="flex justify-between items-center w-full px-2">
-                      <div class="text-sm font-semibold text-gray-600 bg-green-50 px-3 py-1.5 rounded text-green-800 border border-green-100">
+                   <div class="flex flex-col sm:flex-row justify-between items-center w-full px-2 gap-3">
+                      <div class="text-sm font-semibold text-gray-600 bg-green-50 px-3 py-1.5 rounded text-green-800 border border-green-100 w-full sm:w-auto text-center">
                          Total Users Assigned to {{ form.name }}: <span class="font-black font-mono text-green-900 ml-1">{{ form.users.length }}</span> / {{ filteredUsers.length }}
                       </div>
-                      <div class="flex gap-2">
+                      <div class="flex gap-2 w-full sm:w-auto justify-end">
                          <el-tooltip content="Discard and Close" placement="top">
-                            <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen=false">Cancel</el-button>
+                            <el-button class="border-none hover:opacity-90 font-bold px-4 sm:px-6 shadow-sm" style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;" @click="isModalOpen=false">Cancel</el-button>
                          </el-tooltip>
                          <el-tooltip :content="isEdit ? 'Update Assigned Users' : 'Assign Users to Role'" placement="top">
-                            <el-button class="!bg-[var(--success-btn-bg)] !text-[var(--success-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" :loading="saving" @click="saveAssignRole">
+                            <el-button class="border-none hover:opacity-90 font-bold px-4 sm:px-8 shadow-sm flex-1 sm:flex-none" style="background-color: var(--save-btn-bg) !important; color: var(--save-btn-color) !important;" :loading="saving" @click="saveAssignRole">
                                 <el-icon class="mr-1"><component :is="isEdit ? Check : Plus" /></el-icon>
                                 {{ isEdit ? 'Update Assigned Users' : 'Assign Users' }}
                             </el-button>
@@ -222,7 +224,7 @@
         </div>
 
         <!-- uswer view modal  -->
-        <el-dialog v-model="usersModalVisible" title="Assigned Users" width="600px" destroy-on-close>
+        <el-dialog v-model="usersModalVisible" title="Assigned Users" width="95%" :style="{ maxWidth: '600px' }" destroy-on-close>
             <el-table :data="selectedRoleUsers" border size="small">
                 <el-table-column prop="name" label="Name" />
                 <el-table-column prop="username" label="Username" />
@@ -231,7 +233,7 @@
 
             <template #footer>
                 <el-tooltip content="Close List" placement="top">
-                    <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="usersModalVisible = false">
+                    <el-button class="border-none hover:opacity-90 font-bold px-6" style="background-color: var(--info-btn-bg) !important; color: var(--info-btn-color) !important;" @click="usersModalVisible = false">
                         Close
                     </el-button>
                 </el-tooltip>
@@ -617,7 +619,7 @@ onMounted(() => store.fetchAssignUserRole(1))
 /* =================================== */
 
 .light-modal :deep(.el-dialog) {
-    @apply rounded-2xl w-[95%] sm:w-[90%] md:w-[900px];
+    @apply rounded-2xl w-[95%] sm:w-[90%] lg:w-[1000px] xl:w-[1000px] 2xl:w-[1000px];
 }
 
 .light-modal :deep(.el-dialog__header) {
@@ -721,9 +723,8 @@ onMounted(() => store.fetchAssignUserRole(1))
 }
 
 .light-modal .el-dialog {
-    width: 1000px !important;
     /* auto width based on content */
-    min-width: 400px;
+    min-width: 320px;
     /* optional: minimum width */
 }
 
@@ -759,5 +760,23 @@ onMounted(() => store.fetchAssignUserRole(1))
 
 .nice-scroll::-webkit-scrollbar-track {
   background-color: transparent;
+}
+
+/* Custom state switch for AssignRoleByUsers */
+.custom-state-switch :deep(.el-switch__label) {
+  color: white !important;
+  background-color: #000000;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-weight: 600;
+  transition: all 0.3s ease;
+}
+
+.custom-state-switch.is-checked :deep(.el-switch__label) {
+  background-color: var(--success-btn-bg, #10b981) !important;
+}
+
+.custom-state-switch :deep(.el-switch__core) {
+  border: 1px solid rgba(255, 255, 255, 0.2);
 }
 </style>

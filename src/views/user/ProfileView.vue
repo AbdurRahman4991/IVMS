@@ -126,9 +126,9 @@
 
             <!-- Buttons -->
             <div class="flex justify-end gap-4 mt-8">
-              <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" size="large" @click="toggleEdit">Cancel</el-button>
+              <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" size="large" @click="toggleEdit">Cancel</el-button>
               <el-button size="large" :loading="saving"
-                class="!px-8 !py-3 !rounded-xl !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold"
+                class="!px-8 !py-3 !rounded-xl !bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none hover:opacity-90 font-bold shadow-sm"
                 @click="saveProfile">
                 <i class="el-icon-check mr-1"></i> Save Changes
               </el-button>

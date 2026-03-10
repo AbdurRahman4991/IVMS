@@ -105,8 +105,8 @@
                     Cancel
                 </el-button>
                 <el-button 
-                    class="border-none hover:opacity-90 font-bold" 
-                    style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+                    class="border-none hover:opacity-90 font-bold shadow-sm" 
+                    style="background-color: var(--save-btn-bg) !important; color: var(--save-btn-color) !important;"
                     @click="savePermission" 
                     :loading="saving"
                 >
