@@ -8,7 +8,11 @@
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button 
+            v-can:add="'itemMasterToolStripMenuItem'" 
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" 
+            @click="openModal()"
+          >
             + Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -52,10 +56,11 @@
               </template>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
+            <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Group" placement="top">
                   <el-button 
+                    v-can:edit="'itemMasterToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -64,6 +69,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Group" placement="top">
                   <el-button 
+                    v-can:delete="'itemMasterToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 

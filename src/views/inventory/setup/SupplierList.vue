@@ -17,7 +17,11 @@
           </el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-4 md:px-8 shadow-sm shadow-orange-100 transition-all rounded-lg hidden md:inline-flex" @click="openModal()">
+          <el-button 
+            v-can:add="'supplierToolStripMenuItem'" 
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-4 md:px-8 shadow-sm shadow-orange-100 transition-all rounded-lg hidden md:inline-flex" 
+            @click="openModal()"
+          >
             <el-icon class="mr-1"><Plus /></el-icon> Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -72,10 +76,11 @@
               </template>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
+            <td class="td text-center">
               <div class="flex justify-center gap-2">
                 <el-tooltip content="Edit Supplier" placement="top">
                   <el-button
+                    v-can:edit="'supplierToolStripMenuItem'"
                     size="small"
                     circle
                     :icon="Edit"
@@ -85,6 +90,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Supplier" placement="top">
                   <el-button
+                    v-can:delete="'supplierToolStripMenuItem'"
                     size="small"
                     circle
                     :icon="Delete"
@@ -155,6 +161,7 @@
 
         <div class="flex justify-end gap-3 mt-5 pt-3 border-t border-gray-50 relative z-1">
           <el-button 
+            v-can:edit="'supplierToolStripMenuItem'"
             size="large" 
             class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-md font-bold rounded-xl flex-1 max-w-[120px]" 
             @click="openModal(row)"
@@ -162,6 +169,7 @@
             <el-icon class="mr-1"><Edit /></el-icon> Edit
           </el-button>
           <el-button 
+            v-can:delete="'supplierToolStripMenuItem'"
             size="large" 
             class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-md font-bold rounded-xl flex-1 max-w-[120px]" 
             @click="handleDelete(row.id)"
@@ -191,7 +199,7 @@
     </div>
 
     <!-- Mobile FAB for Add Supplier -->
-    <div class="md:hidden fixed bottom-6 right-6 z-[100]" v-can="'user-list'">
+    <div class="md:hidden fixed bottom-6 right-6 z-[100]" v-can:add="'supplierToolStripMenuItem'">
       <button
         @click="openModal()"
         class="w-16 h-16 rounded-2xl shadow-2xl flex items-center justify-center text-white transition-all active:scale-95 hover:scale-105"
@@ -564,7 +572,7 @@ onMounted(async () => {
 })
 </script>
 
-<style scoped>
+<style scoped lang="postcss">
 .th {
     border: 1px solid #e2e8f0;
     padding: 1rem;

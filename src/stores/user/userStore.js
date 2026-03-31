@@ -45,7 +45,7 @@ export const useUserStore = defineStore("userStore", {
                     ...this.filters
                 };
 
-                const res = await api.get("susers", { params });
+                const res = await api.get("users", { params });
 
                 this.users = res.data.data || [];
                 this.pagination = {
@@ -71,7 +71,7 @@ export const useUserStore = defineStore("userStore", {
             this.loading = true;
             this.error = null;
             try {
-                const response = await api.get("susers", {
+                const response = await api.get("users", {
                     params: { search: query },
                 });
                 this.filterUsers = response.data.data;
@@ -98,7 +98,7 @@ export const useUserStore = defineStore("userStore", {
                 this.loading = true
                 this.clearErrors()
 
-                const res = await api.post("susers", data);
+                const res = await api.post("users", data);
                 const newUser = res.data.data;
                 this.users.unshift(newUser);
                 toastr.success("User created successfully");
@@ -118,7 +118,7 @@ export const useUserStore = defineStore("userStore", {
             try {
                 this.loading = true
                 this.clearErrors()
-                const res = await api.patch(`susers/${payload.id}`, payload);
+                const res = await api.patch(`users/${payload.id}`, payload);
                 const updatedUser = res.data.data;
                 const index = this.users.findIndex(u => u.id === payload.id);
                 if (index !== -1) {
@@ -139,7 +139,7 @@ export const useUserStore = defineStore("userStore", {
 
         async deleteUser(id) {
             try {
-                await api.delete(`susers/${id}`);
+                await api.delete(`users/${id}`);
                 this.users = this.users.filter((t) => t.id !== id);
                 toastr.success("User deleted successfully");
             } catch (err) {

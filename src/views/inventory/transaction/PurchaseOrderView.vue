@@ -20,7 +20,12 @@
       </div>
       <div class="flex gap-2">
         <el-tooltip content="Print Purchase Order" placement="top">
-          <el-button @click="handlePrint" plain class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--save-btn-bg)] !text-[var(--save-btn-bg)] bg-transparent hover:bg-[var(--save-btn-bg)] hover:text-[var(--save-btn-color)] transition-all">
+          <el-button 
+            v-can:print="'purchaseOrderTSMI'"
+            @click="handlePrint" 
+            plain 
+            class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--save-btn-bg)] !text-[var(--save-btn-bg)] bg-transparent hover:bg-[var(--save-btn-bg)] hover:text-[var(--save-btn-color)] transition-all"
+          >
              <el-icon class="mr-2"><Printer /></el-icon> PRINT ORDER
           </el-button>
         </el-tooltip>
@@ -141,7 +146,11 @@
                </div>
             </div>
             <el-tooltip content="Generate PDF Report" placement="top">
-              <el-button class="!w-full !h-14 !rounded-2xl font-black !bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none shadow-xl hover:opacity-90" @click="handlePrint">GENERATE PDF</el-button>
+              <el-button 
+                v-can:print="'purchaseOrderTSMI'"
+                class="!w-full !h-14 !rounded-2xl font-black !bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none shadow-xl hover:opacity-90" 
+                @click="handlePrint"
+              >GENERATE PDF</el-button>
             </el-tooltip>
          </div>
 
@@ -218,3 +227,4 @@ const handlePrint = () => window.print()
   letter-spacing: -0.025em;
 }
 </style>
+

@@ -4,7 +4,11 @@
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Purchase Requisition List</h2>
       <el-tooltip content="Create New Purchase Requisition" placement="top">
-        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/purchase-requisition-create')">
+        <el-button 
+          v-can:add="'purchaseRequisitionTSMI'"
+          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" 
+          @click="$router.push('/purchase-requisition-create')"
+        >
           <el-icon class="mr-1"><Plus /></el-icon> New PR
         </el-button>
       </el-tooltip>
@@ -82,6 +86,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Requisition" placement="top">
                   <el-button 
+                    v-can:delete="'purchaseRequisitionTSMI'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
@@ -182,3 +187,4 @@ const handleDelete = async (id) => {
   white-space: nowrap;
 }
 </style>
+

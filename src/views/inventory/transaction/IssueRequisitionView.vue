@@ -21,7 +21,12 @@
           </el-button>
         </el-tooltip>
         <el-tooltip content="Modify this Requisition" placement="top">
-          <el-button size="large" @click="$router.push(`/issue-requisition-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90">
+          <el-button 
+            v-can:edit="'issueToolStripMenuItem'"
+            size="large" 
+            @click="$router.push(`/issue-requisition-edit/${form.id}`)" 
+            class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90"
+          >
             Edit Requisition
           </el-button>
         </el-tooltip>
@@ -101,7 +106,11 @@
     <!-- Print Action -->
     <div class="mt-10 flex justify-center">
        <el-tooltip content="Download Report as PDF" placement="top">
-         <el-button plain class="!rounded-2xl !border-dashed !border-2 !px-12 font-black uppercase tracking-[0.2em] text-[10px] !border-[var(--save-btn-bg)] !text-[var(--save-btn-bg)] bg-transparent hover:bg-[var(--save-btn-bg)] hover:text-[var(--save-btn-color)] transition-all">
+         <el-button 
+            v-can:print="'issueToolStripMenuItem'"
+            plain 
+            class="!rounded-2xl !border-dashed !border-2 !px-12 font-black uppercase tracking-[0.2em] text-[10px] !border-[var(--save-btn-bg)] !text-[var(--save-btn-bg)] bg-transparent hover:bg-[var(--save-btn-bg)] hover:text-[var(--save-btn-color)] transition-all"
+         >
             Generate Official PDF Document
          </el-button>
        </el-tooltip>
@@ -171,3 +180,4 @@ const getStatusClass = (status) => {
   justify-content: center;
 }
 </style>
+

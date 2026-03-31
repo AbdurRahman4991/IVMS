@@ -8,7 +8,7 @@
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip content="Add New PO Terms" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button v-can="'userInfoToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
             + Add PO Terms
           </el-button>
         </el-tooltip>

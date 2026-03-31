@@ -135,7 +135,7 @@
           <!-- Top Form Row inside Container -->
           <div class="role-name-row bg-white border-b border-gray-200 p-4">
              <el-form ref="formRef" :model="form" :rules="rules" label-position="top" class="flex-1" @submit.prevent>
-              <el-form-item label="Role Name:" prop="name" class="!mb-0 font-bold w-full md:w-1/2">
+              <el-form-item label="Role Name:" prop="name" class="!mb-4 font-bold w-full md:w-1/2">
                 <el-input
                   v-model="form.name"
                   placeholder="e.g. Administrator, Store Manager"
@@ -178,7 +178,7 @@
                   <div class="p-4 border-b border-gray-200 bg-white flex flex-col sm:flex-row justify-between sm:items-center sticky top-0 z-10 shadow-sm gap-2">
                      <div>
                         <h4 class="text-lg font-bold text-gray-800">{{ activeModule }}</h4>
-                        <p class="text-xs text-gray-500 font-medium tracking-wide uppercase mt-1">Available Actions</p>
+                        <p class="text-xs text-gray-500 font-medium tracking-wide uppercase mt-1">Granular Resource Permissions</p>
                      </div>
                      <div class="flex items-center gap-3">
                         <el-button 
@@ -198,25 +198,61 @@
                      </div>
                   </div>
                   
-                  <div class="flex-1 overflow-y-auto p-4 nice-scroll">
-                     <div class="grid grid-cols-1 gap-2">
-                        <div v-for="perm in allPermissions[activeModule]" :key="perm.value" 
-                           class="perm-row flex items-center justify-between p-3 rounded-xl border border-gray-200 bg-white hover:border-blue-300 transition-colors shadow-sm cursor-pointer"
-                           @click.self="togglePermission(perm.value)"
-                        >
-                           <div class="flex flex-col select-none pointer-events-none">
-                              <span class="font-bold text-gray-800" :class="{'text-blue-700': form.permissions.includes(perm.value)}">{{ perm.label }}</span>
-                              <span class="text-xs text-gray-400 font-mono mt-0.5">{{ perm.value }}</span>
-                           </div>
-                           <el-switch
-                              :model-value="form.permissions.includes(perm.value)"
-                              @change="togglePermission(perm.value)"
-                              class="custom-state-switch"
-                             :style="`--el-switch-on-color: var(--success-btn-bg, #10b981); --el-switch-off-color: #000000;`"
-                           />
-                        </div>
-                     </div>
-                  </div>
+<div class="flex-1 overflow-y-auto p-0 nice-scroll bg-white">
+                      <!-- Grid Header -->
+                      <div class="grid grid-cols-12 bg-gray-100 border-b border-gray-200 sticky top-0 z-20 px-4 py-2 text-[10px] uppercase font-black tracking-wider text-gray-600">
+                         <div class="col-span-4">Resource</div>
+                         <div class="col-span-1 text-center">Add</div>
+                         <div class="col-span-1 text-center">Edit</div>
+                         <div class="col-span-1 text-center">Del</div>
+                         <div class="col-span-1 text-center">Print</div>
+                         <div class="col-span-1 text-center">Read</div>
+                         <div class="col-span-1 text-center">Show</div>
+                         <div class="col-span-2 text-right">All</div>
+                      </div>
+
+                      <div class="divide-y divide-gray-100">
+                         <div v-for="resource in allPermissions[activeModule]" :key="resource.value" 
+                            class="grid grid-cols-12 items-center px-4 py-2 hover:bg-blue-50/50 transition-colors"
+                         >
+                            <div class="col-span-4 flex flex-col">
+                               <span class="font-bold text-gray-800 text-[13px]">{{ resource.label }}</span>
+                               <span class="text-[9px] text-gray-400 font-mono">{{ resource.value }}</span>
+                            </div>
+                            
+                            <!-- Action Checkboxes -->
+                            <div class="col-span-1 flex justify-center">
+                               <el-checkbox :model-value="getActionValue(resource.value, 'canAdd')" @change="v => setActionValue(resource.value, 'canAdd', v)" />
+                            </div>
+                            <div class="col-span-1 flex justify-center">
+                               <el-checkbox :model-value="getActionValue(resource.value, 'canEdit')" @change="v => setActionValue(resource.value, 'canEdit', v)" />
+                            </div>
+                            <div class="col-span-1 flex justify-center">
+                               <el-checkbox :model-value="getActionValue(resource.value, 'canDelete')" @change="v => setActionValue(resource.value, 'canDelete', v)" />
+                            </div>
+                            <div class="col-span-1 flex justify-center">
+                               <el-checkbox :model-value="getActionValue(resource.value, 'canPrint')" @change="v => setActionValue(resource.value, 'canPrint', v)" />
+                            </div>
+                            <div class="col-span-1 flex justify-center">
+                               <el-checkbox :model-value="getActionValue(resource.value, 'isReadOnly')" @change="v => setActionValue(resource.value, 'isReadOnly', v)" />
+                            </div>
+                            <div class="col-span-1 flex justify-center">
+                               <el-checkbox :model-value="getActionValue(resource.value, 'show')" @change="v => setActionValue(resource.value, 'show', v)" />
+                            </div>
+
+                            <!-- Row Toggle -->
+                            <div class="col-span-2 flex justify-end">
+                               <el-button 
+                                  size="small" 
+                                  class="!h-6 !px-2 !bg-gray-100 !text-gray-600 border-none hover:!bg-blue-100 hover:!text-blue-700 font-bold text-[10px]"
+                                  @click="toggleAllActionsForRow(resource.value)"
+                               >
+                                  {{ isRowAllSelected(resource.value) ? 'None' : 'All' }}
+                                </el-button>
+                            </div>
+                         </div>
+                      </div>
+                   </div>
                </template>
                <template v-else>
                   <div class="flex-1 flex flex-col items-center justify-center text-gray-400">
@@ -324,16 +360,20 @@ watch(() => Object.keys(filteredModules.value), (keys) => {
 
 const getModuleSelectionCount = (moduleKey) => {
    if(!allPermissions.value[moduleKey]) return 0;
-   const pArr = allPermissions.value[moduleKey].map(p => p.value);
-   return form.value.permissions.filter(p => pArr.includes(p)).length;
+   const resourceNames = allPermissions.value[moduleKey].map(p => p.value);
+   return form.value.permissions.filter(p => resourceNames.includes(p.resourceName) && (p.canAdd || p.canEdit || p.canDelete || p.canPrint || p.isReadOnly || p.show)).length;
 }
 
 const isCurrentModuleAllSelected = computed({
    get() {
       if(!activeModule.value || !allPermissions.value[activeModule.value]) return false;
-      const total = allPermissions.value[activeModule.value].length;
-      if (total === 0) return false;
-      return getModuleSelectionCount(activeModule.value) === total;
+      const resources = allPermissions.value[activeModule.value];
+      if (resources.length === 0) return false;
+      
+      return resources.every(res => {
+          const p = form.value.permissions.find(item => item.resourceName === res.value);
+          return p && p.canAdd && p.canEdit && p.canDelete && p.canPrint && p.isReadOnly && p.show;
+      });
    },
    set(val) {
       toggleCurrentModule(val);
@@ -343,26 +383,31 @@ const isCurrentModuleAllSelected = computed({
 const toggleCurrentModule = (forceSet = null) => {
    if(!activeModule.value || !allPermissions.value[activeModule.value]) return;
    
-   const pArr = allPermissions.value[activeModule.value].map(p => p.value);
-   const currentCount = getModuleSelectionCount(activeModule.value);
-   const shouldSelectAll = forceSet !== null ? forceSet : (currentCount !== pArr.length);
+   const resourceNames = allPermissions.value[activeModule.value].map(p => p.value);
+   const isAllSelected = isCurrentModuleAllSelected.value;
+   const targetState = forceSet !== null ? forceSet : !isAllSelected;
    
-   if (shouldSelectAll) {
-      // Add missing
-      const toAdd = pArr.filter(p => !form.value.permissions.includes(p));
-      form.value.permissions.push(...toAdd);
+   if (targetState) {
+      // Select everything for this module
+      resourceNames.forEach(name => {
+         let p = form.value.permissions.find(item => item.resourceName === name);
+         if (!p) {
+            p = { resourceName: name, canAdd: true, canEdit: true, canDelete: true, canPrint: true, isReadOnly: true, show: true };
+            form.value.permissions.push(p);
+         } else {
+            Object.assign(p, { canAdd: true, canEdit: true, canDelete: true, canPrint: true, isReadOnly: true, show: true });
+         }
+      });
    } else {
-      // Remove all for this module
-      form.value.permissions = form.value.permissions.filter(p => !pArr.includes(p));
+      // Reset everything for this module (completely remove them or just set false)
+      form.value.permissions = form.value.permissions.filter(p => !resourceNames.includes(p.resourceName));
    }
 }
 
 const resetCurrentModule = () => {
    if(!activeModule.value || !allPermissions.value[activeModule.value]) return;
-   
-   const pArr = allPermissions.value[activeModule.value].map(p => p.value);
-   // Remove all permissions for the currently active module
-   form.value.permissions = form.value.permissions.filter(p => !pArr.includes(p));
+   const resourceNames = allPermissions.value[activeModule.value].map(p => p.value);
+   form.value.permissions = form.value.permissions.filter(p => !resourceNames.includes(p.resourceName));
 }
 
 // Flatten permissions for total count logic
@@ -376,13 +421,41 @@ const allPermissionsFlat = computed(() => {
   return flat
 })
 
-const togglePermission = (value) => {
-  const i = form.value.permissions.indexOf(value)
-  if (i === -1) {
-    form.value.permissions.push(value)
-  } else {
-    form.value.permissions.splice(i, 1)
-  }
+const getActionValue = (resourceName, action) => {
+   const p = form.value.permissions.find(item => item.resourceName === resourceName);
+   return p ? p[action] === true : false;
+}
+
+const setActionValue = (resourceName, action, value) => {
+   let p = form.value.permissions.find(item => item.resourceName === resourceName);
+   if (!p) {
+      if (value) {
+         p = { resourceName, canAdd: false, canEdit: false, canDelete: false, canPrint: false, isReadOnly: false, show: false };
+         p[action] = true;
+         form.value.permissions.push(p);
+      }
+   } else {
+      p[action] = value;
+      // If all false, optionally remove the object
+      const hasAny = p.canAdd || p.canEdit || p.canDelete || p.canPrint || p.isReadOnly || p.show;
+      if (!hasAny) {
+         form.value.permissions = form.value.permissions.filter(item => item.resourceName !== resourceName);
+      }
+   }
+}
+
+const isRowAllSelected = (resourceName) => {
+   const p = form.value.permissions.find(item => item.resourceName === resourceName);
+   return p && p.canAdd && p.canEdit && p.canDelete && p.canPrint && p.isReadOnly && p.show;
+}
+
+const toggleAllActionsForRow = (resourceName) => {
+   const isAll = isRowAllSelected(resourceName);
+   const target = !isAll;
+   
+   ['canAdd', 'canEdit', 'canDelete', 'canPrint', 'isReadOnly', 'show'].forEach(act => {
+      setActionValue(resourceName, act, target);
+   });
 }
 
 const rules = {
@@ -464,7 +537,7 @@ const resetForm = () => {
 onMounted(() => store.fetchRoles(1))
 </script>
 
-<style scoped>
+<style scoped lang="postcss">
 /* All CSS is left as is, as it's structurally sound and uses modern Tailwind CSS utilities */
 /* =================================== */
 /* GLOBAL STYLES & LAYOUT */

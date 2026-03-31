@@ -11,10 +11,19 @@ import setupRoutes from './routes/setup.routes'
 const baseRoutes = [
   {
     path: '/',
+    name: 'launchpad',
+    component: () => import('../views/inventory/ModuleLaunchpad.vue'),
+    meta: {
+      title: 'Module Launchpad - Aman Group Ltd.',
+      requiresAuth: true
+    }
+  },
+  {
+    path: '/dashboard',
     name: 'dashboard',
     component: () => import('../views/DashboardView.vue'),
     meta: {
-      title: 'dashboard - Aman Group Ltd.',
+      title: 'Dashboard - Aman Group Ltd.',
       requiresAuth: true,
       permission: 'dashboard'
     }
@@ -49,29 +58,32 @@ router.beforeEach((to, from, next) => {
   document.title = to.meta.title || 'Aman Group Ltd.'
 
   const isLoggedIn = auth.isAuthenticated
-  const isFirstLogin = auth.user?.is_first_login == 1
-
   // 1) Not logged in → redirect to login
   if (to.meta.requiresAuth && !isLoggedIn) return next('/login')
 
   // 2) Logged in but block login
   if (to.path === '/login' && isLoggedIn) return next('/')
 
-  // 3) First login → force change password
-  if (isLoggedIn && isFirstLogin && to.path !== '/change-password') {
-    return next('/change-password')
-  }
+  // permission check 
+  const requiredPermission = to.meta.permission
+  const requiredModule = to.meta.moduleId
+  const requiredAction = to.meta.action || 'readOnly' // Default to readOnly access
 
-  // 4) Password already changed → block change-password
-  if (isLoggedIn && !isFirstLogin && to.path === '/change-password') {
-    return next('/')
-  }
+  if (to.meta.requiresAuth) {
+    // 1. Check Module-level permission (e.g. PR, PO, etc.)
+    if (requiredModule && auth.modulePermissions[requiredModule] === false) {
+      console.warn(`[Router] Access denied: Module ${requiredModule} is locked.`);
+      return next('/access-denied')
+    }
 
-  // Optional: permission check (তোমারটা চাইলে enable করবে)
-  // const requiredPermission = to.meta.permission
-  // if (to.meta.requiresAuth && requiredPermission) {
-  //   if (!auth.hasPermission(requiredPermission)) return next('/access-denied')
-  // }
+    // 2. Check Resource-level permission (e.g. 'purchase-order', 'user')
+    if (requiredPermission) {
+      if (!auth.can(requiredPermission, requiredAction)) {
+        console.warn(`[Router] Access denied: Permission '${requiredPermission}' with action '${requiredAction}' required.`);
+        return next('/access-denied');
+      }
+    }
+  }
 
   next()
 })

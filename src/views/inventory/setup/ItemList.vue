@@ -9,7 +9,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button 
-            v-can="'user-list'" 
+            v-can:add="'itemToolStripMenuItem'" 
             class="border-none hover:opacity-90 font-bold" 
             style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;"
             @click="$router.push('/item-create')"
@@ -64,10 +64,11 @@
               </template>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
+            <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Item" placement="top">
                   <el-button 
+                    v-can:edit="'itemToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -76,6 +77,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Item" placement="top">
                   <el-button 
+                    v-can:delete="'itemToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -177,7 +179,7 @@
                     <el-input v-model="form.specification" placeholder="Specification" />
                   </el-form-item>
 
-                  <el-form-item label="Color" prop="color">
+                  <el-form-item label="Color" prop="colorToolStripMenuItem">
                     <el-input v-model="form.color" placeholder="Color" />
                   </el-form-item>
 
@@ -198,7 +200,7 @@
                     </el-select>
                   </el-form-item>
 
-                  <el-form-item label="Model" prop="model">
+                  <el-form-item label="Model" prop="modelToolStripMenuItem">
                     <el-select v-model="form.model" class="w-full" placeholder="Select model" filterable>
                       <el-option v-for="m in (store.models ?? [])" :key="m.id ?? m" :label="m.name ?? m" :value="m.id ?? m" />
                     </el-select>
@@ -208,13 +210,13 @@
 
               <el-row :gutter="16">
                 <el-col :xs="24" :md="12">
-                  <el-form-item label="Size" prop="size">
+                  <el-form-item label="Size" prop="sizeToolStripMenuItem">
                     <el-select v-model="form.size" class="w-full" placeholder="Select size" filterable>
                       <el-option v-for="s in (store.sizes ?? sizes)" :key="s.id ?? s" :label="s.name ?? s" :value="s.id ?? s" />
                     </el-select>
                   </el-form-item>
 
-                  <el-form-item label="Grade" prop="grade">
+                  <el-form-item label="Grade" prop="gradeToolStripMenuItem">
                     <el-select v-model="form.grade" class="w-full" placeholder="Select grade" filterable>
                       <el-option v-for="g in (store.grades ?? grades)" :key="g.id ?? g" :label="g.name ?? g" :value="g.id ?? g" />
                     </el-select>
@@ -222,7 +224,7 @@
                 </el-col>
 
                 <el-col :xs="24" :md="12">
-                  <el-form-item label="Origin" prop="origin">
+                  <el-form-item label="Origin" prop="originToolStripMenuItem">
                     <el-select v-model="form.origin" class="w-full" placeholder="Select origin" filterable>
                       <el-option v-for="o in (store.origins ?? origins)" :key="o.id ?? o" :label="o.name ?? o" :value="o.id ?? o" />
                     </el-select>
@@ -283,8 +285,25 @@
           <el-button class="border-none hover:opacity-90 font-bold px-6" style="background-color: var(--cancel-btn-bg) !important; color: var(--cancel-btn-color) !important;" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update Item' : 'Save Item'" placement="top">
-          <el-button class="border-none hover:opacity-90 font-bold px-8" style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" @click="saveItem" :loading="saving">
-            {{ isEdit ? 'Update' : 'Save' }}
+          <el-button 
+            v-if="isEdit"
+            v-can:edit="'itemToolStripMenuItem'"
+            class="border-none hover:opacity-90 font-bold px-8" 
+            style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" 
+            @click="saveItem" 
+            :loading="saving"
+          >
+            Update
+          </el-button>
+          <el-button 
+            v-else
+            v-can:add="'itemToolStripMenuItem'"
+            class="border-none hover:opacity-90 font-bold px-8" 
+            style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" 
+            @click="saveItem" 
+            :loading="saving"
+          >
+            Save
           </el-button>
         </el-tooltip>
       </template>

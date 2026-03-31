@@ -6,12 +6,14 @@ import toastr from "toastr"
 export const useAuthStore = defineStore('auth', {
     state: () => ({
         user: JSON.parse(localStorage.getItem('user')) || null,
-        ActiveAccountCompanies: [],
+        userCompanies: JSON.parse(localStorage.getItem('userCompanies')) || [],
+        activeCompanies: [],
         roleId: localStorage.getItem('roleId') || null,
         roleName: localStorage.getItem('roleName') || null,
         companyId: localStorage.getItem('companyId') || null,
         companyName: localStorage.getItem('companyName') || null,
-        token_type: null,
+        selectedCompanyId: localStorage.getItem('selectedCompanyId') || null,
+        token_type: localStorage.getItem('token_type') || null,
         token: localStorage.getItem('token') || null,
         Loading: false,
         permissions: JSON.parse(localStorage.getItem('permissions')) || [],
@@ -24,6 +26,32 @@ export const useAuthStore = defineStore('auth', {
     }),
     getters: {
         isAuthenticated: (state) => !!state.token,
+        selectedCompany: (state) => {
+            if (!state.userCompanies || !state.userCompanies.length) return null;
+            if (!state.selectedCompanyId) return state.userCompanies[0];
+            return state.userCompanies.find(c => String(c.id) === String(state.selectedCompanyId)) || state.userCompanies[0];
+        },
+        modulePermissions: (state) => {
+            const company = state.userCompanies.find(c => String(c.id) === String(state.selectedCompanyId)) || state.userCompanies[0];
+            
+            // Collect all granted resource names from granular permissions
+            const grantedResources = state.permissions.map(p => String(p.resourceName).toLowerCase());
+
+            // 1. Get module-level flags from company object (if any)
+            const companyModuleFlags = (company && company.permissions && Array.isArray(company.permissions)) 
+              ? company.permissions.map(p => String(p).toUpperCase()) 
+              : [];
+            
+            // 2. Logic: A module is enabled if the company has the flag OR we have specific TSMI resources
+            return {
+                PR: companyModuleFlags.includes('PR') || grantedResources.includes('purchaserequisitiontsmi'),
+                PO: companyModuleFlags.includes('PO') || grantedResources.includes('purchaseordertsmi'),
+                MMR: companyModuleFlags.includes('MMR') || companyModuleFlags.includes('MRR') || grantedResources.includes('materialreceivereporttsmi'),
+                IIS: companyModuleFlags.includes('IIS') || companyModuleFlags.includes('IR') || grantedResources.includes('issuetsmi') || grantedResources.includes('issuetoolstripmenuitem'),
+                SR: companyModuleFlags.includes('SR') || grantedResources.includes('storerequisitiontoolstripmenuitem'),
+                Return: companyModuleFlags.includes('RETURN') || grantedResources.includes('toolstripmenuitemreturntoparty')
+            };
+        }
     },
 
     actions: {
@@ -37,39 +65,89 @@ export const useAuthStore = defineStore('auth', {
             }
         },
         // active account/companies
-        async ActiveAccountCompany() {
+        async fetchUserCompanies() {
             try {
+                this.Loading = true
                 const response = await api.get('account/companies')
-                this.ActiveAccountCompanies = response.data || []
+                this.activeCompanies = response.data.companies || response.data || []
+                
+                // Note: We don't save activeCompanies to localStorage 
+                // because it's only needed for the login screen.
             } catch (err) {
-                this.error = err.response?.data?.message || 'Failed to activate company'
+                this.error = err.response?.data?.message || 'Failed to fetch companies'
+            } finally {
+                this.Loading = false
+            }
+        },
+
+        async switchCompany(id) {
+            try {
+                this.Loading = true
+                
+                // Ensure ID is always 2-digits if numeric (e.g. 1 -> 01)
+                const paddedId = (id && /^\d+$/.test(String(id)) && String(id).length === 1) ? `0${id}` : String(id);
+                
+                this.selectedCompanyId = paddedId
+                localStorage.setItem('selectedCompanyId', this.selectedCompanyId)
+                
+                const company = this.userCompanies.find(c => String(c.id) === paddedId)
+                if (company) {
+                    this.companyId = company.id
+                    this.companyName = company.name
+                    localStorage.setItem('companyId', this.companyId)
+                    localStorage.setItem('companyName', this.companyName)
+                }
+
+                toastr.success(`Switched to ${this.companyName}`)
+                
+                // Refresh permissions from backend for the new company context
+                await this.fetchPermissions()
+                
+                // Redirect to dashboard or refresh the current route logic
+                router.push('/')
+            } catch (err) {
+                console.error('Switch Company Error:', err)
+                toastr.error(err.response?.data?.message || 'Failed to switch company')
+            } finally {
+                this.Loading = false
             }
         },
         async login(username, password, company_id) {
             this.Loading = true
             this.error = null
-            // "companyId": 0,
- 
+
             try {
                 const response = await api.post('account/login', { username, password, companyId: company_id })
                 this.token = response.data.token
-                this.token_type = response.data.token_type
+                this.token_type = response.data.tokenType
                 this.companyId = response.data.companyId
                 this.companyName = response.data.companyName
                 this.user = response.data.user
                 this.roleId = response.data.roleId
                 this.roleName = response.data.roleName
                 this.permissions = response.data.permissions || []
-             
+                this.userCompanies = response.data.companies || []
+                
+                // Auto-select first company
+                const rawId = company_id || response.data.companyId;
+                const paddedId = (rawId && /^\d+$/.test(String(rawId)) && String(rawId).length === 1) ? `0${rawId}` : String(rawId);
+                
+                const activeCompany = this.userCompanies.find(c => String(c.id) === paddedId) || this.userCompanies[0];
+                if (activeCompany) {
+                    this.selectedCompanyId = String(activeCompany.id)
+                    localStorage.setItem('selectedCompanyId', this.selectedCompanyId)
+                }
 
                 api.defaults.headers.common['Authorization'] = `${this.token_type} ${this.token}`
                 localStorage.setItem('token', this.token)
+                localStorage.setItem('token_type', this.token_type)
                 localStorage.setItem('user', JSON.stringify(this.user))
                 localStorage.setItem('roleId', this.roleId)
                 localStorage.setItem('roleName', this.roleName)
                 localStorage.setItem('permissions', JSON.stringify(this.permissions))
                 localStorage.setItem('companyName', this.companyName)
                 localStorage.setItem('companyId', this.companyId)
+                localStorage.setItem('userCompanies', JSON.stringify(this.userCompanies))
 
 
                 // store login timestamp
@@ -145,7 +223,7 @@ export const useAuthStore = defineStore('auth', {
         async fetchPermissions() {
             try {
                 this.isLoadingPermissions = true
-                const res = await api.post('account/permissions')
+                const res = await api.get('account/profile')
                 this.permissions = res.data.permissions || []
                 localStorage.setItem('permissions', JSON.stringify(this.permissions))
                 this.hasLoadedPermissions = true
@@ -173,40 +251,105 @@ export const useAuthStore = defineStore('auth', {
             localStorage.removeItem('user')
             localStorage.removeItem('loginTime')
             localStorage.removeItem('permissions')
+            localStorage.removeItem('selectedCompanyId')
+            localStorage.removeItem('userCompanies')
+            this.userCompanies = []
+           
+            localStorage.removeItem('token_type')
+            localStorage.removeItem('companyId')
+            localStorage.removeItem('companyName')
 
             if (this.autoLogoutInterval) clearInterval(this.autoLogoutInterval)
             router.push('/login')
         },
         hasPermission(permission) {
-            if (!permission) return true  // No permission required = access granted
+            if (!permission) return true;
+            if (!this.permissions || !this.permissions.length) return false;
 
-            if (!this.permissions.length) return false
+            const permissionsToCheck = Array.isArray(permission) ? permission : [permission];
 
-            // If permission is a string, check directly
-            if (typeof permission === 'string') {
-                return this.permissions.includes(permission)
+            return permissionsToCheck.some(pName => {
+                const parts = String(pName).split('.');
+                const resourceName = parts[0].toLowerCase();
+                const specificFlag = parts.length > 1 ? parts[1] : null;
+
+                // 🌟 Special Case: Always allow basic navigation like 'dashboard' 
+                if (resourceName === 'dashboard') return true;
+
+                const perm = this.permissions.find(p => String(p.resourceName).toLowerCase() === resourceName);
+                if (!perm) return false;
+
+                if (specificFlag) {
+                    // Map shorthand names (add, edit) to backend property names
+                    const mapping = {
+                        'add': 'canAdd',
+                        'edit': 'canEdit',
+                        'delete': 'canDelete',
+                        'print': 'canPrint',
+                        'readOnly': 'isReadOnly'
+                    };
+                    const field = mapping[specificFlag] || specificFlag;
+                    
+                    if (field === 'isReadOnly') {
+                        return perm.isReadOnly === true || perm.show === true;
+                    }
+                    return perm[field] === true;
+                }
+
+                // Default: any positive flag counts as general "view" or "list" access
+                return perm.isReadOnly === true || perm.show === true || perm.canAdd === true || perm.canEdit === true;
+            });
+        },
+
+        // Helper for specific actions like 'add', 'edit', 'delete', etc.
+        can(resource, action) {
+            if (!this.permissions || !this.permissions.length) return false;
+            
+            // Allow combined "Resource.Action" string in the resource argument
+            let targetResource = resource;
+            let targetAction = action;
+            
+            if (resource.includes('.') && !action) {
+                const parts = resource.split('.');
+                targetResource = parts[0];
+                targetAction = parts[1];
             }
 
-            // If permission is an array (for backward compatibility)
-            if (Array.isArray(permission)) {
-                return permission.some(p => this.permissions.includes(p))
+            const searchName = String(targetResource).toLowerCase();
+            if (searchName === 'dashboard') return true;
+
+            const perm = this.permissions.find(p => String(p.resourceName).toLowerCase() === searchName);
+            if (!perm) return false;
+
+            const mapping = {
+                'add': 'canAdd',
+                'edit': 'canEdit',
+                'delete': 'canDelete',
+                'print': 'canPrint',
+                'readOnly': 'isReadOnly',
+                'show': 'show'
+            };
+
+            const field = mapping[targetAction] || targetAction;
+            
+            if (field === 'isReadOnly') {
+                return perm.isReadOnly === true || perm.show === true;
             }
 
-            return false
+            return perm[field] === true;
         },
 
         // ✅ Initialize user & permissions
         async initialize() {
             if (!this.token) return
-            api.defaults.headers.common['Authorization'] = `${this.token_type} ${this.token}`
 
             try {
                 const res = await api.get('account/profile')
-                if (res.data.status === true) {
+                
+                if (res.data && (res.data.user || res.data.status === true)) {
                     this.user = res.data.user
                     this.permissions = res.data.permissions || []
                     
-
                     localStorage.setItem('user', JSON.stringify(this.user))
                     localStorage.setItem('permissions', JSON.stringify(this.permissions))
 
@@ -215,11 +358,15 @@ export const useAuthStore = defineStore('auth', {
                         this.loginTime = now
                         localStorage.setItem('loginTime', now)
                     }
+                    console.log("[Auth] Session initialized successfully.");
                 } else {
                     this.logout()
                 }
             } catch (err) {
-                this.logout()
+                console.error("[Auth] Initialization failed:", err);
+                if (err.response?.status === 401 || err.response?.status === 403) {
+                    this.logout()
+                }
             }
         },
 

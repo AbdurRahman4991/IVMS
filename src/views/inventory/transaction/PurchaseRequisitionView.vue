@@ -20,12 +20,18 @@
           <el-button @click="$router.push('/purchase-requisition-lists')" class="!rounded-xl !px-6 !bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90">Close</el-button>
         </el-tooltip>
         <el-tooltip content="Print Requisition" placement="top">
-          <el-button plain @click="handlePrint" class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--save-btn-bg)] !text-[var(--save-btn-bg)] bg-transparent hover:bg-[var(--save-btn-bg)] hover:text-[var(--save-btn-color)] transition-all">
+          <el-button 
+            v-can:print="'purchaseRequisitionTSMI'"
+            plain 
+            @click="handlePrint" 
+            class="!rounded-xl !px-6 font-bold !border-2 !border-[var(--save-btn-bg)] !text-[var(--save-btn-bg)] bg-transparent hover:bg-[var(--save-btn-bg)] hover:text-[var(--save-btn-color)] transition-all"
+          >
             <el-icon class="mr-2"><Printer /></el-icon> Print PR
           </el-button>
         </el-tooltip>
         <el-tooltip v-if="pr?.status === 'Draft' || pr?.status === 'Open'" content="Edit Requisition Details" placement="top">
           <el-button 
+            v-can:edit="'purchaseRequisitionTSMI'"
             @click="$router.push(`/purchase-requisition-edit/${pr?.id}`)"
             class="!h-12 !px-8 !rounded-2xl font-black !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none shadow-xl shadow-blue-200 hover:opacity-90 transition-all font-bold"
           >
@@ -326,3 +332,4 @@ const handlePrint = () => {
   .ph-th { background: #000 !important; color: white !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 </style>
+

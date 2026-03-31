@@ -5,7 +5,7 @@
 
       <div class="flex gap-2">
         <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
-        <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" @click="openModal()">
+        <el-button v-can="'userInfoToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" @click="openModal()">
           + Add {{ title }}
         </el-button>
       </div>
@@ -251,7 +251,7 @@
     </el-dialog>
 
     <!-- Mobile FAB for Add Company -->
-    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'user-list'">
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'userInfoToolStripMenuItem'">
         <button
             @click="openModal()"
             class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
