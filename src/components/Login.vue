@@ -70,13 +70,12 @@ const formRef = ref()
 const showPass = ref(false)
 
 const companies = computed(() => {
- 
-  return auth.ActiveAccountCompanies;
+  return auth.activeCompanies;
 })
 
 // Form model
 const form = reactive({
-  company_id: auth.ActiveAccountCompanies.length > 0 ? auth.ActiveAccountCompanies[0].id : null,
+  company_id: auth.activeCompanies.length > 0 ? auth.activeCompanies[0].id : null,
   username: 'saiful.it2',
   password: 'saiful.it2',
 })
@@ -88,8 +87,11 @@ const rules = {
   password: [{ required: true, message: 'Password is required', trigger: 'blur' }],
 }
 
-onMounted(() => {
-  auth.ActiveAccountCompany()
+onMounted(async () => {
+  await auth.fetchUserCompanies()
+  if (auth.activeCompanies.length > 0 && !form.company_id) {
+    form.company_id = auth.activeCompanies[0].id
+  }
 })
 
 const handleLogin = () => {

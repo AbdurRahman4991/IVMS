@@ -81,7 +81,7 @@
                    </div>
                 </div>
                 <!-- Action Buttons -->
-                <div class="flex gap-2">
+                <div v-can:edit="currentResource" class="flex gap-2">
                    <el-tooltip content="Reject Entire Document" placement="top">
                      <el-button class="!rounded-xl font-bold px-6 shadow-sm shadow-red-100 !bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] !border-none" @click="rejectAll">Reject Doc</el-button>
                    </el-tooltip>
@@ -121,7 +121,7 @@
                           <span class="w-1.5 h-6 bg-blue-500 rounded-full shadow-sm shadow-blue-200"></span>
                           <h3 class="font-black text-slate-700 uppercase tracking-widest text-[11px]">Material Selection</h3>
                        </div>
-                        <div class="flex gap-2">
+                        <div v-can:edit="currentResource" class="flex gap-2">
                            <el-button-group>
                               <el-tooltip content="Approve All Selected Items" placement="top">
                                 <el-button size="small" @click="batchToggle(true)" class="!text-[10px] !font-bold">Approve All</el-button>
@@ -266,6 +266,14 @@ const calculateTotal = computed(() => {
   if (!selectedDoc.value) return 0
   return selectedDoc.value.items.reduce((sum, item) => sum + (item.quantity * item.rate), 0).toLocaleString()
 })
+const currentResource = computed(() => {
+  const map = {
+    'Purchase Order': 'purchaseOrderTSMI',
+    'Purchase Requisition': 'purchaseRequisitionTSMI',
+    'Issue Requisition': 'issueToolStripMenuItem'
+  }
+  return map[filters.type] || 'purchaseOrderTSMI'
+})
 
 onMounted(() => {
   store.fetchPendingDocs()
@@ -299,7 +307,7 @@ const rejectAll = () => {
 }
 </script>
 
-<style scoped>
+<style scoped lang="postcss">
 .approval-system {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
@@ -358,3 +366,4 @@ const rejectAll = () => {
   color: var(--table-body-color);
 }
 </style>
+

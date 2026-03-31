@@ -1,6 +1,6 @@
 <template>
   <!-- Desktop Menu -->
-  <div class="bg-menu text-white hidden lg:block" v-if="user?.is_first_login == 0">
+  <div class="bg-menu text-white hidden lg:block">
     <nav
       class="flex flex-wrap space-x-6 text-sm mx-auto container text-white xl:justify-center px-1 justify-start"
     >
@@ -113,7 +113,7 @@
     :with-header="false"
     class="mobile-menu-drawer"
   >
-    <div class="flex flex-col h-full bg-white text-gray-800" v-if="user?.is_first_login == 0">
+    <div class="flex flex-col h-full bg-white text-gray-800">
       <div class="p-4 border-b flex justify-between items-center bg-gray-50">
         <h2 class="text-lg font-bold text-primary">Menu</h2>
         <button @click="isMobileMenuOpen = false" class="text-gray-500 hover:text-gray-800">
@@ -210,28 +210,28 @@ defineExpose({
    MENU CONFIG
 =========================== */
 const menuItems = [
-  { name: 'Dashboard', path: '/', permission: 'dashboard' },
-  { name: 'Settings', path: '/theme-settings', permission: 'dashboard' }
+  { name: 'Dashboard', path: '/', },
+  { name: 'Settings', path: '/theme-settings', permission: 'GlobalMenu' }
 ]
 
 const menuGroups = [
   {
     name: 'User Setup',
     children: [
-      { name: 'User List ', path: '/user-lists', permission: 'user-list' },
-      { name: 'Permission List', path: '/permissions', permission: 'permission-list' },
-      { name: 'Role List & Permission Assign', path: '/roles', permission: 'role-list' },
+      { name: 'User List ', path: '/user-lists', permission: 'userInfoToolStripMenuItem' },
+      { name: 'Permission List', path: '/permissions', permission: 'usersPermissionToolStripMenuItem' },
+      { name: 'Role List & Permission Assign', path: '/roles', permission: 'roleToolStripMenuItem' },
       {
         name: 'User Assign By Role',
         path: '/assign-user-permission',
-        permission: 'assign-user-permission',
+        permission: 'userRoleToolStripMenuItem',
       },
-      { name: 'Company Group', path: '/company-group-list', permission: 'user-list' },
-      { name: 'Company List', path: '/company-lists', permission: 'user-list' },
-      { name: 'Department List', path: '/department-lists', permission: 'user-list' },
-      { name: 'User-Company Mapping', path: '/user-company-mapping', permission: 'user-list' },
-      { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'user-list' },
-      { name: 'Approval Setup', path: '/approval-setup/workflows', permission: 'user-list' },
+      { name: 'Company Group', path: '/company-group-list', permission: 'groupToolStripMenuItem' },
+      { name: 'Company List', path: '/company-lists', permission: 'companyToolStripMenuItem' },
+      { name: 'Department List', path: '/department-lists', permission: 'departmentToolStripMenuItem' },
+      { name: 'User-Company Mapping', path: '/user-company-mapping', permission: 'userAccountToolStripMenuItem' },
+      { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'companyDepartmentToolStripMenuItem' },
+      { name: 'Approval Setup', path: '/approval-setup/workflows', permission: 'approvalToolStripMenuItem' },
     ],
   },
  
@@ -241,57 +241,79 @@ const menuGroups = [
       {
         name: 'Warehouse',
         children: [
-          { name: 'Warehouse Type List', path: '/warehouse-type-lists', permission: 'user-list' },
-          { name: 'Warehouse  List', path: '/warehouse-lists', permission: 'user-list' },
+          { name: 'Warehouse Type List', path: '/warehouse-type-lists', permission: 'warehouseTypeToolStripMenuItem' },
+          { name: 'Warehouse  List', path: '/warehouse-lists', permission: 'warehouseToolStripMenuItem' },
         ],
       },
       {
         name: 'Item Setup',
         children: [
-          { name: 'Location  List', path: '/location-lists', permission: 'user-list' },
-          { name: 'Rack  List', path: '/rack-lists', permission: 'user-list' },
-          { name: 'Financial  List', path: '/financial-lists', permission: 'user-list' },
-          { name: 'Item Group List', path: '/item-group-lists', permission: 'user-list' },
-          { name: 'Item Unit List', path: '/item-unit-lists', permission: 'user-list' },
-          { name: 'Currency List', path: '/currency-lists', permission: 'user-list' },
-          { name: 'Color List', path: '/color-lists', permission: 'user-list' },
-          { name: 'Grade List', path: '/grade-lists', permission: 'user-list' },
-          { name: 'Model List', path: '/model-lists', permission: 'user-list' },
-          { name: 'Item Category List', path: '/item-category-lists', permission: 'user-list' },
-          { name: 'Brand List', path: '/brand-lists', permission: 'user-list' },
-          { name: 'Origin List', path: '/origin-lists', permission: 'user-list' },
-          { name: 'Size List', path: '/size-lists', permission: 'user-list' },
-          { name: 'Style List', path: '/style-lists', permission: 'user-list' },
-          { name: 'Terms & Condition', path: '/term-condition-lists', permission: 'user-list' },
+          { name: 'Location  List', path: '/location-lists', permission: 'locationToolStripMenuItem' },
+          { name: 'Rack  List', path: '/rack-lists', permission: 'rackToolStripMenuItem' },
+          { name: 'Financial  List', path: '/financial-lists', permission: 'financialYearToolStripMenuItem' },
+          { name: 'Item Group List', path: '/item-group-lists', permission: 'itemMasterToolStripMenuItem' },
+          { name: 'Item Unit List', path: '/item-unit-lists', permission: 'unitOfMeasurementToolStripMenuItem' },
+          { name: 'Currency List', path: '/currency-lists', permission: 'curToolStripMenuItem' },
+          { name: 'Color List', path: '/color-lists', permission: 'colorToolStripMenuItem' },
+          { name: 'Grade List', path: '/grade-lists', permission: 'gradeToolStripMenuItem' },
+          { name: 'Model List', path: '/model-lists', permission: 'modelToolStripMenuItem' },
+          { name: 'Item Category List', path: '/item-category-lists', permission: 'itemMasterToolStripMenuItem' },
+          { name: 'Brand List', path: '/brand-lists', permission: 'brandToolStripMenuItem' },
+          { name: 'Origin List', path: '/origin-lists', permission: 'originToolStripMenuItem' },
+          { name: 'Size List', path: '/size-lists', permission: 'sizeToolStripMenuItem' },
+          { name: 'Style List', path: '/style-lists', permission: 'styleDetailToolStripMenuItem' },
+          { name: 'Terms & Condition', path: '/term-condition-lists', permission: 'termConditionToolStripMenuItem' },
         ],
       },
-      { name: 'Supplier  List', path: '/supplier-lists', permission: 'user-list' },
-      { name: 'Item List', path: '/item-lists', permission: 'user-list' },
+      { name: 'Supplier  List', path: '/supplier-lists', permission: 'supplierToolStripMenuItem' },
+      { name: 'Item List', path: '/item-lists', permission: 'itemToolStripMenuItem' },
     ],
   },
   {
     name: 'Inventory',
     children: [
-      { name: 'Procurement Summary', path: '/procurement-summary', permission: 'user-list' },
+      { name: 'Procurement Summary', path: '/procurement-summary', permission: 'tsProcurement' },
       {
         name: 'Purchase Requisition',
         path: '/purchase-requisition-lists',
-        permission: 'user-list',
+        permission: 'purchaseRequisitionTSMI',
+        moduleId: 'PR'
       },
       {
         name: 'Purchase Order',
         path: '/purchase-order-lists',
-        permission: 'user-list',
+        permission: 'purchaseOrderTSMI',
+        moduleId: 'PO'
       },
-      { name: 'Material Received(MRR)', path: '/material-received-lists', permission: 'user-list' },
-      { name: 'MRR Return', path: '/material-received-return-lists', permission: 'user-list' },
-      { name: 'Quality Certificate(QC)', path: '/quality-certificate-lists', permission: 'user-list' },
-      { name: 'QC Return', path: '/quality-certificate-return-lists', permission: 'user-list' },
-      { name: 'Store Requisition(SR)', path: '/store-requisition-lists', permission: 'user-list' },
-      { name: 'Issue Requisition(IR)', path: '/issue-requisition-lists', permission: 'user-list' },
-      { name: 'Issue Return', path: '/issue-return-lists', permission: 'user-list' },
-      { name: 'Adjustment', path: '/adjustment-lists', permission: 'user-list' },
-      { name: 'Document Approval', path: '/document-approvals', permission: 'user-list' },
+      { 
+        name: 'Material Received(MRR)', 
+        path: '/material-received-lists', 
+        permission: 'materialReceiveReportTSMI',
+        moduleId: 'MMR'
+      },
+      { 
+        name: 'MRR Return', 
+        path: '/material-received-return-lists', 
+        permission: 'toolStripMenuItemReturnToParty',
+        moduleId: 'Return'
+      },
+      { name: 'Quality Certificate(QC)', path: '/quality-certificate-lists', permission: 'qualityControlToolStripMenuItem' },
+      { name: 'QC Return', path: '/quality-certificate-return-lists', permission: 'qualityControlToolStripMenuItem', moduleId: 'Return' },
+      { 
+        name: 'Store Requisition(SR)', 
+        path: '/store-requisition-lists', 
+        permission: 'storeRequisitionToolStripMenuItem',
+        moduleId: 'SR'
+      },
+      { 
+        name: 'Issue Requisition(IR)', 
+        path: '/issue-requisition-lists', 
+        permission: 'issueToolStripMenuItem',
+        moduleId: 'IIS'
+      },
+      { name: 'Issue Return', path: '/issue-return-lists', permission: 'returnToStoreToolStripMenuItem', moduleId: 'Return' },
+      { name: 'Adjustment', path: '/adjustment-lists', permission: 'stockAdjustmentToolStripMenuItem' },
+      { name: 'Document Approval', path: '/document-approvals', permission: 'approvalToolStripMenuItem' },
     ],
   },
 ]
@@ -302,6 +324,11 @@ const menuGroups = [
 const filterMenu = (items) => {
   return items
     .map((item) => {
+      // 1. Check Module-level permission (if applicable)
+      if (item.moduleId && auth.modulePermissions[item.moduleId] === false) {
+        return null
+      }
+
       if (item.children) {
         const filteredChildren = filterMenu(item.children)
         if (filteredChildren.length > 0) {
@@ -309,16 +336,24 @@ const filterMenu = (items) => {
         }
         return null
       }
-      return auth.permissions.includes(item.permission) ? item : null
+
+      // 2. Check Resource-level permission
+      return auth.hasPermission(item.permission) ? item : null
     })
     .filter(Boolean)
 }
 
-const filteredMenuItems = computed(() =>
-  menuItems.filter((item) => auth.permissions.includes(item.permission)),
-)
+const filteredMenuItems = computed(() => {
+  const result = menuItems.filter((item) => auth.hasPermission(item.permission));
+  console.log('[Menubar] Single Items:', result);
+  return result;
+});
 
-const filteredGroups = computed(() => filterMenu(menuGroups))
+const filteredGroups = computed(() => {
+  const result = filterMenu(menuGroups);
+  console.log('[Menubar] Menu Groups:', result);
+  return result;
+});
 
 /* ===========================
    Check if any child in group is active (Recursive)

@@ -36,9 +36,9 @@ app.mount('#app')
 import { useAuthStore } from '@/stores/user/auth'
 const authStore = useAuthStore()
 
-if (authStore.isAuthenticated) {  // ✔ user logged in থাকলে
-  authStore.fetchPermissions().catch(error => {
-    console.error('Failed to fetch permissions:', error)
+if (authStore.isAuthenticated) {
+  authStore.initialize().catch(error => {
+    console.error('Failed to initialize auth state:', error)
   })
 }
 

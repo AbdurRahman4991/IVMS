@@ -4,7 +4,9 @@
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700 font-bold uppercase tracking-tight">Purchase Order List</h2>
       <el-tooltip content="Create New Purchase Order" placement="top">
-        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/purchase-order-create')">
+        <el-button 
+          v-can:add="'purchaseOrderTSMI'"
+          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/purchase-order-create')">
           <el-icon class="mr-1"><Plus /></el-icon> New PO
         </el-button>
       </el-tooltip>
@@ -84,6 +86,7 @@
                 </el-tooltip>
                 <el-tooltip content="Edit Purchase Order" placement="top">
                   <el-button 
+                    v-can:edit="'purchaseOrderTSMI'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
@@ -92,6 +95,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Purchase Order" placement="top">
                   <el-button 
+                    v-can:delete="'purchaseOrderTSMI'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -214,3 +218,4 @@ const handleCancel = (id) => {
   font-weight: 900;
 }
 </style>
+

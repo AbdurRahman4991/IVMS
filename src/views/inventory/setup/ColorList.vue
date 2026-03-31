@@ -10,7 +10,7 @@
           </el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button v-can:add="'colorToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
             <el-icon class="mr-1"><Plus /></el-icon> Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -54,10 +54,11 @@
               </template>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
+            <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Color" placement="top">
                   <el-button
+                    v-can:edit="'colorToolStripMenuItem'"
                     size="small"
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] font-bold border-none hover:opacity-90 transition-all shadow-sm"
@@ -66,6 +67,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Color" placement="top">
                   <el-button
+                    v-can:delete="'colorToolStripMenuItem'"
                     size="small"
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] font-bold border-none hover:opacity-90 transition-all shadow-sm"
@@ -120,7 +122,7 @@
                 <el-input v-model="form.custom_code" placeholder="Enter custom code" />
               </el-form-item>
 
-              <el-form-item label="Color" prop="color">
+              <el-form-item label="Color" prop="colorToolStripMenuItem">
                 <el-input v-model="form.color" placeholder="Enter color name" />
               </el-form-item>
 
@@ -188,7 +190,7 @@ const rules = {
 
 const colorFields = [
   { key: 'custom_code', label: 'Custom Code' },
-  { key: 'color', label: 'Color' },
+  { key: 'colorToolStripMenuItem', label: 'Color' },
   { key: 'color_code', label: 'Color Code' },
   { key: 'status', label: 'Status' },
 ]

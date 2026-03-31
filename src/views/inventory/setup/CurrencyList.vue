@@ -10,7 +10,11 @@
           </el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button 
+            v-can:add="'curToolStripMenuItem'" 
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" 
+            @click="openModal()"
+          >
             <el-icon class="mr-1"><Plus /></el-icon> Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -54,10 +58,11 @@
               </template>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
+            <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Currency" placement="top">
                   <el-button
+                    v-can:edit="'curToolStripMenuItem'"
                     size="small"
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] font-bold border-none hover:opacity-90 transition-all shadow-sm"
@@ -66,6 +71,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Currency" placement="top">
                   <el-button
+                    v-can:delete="'curToolStripMenuItem'"
                     size="small"
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] font-bold border-none hover:opacity-90 transition-all shadow-sm"

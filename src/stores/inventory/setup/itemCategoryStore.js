@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import api from "../../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
 import toastr from "toastr";
 
-export const useCategoryStore = defineStore("category", {
+export const useItemCategoryStore = defineStore("category", {
     state: () => ({
         categories: [],
         loading: false,

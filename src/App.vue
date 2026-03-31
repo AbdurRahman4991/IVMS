@@ -3,9 +3,9 @@
   <header class="bg-white text-white h-10 fixed top-0 inset-x-0 z-50">
     <div class="container mx-auto flex justify-between items-center py-1 px-4">
       <h1 class="flex items-center gap-2 text-lg lg:text-xl font-bold tracking-wide">
-        <img class="h-6" :src="img" alt="logo" />
+        <img class="h-8 w-auto object-contain" :src="companyLogo" alt="logo" />
         <span class="text-gray-800">
-          {{ selectedCompany?.name ?? '' }}
+          {{ auth.selectedCompany?.name || 'Aman Group Ltd.' }}
         </span>
       </h1>
 
@@ -51,26 +51,29 @@
 
             <!-- Company Switch -->
             <div class="px-4 py-2 border-b">
-              <div class="text-xs text-gray-500 mb-1">Company</div>
+              <div class="text-xs text-gray-500 mb-1 font-semibold uppercase tracking-wider">Active Company</div>
 
-              <div class="text-sm font-medium mb-2">
-                {{ selectedCompany?.name || 'Select company' }}
+              <div class="flex items-center gap-2 mb-3 mt-1">
+                 <img class="h-6 w-auto object-contain" :src="companyLogo" />
+                 <div class="text-sm font-bold text-primary truncate">
+                    {{ auth.selectedCompany?.name || 'Select company' }}
+                 </div>
               </div>
 
               <select
-                v-model="selectedCompanyId"
-                @change="switchCompany"
-                class="w-full border rounded px-2 py-1 text-sm focus:outline-none"
+                :value="auth.selectedCompanyId"
+                @change="e => auth.switchCompany(e.target.value)"
+                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none bg-gray-50 transition-all cursor-pointer"
               >
                 <option disabled value="">Select company</option>
-                <option v-for="c in companies" :key="c.id" :value="String(c.id)">
+                <option v-for="c in auth.userCompanies" :key="c.id" :value="String(c.id)">
                   {{ c.name }}
                 </option>
               </select>
             </div>
 
             <!-- Menu -->
-            <ul class="text-sm" v-if="auth.user?.is_first_login == 0">
+            <ul class="text-sm">
               <li v-can="'profile-view'">
                 <RouterLink
                   to="/profile"
@@ -81,19 +84,6 @@
                 </RouterLink>
               </li>
 
-              <li>
-                <el-tooltip content="Logout from System" placement="left">
-                  <button
-                    @click="logout"
-                    class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
-                  >
-                    <span class="mr-2">🚪</span> Logout
-                  </button>
-                </el-tooltip>
-              </li>
-            </ul>
-
-            <ul v-else>
               <li>
                 <el-tooltip content="Logout from System" placement="left">
                   <button
@@ -142,7 +132,7 @@
               {{ auth.user?.name || 'User' }}
             </div>
 
-            <ul class="text-sm" v-if="auth.user?.is_first_login == 0">
+            <ul class="text-sm">
               <li v-can="'profile-view'">
                 <RouterLink
                   to="/profile"
@@ -153,19 +143,6 @@
                 </RouterLink>
               </li>
 
-              <li>
-                <el-tooltip content="Logout" placement="left">
-                  <button
-                    @click="logout"
-                    class="flex items-center w-full px-4 py-2 hover:bg-gray-100"
-                  >
-                    <span class="mr-2">🚪</span> Logout
-                  </button>
-                </el-tooltip>
-              </li>
-            </ul>
-
-            <ul v-else>
               <li>
                 <el-tooltip content="Logout" placement="left">
                   <button
@@ -237,32 +214,20 @@ const openMobileMenu = () => {
   menubarRef.value?.openMobileMenu()
 }
 
-// Companies
-const companies = ref([
-  { id: 1, name: 'Aman Group Ltd.' },
-  { id: 2, name: 'Aman Cement Ltd.' },
-  { id: 3, name: 'Aman Feed Ltd.' },
-])
-
-// Selected company ID (persisted)
-const selectedCompanyId = ref('1')
-
-// Get selected company object
-const selectedCompany = computed(() =>
-  companies.value.find((c) => String(c.id) === String(selectedCompanyId.value)),
-)
-
-// Map company ID → logo
-const companyLogos = {
-  1: logoAman,
-  2: logoCement,
-  3: logoFeed,
-}
-
 // ✅ Dynamic logo based on selected company
-const img = computed(() => companyLogos[String(selectedCompanyId.value)] || logoAman)
+const companyLogo = computed(() => {
+  const logo = auth.selectedCompany?.logo
+  if (logo) return logo
 
-// Actions
+  // Specific fallbacks for known companies
+  const id = String(auth.selectedCompanyId)
+  if (id === '2') return logoCement
+  if (id === '3') return logoFeed
+
+  // Default fallback for any other company or ID '1'
+  return logoAman
+})
+
 const toggleDropdown = () => {
   open.value = !open.value
   openMob.value = false
@@ -287,20 +252,6 @@ const handleClickOutside = (event) => {
   closeAll()
 }
 
-// ✅ Switch company (persist + title update)
-const switchCompany = () => {
-  localStorage.setItem('selectedCompanyId', String(selectedCompanyId.value))
-
-  const name = selectedCompany.value?.name || 'Company'
-  document.title = `Dashboard - ${name}`
-
-  // Optional hooks:
-  // auth.setCompany?.(selectedCompanyId.value)
-  // auth.reloadPermissionsOrData?.()
-
-  closeAll()
-}
-
 const navigateTo = (path) => {
   router.push(path)
   closeAll()
@@ -311,14 +262,25 @@ const logout = () => {
   closeAll()
 }
 
-// ✅ Single onMounted
-onMounted(() => {
-  themeStore.applyTheme()
-  const saved = localStorage.getItem('selectedCompanyId')
-  selectedCompanyId.value = saved || String(companies.value[0]?.id || '1')
+// ✅ Update title when company changes
+import { watch } from 'vue'
+watch(
+  () => auth.selectedCompany?.name,
+  (newName) => {
+    if (newName) {
+      document.title = `Dashboard - ${newName}`
+    }
+  },
+  { immediate: true }
+)
 
-  const name = selectedCompany.value?.name || 'Aman Group Ltd.'
-  document.title = `Dashboard - ${name}`
+onMounted(async () => {
+  themeStore.applyTheme()
+
+  // Ensure companies are fetched if not present
+  if (!auth.userCompanies.length) {
+    await auth.fetchUserCompanies()
+  }
 
   document.addEventListener('click', handleClickOutside)
 })

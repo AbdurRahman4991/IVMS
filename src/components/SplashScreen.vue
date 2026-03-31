@@ -24,6 +24,8 @@ const isVisible = ref(true)
 const progress = ref(0)
 const loadingText = ref('Loading')
 
+const emit = defineEmits(['loaded'])
+
 onMounted(() => {
   const interval = setInterval(() => {
     if (progress.value < 100) {
@@ -35,6 +37,7 @@ onMounted(() => {
       clearInterval(interval)
       setTimeout(() => {
         isVisible.value = false
+        emit('loaded') // Notify parent to remove splash from DOM
       }, 300)
     }
   }, 25)

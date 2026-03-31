@@ -6,7 +6,7 @@ export default [
     meta: {
       title: 'Settings - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'setting'
+      permission: 'GlobalMenu'
     }
   }
 ];

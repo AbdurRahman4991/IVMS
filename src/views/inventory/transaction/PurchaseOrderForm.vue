@@ -15,7 +15,22 @@
       </div>
       <div class="flex gap-2">
         <el-tooltip content="Save Purchase Order" placement="top">
-          <el-button size="small" class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Post')" :loading="saving">Save</el-button>
+          <el-button 
+            v-if="isEdit"
+            v-can:edit="'purchaseOrderTSMI'"
+            size="small" 
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
+            @click="handleSave('Post')" 
+            :loading="saving"
+          >Update</el-button>
+          <el-button 
+            v-else
+            v-can:add="'purchaseOrderTSMI'"
+            size="small" 
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
+            @click="handleSave('Post')" 
+            :loading="saving"
+          >Save</el-button>
         </el-tooltip>
         <el-tooltip content="Cancel and Go Back" placement="top">
           <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/purchase-order-lists')">Cancel</el-button>
@@ -582,5 +597,6 @@ export default {
   text-transform: uppercase !important;
 }
 </style>
+
 
 

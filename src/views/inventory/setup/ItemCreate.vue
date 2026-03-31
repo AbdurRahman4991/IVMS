@@ -40,9 +40,13 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Category" placement="top">
-                        <el-button class="border-none hover:opacity-90" style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" circle @click="openSubModal('category')"
-                          >+</el-button
-                        >
+                        <el-button 
+                          v-can:add="'itemCategoryToolStripMenuItem'"
+                          class="border-none hover:opacity-90" 
+                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
+                          circle 
+                          @click="openSubModal('category')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -63,7 +67,13 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Group" placement="top">
-                        <el-button class="border-none hover:opacity-90" style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" circle @click="openSubModal('group')">+</el-button>
+                        <el-button 
+                          v-can:add="'itemGroupToolStripMenuItem'"
+                          class="border-none hover:opacity-90" 
+                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
+                          circle 
+                          @click="openSubModal('group')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -84,7 +94,13 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Unit" placement="top">
-                        <el-button class="border-none hover:opacity-90" style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" circle @click="openSubModal('unit')">+</el-button>
+                        <el-button 
+                          v-can:add="'unitOfMeasurementToolStripMenuItem'"
+                          class="border-none hover:opacity-90" 
+                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
+                          circle 
+                          @click="openSubModal('unit')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -111,7 +127,13 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Color" placement="top">
-                        <el-button class="border-none hover:opacity-90" style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" circle @click="openSubModal('color')">+</el-button>
+                        <el-button 
+                          v-can:add="'colorToolStripMenuItem'"
+                          class="border-none hover:opacity-90" 
+                          style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" 
+                          circle 
+                          @click="openSubModal('colorToolStripMenuItem')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -132,7 +154,13 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Type/Style" placement="top">
-                        <el-button class="border-none hover:opacity-90" style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" circle @click="openSubModal('style')">+</el-button>
+                        <el-button 
+                          v-can:add="'styleDetailToolStripMenuItem'"
+                          class="border-none hover:opacity-90" 
+                          style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" 
+                          circle 
+                          @click="openSubModal('styleDetailToolStripMenuItem')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -153,7 +181,12 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Brand" placement="top">
-                        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('brand')">+</el-button>
+                        <el-button 
+                          v-can:add="'brandToolStripMenuItem'"
+                          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" 
+                          circle 
+                          @click="openSubModal('brandToolStripMenuItem')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -174,7 +207,12 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Model" placement="top">
-                        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" circle @click="openSubModal('model')">+</el-button>
+                        <el-button 
+                          v-can:add="'modelToolStripMenuItem'"
+                          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" 
+                          circle 
+                          @click="openSubModal('modelToolStripMenuItem')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -199,7 +237,13 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Size" placement="top">
-                        <el-button class="border-none hover:opacity-90" style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" circle @click="openSubModal('size')">+</el-button>
+                        <el-button 
+                          v-can:add="'sizeToolStripMenuItem'"
+                          class="border-none hover:opacity-90" 
+                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
+                          circle 
+                          @click="openSubModal('sizeToolStripMenuItem')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -220,7 +264,13 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Grade" placement="top">
-                        <el-button class="border-none hover:opacity-90" style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" circle @click="openSubModal('grade')">+</el-button>
+                        <el-button 
+                          v-can:add="'gradeToolStripMenuItem'"
+                          class="border-none hover:opacity-90" 
+                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
+                          circle 
+                          @click="openSubModal('gradeToolStripMenuItem')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -243,7 +293,13 @@
                         />
                       </el-select>
                       <el-tooltip content="Add New Origin" placement="top">
-                        <el-button class="border-none hover:opacity-90" style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" circle @click="openSubModal('origin')">+</el-button>
+                        <el-button 
+                          v-can:add="'originToolStripMenuItem'"
+                          class="border-none hover:opacity-90" 
+                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
+                          circle 
+                          @click="openSubModal('originToolStripMenuItem')"
+                        >+</el-button>
                       </el-tooltip>
                     </div>
                   </el-form-item>
@@ -288,7 +344,13 @@
             <el-button class="border-none hover:opacity-90 font-bold px-6" style="background-color: var(--cancel-btn-bg) !important; color: var(--cancel-btn-color) !important;" @click="$router.back()">Cancel</el-button>
           </el-tooltip>
           <el-tooltip content="Save New Item" placement="top">
-            <el-button class="border-none hover:opacity-90 font-bold px-8" style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" @click="saveItem" :loading="saving">Save Item</el-button>
+            <el-button 
+              v-can:add="'itemToolStripMenuItem'"
+              class="border-none hover:opacity-90 font-bold px-8" 
+              style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
+              @click="saveItem" 
+              :loading="saving"
+            >Save Item</el-button>
           </el-tooltip>
         </div>
       </el-form>
@@ -471,31 +533,31 @@ async function saveSubEntity() {
       res = await unitStore.addItemUom(payload)
       await unitStore.fetchItemUnits()
       form.unit_id = res?.id || unitStore.items_units[0]?.id
-    } else if (subModal.type === 'color') {
+    } else if (subModal.type === 'colorToolStripMenuItem') {
       res = await colorStore.addColor(payload)
       await colorStore.fetchColors()
       form.color_id = res?.id || colorStore.colors[0]?.id
-    } else if (subModal.type === 'style') {
+    } else if (subModal.type === 'styleDetailToolStripMenuItem') {
       res = await styleStore.addStyle(payload)
       await styleStore.fetchStyles()
       form.style_id = res?.id || styleStore.styles[0]?.id
-    } else if (subModal.type === 'brand') {
+    } else if (subModal.type === 'brandToolStripMenuItem') {
       res = await brandStore.addBrand(payload)
       await brandStore.fetchBrands()
       form.brand_id = res?.id || brandStore.brands[0]?.id
-    } else if (subModal.type === 'model') {
+    } else if (subModal.type === 'modelToolStripMenuItem') {
       res = await modelStore.addModel(payload)
       await modelStore.fetchModels()
       form.model_id = res?.id || modelStore.models[0]?.id
-    } else if (subModal.type === 'size') {
+    } else if (subModal.type === 'sizeToolStripMenuItem') {
       res = await sizeStore.addSize(payload)
       await sizeStore.fetchSizes()
       form.size_id = res?.id || sizeStore.sizes[0]?.id
-    } else if (subModal.type === 'grade') {
+    } else if (subModal.type === 'gradeToolStripMenuItem') {
       res = await gradeStore.addGrade(payload)
       await gradeStore.fetchGrades()
       form.grade_id = res?.id || gradeStore.grades[0]?.id
-    } else if (subModal.type === 'origin') {
+    } else if (subModal.type === 'originToolStripMenuItem') {
       res = await originStore.addOrigin(payload)
       await originStore.fetchOrigins()
       form.origin_id = res?.id || originStore.origins[0]?.id
@@ -582,3 +644,4 @@ onMounted(async () => {
   border-bottom-color: transparent;
 }
 </style>
+

@@ -10,7 +10,11 @@
           </el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button 
+            v-can:add="'brandToolStripMenuItem'" 
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" 
+            @click="openModal()"
+          >
             <el-icon class="mr-1"><Plus /></el-icon> Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -54,10 +58,11 @@
               </template>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
+            <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Brand" placement="top">
                   <el-button
+                    v-can:edit="'brandToolStripMenuItem'"
                     size="small"
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
@@ -66,6 +71,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Brand" placement="top">
                   <el-button
+                    v-can:delete="'brandToolStripMenuItem'"
                     size="small"
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
@@ -120,7 +126,7 @@
                 <el-input v-model="form.custom_code" placeholder="Enter custom code" />
               </el-form-item>
 
-              <el-form-item label="Brand" prop="brand">
+              <el-form-item label="Brand" prop="brandToolStripMenuItem">
                 <el-input v-model="form.brand" placeholder="Enter brand name" />
               </el-form-item>
 
@@ -187,7 +193,7 @@ const rules = {
 
 const brandFields = [
   { key: 'custom_code', label: 'Custom Code' },
-  { key: 'brand', label: 'Brand' },
+  { key: 'brandToolStripMenuItem', label: 'Brand' },
   { key: 'manufacturer', label: 'Manufacturer' },
   { key: 'status', label: 'Status' },
 ]

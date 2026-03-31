@@ -8,7 +8,11 @@
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button v-can="'user-list'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" @click="openModal()">
+          <el-button 
+            v-can:add="'warehouseTypeToolStripMenuItem'" 
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" 
+            @click="openModal()"
+          >
             + Add {{ title }}
           </el-button>
         </el-tooltip>
@@ -52,10 +56,11 @@
               </template>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
+            <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Warehouse Type" placement="top">
                   <el-button 
+                    v-can:edit="'warehouseTypeToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -64,6 +69,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Warehouse Type" placement="top">
                   <el-button 
+                    v-can:delete="'warehouseTypeToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -99,8 +105,9 @@
             <p v-if="row?.description" class="text-xs text-gray-500 line-clamp-2 mt-1">{{ row.description }}</p>
         </div>
 
-        <div class="mt-2 flex justify-end gap-2" v-can="'user-edit'">
+        <div class="mt-2 flex justify-end gap-2">
           <el-button 
+            v-can:edit="'warehouseTypeToolStripMenuItem'"
             size="small"
             class="border-none font-bold shadow-sm"
             style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
@@ -109,6 +116,7 @@
             Edit
           </el-button>
           <el-button 
+            v-can:delete="'warehouseTypeToolStripMenuItem'"
             size="small"
             class="border-none font-bold shadow-sm"
             style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
@@ -191,7 +199,7 @@
     </el-dialog>
 
     <!-- Mobile FAB for Add Warehouse Type -->
-    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'user-list'">
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'warehouseTypeToolStripMenuItem'">
         <button
             @click="openModal()"
             class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"

@@ -15,7 +15,22 @@
       </div>
       <div class="flex gap-2">
         <el-tooltip content="Save Requisition" placement="top">
-          <el-button size="small" class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" @click="handleSave('Submitted')" :loading="saving">Save</el-button>
+          <el-button 
+            v-if="isEdit"
+            v-can:edit="'issueToolStripMenuItem'"
+            size="small" 
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
+            @click="handleSave('Submitted')" 
+            :loading="saving"
+          >Update</el-button>
+          <el-button 
+            v-else
+            v-can:add="'issueToolStripMenuItem'"
+            size="small" 
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
+            @click="handleSave('Submitted')" 
+            :loading="saving"
+          >Save</el-button>
         </el-tooltip>
         <el-tooltip content="Cancel and Go Back" placement="top">
           <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/issue-requisition-lists')">Cancel</el-button>
@@ -416,3 +431,4 @@ const handleSave = async (status) => {
   border-radius: 0 !important;
 }
 </style>
+

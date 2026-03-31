@@ -4,9 +4,10 @@ export default [
     name: 'userList',
     component: () => import('../../views/user/UserListView.vue'),
     meta: {
-      title: 'Create - Aman Group Ltd.',
+      title: 'User List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'user-list'
+      permission: 'userInfoToolStripMenuItem',
+      action: 'readOnly'
     }
   },
   {
@@ -16,7 +17,7 @@ export default [
     meta: {
       title: 'Create - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'profile-view'
+      permission: 'profileToolStripMenuItem'
     }
   },
   {
@@ -26,7 +27,7 @@ export default [
     meta: {
       title: 'Create - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'user-password-change'
+      permission: 'changePasswordToolStripMenuItem'
     }
   },
   {
@@ -36,7 +37,7 @@ export default [
     meta: {
       title: 'User Profile - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'user-profile-view'
+      permission: 'profileToolStripMenuItem'
     }
   },
   {
@@ -46,7 +47,7 @@ export default [
     meta: {
       title: 'Permission - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'permission-list'
+      permission: 'usersPermissionToolStripMenuItem'
     }
   },
   {
@@ -56,7 +57,7 @@ export default [
     meta: {
       title: 'Roles - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'role-list'
+      permission: 'roleToolStripMenuItem'
     }
   },
   {
@@ -66,7 +67,7 @@ export default [
     meta: {
       title: 'AssignUserPermission - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'assign-user-permission'
+      permission: 'userRoleToolStripMenuItem'
     }
   }
 ];
