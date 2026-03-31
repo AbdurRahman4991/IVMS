@@ -2,6 +2,7 @@
   <div class="min-h-screen flex items-center justify-center bg-gray-100">
     <div class="w-full max-w-md p-8 bg-white rounded-2xl shadow-xl">
       <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">Login to Your Account</h2>
+   
       <el-form
         ref="formRef"
         :model="form"
@@ -58,25 +59,26 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useAuthStore } from '../stores/user/auth'
 
+
 const auth = useAuthStore()
+
 const formRef = ref()
 
 const showPass = ref(false)
 
-const companies = ref([
-  { id: 1, name: 'Aman Group Ltd.' },
-  { id: 2, name: 'Aman Cement Ltd.' },
-  { id: 3, name: 'Aman Feed Ltd.' },
-])
+const companies = computed(() => {
+ 
+  return auth.ActiveAccountCompanies;
+})
 
 // Form model
 const form = reactive({
-  company_id: 1,
-  username: '',
-  password: '',
+  company_id: auth.ActiveAccountCompanies.length > 0 ? auth.ActiveAccountCompanies[0].id : null,
+  username: 'saiful.it2',
+  password: 'saiful.it2',
 })
 
 // Validation rules
@@ -85,6 +87,10 @@ const rules = {
   username: [{ required: true, message: 'Username is required', trigger: 'blur' }],
   password: [{ required: true, message: 'Password is required', trigger: 'blur' }],
 }
+
+onMounted(() => {
+  auth.ActiveAccountCompany()
+})
 
 const handleLogin = () => {
   formRef.value.validate((valid) => {

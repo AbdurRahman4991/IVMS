@@ -20,21 +20,19 @@ export const useItemStore = defineStore("item", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/items', { params })
+                const res = await api.get('invitems', { params })
 
-                // console.log('fetch data companies', res)
-                this.items = res.data.items?.data
+                this.items = res.data.data
                 this.pagination = {
-                    current_page: res.data.items?.current_page || 1,
-                    last_page: res.data.items?.last_page || 1,
-                    per_page: res.data.items?.per_page || 10,
-                    total: res.data.items?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useItemStore = defineStore("item", {
 
         async addItem(payload) {
             try {
-                const res = await api.post("/market/item", payload);
+                const res = await api.post("invitems", payload);
 
-                const newItem = res.data.item || res.data.data; // depends on your API response
+                const newItem = res.data.data;
 
-                // Add new items at the beginning of the array reactively
                 this.items.unshift(newItem);
 
-                toastr.success('items created successfully');
+                toastr.success('Item created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newItem;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create items");
+                toastr.error(err.response?.data?.message || "Failed to create Item");
+                throw err;
             }
         },
 
 
         async updateItem(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/item/${payload.id}`, payload);
+                const res = await api.patch(`invitems/${payload.id}`, payload);
 
-                const updatedItem = res.data.item || res.data.data; // depends on your API response
+                const updatedItem = res.data.data;
 
-                // Update the company in the local array
                 const index = this.items.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.items.splice(index, 1, updatedItem); // reactive replacement
+                    this.items.splice(index, 1, updatedItem);
                 }
 
-                // Optional: refetch first page if needed
-                await this.fetchItems(1);
-
-                toastr.success('items updated successfully');
+                toastr.success('Item updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useItemStore = defineStore("item", {
 
         async deleteItem(id) {
             try {
-                await api.delete(`/market/item/${id}`);
+                await api.delete(`invitems/${id}`);
                 this.items = this.items.filter(t => t.id !== id);
-                toastr.success('item deleted successfully');
+                toastr.success('Item deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

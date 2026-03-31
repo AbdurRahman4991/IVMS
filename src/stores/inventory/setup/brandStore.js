@@ -16,78 +16,67 @@ export const useBrandStore = defineStore("brand", {
     }),
 
     actions: {
-        async fetchBrand(page = 1) {
+        async fetchBrands(page = 1) {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/brands', { params })
+                const res = await api.get('invitembrands', { params })
 
-                // console.log('fetch data companies', res)
-                this.brands = res.data.brands?.data
+                this.brands = res.data.data
                 this.pagination = {
-                    current_page: res.data.brands?.current_page || 1,
-                    last_page: res.data.brands?.last_page || 1,
-                    per_page: res.data.brands?.per_page || 10,
-                    total: res.data.brands?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
         },
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchBrand(page);
+                this.fetchBrands(page);
             }
         },
        
 
         async addBrand(payload) {
             try {
-                const res = await api.post("/market/brand", payload);
+                const res = await api.post("invitembrands", payload);
 
-                const newBrand = res.data.brand || res.data.data; // depends on your API response
+                const newBrand = res.data.data;
 
-                // Add new brands at the beginning of the array reactively
                 this.brands.unshift(newBrand);
 
-                toastr.success('brands created successfully');
+                toastr.success('Brand created successfully');
 
                 return newBrand;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create brands");
+                toastr.error(err.response?.data?.message || "Failed to create Brand");
                 throw err;
             }
         },
 
 
         async updateBrand(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/brand/${payload.id}`, payload);
+                const res = await api.patch(`invitembrands/${payload.id}`, payload);
 
-                const updatedBrand = res.data.Brand || res.data.data; // depends on your API response
+                const updatedBrand = res.data.data;
 
-                // Update the company in the local array
                 const index = this.brands.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.brands.splice(index, 1, updatedBrand); // reactive replacement
+                    this.brands.splice(index, 1, updatedBrand);
                 }
 
-                // Optional: refetch first page if needed
-                await this.fetchBrand(1);
-
-                toastr.success('item groups updated successfully');
+                toastr.success('Brand updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useBrandStore = defineStore("brand", {
 
         async deleteBrand(id) {
             try {
-                await api.delete(`/market/brand/${id}`);
+                await api.delete(`invitembrands/${id}`);
                 this.brands = this.brands.filter(t => t.id !== id);
                 toastr.success('Brand deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

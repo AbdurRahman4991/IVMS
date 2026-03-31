@@ -20,21 +20,19 @@ export const useFinancialYearStore = defineStore("financialYear", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/financial-years', { params })
+                const res = await api.get('cmntransactionalyears', { params })
 
-                // console.log('fetch data companies', res)
-                this.financialYears = res.data.financialYears?.data
+                this.financialYears = res.data.data
                 this.pagination = {
-                    current_page: res.data.financialYears?.current_page || 1,
-                    last_page: res.data.financialYears?.last_page || 1,
-                    per_page: res.data.financialYears?.per_page || 10,
-                    total: res.data.financialYears?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useFinancialYearStore = defineStore("financialYear", {
 
         async addFinancialYear(payload) {
             try {
-                const res = await api.post("/market/financial-years", payload);
+                const res = await api.post("cmntransactionalyears", payload);
 
-                const newFinancialYear = res.data.financialYear || res.data.data; // depends on your API response
+                const newFinancialYear = res.data.data;
 
-                // Add new financialYears at the beginning of the array reactively
                 this.financialYears.unshift(newFinancialYear);
 
-                toastr.success('FinancialYears created successfully');
+                toastr.success('Financial Year created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newFinancialYear;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create financialYears");
+                toastr.error(err.response?.data?.message || "Failed to create Financial Year");
+                throw err;
             }
         },
 
 
         async updateFinancialYear(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/financial-years/${payload.id}`, payload);
+                const res = await api.patch(`cmntransactionalyears/${payload.id}`, payload);
 
-                const updatedFinancialYear = res.data.financial_year || res.data.data; // depends on your API response
+                const updatedFinancialYear = res.data.data;
 
-                // Update the company in the local array
                 const index = this.financialYears.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.financialYears.splice(index, 1, updatedFinancialYear); // reactive replacement
+                    this.financialYears.splice(index, 1, updatedFinancialYear);
                 }
 
-                // Optional: refetch first page if needed
-                await this.fetchFinancialYears(1);
-
-                toastr.success('FinancialYears updated successfully');
+                toastr.success('Financial Year updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useFinancialYearStore = defineStore("financialYear", {
 
         async deleteFinancialYear(id) {
             try {
-                await api.delete(`/market/financial-years/${id}`);
+                await api.delete(`cmntransactionalyears/${id}`);
                 this.financialYears = this.financialYears.filter(t => t.id !== id);
-                toastr.success('Financial year deleted successfully');
+                toastr.success('Financial Year deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

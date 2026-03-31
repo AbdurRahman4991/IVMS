@@ -20,21 +20,19 @@ export const useOriginStore = defineStore("origin", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/origins', { params })
+                const res = await api.get('invitemorigins', { params })
 
-                // console.log('fetch data companies', res)
-                this.origins = res.data.origins?.data
+                this.origins = res.data.data
                 this.pagination = {
-                    current_page: res.data.origins?.current_page || 1,
-                    last_page: res.data.origins?.last_page || 1,
-                    per_page: res.data.origins?.per_page || 10,
-                    total: res.data.origins?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,11 +46,10 @@ export const useOriginStore = defineStore("origin", {
 
         async addOrigin(payload) {
             try {
-                const res = await api.post("/market/origin", payload);
+                const res = await api.post("invitemorigins", payload);
 
-                const newOrigin = res.data.origin || res.data.data; // depends on your API response
+                const newOrigin = res.data.data;
 
-                // Add new origins at the beginning of the array reactively
                 this.origins.unshift(newOrigin);
 
                 toastr.success('Origin created successfully');
@@ -60,34 +57,26 @@ export const useOriginStore = defineStore("origin", {
                 return newOrigin;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create origins");
+                toastr.error(err.response?.data?.message || "Failed to create Origin");
                 throw err;
             }
         },
 
 
         async updateOrigin(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/origin/${payload.id}`, payload);
+                const res = await api.patch(`invitemorigins/${payload.id}`, payload);
 
-                const updatedOrigin = res.data.origin || res.data.data; // depends on your API response
+                const updatedOrigin = res.data.data;
 
-                // Update the company in the local array
                 const index = this.origins.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.origins.splice(index, 1, updatedOrigin); // reactive replacement
+                    this.origins.splice(index, 1, updatedOrigin);
                 }
-
-                // Optional: refetch first page if needed
-                await this.fetchOrigins(1);
 
                 toastr.success('Origin updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useOriginStore = defineStore("origin", {
 
         async deleteOrigin(id) {
             try {
-                await api.delete(`/market/origin/${id}`);
+                await api.delete(`invitemorigins/${id}`);
                 this.origins = this.origins.filter(t => t.id !== id);
                 toastr.success('Origin deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

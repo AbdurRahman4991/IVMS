@@ -20,21 +20,19 @@ export const useLocationStore = defineStore("location", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/locations', { params })
+                const res = await api.get('cmnlocations', { params })
 
-                // console.log('fetch data companies', res)
-                this.locations = res.data.locations?.data
+                this.locations = res.data.data
                 this.pagination = {
-                    current_page: res.data.locations?.current_page || 1,
-                    last_page: res.data.locations?.last_page || 1,
-                    per_page: res.data.locations?.per_page || 10,
-                    total: res.data.locations?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useLocationStore = defineStore("location", {
 
         async addLocation(payload) {
             try {
-                const res = await api.post("/market/locations", payload);
+                const res = await api.post("cmnlocations", payload);
 
-                const newLocation = res.data.location || res.data.data; // depends on your API response
+                const newLocation = res.data.data;
 
-                // Add new locations at the beginning of the array reactively
                 this.locations.unshift(newLocation);
 
-                toastr.success('locations created successfully');
+                toastr.success('Location created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newLocation;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create locations");
+                toastr.error(err.response?.data?.message || "Failed to create Location");
+                throw err;
             }
         },
 
 
         async updateLocation(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/locations/${payload.id}`, payload);
+                const res = await api.patch(`cmnlocations/${payload.id}`, payload);
 
-                const updatedLocation = res.data.location || res.data.data; // depends on your API response
+                const updatedLocation = res.data.data;
 
-                // Update the company in the local array
                 const index = this.locations.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.locations.splice(index, 1, updatedLocation); // reactive replacement
+                    this.locations.splice(index, 1, updatedLocation);
                 }
 
-                // Optional: refetch first page if needed
-                await this.fetchLocations(1);
-
-                toastr.success('locations updated successfully');
+                toastr.success('Location updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useLocationStore = defineStore("location", {
 
         async deleteLocation(id) {
             try {
-                await api.delete(`/market/locations/${id}`);
+                await api.delete(`cmnlocations/${id}`);
                 this.locations = this.locations.filter(t => t.id !== id);
-                toastr.success('Location  deleted successfully');
+                toastr.success('Location deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

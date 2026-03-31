@@ -20,21 +20,19 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/warehouseTypes', { params })
+                const res = await api.get('invwarehousetypes', { params })
 
-                // console.log('fetch data companies', res)
-                this.warehouseTypes = res.data.warehouseTypes?.data
+                this.warehouseTypes = res.data.data
                 this.pagination = {
-                    current_page: res.data.warehouseTypes?.current_page || 1,
-                    last_page: res.data.warehouseTypes?.last_page || 1,
-                    per_page: res.data.warehouseTypes?.per_page || 10,
-                    total: res.data.warehouseTypes?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
 
         async addWarehouseType(payload) {
             try {
-                const res = await api.post("/market/warehouseTypes", payload);
+                const res = await api.post("invwarehousetypes", payload);
 
-                const newWarehouseType = res.data.warehouseType || res.data.data; // depends on your API response
+                const newWarehouseType = res.data.data;
 
-                // Add new warehouseTypes at the beginning of the array reactively
                 this.warehouseTypes.unshift(newWarehouseType);
 
-                toastr.success('WarehouseTypes created successfully');
+                toastr.success('Warehouse Type created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newWarehouseType;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create warehouseTypes");
+                toastr.error(err.response?.data?.message || "Failed to create Warehouse Type");
+                throw err;
             }
         },
 
 
         async updateWarehouseType(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/warehouseTypes/${payload.id}`, payload);
+                const res = await api.patch(`invwarehousetypes/${payload.id}`, payload);
 
-                const updatedWarehouseType = res.data.warehouseType || res.data.data; // depends on your API response
+                const updatedWarehouseType = res.data.data;
 
-                // Update the company in the local array
                 const index = this.warehouseTypes.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.warehouseTypes.splice(index, 1, updatedWarehouseType); // reactive replacement
+                    this.warehouseTypes.splice(index, 1, updatedWarehouseType);
                 }
 
-                // Optional: refetch first page if needed
-                await this.fetchWarehouseTypes(1);
-
-                toastr.success('WarehouseTypes updated successfully');
+                toastr.success('Warehouse Type updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
 
         async deleteWarehouseType(id) {
             try {
-                await api.delete(`/market/warehouseTypes/${id}`);
+                await api.delete(`invwarehousetypes/${id}`);
                 this.warehouseTypes = this.warehouseTypes.filter(t => t.id !== id);
                 toastr.success('Warehouse Type deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

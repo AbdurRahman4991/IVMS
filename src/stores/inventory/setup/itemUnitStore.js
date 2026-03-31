@@ -20,21 +20,19 @@ export const useItemUnitStore = defineStore("itemUnit", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/item-units', { params })
+                const res = await api.get('invunits', { params })
 
-                // console.log('fetch data companies', res)
-                this.items_units = res.data.items_units?.data
+                this.items_units = res.data.data
                 this.pagination = {
-                    current_page: res.data.items_units?.current_page || 1,
-                    last_page: res.data.items_units?.last_page || 1,
-                    per_page: res.data.items_units?.per_page || 10,
-                    total: res.data.items_units?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -46,61 +44,53 @@ export const useItemUnitStore = defineStore("itemUnit", {
         },
        
 
-        async addItemUom(payload) {
+        async addItemUnit(payload) {
             try {
-                const res = await api.post("/market/item-unit", payload);
+                const res = await api.post("invunits", payload);
 
-                const newItemUnit = res.data.item_unit || res.data.data; // depends on your API response
+                const newItemUnit = res.data.data;
 
-                // Add new items_units at the beginning of the array reactively
                 this.items_units.unshift(newItemUnit);
 
-                toastr.success('items_units created successfully');
+                toastr.success('Item Unit created successfully');
 
                 return newItemUnit;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create items_units");
+                toastr.error(err.response?.data?.message || "Failed to create Item Unit");
                 throw err;
             }
         },
 
 
-        async updateItemUom(payload) {
-            // console.log('Payload data:', payload);
-
+        async updateItemUnit(payload) {
             try {
-                const res = await api.patch(`/market/item-unit/${payload.id}`, payload);
+                const res = await api.patch(`invunits/${payload.id}`, payload);
 
-                const updatedItemGroup = res.data.item_group || res.data.data; // depends on your API response
+                const updatedItemUnit = res.data.data;
 
-                // Update the company in the local array
                 const index = this.items_units.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.items_units.splice(index, 1, updatedItemGroup); // reactive replacement
+                    this.items_units.splice(index, 1, updatedItemUnit);
                 }
 
-                // Optional: refetch first page if needed
-                await this.fetchItemUnits(1);
-
-                toastr.success('item groups updated successfully');
+                toastr.success('Item Unit updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
 
 
 
-        async deleteItemUom(id) {
+        async deleteItemUnit(id) {
             try {
-                await api.delete(`/market/item-unit/${id}`);
+                await api.delete(`invunits/${id}`);
                 this.items_units = this.items_units.filter(t => t.id !== id);
-                toastr.success('item group deleted successfully');
+                toastr.success('Item Unit deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

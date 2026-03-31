@@ -22,10 +22,11 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       if (!id) return null
       this.loading = true
       try {
-        const res = await api.get(`/inventory/store-received/${id}`)
+        const res = await api.get(`invstorerequisitions/${id}`)
         return res.data.data
       } catch (err) {
         console.error('Fetch Store Requisition failed:', err)
+        toastr.error('Failed to fetch Store Requisition details')
         return null
       } finally {
         this.loading = false
@@ -34,17 +35,18 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
     async fetchStoreRequisitions(page = 1) {
       this.loading = true
       try {
-        const params = { page, per_page: this.pagination.per_page, ...this.filters }
-        const res = await api.get('/inventory/store-received', { params })
+        const params = { PageNumber: page, PageSize: this.pagination.per_page, ...this.filters }
+        const res = await api.get('invstorerequisitions', { params })
         this.storeRequisitions = res.data.data || []
         this.pagination = {
-          current_page: res.data.current_page || 1,
-          last_page: res.data.last_page || 1,
-          per_page: res.data.per_page || 10,
-          total: res.data.total || 0,
+          current_page: res.data.pageNumber || 1,
+          last_page: res.data.totalPages || 1,
+          per_page: res.data.pageSize || 10,
+          total: res.data.totalCount || 0,
         }
       } catch (err) {
         console.error('Fetch Store Requisitions failed:', err)
+        toastr.error('Failed to fetch Store Requisitions')
       } finally {
         this.loading = false
       }
@@ -53,14 +55,15 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       this.loading = true
       try {
         if (payload.id) {
-          await api.patch(`/inventory/store-received/${payload.id}`, payload)
+          await api.patch(`invstorerequisitions/${payload.id}`, payload)
           toastr.success('Store Requisition updated')
         } else {
-          await api.post('/inventory/store-received', payload)
+          await api.post('invstorerequisitions', payload)
           toastr.success('Store Requisition created')
         }
       } catch (err) {
-        toastr.error('Failed to save Store Requisition')
+        console.error('Save Store Requisition failed:', err)
+        toastr.error(err.response?.data?.message || 'Failed to save Store Requisition')
         throw err
       } finally {
         this.loading = false

@@ -20,21 +20,19 @@ export const useSupplierStore = defineStore("supplier", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/suppliers', { params })
+                const res = await api.get('invsuppliers', { params })
 
-                // console.log('fetch data companies', res)
-                this.suppliers = res.data.suppliers?.data
+                this.suppliers = res.data.data
                 this.pagination = {
-                    current_page: res.data.suppliers?.current_page || 1,
-                    last_page: res.data.suppliers?.last_page || 1,
-                    per_page: res.data.suppliers?.per_page || 10,
-                    total: res.data.suppliers?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useSupplierStore = defineStore("supplier", {
 
         async addSupplier(payload) {
             try {
-                const res = await api.post("/market/supplier", payload);
+                const res = await api.post("invsuppliers", payload);
 
-                const newSupplier = res.data.supplier || res.data.data; // depends on your API response
+                const newSupplier = res.data.data;
 
-                // Add new suppliers at the beginning of the array reactively
                 this.suppliers.unshift(newSupplier);
 
-                toastr.success('suppliers created successfully');
+                toastr.success('Supplier created successfully');
 
-                // Optional: refetch first page only if needed for pagination consistency
-                // await this.fetchCompanies(1);
+                return newSupplier;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create suppliers");
+                toastr.error(err.response?.data?.message || "Failed to create Supplier");
+                throw err;
             }
         },
 
 
         async updateSupplier(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/supplier/${payload.id}`, payload);
+                const res = await api.patch(`invsuppliers/${payload.id}`, payload);
 
-                const updatedSupplier = res.data.supplier || res.data.data; // depends on your API response
+                const updatedSupplier = res.data.data;
 
-                // Update the company in the local array
                 const index = this.suppliers.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.suppliers.splice(index, 1, updatedSupplier); // reactive replacement
+                    this.suppliers.splice(index, 1, updatedSupplier);
                 }
 
-                // Optional: refetch first page if needed
-                await this.fetchSuppliers(1);
-
-                toastr.success('suppliers updated successfully');
+                toastr.success('Supplier updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useSupplierStore = defineStore("supplier", {
 
         async deleteSupplier(id) {
             try {
-                await api.delete(`/market/supplier/${id}`);
+                await api.delete(`invsuppliers/${id}`);
                 this.suppliers = this.suppliers.filter(t => t.id !== id);
                 toastr.success('Supplier deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

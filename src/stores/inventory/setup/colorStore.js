@@ -20,21 +20,19 @@ export const useColorStore = defineStore("color", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/colors', { params })
+                const res = await api.get('invitemcolors', { params })
 
-                // console.log('fetch data companies', res)
-                this.colors = res.data.colors?.data
+                this.colors = res.data.data
                 this.pagination = {
-                    current_page: res.data.colors?.current_page || 1,
-                    last_page: res.data.colors?.last_page || 1,
-                    per_page: res.data.colors?.per_page || 10,
-                    total: res.data.colors?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useColorStore = defineStore("color", {
 
         async addColor(payload) {
             try {
-                const res = await api.post("/market/color", payload);
+                const res = await api.post("invitemcolors", payload);
 
-                const newColor = res.data.color || res.data.data; // depends on your API response
+                const newColor = res.data.data;
 
-                // Add new Colors at the beginning of the array reactively
                 this.colors.unshift(newColor);
 
-                toastr.success('Colors created successfully');
+                toastr.success('Color created successfully');
 
                 return newColor;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create Colors");
+                toastr.error(err.response?.data?.message || "Failed to create Color");
                 throw err;
             }
         },
 
 
         async updateColor(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/color/${payload.id}`, payload);
+                const res = await api.patch(`invitemcolors/${payload.id}`, payload);
 
-                const updatedColor = res.data.Color || res.data.data; // depends on your API response
+                const updatedColor = res.data.data;
 
-                // Update the company in the local array
                 const index = this.colors.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.Colors.splice(index, 1, updatedColor); // reactive replacement
+                    this.colors.splice(index, 1, updatedColor);
                 }
-
-                // Optional: refetch first page if needed
-                await this.fetchColors(1);
 
                 toastr.success('Color updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useColorStore = defineStore("color", {
 
         async deleteColor(id) {
             try {
-                await api.delete(`/market/Color/${id}`);
-                this.Colors = this.Colors.filter(t => t.id !== id);
+                await api.delete(`invitemcolors/${id}`);
+                this.colors = this.colors.filter(t => t.id !== id);
                 toastr.success('Color deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

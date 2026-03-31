@@ -1,35 +1,68 @@
 import { defineStore } from 'pinia'
+import api from '../../../plugins/axios'
+import toastr from 'toastr'
 
 export const useQCReturnStore = defineStore('qcReturn', {
   state: () => ({
     returns: [],
+    loading: false,
+    pagination: {
+      current_page: 1,
+      last_page: 1,
+      per_page: 10,
+      total: 0,
+    },
     filters: { search: '', status: '' }
   }),
   actions: {
     async fetchReturns(page = 1) {
-      // Mock Data 
-      this.returns = [
-        { id: 1, return_no: 'QC-RET-1001', date: '2025-11-20', qc_ref: 'QC-953/25', items_count: 3, status: 'Completed' },
-      ]
+       this.loading = true
+      try {
+        const params = { PageNumber: page, PageSize: this.pagination.per_page, ...this.filters }
+        const res = await api.get('invqualitycertificatereturns', { params })
+        this.returns = res.data.data || []
+        this.pagination = {
+          current_page: res.data.pageNumber || 1,
+          last_page: res.data.totalPages || 1,
+          per_page: res.data.pageSize || 10,
+          total: res.data.totalCount || 0,
+        }
+      } catch (err) {
+        console.error('Fetch Returns failed:', err)
+        toastr.error('Failed to fetch QC Returns')
+      } finally {
+        this.loading = false
+      }
     },
     async fetchReturn(id) {
-       return {
-          id: id,
-          return_no: 'QC-RET-1001',
-          date: '2025-11-20',
-          qc_ref: 'QC-953/25',
-          cost_center_id: 1,
-          status: 'Completed',
-          remarks: 'Failed secondary inspection',
-          items: [
-            { item_name: 'Item X', code: 'X-01', returned_qty: 15, reason: 'Failed test', warehouse_name: 'Main Store', batch: 'BT-09' }
-          ]
-       }
+       this.loading = true
+      try {
+        const res = await api.get(`invqualitycertificatereturns/${id}`)
+        return res.data.data
+      } catch (err) {
+        console.error('Fetch Return failed:', err)
+        toastr.error('Failed to fetch Return details')
+      } finally {
+        this.loading = false
+      }
     },
     async saveReturn(payload) {
-      return new Promise((resolve) => {
-        setTimeout(() => resolve(true), 500)
-      })
+       this.loading = true
+      try {
+        if (payload.id) {
+          await api.patch(`invqualitycertificatereturns/${payload.id}`, payload)
+          toastr.success('Return updated')
+        } else {
+          await api.post('invqualitycertificatereturns', payload)
+          toastr.success('Return created')
+        }
+      } catch (err) {
+        console.error('Save Return failed:', err)
+        toastr.error(err.response?.data?.message || 'Failed to save Return')
+        throw err
+      } finally {
+        this.loading = false
+      }
     }
   }
 })
