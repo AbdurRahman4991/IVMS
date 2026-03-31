@@ -26,20 +26,21 @@ export const usePOStore = defineStore('poStore', {
       this.loading = true
       try {
         const params = {
-          page,
-          per_page: this.pagination.per_page,
+          PageNumber: page,
+          PageSize: this.pagination.per_page,
           ...this.filters,
         }
-        const res = await api.get('/inventory/purchase-orders', { params })
+        const res = await api.get('invpurchaseorders', { params })
         this.pos = res.data.data || []
         this.pagination = {
-          current_page: res.data.current_page || 1,
-          last_page: res.data.last_page || 1,
-          per_page: res.data.per_page || 10,
-          total: res.data.total || 0,
+          current_page: res.data.pageNumber || 1,
+          last_page: res.data.totalPages || 1,
+          per_page: res.data.pageSize || 10,
+          total: res.data.totalCount || 0,
         }
       } catch (err) {
         console.error('Fetch POs failed:', err)
+        toastr.error('Failed to fetch Purchase Orders')
       } finally {
         this.loading = false
       }
@@ -48,11 +49,12 @@ export const usePOStore = defineStore('poStore', {
     async fetchPO(id) {
       this.loading = true
       try {
-        const res = await api.get(`/inventory/purchase-orders/${id}`)
+        const res = await api.get(`invpurchaseorders/${id}`)
         this.currentPO = res.data.data
         return res.data.data
       } catch (err) {
         console.error('Fetch PO failed:', err)
+        toastr.error('Failed to fetch PO details')
         throw err
       } finally {
         this.loading = false
@@ -64,10 +66,10 @@ export const usePOStore = defineStore('poStore', {
       try {
         let res
         if (payload.id) {
-          res = await api.patch(`/inventory/purchase-orders/${payload.id}`, payload)
+          res = await api.patch(`invpurchaseorders/${payload.id}`, payload)
           toastr.success('PO updated successfully')
         } else {
-          res = await api.post('/inventory/purchase-orders', payload)
+          res = await api.post('invpurchaseorders', payload)
           toastr.success('PO created successfully')
         }
         return res.data.data
@@ -81,7 +83,7 @@ export const usePOStore = defineStore('poStore', {
 
     async cancelPO(id) {
       try {
-        await api.post(`/inventory/purchase-orders/${id}/cancel`)
+        await api.post(`invpurchaseorders/${id}/cancel`)
         toastr.success('PO cancelled successfully')
         await this.fetchPOs(this.pagination.current_page)
       } catch (err) {

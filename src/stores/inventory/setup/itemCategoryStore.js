@@ -20,21 +20,19 @@ export const useCategoryStore = defineStore("category", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/item-category', { params })
+                const res = await api.get('itemcategories', { params })
 
-                // console.log('fetch data companies', res)
-                this.categories = res.data.categories?.data
+                this.categories = res.data.data
                 this.pagination = {
-                    current_page: res.data.categories?.current_page || 1,
-                    last_page: res.data.categories?.last_page || 1,
-                    per_page: res.data.categories?.per_page || 10,
-                    total: res.data.categories?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useCategoryStore = defineStore("category", {
 
         async addCategory(payload) {
             try {
-                const res = await api.post("/market/item-category", payload);
+                const res = await api.post("itemcategories", payload);
 
-                const newCategory = res.data.item_category || res.data.data; // depends on your API response
+                const newCategory = res.data.data;
 
-                // Add new categories at the beginning of the array reactively
                 this.categories.unshift(newCategory);
 
-                toastr.success('categories created successfully');
+                toastr.success('Category created successfully');
 
                 return newCategory;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create categories");
+                toastr.error(err.response?.data?.message || "Failed to create Category");
                 throw err;
             }
         },
 
 
         async updateCategory(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/item-category/${payload.id}`, payload);
+                const res = await api.patch(`itemcategories/${payload.id}`, payload);
 
-                const updatedCategory = res.data.item_category || res.data.data; // depends on your API response
+                const updatedCategory = res.data.data;
 
-                // Update the company in the local array
                 const index = this.categories.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.categories.splice(index, 1, updatedCategory); // reactive replacement
+                    this.categories.splice(index, 1, updatedCategory);
                 }
 
-                // Optional: refetch first page if needed
-                await this.fetchCategories(1);
-
-                toastr.success('item category updated successfully');
+                toastr.success('Category updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useCategoryStore = defineStore("category", {
 
         async deleteCategory(id) {
             try {
-                await api.delete(`/market/item-category/${id}`);
+                await api.delete(`itemcategories/${id}`);
                 this.categories = this.categories.filter(t => t.id !== id);
-                toastr.success('item category deleted successfully');
+                toastr.success('Category deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

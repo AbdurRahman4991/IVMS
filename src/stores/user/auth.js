@@ -6,10 +6,11 @@ import toastr from "toastr"
 export const useAuthStore = defineStore('auth', {
     state: () => ({
         user: JSON.parse(localStorage.getItem('user')) || null,
-        role: JSON.parse(localStorage.getItem('role')) || null,
-        setting: JSON.parse(localStorage.getItem('setting')) || null,
-        dealer: JSON.parse(localStorage.getItem('dealer')) || 0,
-        retailer: JSON.parse(localStorage.getItem('retailer')) || 0,
+        ActiveAccountCompanies: [],
+        roleId: localStorage.getItem('roleId') || null,
+        roleName: localStorage.getItem('roleName') || null,
+        companyId: localStorage.getItem('companyId') || null,
+        companyName: localStorage.getItem('companyName') || null,
         token_type: null,
         token: localStorage.getItem('token') || null,
         Loading: false,
@@ -35,29 +36,40 @@ export const useAuthStore = defineStore('auth', {
                 this.errors[key] = backErrors[key][0];
             }
         },
-        async login(username, password) {
+        // active account/companies
+        async ActiveAccountCompany() {
+            try {
+                const response = await api.get('account/companies')
+                this.ActiveAccountCompanies = response.data || []
+            } catch (err) {
+                this.error = err.response?.data?.message || 'Failed to activate company'
+            }
+        },
+        async login(username, password, company_id) {
             this.Loading = true
             this.error = null
+            // "companyId": 0,
+ 
             try {
-                const response = await api.post('login', { username, password })
-                this.token = response.data.access_token
+                const response = await api.post('account/login', { username, password, companyId: company_id })
+                this.token = response.data.token
                 this.token_type = response.data.token_type
+                this.companyId = response.data.companyId
+                this.companyName = response.data.companyName
                 this.user = response.data.user
-                this.role = response.data.roles
-                this.setting = response.data.setting
-                this.permissions = response.data.permissions
-                this.dealer = response.data.user_territorys.dealer_counts
-                this.retailer = response.data.user_territorys.retailer_counts
+                this.roleId = response.data.roleId
+                this.roleName = response.data.roleName
+                this.permissions = response.data.permissions || []
+             
 
                 api.defaults.headers.common['Authorization'] = `${this.token_type} ${this.token}`
-
                 localStorage.setItem('token', this.token)
                 localStorage.setItem('user', JSON.stringify(this.user))
-                localStorage.setItem('setting', JSON.stringify(this.setting))
-                localStorage.setItem('dealer', JSON.stringify(this.dealer))
-                localStorage.setItem('retailer', JSON.stringify(this.retailer))
-                localStorage.setItem('role', JSON.stringify(this.role))
+                localStorage.setItem('roleId', this.roleId)
+                localStorage.setItem('roleName', this.roleName)
                 localStorage.setItem('permissions', JSON.stringify(this.permissions))
+                localStorage.setItem('companyName', this.companyName)
+                localStorage.setItem('companyId', this.companyId)
 
 
                 // store login timestamp
@@ -65,13 +77,7 @@ export const useAuthStore = defineStore('auth', {
                 this.loginTime = now
                 localStorage.setItem('loginTime', now)
 
-                if (response.data.is_first_login == 1) {
-
-                    await router.push('/change-password');
-                } else {
                     await router.push('/');
-                }
-
                 this.startAutoCheck()
             } catch (err) {
                 this.error = err.response?.data?.message || 'Login Failed'
@@ -83,7 +89,7 @@ export const useAuthStore = defineStore('auth', {
             try {
                 this.error = null
                 this.clearErrors();
-                const response = await api.patch('user/update', {
+                const response = await api.patch('account/profile', {
                     user_id,
                     name,
                     email,
@@ -108,7 +114,7 @@ export const useAuthStore = defineStore('auth', {
             this.Loading = true
             this.error = null
             try {
-                const response = await api.patch('user/update', {
+                const response = await api.patch('account/profile', {
                     user_id,
                     old_password,
                     password,
@@ -139,20 +145,25 @@ export const useAuthStore = defineStore('auth', {
         async fetchPermissions() {
             try {
                 this.isLoadingPermissions = true
-                const res = await api.post('/user/auth-permissions')
+                const res = await api.post('account/permissions')
                 this.permissions = res.data.permissions || []
                 localStorage.setItem('permissions', JSON.stringify(this.permissions))
                 this.hasLoadedPermissions = true
                 return this.permissions
             } catch (err) {
                 console.error('Permission fetch failed', err)
-                throw error
+                throw err
             } finally {
                 this.isLoadingPermissions = false
             }
         },
 
-        logout() {
+        async logout() {
+            try {
+                await api.post('account/logout')
+            } catch (err) {
+                console.error('Logout API call failed', err)
+            }
             this.user = null
             this.token = null
             this.token_type = null
@@ -160,10 +171,7 @@ export const useAuthStore = defineStore('auth', {
             api.defaults.headers.common['Authorization'] = ''
             localStorage.removeItem('token')
             localStorage.removeItem('user')
-            localStorage.removeItem('setting')
             localStorage.removeItem('loginTime')
-            localStorage.removeItem('dealer')
-            localStorage.removeItem('retailer')
             localStorage.removeItem('permissions')
 
             if (this.autoLogoutInterval) clearInterval(this.autoLogoutInterval)
@@ -177,7 +185,6 @@ export const useAuthStore = defineStore('auth', {
             // If permission is a string, check directly
             if (typeof permission === 'string') {
                 return this.permissions.includes(permission)
-                // REMOVE: return next('/access-denied') - this doesn't belong here
             }
 
             // If permission is an array (for backward compatibility)
@@ -194,14 +201,13 @@ export const useAuthStore = defineStore('auth', {
             api.defaults.headers.common['Authorization'] = `${this.token_type} ${this.token}`
 
             try {
-                const res = await api.get('/user/check')
+                const res = await api.get('account/profile')
                 if (res.data.status === true) {
                     this.user = res.data.user
                     this.permissions = res.data.permissions || []
-                    this.setting = res.data.setting || null
+                    
 
                     localStorage.setItem('user', JSON.stringify(this.user))
-                    localStorage.setItem('setting', JSON.stringify(this.setting))
                     localStorage.setItem('permissions', JSON.stringify(this.permissions))
 
                     if (!localStorage.getItem('loginTime')) {

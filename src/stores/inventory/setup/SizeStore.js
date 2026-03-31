@@ -20,21 +20,19 @@ export const useSizeStore = defineStore("size", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/sizes', { params })
+                const res = await api.get('invitemsizes', { params })
 
-                // console.log('fetch data companies', res)
-                this.sizes = res.data.sizes?.data
+                this.sizes = res.data.data
                 this.pagination = {
-                    current_page: res.data.sizes?.current_page || 1,
-                    last_page: res.data.sizes?.last_page || 1,
-                    per_page: res.data.sizes?.per_page || 10,
-                    total: res.data.sizes?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useSizeStore = defineStore("size", {
 
         async addSize(payload) {
             try {
-                const res = await api.post("/market/size", payload);
+                const res = await api.post("invitemsizes", payload);
 
-                const newSize = res.data.size || res.data.data; // depends on your API response
+                const newSize = res.data.data;
 
-                // Add new sizes at the beginning of the array reactively
                 this.sizes.unshift(newSize);
 
-                toastr.success('sizes created successfully');
+                toastr.success('Size created successfully');
 
                 return newSize;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create sizes");
+                toastr.error(err.response?.data?.message || "Failed to create Size");
                 throw err;
             }
         },
 
 
         async updateSize(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/size/${payload.id}`, payload);
+                const res = await api.patch(`invitemsizes/${payload.id}`, payload);
 
-                const updatedSize = res.data.size || res.data.data; // depends on your API response
+                const updatedSize = res.data.data;
 
-                // Update the company in the local array
                 const index = this.sizes.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.sizes.splice(index, 1, updatedSize); // reactive replacement
+                    this.sizes.splice(index, 1, updatedSize);
                 }
-
-                // Optional: refetch first page if needed
-                await this.fetchSizes(1);
 
                 toastr.success('Size updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useSizeStore = defineStore("size", {
 
         async deleteSize(id) {
             try {
-                await api.delete(`/market/size/${id}`);
+                await api.delete(`invitemsizes/${id}`);
                 this.sizes = this.sizes.filter(t => t.id !== id);
                 toastr.success('Size deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

@@ -34,49 +34,29 @@ export const useUserStore = defineStore("userStore", {
             }
         },
        
-        /**
-         * 📄 Fetch users (with filters & pagination)
-         */
         async fetchUsers(page = 1) {
             this.loading = true;
             this.error = null;
 
             try {
-                // ফিল্টারগুলোর মধ্যে যেগুলো ফাঁকা থাকবে সেগুলো প্যারামিটার হিসেবে পাঠাবেন না
                 const params = {
-                    current_page: page,
-                    per_page: this.pagination.per_page,
-                    filters: this.filters,
+                    PageNumber: page,
+                    PageSize: this.pagination.per_page,
+                    ...this.filters
                 };
 
-                // console.log("Fetching users with params:", params);
+                const res = await api.get("susers", { params });
 
-                const res = await api.get("/market/territory-user-mappings", { params });
-
-                // console.log("API response usrs:", res.data);
-
-                if (res.data.status) {
-                    this.users = res.data.users?.data || [];
-                    // console.log('retailerdde', res.data.users)
-                    this.pagination = {
-                        current_page: res.data.users?.current_page || 1,
-                        last_page: res.data.users?.last_page || 1,
-                        per_page: res.data.users?.per_page || 10,
-                        total: res.data.users?.total || 0,
-                    };
-                } else {
-                    this.error = "Invalid API response format";
-                    // console.warn("Invalid response format", res.data);
-                }
+                this.users = res.data.data || [];
+                this.pagination = {
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
+                };
             } catch (err) {
-                console.error("Axios catch triggered", err);
-                if (err.response) {
-                    this.error = err.response.data.message || "API responded with an error";
-                } else if (err.request) {
-                    this.error = "No response from server";
-                } else {
-                    this.error = err.message;
-                }
+                console.error("Fetch users failed", err);
+                toastr.error("Failed to fetch users");
             } finally {
                 this.loading = false;
             }
@@ -88,185 +68,90 @@ export const useUserStore = defineStore("userStore", {
         },
 
         async fetchUserFilter(query = "") {
-
-            // console.log('user search', query)
             this.loading = true;
             this.error = null;
             try {
-                const response = await api.get("market/territory-user-mappings/userByThanaFilter", {
+                const response = await api.get("susers", {
                     params: { search: query },
                 });
-                // console.log('user data lissts', response.data.users)
-                this.filterUsers = response.data.users;
+                this.filterUsers = response.data.data;
             } catch (error) {
-                this.error =
-                    error.response?.data?.message || "Failed to fetch retailer data.";
+                console.error("Fetch user filter failed", error);
             } finally {
                 this.loading = false;
             }
         },
-        async fetchRoleFilter(query = "") {
-
-            // console.log('user search', query)
+        async fetchRoleFilter() {
             this.loading = true;
-            this.error = null;
             try {
-                const response = await api.get("market/territory-user-mappings/userByRoleFilter");
-                console.log('role data lissts', response.data.roles)
-                this.filterRoles = response.data.roles;
+                const response = await api.get("sroles");
+                this.filterRoles = response.data.data;
             } catch (error) {
-                this.error =
-                    error.response?.data?.message || "Failed to fetch retailer data.";
+                console.error("Fetch role filter failed", error);
             } finally {
                 this.loading = false;
             }
         },
 
-
-
-        /**
-         * ➕ Create retailer
-         */
         async createUser(data) {
-
             try {
                 this.loading = true
                 this.clearErrors()
 
-                const res = await api.post("/market/territory-user-mappings", data);
-                // console.log("Create user response:ccccdf", res.data);
-                if (res.data.status) {
-                    this.fetchUsers(); // refresh list
-                    toastr.success(res.data.message || "User created successfully");
-                }
-                // success message
+                const res = await api.post("susers", data);
+                const newUser = res.data.data;
+                this.users.unshift(newUser);
+                toastr.success("User created successfully");
+                return newUser;
             } catch (error) {
                 if (error.response && error.response.status === 422) {
-                    // Laravel validation errors
-                    const errors = error.response.data.errors;
-                    this.setErrors(errors);
-                    // Optional: show all errors in toast or save to reactive variable
-                    for (const key in errors) {
-                        toastr.error(errors[key][0]); // show first error for each field
-                    }
-                } else {
-                    toastr.error("Something went wrong");
-                    console.error("Add failed:", error);
+                    this.setErrors(error.response.data.errors);
                 }
-                console.error("Failed to create retailer:", error);
-                throw error;
-            } finally {
-                this.loading = false
-            }
-        },
-        async userProfileShow(username) {
-
-            try {
-                const response = await api.get(`market/territory-user-mappings/user-profile/${username}`)
-                // console.log('User Profile Response:', response.data)
-                this.user_profile = response.data
-                return this.user_profile
-            } catch (err) {
-                this.error = err.response?.data?.message || 'Fetch User Profile Failed'
-                throw err
-            }
-        },
-
-        async singleUserUpdate(id, data) {
-            try {
-                this.loading = true
-                this.clearErrors()
-                const res = await api.patch(`/market/territory-user-mappings/user-Update/${id}`, data);
-                if (res.data.status) {
-                    this.fetchUsers();
-                    toastr.success(res.data.message || "User updated successfully");
-                }
-                return res.data;
-            } catch (error) {
-                if (error.response && error.response.status === 422) {
-                    // Laravel validation errors
-                    const errors = error.response.data.errors;
-                    this.setErrors(errors);
-                    // Optional: show all errors in toast or save to reactive variable
-                    for (const key in errors) {
-                        toastr.error(errors[key][0]); // show first error for each field
-                    }
-                } else {
-                    toastr.error("Something went wrong");
-                    console.error("Add failed:", error);
-                }
-                console.error("Failed to update retailer:", error);
+                toastr.error(error.response?.data?.message || "Something went wrong");
                 throw error;
             } finally {
                 this.loading = false
             }
         },
 
-
-        /**
-         * ✏️ Update retailer
-         */
-        async updateUser(id, data) {
+        async updateUser(payload) {
             try {
                 this.loading = true
                 this.clearErrors()
-                const res = await api.patch(`/market/territory-user-mappings/${id}`, data);
-                if (res.data.status) {
-                    this.fetchUsers();
-                    toastr.success(res.data.message || "User updated successfully");
+                const res = await api.patch(`susers/${payload.id}`, payload);
+                const updatedUser = res.data.data;
+                const index = this.users.findIndex(u => u.id === payload.id);
+                if (index !== -1) {
+                    this.users.splice(index, 1, updatedUser);
                 }
-                return res.data;
+                toastr.success("User updated successfully");
+                return updatedUser;
             } catch (error) {
                 if (error.response && error.response.status === 422) {
-                    // Laravel validation errors
-                    const errors = error.response.data.errors;
-                    this.setErrors(errors);
-                    // Optional: show all errors in toast or save to reactive variable
-                    for (const key in errors) {
-                        toastr.error(errors[key][0]); // show first error for each field
-                    }
-                } else {
-                    toastr.error("Something went wrong");
-                    console.error("Add failed:", error);
+                    this.setErrors(error.response.data.errors);
                 }
-                console.error("Failed to update retailer:", error);
+                toastr.error(error.response?.data?.message || "Something went wrong");
                 throw error;
             } finally {
                 this.loading = false
             }
         },
 
-
-        /**
-         * ❌ Delete retailer
-         */
         async deleteUser(id) {
             try {
-                const res = await api.delete(`/market/territory-user-mappings/${id}`);
-                if (res.data.status) {
-                    this.fetchUsers();
-                }
-                return res.data;
+                await api.delete(`susers/${id}`);
+                this.users = this.users.filter((t) => t.id !== id);
+                toastr.success("User deleted successfully");
             } catch (err) {
-                console.error("Failed to delete retailer:", err);
-                throw err.response?.data || err;
+                console.error("Failed to delete user:", err);
+                toastr.error(err.response?.data?.message || "Delete failed");
+                throw err;
             }
         },
 
-        /**
-         * 🔍 Update filters & reload data
-         */
         async applyFilters(filters = {}) {
-            this.filters = { ...this.filters, ...filters, page: 1 };
-            await this.fetchUsers();
-        },
-
-        /**
-         * 📄 Change page
-         */
-        async changePage(page) {
-            this.filters.page = page;
-            await this.fetchUsers();
+            this.filters = { ...this.filters, ...filters };
+            await this.fetchUsers(1);
         },
     },
 });

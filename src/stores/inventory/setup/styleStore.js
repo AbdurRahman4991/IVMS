@@ -2,7 +2,7 @@ import { defineStore } from "pinia";
 import api from "../../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
 import toastr from "toastr";
 
-export const useStyleStore = defineStore("size", {
+export const useStyleStore = defineStore("style", {
     state: () => ({
         styles: [],
         loading: false,
@@ -20,21 +20,19 @@ export const useStyleStore = defineStore("size", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/styles', { params })
+                const res = await api.get('invitemstyles', { params })
 
-                // console.log('fetch data companies', res)
-                this.styles = res.data.styles?.data
+                this.styles = res.data.data
                 this.pagination = {
-                    current_page: res.data.styles?.current_page || 1,
-                    last_page: res.data.styles?.last_page || 1,
-                    per_page: res.data.styles?.per_page || 10,
-                    total: res.data.styles?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useStyleStore = defineStore("size", {
 
         async addStyle(payload) {
             try {
-                const res = await api.post("/market/style", payload);
+                const res = await api.post("invitemstyles", payload);
 
-                const newStyle = res.data.style || res.data.data; // depends on your API response
+                const newStyle = res.data.data;
 
-                // Add new styles at the beginning of the array reactively
                 this.styles.unshift(newStyle);
 
-                toastr.success('styles created successfully');
+                toastr.success('Style created successfully');
 
                 return newStyle;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create styles");
+                toastr.error(err.response?.data?.message || "Failed to create Style");
                 throw err;
             }
         },
 
 
         async updateStyle(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/style/${payload.id}`, payload);
+                const res = await api.patch(`invitemstyles/${payload.id}`, payload);
 
-                const updatedStyle = res.data.style || res.data.data; // depends on your API response
+                const updatedStyle = res.data.data;
 
-                // Update the company in the local array
                 const index = this.styles.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.styles.splice(index, 1, updatedStyle); // reactive replacement
+                    this.styles.splice(index, 1, updatedStyle);
                 }
-
-                // Optional: refetch first page if needed
-                await this.fetchStyles(1);
 
                 toastr.success('Style updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useStyleStore = defineStore("size", {
 
         async deleteStyle(id) {
             try {
-                await api.delete(`/market/style/${id}`);
+                await api.delete(`invitemstyles/${id}`);
                 this.styles = this.styles.filter(t => t.id !== id);
                 toastr.success('Style deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },

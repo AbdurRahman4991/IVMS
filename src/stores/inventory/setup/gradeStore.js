@@ -20,21 +20,19 @@ export const useGradeStore = defineStore("grade", {
 
             this.loading = true
             const params = {
-                current_page: page,
-                per_page: this.pagination.per_page,
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('/market/grades', { params })
+                const res = await api.get('invitemgrades', { params })
 
-                // console.log('fetch data companies', res)
-                this.grades = res.data.grades?.data
+                this.grades = res.data.data
                 this.pagination = {
-                    current_page: res.data.grades?.current_page || 1,
-                    last_page: res.data.grades?.last_page || 1,
-                    per_page: res.data.grades?.per_page || 10,
-                    total: res.data.grades?.total || 0,
+                    current_page: res.data.pageNumber || 1,
+                    last_page: res.data.totalPages || 1,
+                    per_page: res.data.pageSize || 10,
+                    total: res.data.totalCount || 0,
                 };
-                // console.log('fetch companyslist', res.data.companies?.data);
             } finally {
                 this.loading = false
             }
@@ -48,46 +46,37 @@ export const useGradeStore = defineStore("grade", {
 
         async addGrade(payload) {
             try {
-                const res = await api.post("/market/grade", payload);
+                const res = await api.post("invitemgrades", payload);
 
-                const newGrade = res.data.grade || res.data.data; // depends on your API response
+                const newGrade = res.data.data;
 
-                // Add new grades at the beginning of the array reactively
                 this.grades.unshift(newGrade);
 
-                toastr.success('grades created successfully');
+                toastr.success('Grade created successfully');
 
                 return newGrade;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create grades");
+                toastr.error(err.response?.data?.message || "Failed to create Grade");
                 throw err;
             }
         },
 
 
         async updateGrade(payload) {
-            // console.log('Payload data:', payload);
-
             try {
-                const res = await api.patch(`/market/grade/${payload.id}`, payload);
+                const res = await api.patch(`invitemgrades/${payload.id}`, payload);
 
-                const updatedGrade = res.data.grade || res.data.data; // depends on your API response
+                const updatedGrade = res.data.data;
 
-                // Update the company in the local array
                 const index = this.grades.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.grades.splice(index, 1, updatedGrade); // reactive replacement
+                    this.grades.splice(index, 1, updatedGrade);
                 }
-
-                // Optional: refetch first page if needed
-                await this.fetchGrades(1);
 
                 toastr.success('Grade updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-
-                // Optional: show toast for error
                 toastr.error(err.response?.data?.message || 'Update failed');
             }
         },
@@ -96,11 +85,12 @@ export const useGradeStore = defineStore("grade", {
 
         async deleteGrade(id) {
             try {
-                await api.delete(`/market/grade/${id}`);
+                await api.delete(`invitemgrades/${id}`);
                 this.grades = this.grades.filter(t => t.id !== id);
                 toastr.success('Grade deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
+                toastr.error(err.response?.data?.message || 'Delete failed');
             }
         },
     },
