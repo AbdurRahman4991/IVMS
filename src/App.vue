@@ -164,8 +164,8 @@
 
   <!-- Main Content -->
   <main class="mt-16 " v-if="auth.token">
-    <SplashScreen v-if="showSplash" @loaded="onSplashComplete" />
-    <router-view />
+    <SplashScreen v-if="showSplash || !isAppReady" @loaded="onSplashComplete" />
+    <router-view v-if="isAppReady" />
   </main>
 
   <Login v-else />
@@ -201,6 +201,7 @@ const themeStore = useThemeStore()
 const currentYear = new Date().getFullYear()
 
 const showSplash = ref(true)
+const isAppReady = ref(false)
 const onSplashComplete = () => (showSplash.value = false)
 
 // Dropdown states + refs
@@ -277,10 +278,19 @@ watch(
 onMounted(async () => {
   themeStore.applyTheme()
 
+  // ✅ Re-hydrate session + refresh permissions from server on every page load
+  // Wait for initialize() to complete so permissions are ready BEFORE menu renders
+  if (auth.token) {
+    await auth.initialize()
+  }
+
   // Ensure companies are fetched if not present
   if (!auth.userCompanies.length) {
     await auth.fetchUserCompanies()
   }
+
+  // ✅ Mark app as ready — this unblocks router-view and menu rendering
+  isAppReady.value = true
 
   document.addEventListener('click', handleClickOutside)
 })

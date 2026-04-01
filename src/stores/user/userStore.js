@@ -35,6 +35,7 @@ export const useUserStore = defineStore("userStore", {
         },
        
         async fetchUsers(page = 1) {
+          
             this.loading = true;
             this.error = null;
 
@@ -44,6 +45,7 @@ export const useUserStore = defineStore("userStore", {
                     PageSize: this.pagination.per_page,
                     ...this.filters
                 };
+                console.log("Fetch users response:", );
 
                 const res = await api.get("users", { params });
 

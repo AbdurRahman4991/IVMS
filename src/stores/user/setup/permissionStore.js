@@ -25,9 +25,10 @@ export const usePermissionStore = defineStore("permission", {
                 PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('spermissions', { params })
+                const res = await api.get('resources', { params })
+                console.log("Fetch permissions response:", res.data);
 
-                this.permissions = res.data.data
+                this.permissions = res.data.items
                 this.pagination = {
                     current_page: res.data.pageNumber || 1,
                     last_page: res.data.totalPages || 1,
@@ -46,10 +47,11 @@ export const usePermissionStore = defineStore("permission", {
 
 
         async addPermission(payload) {
+            this.loading = true;
             try {
-                const res = await api.post("spermissions", payload);
+                const res = await api.post("resources", payload);
 
-                const newPermission = res.data.data;
+                const newPermission = res.data.data ?? res.data;
 
                 this.permissions.unshift(newPermission);
 
@@ -60,38 +62,42 @@ export const usePermissionStore = defineStore("permission", {
                 console.error("Add failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to create permission");
                 throw err;
+            } finally {
+                this.loading = false;
             }
         },
 
 
         async updatePermission(payload) {
+            this.loading = true;
             try {
-                const res = await api.patch(`spermissions/${payload.id}`, payload);
+                const id = payload.rId ?? payload.id;
+                const res = await api.patch(`resources/${id}`, payload);
 
-                const updatedPermission = res.data.data;
-
-                const index = this.permissions.findIndex(b => b.id === payload.id);
-                if (index !== -1) {
-                    this.permissions.splice(index, 1, updatedPermission);
-                }
+                await this.fetchPermissions();
 
                 toastr.success('Permission updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
                 toastr.error(err.response?.data?.message || 'Update failed');
+            } finally {
+                this.loading = false;
             }
         },
 
 
 
         async deletePermission(id) {
+            this.loading = true;
             try {
-                await api.delete(`spermissions/${id}`);
-                this.permissions = this.permissions.filter(t => t.id !== id);
+                await api.delete(`resources/${id}`);
+                this.permissions = this.permissions.filter(t => (t.rId ?? t.id) !== id);
                 toastr.success('Permission deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
                 toastr.error(err.response?.data?.message || 'Delete failed');
+            } finally {
+                this.loading = false;
             }
         },
     },

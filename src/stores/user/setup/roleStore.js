@@ -29,7 +29,7 @@ export const useRoleStore = defineStore("role", {
                 PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('sroles', { params })
+                const res = await api.get('roles', { params })
 
                 this.roles = res.data.data
                 this.allPermissions = res.data.allPermissions
@@ -56,7 +56,7 @@ export const useRoleStore = defineStore("role", {
             this.loading = true
 
             try {
-                const res = await api.get(`sroles/${roleId}/assign-users`)
+                const res = await api.get(`roles/${roleId}/assign-users`)
 
                 this.assignUsers = res.data.assignUsers
 
@@ -67,7 +67,7 @@ export const useRoleStore = defineStore("role", {
 
         async addRole(payload) {
             try {
-                const res = await api.post("sroles", payload);
+                const res = await api.post("roles", payload);
 
                 const newRole = res.data.data;
 
@@ -86,7 +86,7 @@ export const useRoleStore = defineStore("role", {
 
         async updateRole(payload) {
             try {
-                const res = await api.patch(`sroles/${payload.id}`, payload);
+                const res = await api.patch(`roles/${payload.id}`, payload);
 
                 const updatedRole = res.data.data;
 
@@ -107,7 +107,7 @@ export const useRoleStore = defineStore("role", {
 
         async deleteRole(id) {
             try {
-                await api.delete(`sroles/${id}`);
+                await api.delete(`roles/${id}`);
                 this.roles = this.roles.filter(t => t.id !== id);
                 toastr.success('Role deleted successfully');
             } catch (err) {
