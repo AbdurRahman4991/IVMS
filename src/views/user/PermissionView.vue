@@ -3,8 +3,8 @@
         <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
             <h2 class="text-xl font-semibold text-gray-700"> Permission Lists</h2>
             <el-button 
-                v-show="user?.id == 1" 
-                v-can="'permission-create'" 
+                
+                v-can:create="'usersPermissionToolStripMenuItem'" 
                 class="lg:!inline-flex !hidden border-none hover:opacity-90 font-bold" 
                 style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
                 @click="openModal()"
@@ -22,28 +22,33 @@
                         <th class="th">SL</th>
                         <th class="th">Name</th>
                         <th class="th">Module</th>
-                        <th class="th" v-show="user?.id == 1" v-can="'permission-edit'">Action</th>
+                        <th class="th" v-can:edit="'usersPermissionToolStripMenuItem'">Action</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="(value, index) in store.permissions" :key="value.id"
+                    <tr v-for="(value, index) in store.permissions" :key="value.rId"
                         :style="{ opacity: 0.9 }">
                         <!-- Serial Number -->
                         <td class="td text-center font-semibold">{{ index + 1 }}</td>
 
                         <td class="td font-mono">
-                            {{ value.name ?? 'N/A' }}
+                            {{ value.rDisplayName ?? 'N/A' }}
                         </td>
                         <td class="td font-mono">
-                            {{ value.module ?? 'N/A' }}
+                            {{ value.rResourceName ?? 'N/A' }}
                         </td>
 
-                        <td class="td " v-show="user?.id == 1" v-can="'permission-edit'">
+                        <td class="td flex items-center justify-center gap-2" v-can:edit="'usersPermissionToolStripMenuItem'">
                             <button @click="openModal(value)" 
-                                class="px-3 py-1 border-none font-bold rounded mr-2 hover:opacity-90 shadow-sm transition-all"
-                                style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
-                                v-show="user?.id == 1" v-can="'permission-edit'">
-                                Edit</button>
+                                class="px-3 py-1 border-none font-bold rounded hover:opacity-90 shadow-sm transition-all text-xs"
+                                style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;">
+                                Edit
+                            </button>
+                            <button @click="deletePermission(value.rId)" 
+                                class="px-3 py-1 border-none font-bold rounded hover:opacity-90 shadow-sm transition-all text-xs"
+                                style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;">
+                                Delete
+                            </button>
                         </td>
                     </tr>
                 </tbody>
@@ -52,25 +57,36 @@
 
         <!-- Mobile Card View -->
         <div class="md:hidden mt-6 space-y-4 pb-20">
-            <div v-for="(value, index) in store.permissions" :key="value.id"
+            <div v-for="(value, index) in store.permissions" :key="value.rId"
                 class="bg-white p-4 rounded-xl shadow border border-gray-100">
                 <div class="flex justify-between items-start mb-2">
                     <span class="text-xs font-bold text-gray-400">#{{ index + 1 }}</span>
                     <span class="px-2 py-0.5 rounded-full text-xs font-semibold" 
-                        :style="{ backgroundColor: moduleColors[value.module], color: '#333' }">
-                        {{ value.module }}
+                        :style="{ backgroundColor: moduleColors[value.rmId], color: '#333' }">
+                        {{ value.rmId }}
                     </span>
                 </div>
-                <h3 class="font-bold text-gray-800 break-all">{{ value.name }}</h3>
+                <h3 class="font-bold text-gray-800 break-all">{{ value.rDisplayName }}</h3>
+                <p class="text-xs text-gray-400 font-mono mt-1">{{ value.rResourceName }}</p>
                 
-                <div class="mt-4 flex justify-end" v-show="user?.id == 1" v-can="'permission-edit'">
+                <div class="mt-4 flex justify-end gap-2">
                     <el-button 
                         size="small"
+                        v-can:edit="'usersPermissionToolStripMenuItem'"
                         class="border-none font-bold shadow-sm"
                         style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
                         @click="openModal(value)"
                     >
                         Edit
+                    </el-button>
+                    <el-button 
+                        size="small"
+                        v-can:delete="'usersPermissionToolStripMenuItem'"
+                        class="border-none font-bold shadow-sm"
+                        style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
+                        @click="deletePermission(value.rId)"
+                    >
+                        Delete
                     </el-button>
                 </div>
             </div>
@@ -84,15 +100,19 @@
         </div>
 
         <el-dialog :title="isEdit ? 'Edit Permission' : 'Add Permission'" v-model="isModalOpen" :width="dialogWidth">
-            <el-form ref="formRef" :model="form" :rules="rules" label-width="140px" enctype="multipart/form-data">
+            <el-form ref="formRef" :model="form" :rules="rules" label-width="140px">
 
-                <!-- permission Name -->
-                <el-form-item label="permission Name" prop="name">
-                    <el-input v-model="form.name" placeholder="Enter permission name" />
+                <!-- Display Name -->
+                <el-form-item label="Display Name" prop="rDisplayName">
+                    <el-input v-model="form.rDisplayName" placeholder="Enter display name" />
                 </el-form-item>
 
-                <el-form-item label="Module Name" prop="module">
-                    <el-input v-model="form.module" placeholder="Enter Module name" />
+                <el-form-item label="Resource Name" prop="rResourceName">
+                    <el-input v-model="form.rResourceName" placeholder="Enter resource name (e.g. GlobalMenu)" />
+                </el-form-item>
+
+                <el-form-item label="Module ID" prop="rmId">
+                    <el-input v-model="form.rmId" placeholder="e.g. 02" />
                 </el-form-item>
             </el-form>
 
@@ -116,7 +136,7 @@
         </el-dialog>
 
         <!-- Mobile FAB for Add Permission -->
-        <div class="lg:hidden fixed bottom-6 right-6 z-50" v-show="user?.id == 1" v-can="'permission-create'">
+        <div class="lg:hidden fixed bottom-6 right-6 z-50" v-can="'permission-create'">
             <button
                 @click="openModal()"
                 class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
@@ -140,7 +160,7 @@ import { usePermissionStore } from '@/stores/user/setup/permissionStore';
 
 const store = usePermissionStore()
 const user = JSON.parse(localStorage.getItem('user')) || null
-const form = ref({ id: null, name: '', module: '' })
+const form = ref({ rId: null, rDisplayName: '', rResourceName: '', rmId: '' })
 const formRef = ref();
 const isModalOpen = ref(false)
 const isEdit = ref(false)
@@ -171,19 +191,19 @@ const dialogWidth = computed(() => {
 
 
 const rules = {
-    name: [{ required: true, message: "name is required", trigger: "blur" }],
-    module: [{ required: true, message: "module is required", trigger: "blur" }],
+    rDisplayName: [{ required: true, message: "Display name is required", trigger: "blur" }],
+    rResourceName: [{ required: true, message: "Resource name is required", trigger: "blur" }],
 };
 
 
 // Assign a color to each module
 const moduleColors = computed(() => {
-    const colors = ['#FDE2E2', '#DFF6DD', '#D0E7FF', '#FFF3CD', '#E9D5FF'] // red, green, blue, yellow, purple
+    const colors = ['#FDE2E2', '#DFF6DD', '#D0E7FF', '#FFF3CD', '#E9D5FF']
     const map = {}
     let idx = 0
     store.permissions.forEach(p => {
-        if (!map[p.module]) {
-            map[p.module] = colors[idx % colors.length]
+        if (!map[p.rmId]) {
+            map[p.rmId] = colors[idx % colors.length]
             idx++
         }
     })
@@ -197,12 +217,10 @@ function openModal(item = null) {
         // Edit mode
         isEdit.value = true;
         form.value = { ...item };
-
-
     } else {
         // Create mode
         isEdit.value = false;
-        form.value = { id: null, name: '' };
+        resetForm();
     }
 
     isModalOpen.value = true;
@@ -238,11 +256,11 @@ async function savePermission() {
 
 function resetForm() {
     form.value = {
-        id: '',
-        name: '',
-
+        rId: null,
+        rDisplayName: '',
+        rResourceName: '',
+        rmId: '',
     };
-
 }
 
 function deletePermission(id) {

@@ -346,12 +346,28 @@ export const useAuthStore = defineStore('auth', {
             try {
                 const res = await api.get('account/profile')
                 
-                if (res.data && (res.data.user || res.data.status === true)) {
-                    this.user = res.data.user
-                    this.permissions = res.data.permissions || []
-                    
+                // Handle multiple possible response shapes from the backend
+                const userData = res.data?.user || (res.data?.id ? res.data : null)
+                const serverPerms = res.data?.permissions
+
+                if (userData) {
+                    this.user = userData
                     localStorage.setItem('user', JSON.stringify(this.user))
-                    localStorage.setItem('permissions', JSON.stringify(this.permissions))
+
+                    // ✅ Only update permissions if the server actually returned them (non-empty)
+                    // If the profile endpoint doesn't include permissions, keep the existing ones
+                    if (serverPerms && serverPerms.length > 0) {
+                        this.permissions = serverPerms
+                        localStorage.setItem('permissions', JSON.stringify(this.permissions))
+                        console.log(`[Auth] Permissions refreshed: ${serverPerms.length} rules loaded.`)
+                    } else {
+                        // Restore from localStorage if Pinia state is empty (e.g. after hot reload)
+                        const stored = localStorage.getItem('permissions')
+                        if (stored && this.permissions.length === 0) {
+                            this.permissions = JSON.parse(stored)
+                        }
+                        console.log(`[Auth] Profile loaded, keeping ${this.permissions.length} existing permissions.`)
+                    }
 
                     if (!localStorage.getItem('loginTime')) {
                         const now = Date.now()
@@ -360,12 +376,25 @@ export const useAuthStore = defineStore('auth', {
                     }
                     console.log("[Auth] Session initialized successfully.");
                 } else {
-                    this.logout()
+                    // Profile response missing user — keep existing localStorage session
+                    console.warn("[Auth] Profile response shape unexpected, keeping existing session from localStorage.");
+                    // Restore permissions from localStorage into Pinia state if empty
+                    const stored = localStorage.getItem('permissions')
+                    if (stored && this.permissions.length === 0) {
+                        this.permissions = JSON.parse(stored)
+                    }
                 }
             } catch (err) {
                 console.error("[Auth] Initialization failed:", err);
+                // Only force logout on explicit auth errors (401/403), NOT on 500 server errors
                 if (err.response?.status === 401 || err.response?.status === 403) {
                     this.logout()
+                }
+                // For any other error (500, network), restore permissions from localStorage
+                const stored = localStorage.getItem('permissions')
+                if (stored && this.permissions.length === 0) {
+                    this.permissions = JSON.parse(stored)
+                    console.log(`[Auth] Restored ${this.permissions.length} permissions from localStorage after error.`)
                 }
             }
         },

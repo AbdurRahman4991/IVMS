@@ -59,6 +59,18 @@
   --list-btn-bg: #6366f1;
   --list-btn-color: #ffffff;
 
+  /* Semantic aliases — keep backward compat with existing views */
+  --primary-btn-bg: var(--add-btn-bg);
+  --primary-btn-color: var(--add-btn-color);
+  --success-btn-bg: var(--save-btn-bg);
+  --success-btn-color: var(--save-btn-color);
+  --warning-btn-bg: var(--reset-btn-bg);
+  --warning-btn-color: var(--reset-btn-color);
+  --danger-btn-bg: var(--cancel-btn-bg);
+  --danger-btn-color: var(--cancel-btn-color);
+  --info-btn-bg: var(--show-btn-bg);
+  --info-btn-color: var(--show-btn-color);
+
   --section-gap: 160px;
 }
 

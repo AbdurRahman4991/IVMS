@@ -12,53 +12,37 @@ api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
     const tokenType = localStorage.getItem('token_type') || 'Bearer';
     const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const companyIdStr = localStorage.getItem('companyId');
 
     // ✅ Always attach dynamic token type
     if (token) {
         config.headers.Authorization = `${tokenType} ${token}`;
     }
 
-    // ✅ Add user and company context for every request
-    // ✅ Normalize company ID with leading zero if needed (e.g., "1" -> "01")
+    // ✅ Normalize company ID (e.g. "1" → "01")
     let companyId = (companyIdStr && companyIdStr !== 'null' && companyIdStr !== 'undefined') ? companyIdStr : null;
     if (companyId && /^\d+$/.test(String(companyId)) && String(companyId).length === 1) {
         companyId = `0${companyId}`;
-        console.warn(`[Axios] Padded companyId ${companyIdStr} to ${companyId}`);
     }
 
-    if (user?.id || companyId) {
-        // For POST, PUT, PATCH → add to body
-        if (['post', 'put', 'patch'].includes(config.method)) {
-            if (!config.data) config.data = {};
-            if (user?.id) {
-                config.data.user_id = user.id;
-                config.data.user_email = user.email;
-            }
-            if (companyId) {
-                config.data.companyId = companyId;
-                config.data.s_CompanyCId = companyId;
-            }
-        }
-
-        // For DELETE, GET → add to query params & headers
-        if (['get', 'delete'].includes(config.method)) {
-            if (!config.params) config.params = {};
-            if (user?.id) {
-                config.params.user_id = user.id;
-                config.params.user_email = user.email;
-            }
-            if (companyId) {
-                config.params.companyId = companyId;
-                config.params.s_CompanyCId = companyId;
-            }
-        }
-        
-        // Add to headers as well for stateless backend support
-        if (companyId) {
-            config.headers['X-Company-Id'] = String(companyId);
-        }
+    // ✅ Send companyId in header for ALL requests (backend uses this for multi-tenant filtering)
+    if (companyId) {
+        config.headers['X-Company-Id'] = String(companyId);
     }
 
+    // ✅ Also add as query param for GET/DELETE (some ASP.NET endpoints read from query)
+    if (companyId && ['get', 'delete'].includes(config.method)) {
+        if (!config.params) config.params = {};
+        config.params.companyId = companyId;
+    }
+
+    // ✅ Add to body for POST/PUT/PATCH (write operations need company context in body)
+    if (companyId && ['post', 'put', 'patch'].includes(config.method)) {
+        if (!config.data) config.data = {};
+        if (typeof config.data === 'object') {
+            config.data.companyId = companyId;
+        }
+    }
 
     return config;
 });
