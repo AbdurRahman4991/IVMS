@@ -2,6 +2,7 @@ import { defineStore } from "pinia";
 import api from "../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
 import toastr, { clear } from "toastr";
 import { useAuthStore } from "./auth";
+import { mapUserResponse } from "@/models/userModel";
 
 export const useUserStore = defineStore("userStore", {
     state: () => ({
@@ -33,29 +34,28 @@ export const useUserStore = defineStore("userStore", {
                 this.errors[key] = backErrors[key][0];
             }
         },
-       
+
         async fetchUsers(page = 1) {
-          
             this.loading = true;
             this.error = null;
 
             try {
                 const params = {
                     PageNumber: page,
+                    CompanyId:1,
                     PageSize: this.pagination.per_page,
                     ...this.filters
                 };
-                console.log("Fetch users response:", );
 
                 const res = await api.get("users", { params });
-
-                this.users = res.data.data || [];
-                this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
-                };
+                console.log("FULL API RESPONSE:", res.data); // 🔥 add this
+                this.users = res.data.data.items || [];
+                    this.pagination = {
+                      current_page: res.data.data.pageNumber || 1,
+                      last_page: res.data.data.totalPages || 1,
+                      per_page: res.data.data.pageSize || 10,
+                      total: res.data.data.totalCount || 0,
+                    };
             } catch (err) {
                 console.error("Fetch users failed", err);
                 toastr.error("Failed to fetch users");
@@ -76,7 +76,8 @@ export const useUserStore = defineStore("userStore", {
                 const response = await api.get("users", {
                     params: { search: query },
                 });
-                this.filterUsers = response.data.data;
+                //this.filterUsers = response.data.data;
+                this.filterUsers = response.data.items || [];
             } catch (error) {
                 console.error("Fetch user filter failed", error);
             } finally {
@@ -95,12 +96,18 @@ export const useUserStore = defineStore("userStore", {
             }
         },
 
+
+
         async createUser(data) {
+        console.log("request data", data)
+
             try {
                 this.loading = true
                 this.clearErrors()
 
+
                 const res = await api.post("users", data);
+                console.log(res);
                 const newUser = res.data.data;
                 this.users.unshift(newUser);
                 toastr.success("User created successfully");
@@ -118,6 +125,7 @@ export const useUserStore = defineStore("userStore", {
 
         async updateUser(payload) {
             try {
+                console.log("Request data", payload)
                 this.loading = true
                 this.clearErrors()
                 const res = await api.patch(`users/${payload.id}`, payload);

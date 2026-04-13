@@ -15,7 +15,7 @@
             <el-button
               class="!h-10 !w-full lg:!w-auto !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] hover:opacity-90 transition-all border-none font-bold"
               @click="openModal()"
-              v-can="'user-create'"
+              v-can="'costCenterToolStripMenuItem'"
             >
               + Add {{ title }}
             </el-button>
@@ -98,7 +98,6 @@
               <template v-if="field.key === 'roles'">
                 {{ map.roles?.[0]?.name ?? 'N/A' }}
               </template>
-
               <!-- User Map -->
               <template v-else-if="field.key === 'user_map'">
                 <el-tag
@@ -143,9 +142,9 @@
             <td class="td">
               <div class="flex gap-1 justify-center">
                 <el-tooltip content="Edit User" placement="top">
-                  <el-button 
+                  <el-button
                     size="small"
-                    @click="openModal(map)" 
+                    @click="openModal(map)"
                     class="!p-1.5 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all shadow-sm"
                   >
                     <el-icon><Edit /></el-icon>
@@ -284,19 +283,6 @@
             </template>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <!-- Full Name -->
-              <div>
-                <el-form-item label="Full Name" prop="name" class="!mb-1">
-                  <el-input v-model="form.name" placeholder="Enter full name" clearable>
-                    <template #prefix>
-                      <el-icon><User /></el-icon>
-                    </template>
-                  </el-input>
-                </el-form-item>
-                <p v-if="store.errors.name" class="text-xs text-red-500 mt-1">
-                  {{ store.errors.name }}
-                </p>
-              </div>
 
               <!-- Username -->
               <div>
@@ -351,17 +337,17 @@
               <div>
                 <el-form-item label="Company" prop="company" class="!mb-1">
                   <el-select
-                    v-model="form.assign_user_id"
+                    v-model="form.company_id"
                     placeholder="Select company"
                     clearable
                     filterable
-                    :disabled="!userShowFilter"
+                    multiple
                   >
                     <el-option
-                      v-for="option in filterUsers.value"
-                      :key="option.id"
-                      :label="option.name"
-                      :value="option.id"
+                      v-for="company in companies"
+                      :key="company.id"
+                      :label="company.name"
+                      :value="company.id"
                     />
                   </el-select>
                 </el-form-item>
@@ -369,21 +355,26 @@
                   {{ store.errors.company }}
                 </p>
               </div>
-              <!-- Employer Id el-select -->
+              <!-- Role Id el-select -->
               <div>
-                <el-form-item label="Employer ID" prop="employer_id" class="!mb-1">
+                <el-form-item label="Role ID" prop="role_id" class="!mb-1">
                   <el-select
-                    v-model="form.assign_thana_id"
-                    placeholder="Select employer id"
+                    v-model="form.role_id"
+                    placeholder="Select role"
                     clearable
                     filterable
-                    :disabled="!showFilter"
                   >
-                 
+                  <el-option
+                          v-for="r in roles"
+                          :key="r.id"
+                          :label="r.name"
+                          :value="r.id"
+                          />
+
                   </el-select>
                 </el-form-item>
-                <p v-if="store.errors.employer_id" class="text-xs text-red-500 mt-1">
-                  {{ store.errors.employer_id }}
+                <p v-if="store.errors.role_id" class="text-xs text-red-500 mt-1">
+                  {{ store.errors.role_id }}
                 </p>
               </div>
               <!-- Status -->
@@ -492,7 +483,7 @@
 
     <!-- ================= USER MODAL ================= -->
     <el-dialog v-model="userModal" title="Assigned Company List" :width="dialogWidth" destroy-on-close>
-      <template v-if="selectedRow?.assign_users?.length">
+      <template v-if="selectedRow?.companies?.length">
         <!-- ================= DESKTOP TABLE (md+) ================= -->
         <div class="hidden md:block overflow-x-auto rounded-xl shadow-lg bg-white">
           <table class="min-w-full border border-gray-200">
@@ -500,17 +491,17 @@
               <tr class="text-center text-sm uppercase">
                 <th class="px-4 py-3 w-14">SL</th>
                 <th class="px-4 py-3 text-left">Name</th>
-                <th class="px-4 py-3 text-left">User Name</th>
-                <th class="px-4 py-3">Phone</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3">Last Login</th>
+                <th class="px-4 py-3 text-left">Address</th>
+                <th class="px-4 py-3 text-left">Contact No</th>
+                <th class="px-4 py-3 text-left">Prefix </th>
+
               </tr>
             </thead>
 
             <tbody class="divide-y text-sm">
               <tr
-                v-for="(user, index) in selectedRow.assign_users"
-                :key="user.id"
+                v-for="(company, index) in selectedRow.companies"
+                :key="company.id"
                 class="hover:bg-gray-50"
               >
                 <td class="px-4 py-3 text-center font-semibold">
@@ -518,37 +509,21 @@
                 </td>
 
                 <td class="px-4 py-3 font-medium">
-                  {{ user.name }}
+                  {{ company.name }}
                 </td>
 
                 <td class="px-4 py-3 text-gray-600">
-                  {{ user.username }}
+                  {{ company.address }}
                 </td>
 
                 <td class="px-4 py-3 text-center">
                   <span class="px-3 py-1 text-xs rounded-full bg-blue-100 text-blue-700">
-                    {{ user.phone }}
+                    {{ company.contactNo }}
                   </span>
                 </td>
 
                 <td class="px-4 py-3 text-center">
-                  <span
-                    class="px-3 py-1 text-xs rounded-full font-semibold"
-                    :class="
-                      user.status === 'active'
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-red-100 text-red-700'
-                    "
-                  >
-                    {{ user.status === 'active' ? 'Active' : 'Inactive' }}
-                  </span>
-                </td>
-
-                <td class="px-4 py-3 text-center text-gray-600">
-                  <span v-if="user.last_login_at">
-                    {{ dayjs(user.last_login_at).format('DD MMM YYYY, hh:mm A') }}
-                  </span>
-                  <span v-else class="italic text-gray-400"> Not Logged In </span>
+                  {{ company.prefix }}
                 </td>
               </tr>
             </tbody>
@@ -556,42 +531,27 @@
         </div>
 
         <!-- ================= MOBILE CARD VIEW (sm) ================= -->
-        <div class="md:hidden space-y-4">
-          <div
-            v-for="(user, index) in selectedRow.assign_users"
-            :key="user.id"
-            class="border rounded-xl p-4 shadow-sm bg-white"
-          >
-            <div class="flex justify-between items-center mb-2">
-              <h3 class="font-semibold text-gray-800">{{ index + 1 }}. {{ user.name }}</h3>
+        <div
+          v-for="(company, index) in selectedRow.companies"
+          :key="company.id"
+          class="border rounded-xl p-4 shadow-sm bg-white"
+        >
+          <h3 class="font-semibold text-gray-800">
+            {{ index + 1 }}. {{ company.name }}
+          </h3>
 
-              <span
-                class="px-2 py-1 text-xs rounded-full font-semibold"
-                :class="
-                  user.status === 'active'
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-red-100 text-red-700'
-                "
-              >
-                {{ user.status === 'active' ? 'Active' : 'Inactive' }}
-              </span>
-            </div>
+          <p class="text-sm text-gray-600">
+            <strong>Address:</strong> {{ company.address }}
+          </p>
 
-            <p class="text-sm text-gray-600"><strong>Username:</strong> {{ user.username }}</p>
+          <p class="text-sm mt-1">
+            <strong>Phone:</strong>
+            <span class="text-blue-600 font-medium">{{ company.contactNo }}</span>
+          </p>
 
-            <p class="text-sm mt-1">
-              <strong>Phone:</strong>
-              <span class="text-blue-600 font-medium">{{ user.phone }}</span>
-            </p>
-
-            <p class="text-sm mt-1 text-gray-500">
-              <strong>Last Login:</strong>
-              <span v-if="user.last_login_at">
-                {{ dayjs(user.last_login_at).format('DD MMM YYYY, hh:mm A') }}
-              </span>
-              <span v-else class="italic">Not Logged In</span>
-            </p>
-          </div>
+          <p class="text-sm mt-1">
+            <strong>Prefix:</strong> {{ company.prefix }}
+          </p>
         </div>
       </template>
 
@@ -616,8 +576,15 @@ import { debounce } from 'lodash'
 import UserFilterComponent from '@/components/filter/UserFilterComponent.vue'
 import { User, Avatar, Message, Phone, Lock, CircleCheck, Edit, View, Download, Printer, Check } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
+import { useCompanyStore } from '../../stores/user/setup/companyStore'
+import { useRoleStore } from '../../stores/user/setup/roleStore'
 
+const companyStore = useCompanyStore()
+const { companies } = storeToRefs(companyStore)
 const isActiveUser = ref(true)
+const roleStore = useRoleStore()
+const { roles } = storeToRefs(roleStore)
+
 
 // Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
@@ -645,7 +612,7 @@ const toggleActiveUser = async () => {
   // ✅ merge filters (do NOT overwrite)
   store.filters = {
     ...store.filters,
-    status: isActiveUser.value == 1 ? 'active' : 'inactive',
+   status: isActiveUser.value,
   }
 
   // remove null values (optional but recommended)
@@ -653,7 +620,7 @@ const toggleActiveUser = async () => {
     (key) => store.filters[key] === null && delete store.filters[key],
   )
 
-  await store.fetchUsers(1)
+  await store.fetchUsers(pagination.value.current_page)
 }
 
 // modal state
@@ -688,11 +655,11 @@ const onSelectedItem = async ({ category, id }) => {
     store.filters = { [category]: id }
     store.filters = {
       ...store.filters,
-      status: isActiveUser.value == 1 ? 'active' : 'inactive',
+      status: isActiveUser.value,
     }
 
     // Fetch users
-    await store.fetchUsers(1)
+    await store.fetchUsers(pagination.value.current_page)
   } else {
     console.log('No category or id selected, fetching all users.')
 
@@ -701,6 +668,7 @@ const onSelectedItem = async ({ category, id }) => {
 
     // Fetch all users
     await store.fetchUsers(1)
+     console.log("Users from store:", users.value)
   }
 
   // console.log("Selected Item:", category, id);
@@ -725,11 +693,9 @@ const form = ref({
   email: '',
   phone: '',
   password: '',
-  assign_user_id: '',
-  assign_thana_id: '',
-  is_assign_user_id: false,
-  is_assign_thana_id: false,
-  is_active: 1,
+  companyIds: [],
+  uStatus: 1,
+  roleId: '',
 })
 
 // Loading & Progress
@@ -792,7 +758,7 @@ async function refreshData() {
     }
     store.filters = {
       ...store.filters,
-      status: isActiveUser.value == 1 ? 'active' : 'inactive',
+      status: isActiveUser.value,
     }
 
     await store.fetchUsers(1)
@@ -807,10 +773,9 @@ async function refreshData() {
 // Table columns
 const tableFields = [
   { key: 'username', label: 'User Name' },
-  { key: 'name', label: 'Name' },
-  { key: 'roles', label: 'Assign Role' },
+  { key: 'roleName', label: 'Assign Role' },
   { key: 'email', label: 'Email' },
-  { key: 'phone', label: 'Phone' },
+  { key: 'contactNo', label: 'Phone' },
   { key: 'is_active', label: 'Status' },
   { key: 'user_map', label: 'User Comapany' },
   { key: 'last_login_at', label: 'Last Login' },
@@ -818,29 +783,39 @@ const tableFields = [
 
 function openModal(item = null) {
   resetForm()
-  // Always load base filters
   store.fetchUserFilter()
 
   if (item) {
-    // console.log('🟢 Edit mode item:', item);
-
     isEdit.value = true
+
     form.value = {
       ...item,
       id: item.id,
+        roleId: item.roles?.[0]?.id || '',
+      companyId:[],
     }
-    // Assume `item` is the user map record from API
-    form.value.is_active = item.is_active
 
+    form.value.uStatus = item.uStatus
+
+    // ✅ Role set
+    if (item.roles && item.roles.length > 0) {
+      form.value.roleId = item.roles[0].id
+    }
+
+    // ✅ Company set
+    if (item.company_id && item.company_id.length > 0) {
+      form.value.companyIds = item.assign_users[0].id
+    }
+
+    // existing logic
     form.value.is_assign_thana = !!item.map?.is_assign_thana
     form.value.is_assign_user = !!item.map?.is_assign_user
-    showFilter.value = item.map?.is_assign_thana == 1 ? 1 : 0 // ensure number 1 or 0
-    userShowFilter.value = item.map?.is_assign_user == 1 ? 1 : 0 // ensure number 1 or 0
 
-    // Usage
+    showFilter.value = item.map?.is_assign_thana == 1 ? 1 : 0
+    userShowFilter.value = item.map?.is_assign_user == 1 ? 1 : 0
+
     preloadCascadingSelects(item)
   } else {
-    console.log('🆕 Create mode')
     isEdit.value = false
   }
 
@@ -852,8 +827,8 @@ async function preloadCascadingSelects(item) {
   if (item.map.assign_thana_id) {
     form.value.assign_thana_id = item.map.assign_thana_id // store ID
   }
-  if (item.map.assign_user_id) {
-    form.value.assign_user_id = item.map.assign_user_id // store ID
+  if (item.map.company_id) {
+    form.value.company_id = item.map.company_id // store ID
   }
 }
 
@@ -864,11 +839,9 @@ const resetForm = () => {
     name: '',
     password: '',
     phone: '',
-    assign_user_id: '',
-    assign_thana_id: '',
+    companyIds: [],
     email: '',
-    is_assign_thana: false,
-    is_assign_user: false,
+    roleId:''
   }
 }
 
@@ -903,21 +876,18 @@ async function saveUser() {
     store.clearErrors()
 
     saving.value = true
-    // assifn is_assign_thana based on showFilter
-    form.value.is_assign_thana = showFilter.value
-    form.value.is_assign_user = userShowFilter.value
     try {
-      if (isEdit.value) {
-        // Update existing user
-        await store.updateUser(form.value.id, form.value)
-        console.log('User updated successfully')
-        isModalOpen.value = false
-      } else {
-        // Create new user
-        await store.createUser(form.value)
-        console.log('User created successfully')
-        isModalOpen.value = false
-      }
+if (isEdit.value) {
+    // Update existing user
+    await store.updateUser(form.value)
+    console.log('User updated successfully')
+    isModalOpen.value = false
+} else {
+    // Create new user
+    await store.createUser(form.value)
+    console.log('User created successfully')
+    isModalOpen.value = false
+}
       await store.fetchUsers(this.pagination.current_page)
       isModalOpen.value = false
     } catch (error) {
@@ -933,12 +903,17 @@ onMounted(async () => {
   // 🔹 Reset filter component UI
   if (filterComponentRef.value) {
     filterComponentRef.value.reset()
+
   }
-  store.filters = {
-    ...store.filters,
-    status: isActiveUser.value == 1 ? 'active' : 'inactive',
-  }
+store.filters = {
+  ...store.filters,
+  status: isActiveUser.value, // ✅ এখানে বসবে
+}
   await store.fetchUsers(1)
+  await companyStore.fetchCompanies()
+  await roleStore.fetchRoles()
+   console.log('companies:', companies.value)
+    console.log('roles:', roles.value)
 })
 </script>
 
