@@ -1,17 +1,20 @@
 <template>
   <transition name="fade">
     <div v-if="isVisible" class="splash">
-      <img :src="logo" alt="Aman Group Ltd" class="logo" />
+      <div class="card">
+        <div class="logo-wrap">
+          <img :src="logo" alt="Aman Group Ltd" class="logo" />
+          <span class="dot"></span>
+        </div>
 
-      <h1 class="title">AMAN GROUP LTD.</h1>
+        <h1 class="title">AMAN GROUP</h1>
 
-      <div class="progress-bar">
-        <div class="progress-fill" :style="{ width: progress + '%' }"></div>
+        <div class="progress">
+          <div class="progress-fill" :style="{ width: progress + '%' }"></div>
+        </div>
+
+        <p class="status">{{ loadingText }} · {{ progress }}%</p>
       </div>
-
-      <p class="status">
-        {{ loadingText }} <span>{{ progress }}%</span>
-      </p>
     </div>
   </transition>
 </template>
@@ -45,66 +48,94 @@ onMounted(() => {
 </script>
 
 <style scoped>
-/* Splash Background (WHITE) */
+/* Fullscreen Background */
 .splash {
   position: fixed;
   inset: 0;
-  background: #ffffff;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
+  background: radial-gradient(circle at top, #ffffff, #f2f4f7);
+  display: grid;
+  place-items: center;
   z-index: 9999;
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
 }
 
-/* Logo */
+/* Glass Card */
+.card {
+  width: 260px;
+  padding: 22px 20px 20px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(10px);
+  border-radius: 16px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
+  text-align: center;
+}
+
+/* Logo + Ring */
+.logo-wrap {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+}
+
 .logo {
-  width: 90px;
-  background: #f5f5f5;
-  padding: 6px;
-  border-radius: 12px;
-  margin-bottom: 18px;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #ffffff;
+  padding: 8px;
+  border-radius: 14px;
 }
 
-/* Brand Name */
+.dot {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 10px;
+  height: 10px;
+  background: #c4161c;
+  border-radius: 50%;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.4); opacity: 1; }
+}
+
+/* Brand */
 .title {
-  color: #111111;
-  font-size: 22px;
-  letter-spacing: 5px;
+  font-size: 14px;
   font-weight: 700;
-  margin-bottom: 32px;
+  letter-spacing: 3px;
+  color: #111111;
+  margin-bottom: 16px;
 }
 
-/* Progress Bar Track */
-.progress-bar {
-  width: 240px;
+/* subtitle removed for compact design */
+
+/* Progress */
+.progress {
+  width: 100%;
   height: 4px;
-  background: #e5e5e5;
+  background: #e6e8eb;
   border-radius: 4px;
   overflow: hidden;
 }
 
-/* Progress Fill (RED) */
 .progress-fill {
   height: 100%;
-  background: #c4161c; /* Aman Group Red */
+  background: #c4161c;
   transition: width 0.25s linear;
 }
 
-/* Status Text */
+/* Status */
 .status {
-  margin-top: 12px;
-  font-size: 11px;
+  margin-top: 10px;
+  font-size: 10px;
   letter-spacing: 1px;
-  color: #555555;
+  color: #666666;
   text-transform: uppercase;
-}
-
-.status span {
-  margin-left: 6px;
-  font-weight: 600;
-  color: #111111;
 }
 
 /* Fade Transition */

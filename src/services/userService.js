@@ -36,6 +36,14 @@ export const userService = {
    */
   deleteUser(id) {
     return api.delete(`users/${id}`);
+  },
+
+  /**
+   * Switch the active company context.
+   * @param {number|string} companyId - Target Company ID.
+   */
+  switchCompany(companyId) {
+    return api.post('account/switch-company', { companyId: String(companyId) });
   }
 };
 
