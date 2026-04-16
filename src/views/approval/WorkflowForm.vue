@@ -1,39 +1,48 @@
 <template>
-  <div class="mob pb-10">
+  <div class="mob pb-20">
     <!-- Action Header (Premium Standard Style) -->
-    <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
+    <div class="flex justify-between items-center mb-6 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
       <div class="flex items-center gap-3">
         <el-tooltip content="Back to Workflow List" placement="top">
-          <el-button circle @click="router.push('/approval-setup/workflows')" size="small" class="hover:!bg-gray-100">
-            <i class="ri-arrow-left-line !text-gray-700"></i>
+          <el-button @click="router.push('/approval-setup/workflows')" class="!bg-gray-50 !text-gray-600 border border-gray-200 hover:!bg-gray-100 font-bold px-3">
+            <el-icon class="mr-1"><ArrowLeft /></el-icon> Back
           </el-button>
         </el-tooltip>
+        <div class="h-8 w-[1px] bg-gray-200 mx-1"></div>
         <div>
-          <h1 class="text-xl font-bold text-gray-800 tracking-tight">{{ isEdit ? 'Edit Workflow' : 'Create Workflow' }}</h1>
-          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Approval Configuration</p>
+          <h1 class="text-xl font-black text-gray-800 tracking-tight uppercase italic">{{ isEdit ? 'Edit Workflow' : 'Create New Workflow' }}</h1>
+          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest leading-none">Approval Configuration</p>
         </div>
       </div>
       <div class="flex gap-2">
-        <el-tooltip content="Save Workflow" placement="top">
-          <el-button size="small" class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="save">Save</el-button>
-        </el-tooltip>
         <el-tooltip content="Discard changes" placement="top">
-          <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="router.push('/approval-setup/workflows')">Cancel</el-button>
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="router.push('/approval-setup/workflows')">Discard</el-button>
+        </el-tooltip>
+        <el-tooltip :content="isEdit ? 'Update Workflow' : 'Save Workflow'" placement="top">
+          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="save" :loading="store.loading">
+            {{ isEdit ? 'Update Workflow' : 'Save Workflow' }}
+          </el-button>
         </el-tooltip>
       </div>
     </div>
 
-    <!-- Header Grid (bg-[#c0d5e8]) -->
-    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
-      <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
-        <el-row :gutter="15">
-          <!-- Column 1 -->
-          <el-col :xs="24" :sm="12" :md="8">
-            <el-form-item label="Workflow Name:">
-              <el-input v-model="form.name" placeholder="Enter name" class="compact-input" />
+    <!-- Workflow Configuration Card -->
+    <div class="bg-[#eef5ff] p-6 rounded-2xl border border-[#d7e6ff] shadow-sm mb-6">
+      <div class="flex items-center gap-2 mb-4">
+          <div class="w-2 h-6 bg-blue-600 rounded-full"></div>
+          <h2 class="text-sm font-black text-blue-900 uppercase tracking-wider italic">General Configuration</h2>
+      </div>
+      
+      <el-form :model="form" label-position="top" size="default" class="premium-form">
+        <el-row :gutter="20">
+          <el-col :xs="24" :md="10">
+            <el-form-item label="Workflow Name">
+              <el-input v-model="form.name" placeholder="e.g. Standard Procurement Approval" class="premium-input" />
             </el-form-item>
-            <el-form-item label="Document Type:">
-              <el-select v-model="form.documentType" placeholder="Select type" class="w-full">
+          </el-col>
+          <el-col :xs="24" :md="7">
+            <el-form-item label="Document Type">
+              <el-select v-model="form.documentType" placeholder="Select type" class="w-full premium-select">
                 <el-option label="PR - Purchase Requisition" value="PR" />
                 <el-option label="PO - Purchase Order" value="PO" />
                 <el-option label="MRR - Material Received" value="MRR" />
@@ -43,14 +52,10 @@
               </el-select>
             </el-form-item>
           </el-col>
-          <!-- Column 2 -->
-          <el-col :xs="24" :sm="12" :md="8">
-            <el-form-item label="Department:">
-              <el-select v-model="form.department" placeholder="Select department" clearable class="w-full">
-                <el-option label="IT" value="IT" />
-                <el-option label="HR" value="HR" />
-                <el-option label="Finance" value="Finance" />
-                <el-option label="Sales" value="Sales" />
+          <el-col :xs="24" :md="7">
+            <el-form-item label="Primary Department">
+              <el-select v-model="form.department" placeholder="Select department" clearable class="w-full premium-select">
+                <el-option v-for="dept in departments" :key="dept" :label="dept" :value="dept" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -58,11 +63,27 @@
       </el-form>
     </div>
 
-    <!-- Steps Builder (Fieldset Style) -->
-    <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
-      <legend class="text-xs font-bold text-blue-800 px-2 uppercase bg-white border border-blue-400 rounded">Approval Steps</legend>
+    <!-- Steps Builder Section -->
+    <div class="mt-8">
+      <div class="flex justify-between items-center mb-4 px-2">
+        <div class="flex items-center gap-2">
+            <div class="w-2 h-6 bg-blue-600 rounded-full"></div>
+            <h2 class="text-sm font-black text-blue-900 uppercase tracking-wider italic">Approval Workflow Steps</h2>
+        </div>
+        
+        <el-tooltip content="Add New Approval Step" placement="top">
+          <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-md" @click="addStep">
+            <el-icon class="mr-1"><Plus /></el-icon> Add Step
+          </el-button>
+        </el-tooltip>
+      </div>
       
-      <div class="space-y-3 mt-2">
+      <div v-if="form.steps.length === 0" class="bg-gray-50 border-2 border-dashed border-gray-200 rounded-2xl p-12 text-center">
+          <el-icon class="text-4xl text-gray-300 mb-2"><Operation /></el-icon>
+          <p class="text-gray-400 font-bold">No steps defined. Click "Add Step" to begin building your workflow.</p>
+      </div>
+
+      <div class="space-y-4">
         <WorkflowStepCard 
           v-for="(step, idx) in form.steps" 
           :key="step.id" 
@@ -74,15 +95,7 @@
           @move-down="moveStepDown(idx)" 
         />
       </div>
-      
-      <div class="mt-4 border-t border-dashed border-gray-300 pt-3 flex justify-center">
-        <el-tooltip content="Add New Approval Step" placement="top">
-          <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" @click="addStep">
-            <i class="ri-add-line mr-1" style="color: var(--primary-btn-color) !important;"></i> Add Step
-          </el-button>
-        </el-tooltip>
-      </div>
-    </fieldset>
+    </div>
   </div>
 </template>
 
@@ -91,10 +104,14 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useApprovalStore } from '@/stores/approvalStore'
 import WorkflowStepCard from '@/components/approval/WorkflowStepCard.vue'
+import { ArrowLeft, Plus, Operation } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const route = useRoute()
 const store = useApprovalStore()
+
+const departments = ['IT', 'HR', 'Finance', 'Sales', 'Procurement', 'Inventory', 'Production']
 
 const isEdit = computed(() => !!route.params.id)
 
@@ -103,18 +120,27 @@ const form = ref({
   documentType: '',
   department: '',
   steps: [] as any[],
+  status: 'ACTIVE'
 })
 
 onMounted(async () => {
   if (isEdit.value) {
-    const data = await store.fetchWorkflow(route.params.id as string)
-    form.value = data
+    try {
+        const data = await store.fetchWorkflow(route.params.id as string)
+        if (data) {
+            form.value = { ...data }
+            if (!form.value.steps) form.value.steps = []
+        }
+    } catch (e) {
+        ElMessage.error('Failed to load workflow data')
+        router.push('/approval-setup/workflows')
+    }
   }
 })
 
 function addStep() {
   form.value.steps.push({
-    id: Date.now().toString(),
+    id: 'temp-' + Date.now(),
     name: '',
     stepNo: form.value.steps.length + 1,
     approverType: 'user',
@@ -124,7 +150,6 @@ function addStep() {
     canReject: true,
     canSendBack: true,
   })
-  updateStepNumbers()
 }
 
 function removeStep(idx: number) {
@@ -134,18 +159,22 @@ function removeStep(idx: number) {
 
 function moveStepUp(idx: number) {
   if (idx > 0) {
-    const temp = form.value.steps[idx]
-    form.value.steps[idx] = form.value.steps[idx - 1]
-    form.value.steps[idx - 1] = temp
+    const arr = [...form.value.steps]
+    const temp = arr[idx]
+    arr[idx] = arr[idx - 1]
+    arr[idx - 1] = temp
+    form.value.steps = arr
     updateStepNumbers()
   }
 }
 
 function moveStepDown(idx: number) {
   if (idx < form.value.steps.length - 1) {
-    const temp = form.value.steps[idx]
-    form.value.steps[idx] = form.value.steps[idx + 1]
-    form.value.steps[idx + 1] = temp
+    const arr = [...form.value.steps]
+    const temp = arr[idx]
+    arr[idx] = arr[idx + 1]
+    arr[idx + 1] = temp
+    form.value.steps = arr
     updateStepNumbers()
   }
 }
@@ -157,15 +186,44 @@ function updateStepNumbers() {
 }
 
 async function save() {
-  if (isEdit.value) {
-    await store.updateWorkflow(route.params.id as string, form.value)
-  } else {
-    await store.createWorkflow(form.value)
+  if (!form.value.name || !form.value.documentType) {
+      ElMessage.warning('Please provide a workflow name and document type.')
+      return
   }
-  router.push('/approval-setup/workflows')
+
+  try {
+    if (isEdit.value) {
+      await store.updateWorkflow(route.params.id as string, form.value)
+      ElMessage.success('Workflow updated successfully')
+    } else {
+      await store.createWorkflow(form.value)
+      ElMessage.success('Workflow created successfully')
+    }
+    router.push('/approval-setup/workflows')
+  } catch (e) {
+    console.error(e)
+  }
 }
 </script>
 
 <style scoped>
-/* Tailwind handles most styling */
+.premium-form :deep(.el-form-item__label) {
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    font-size: 11px !important;
+    letter-spacing: 0.05em !important;
+    color: #374151 !important;
+    margin-bottom: 4px !important;
+}
+
+.premium-input :deep(.el-input__wrapper),
+.premium-select :deep(.el-input__wrapper) {
+    border-radius: 10px !important;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.02) !important;
+}
+
+.mob {
+    max-width: 1000px;
+    margin: 0 auto;
+}
 </style>

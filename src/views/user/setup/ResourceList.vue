@@ -210,12 +210,12 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
-import { useResourceStore } from '@/stores/user/setup/resourceStore'
+import { usePermissionStore } from '@/stores/user/setup/permissionStore'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 
-const store = useResourceStore()
+const store = usePermissionStore()
 const moduleStore = useModuleStore()
 const title = 'Resource'
 
