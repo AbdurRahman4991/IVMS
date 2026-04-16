@@ -112,7 +112,20 @@
                 </el-form-item>
 
                 <el-form-item label="Module ID" prop="rmId">
-                    <el-input v-model="form.rmId" placeholder="e.g. 02" />
+                    <el-select
+                        v-model="form.rmId"
+                        placeholder="Select e.g. 02"
+                        clearable
+                        filterable
+                    >
+                    <el-option
+                            v-for="r in roles"
+                            :key="r.id"
+                            :label="r.name"
+                            :value="r.id"
+                            />
+
+                    </el-select>
                 </el-form-item>
             </el-form>
 
@@ -193,6 +206,7 @@ const dialogWidth = computed(() => {
 const rules = {
     rDisplayName: [{ required: true, message: "Display name is required", trigger: "blur" }],
     rResourceName: [{ required: true, message: "Resource name is required", trigger: "blur" }],
+    rmId: [{ required: true, message: 'Please select a module', trigger: 'blur' }],
 };
 
 

@@ -40,16 +40,19 @@
 
     <!-- MRR Header Grid (PR/PO Color bg-[#c0d5e8]) -->
     <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
-      <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
+      <el-form :model="form" :rules="rules" ref="formRef" label-position="left" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1 -->
           <el-col :span="8">
-            <el-form-item label="MRR Ref No:">
+            <el-form-item label="MRR Ref No:" prop="mrr_no">
               <el-input v-model="form.mrr_no" placeholder="MR-1043/25" class="compact-input" readonly />
             </el-form-item>
-            <el-form-item label="MRR Date:">
+            <p v-if="store.errors?.mrr_no" class="text-xs text-red-500 mt-1"> {{ store.errors.mrr_no[0] }} </p>
+
+            <el-form-item label="MRR Date:" prop="date">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
+              <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1"> {{ store.errors.date[0] }} </p>
             <el-form-item label="Challan No:">
               <el-input v-model="form.challan_no" class="compact-input" />
             </el-form-item>
@@ -63,11 +66,12 @@
 
           <!-- Column 2 -->
           <el-col :span="8">
-            <el-form-item label="Supplier:">
+            <el-form-item label="Supplier:" prop="supplier_id">
               <el-select v-model="form.supplier_id" class="w-full" filterable placeholder="ACI Limited">
                 <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="s.id" />
               </el-select>
             </el-form-item>
+              <p v-if="store.errors?.supplier_id" class="text-xs text-red-500 mt-1"> {{ store.errors.supplier_id[0] }} </p>
             <el-form-item label="Contact Person:">
               <el-input v-model="form.contact_person" class="compact-input" />
             </el-form-item>
@@ -162,10 +166,11 @@
             </el-form-item>
           </el-col>
           <el-col :span="2">
-            <el-form-item label="Quantity">
+            <el-form-item label="Quantity" prop="quantity">
               <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
             </el-form-item>
           </el-col>
+          <p v-if="store.errors?.quantity" class="text-xs text-red-500 mt-1"> {{ store.errors.quantity[0] }} </p>
         </el-row>
         
         <el-row :gutter="5" class="mt-2 items-end">
@@ -269,9 +274,9 @@
     <!-- Footer -->
     <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 mt-2 shadow-inner">
        <div class="grid grid-cols-12 gap-4">
-          <div class="col-span-8 flex items-center">
+          <div class="col-span-8 flex items-center" >
              <span class="text-[11px] font-bold text-slate-700 w-32">Cancel Reason:</span>
-             <el-input v-model="form.cancel_reason" type="textarea" :rows="2" class="flex-1 shadow-sm" />
+             <el-input v-model="form.cancel_reason" type="textarea" :rows="2" class="flex-1 shadow-sm"  />
           </div>
           <div class="col-span-4">
              <div class="flex items-center mb-2">
@@ -295,6 +300,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import api from '@/plugins/axios'
+import { storeToRefs } from 'pinia' 
+import { issueReturnRules } from '@/validation/Rules'
 
 const router = useRouter()
 const route = useRoute()
@@ -310,6 +317,7 @@ const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }
 const costCenters = ref([])
 const categories = ref([])
 const groups = ref([])
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -409,18 +417,41 @@ const resetItemForm = () => {
   })
 }
 
-const handleSave = async (status) => { 
-  saving.value = true
-  try {
-    form.status = status || form.status
-    await store.saveMRR(form)
-    router.push('/material-received-lists')
-  } catch (err) {
-    console.error('Save MRR failed:', err)
-  } finally {
-    saving.value = false
-  }
+const formRef = ref(null)
+
+const handleSave = async (status) => {
+  if (!formRef.value) return
+
+  await formRef.value.validate(async (valid) => {
+    if (!valid) {
+      console.log('Validation failed')
+      return
+    }
+
+    saving.value = true
+    try {
+      form.status = status || form.status
+      await store.saveMRR(form)
+      router.push('/material-received-lists')
+    } catch (err) {
+      console.error('Save MRR failed:', err)
+    } finally {
+      saving.value = false
+    }
+  })
 }
+// const handleSave = async (status) => { 
+//   saving.value = true
+//   try {
+//     form.status = status || form.status
+//     await store.saveMRR(form)
+//     router.push('/material-received-lists')
+//   } catch (err) {
+//     console.error('Save MRR failed:', err)
+//   } finally {
+//     saving.value = false
+//   }
+// }
 </script>
 
 <style scoped>

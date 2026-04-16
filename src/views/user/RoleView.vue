@@ -33,9 +33,9 @@
       <div class="card-header flex flex-col md:flex-row md:items-center md:justify-between gap-2">
         <h2 class="flex items-center gap-2"><el-icon><List /></el-icon> Role List</h2>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2"  >
           <el-tooltip content="Create a New System Role" placement="top">
-            <el-button v-can="'role-create'" @click="openModal(null)" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold">
+            <el-button v-can="'costCenterToolStripMenuItem'" @click="openModal(null)" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold">
               <el-icon class="mr-1"><Plus /></el-icon> New Role
             </el-button>
           </el-tooltip>
@@ -202,7 +202,7 @@
                       <!-- Grid Header -->
                       <div class="grid grid-cols-12 bg-gray-100 border-b border-gray-200 sticky top-0 z-20 px-4 py-2 text-[10px] uppercase font-black tracking-wider text-gray-600">
                          <div class="col-span-4">Resource</div>
-                         <div class="col-span-1 text-center">Add</div>
+                         <div class="col-span-1 text-center"  >Add</div>
                          <div class="col-span-1 text-center">Edit</div>
                          <div class="col-span-1 text-center">Del</div>
                          <div class="col-span-1 text-center">Print</div>
@@ -216,7 +216,7 @@
                             class="grid grid-cols-12 items-center px-4 py-2 hover:bg-blue-50/50 transition-colors"
                          >
                             <div class="col-span-4 flex flex-col">
-                               <span class="font-bold text-gray-800 text-[13px]">{{ resource.label }}</span>
+                               <span class="font-bold text-gray-800 text-[13px]">{{ resource.label }} ??</span>
                                <span class="text-[9px] text-gray-400 font-mono">{{ resource.value }}</span>
                             </div>
                             

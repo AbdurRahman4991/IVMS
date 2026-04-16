@@ -255,17 +255,20 @@
                 </el-select>
               </el-form-item>
             </el-col>
+            <p v-if="store.errors?.warehouse_type_id" class="text-xs text-red-500 mt-1"> {{ store.errors.warehouse_type_id[0] }} </p>
             <el-col :xs="24" :md="12">
               <el-form-item label="Code" prop="code">
                 <el-input v-model="form.code" placeholder="W-001" class="premium-input" />
               </el-form-item>
             </el-col>
+            <p v-if="store.errors?.code" class="text-xs text-red-500 mt-1"> {{ store.errors.code[0] }} </p>
 
             <el-col :xs="24" :md="24">
                 <el-form-item label="Name" prop="name">
                   <el-input v-model="form.name" placeholder="Main Central Warehouse" class="premium-input" />
                 </el-form-item>
             </el-col>
+            <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Location" prop="location_id">
@@ -372,6 +375,7 @@
                 </el-radio-group>
               </el-form-item>
             </el-col>
+            <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
           </el-row>
         </div>
       </el-form>
@@ -398,6 +402,8 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Edit, Delete, Back, OfficeBuilding, Close, Check } from '@element-plus/icons-vue'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
+import { storeToRefs } from 'pinia' 
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useWarehouseStore()
 const title = 'Warehouse'
@@ -406,6 +412,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const rules = issueReturnRules
 
 // Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
@@ -439,15 +446,15 @@ const form = reactive({
   status: '1',
 })
 
-const rules = {
-  warehouse_type_id: [{ required: true, message: 'Warehouse Type is required', trigger: 'change' }],
-  code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  location_id: [{ required: true, message: 'Location is required', trigger: 'change' }],
-  business_id: [{ required: true, message: 'Business is required', trigger: 'change' }],
-  project_id: [{ required: true, message: 'Project is required', trigger: 'change' }],
-  status: [{ required: true, message: 'Status is required', trigger: 'change' }],
-}
+// const rules = {
+  // warehouse_type_id: [{ required: true, message: 'Warehouse Type is required', trigger: 'change' }],
+//   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
+//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+//   location_id: [{ required: true, message: 'Location is required', trigger: 'change' }],
+//   business_id: [{ required: true, message: 'Business is required', trigger: 'change' }],
+//   project_id: [{ required: true, message: 'Project is required', trigger: 'change' }],
+//   status: [{ required: true, message: 'Status is required', trigger: 'change' }],
+// }
 
 /**
  * ✅ Table fields ঠিক করা (Warehouse Type আর name আলাদা)

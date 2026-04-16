@@ -10,7 +10,7 @@
             <el-button
               class="!h-10 !w-full lg:!w-auto !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] hover:opacity-90 transition-all border-none font-bold"
               @click="openModal()"
-              v-can="'user-create'"
+              v-can="'costCenterToolStripMenuItem'"
             >
               + Add {{ title }}
             </el-button>
@@ -81,33 +81,61 @@
             <td class="td">
               {{ user.roleName ?? 'N/A' }}
             </td>
-            <td class="td text-center">
-              <span
-                class="px-2 py-1 rounded-full font-semibold"
-                :class="user.status ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-              >
-                {{ user.status ? 'Active' : 'Inactive' }}
-              </span>
-            </td>
-            <td class="td">
-              <div class="flex flex-wrap gap-1">
-                <template v-if="user.companies && user.companies.length">
-                  <el-tag v-for="comp in user.companies.slice(0, 2)" :key="comp.id" size="small" effect="light">
-                    {{ comp.name }}
-                  </el-tag>
-                  <el-tag v-if="user.companies.length > 2" size="small" effect="plain">
-                    +{{ user.companies.length - 2 }} more
-                  </el-tag>
-                </template>
-                <span v-else>—</span>
-              </div>
+
+            <!-- Dynamic fields -->
+            <td v-for="field in tableFields" :key="field.key" class="td">
+              <!-- Territory -->
+
+              <!-- Role -->
+              <template v-if="field.key === 'roles'">
+                {{ map.roles?.[0]?.name ?? 'N/A' }}
+              </template>
+
+              <!-- User Map -->
+              <template v-else-if="field.key === 'user_map'">
+                <el-tag
+                  type="success"
+                  round
+                  effect="light"
+                  @click="openUserModal(map)"
+                  class="cursor-pointer"
+                >
+                  {{ map.assign_users?.length ?? 0 }} Companies
+                </el-tag>
+              </template>
+
+              <!-- Status -->
+              <template v-else-if="field.key === 'is_active'">
+                <span
+                  class="px-2 py-1 rounded-full font-semibold"
+                  :class="
+                    map.is_active == 1 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                  "
+                >
+                  {{ map.is_active == 1 ? 'Active' : 'Inactive' }}
+                </span>
+              </template>
+
+              <!-- Last Login -->
+              <template v-else-if="field.key === 'last_login_at'">
+                {{
+                  map.last_login_at
+                    ? dayjs(map.last_login_at).format('DD MMM YYYY, hh:mm A')
+                    : 'Not Login'
+                }}
+              </template>
+
+              <!-- Default -->
+              <template v-else>
+                {{ map[field.key] ?? '—' }}
+              </template>
             </td>
             <td class="td">
               <div class="flex gap-1 justify-center">
                 <el-tooltip content="Edit User" placement="top">
-                  <el-button 
+                  <el-button
                     size="small"
-                    @click="openModal(user)" 
+                    @click="openModal(map)" 
                     class="!p-1.5 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all shadow-sm"
                   >
                     <el-icon><Edit /></el-icon>
@@ -147,8 +175,19 @@
           <p><strong>Companies:</strong> {{ user.companies?.length ?? 0 }}</p>
         </div>
         <div class="flex gap-2 mt-3">
-          <el-button @click="openModal(user)" class="flex-1 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] font-bold border-none shadow-sm">Edit</el-button>
-          <el-button @click="confirmDelete(user)" class="flex-1 !bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] font-bold border-none shadow-sm text-white">Delete</el-button>
+          <el-tooltip content="Edit User" placement="top">
+            <el-button @click="openModal(map)" class="flex-1 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] font-bold border-none shadow-sm hover:opacity-90">
+              Edit
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="View Profile" placement="top">
+            <RouterLink
+              :to="`/user-profile/${map.username}`"
+              class="flex-1 py-1 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] font-bold rounded text-center shadow-sm hover:opacity-90"
+            >
+              View
+            </RouterLink>
+          </el-tooltip>
         </div>
       </div>
     </div>
@@ -179,8 +218,20 @@
         </div>
       </template>
 
+      
+
+
+
       <div class="px-6 py-5">
-        <el-form ref="formRef" :model="form" :rules="rules" label-position="top" size="large" class="space-y-5">
+        <el-form
+          ref="formRef"
+          :model="form"
+          :rules="rules"
+          label-position="top"
+          size="large"
+          class="space-y-5"
+        >
+          <!-- BASIC INFORMATION -->
           <el-card shadow="never" class="!rounded-2xl border border-gray-100">
             <template #header>
               <div class="flex items-center gap-2 text-gray-700 font-semibold">
@@ -189,11 +240,18 @@
             </template>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- Full Name -->
               <div>
-                <el-form-item label="Username" prop="username">
-                  <el-input v-model="form.username" placeholder="Enter username" clearable />
+                <el-form-item label="Full Name" prop="name" class="!mb-1">
+                  <el-input v-model="form.name" placeholder="Enter full name" clearable>
+                    <template #prefix>
+                      <el-icon><User /></el-icon>
+                    </template>
+                  </el-input>
                 </el-form-item>
-                <p v-if="store.errors.username" class="text-xs text-red-500 mt-1">{{ store.errors.username }}</p>
+                <p v-if="store.errors.name" class="text-xs text-red-500 mt-1">
+                  {{ store.errors.name }}
+                </p>
               </div>
 
               <div>
@@ -220,32 +278,61 @@
               </div>
 
               <div>
-                <el-form-item label="Role" prop="roleId">
-                  <el-select v-model="form.roleId" placeholder="Select role" filterable class="!w-full" :loading="roleStore.loading">
-                    <el-option v-for="role in roleStore.roles" :key="role.id" :label="role.name" :value="role.id" />
+                <el-form-item label="Company" prop="company" class="!mb-1">
+                  <el-select
+                    v-model="form.assign_user_id"
+                    placeholder="Select company"
+                    clearable
+                    filterable
+                    :disabled="!userShowFilter"
+                  >
+                    <el-option
+                      v-for="option in filterUsers.value"
+                      :key="option.id"
+                      :label="option.name"
+                      :value="option.id"
+                    />
                   </el-select>
                   <p v-if="store.errors.roleId" class="text-xs text-red-500 mt-1">{{ store.errors.roleId }}</p>
                 </el-form-item>
               </div>
-
-
-              <div class="md:col-span-2">
-                <el-form-item label="Companies" prop="companyIds">
-                  <el-select v-model="form.companyIds" multiple filterable collapse-tags collapse-tags-tooltip placeholder="Select companies" class="!w-full" :loading="companyStore.loading">
-                    <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
+              <!-- Employer Id el-select -->
+              <div>
+                <el-form-item label="Employer ID" prop="employer_id" class="!mb-1">
+                  <el-select
+                    v-model="form.assign_thana_id"
+                    placeholder="Select employer id"
+                    clearable
+                    filterable
+                    :disabled="!showFilter"
+                  >
+                 
                   </el-select>
                   <p v-if="store.errors.companyIds" class="text-xs text-red-500 mt-1">{{ store.errors.companyIds }}</p>
                 </el-form-item>
+                <p v-if="store.errors.employer_id" class="text-xs text-red-500 mt-1">
+                  {{ store.errors.employer_id }}
+                </p>
               </div>
 
               <div class="md:col-span-2">
                 <el-form-item label="Status" class="!mb-0">
                   <div class="w-full flex items-center justify-between rounded-xl border border-gray-100 px-4 py-3">
                     <div>
-                      <p class="font-medium text-gray-800">{{ form.uStatus ? 'Active' : 'Inactive' }}</p>
+                      <p class="font-medium text-gray-800">
+                        {{ form.is_active == '1' ? 'Active' : 'Inactive' }}
+                      </p>
                       <p class="text-xs text-gray-500">Toggle to enable/disable this account.</p>
                     </div>
-                    <el-switch v-model="form.uStatus" inline-prompt active-text="ON" inactive-text="OFF" />
+
+                    <el-switch
+                      v-model="form.is_active"
+                      active-value="1"
+                      inactive-value="0"
+                      inline-prompt
+                      active-text="ON"
+                      inactive-text="OFF"
+                    />
                   </div>
                 </el-form-item>
               </div>
@@ -270,6 +357,12 @@
         </el-form>
       </div>
 
+
+
+
+
+
+
       <template #footer>
         <div class="sticky bottom-0 bg-white/90 backdrop-blur border-t px-6 py-4">
           <div class="flex items-center justify-between">
@@ -283,6 +376,122 @@
             </div>
           </div>
         </div>
+      </template>
+    </el-dialog>
+
+    <!-- ================= USER MODAL ================= -->
+    <el-dialog v-model="userModal" title="Assigned Company List" :width="dialogWidth" destroy-on-close>
+      <template v-if="selectedRow?.assign_users?.length">
+        <!-- ================= DESKTOP TABLE (md+) ================= -->
+        <div class="hidden md:block overflow-x-auto rounded-xl shadow-lg bg-white">
+          <table class="min-w-full border border-gray-200">
+            <thead class="bg-gray-800 text-white">
+              <tr class="text-center text-sm uppercase">
+                <th class="px-4 py-3 w-14">SL</th>
+                <th class="px-4 py-3 text-left">Name</th>
+                <th class="px-4 py-3 text-left">User Name</th>
+                <th class="px-4 py-3">Phone</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Last Login</th>
+              </tr>
+            </thead>
+
+            <tbody class="divide-y text-sm">
+              <tr
+                v-for="(user, index) in selectedRow.assign_users"
+                :key="user.id"
+                class="hover:bg-gray-50"
+              >
+                <td class="px-4 py-3 text-center font-semibold">
+                  {{ index + 1 }}
+                </td>
+
+                <td class="px-4 py-3 font-medium">
+                  {{ user.name }}
+                </td>
+
+                <td class="px-4 py-3 text-gray-600">
+                  {{ user.username }}
+                </td>
+
+                <td class="px-4 py-3 text-center">
+                  <span class="px-3 py-1 text-xs rounded-full bg-blue-100 text-blue-700">
+                    {{ user.phone }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3 text-center">
+                  <span
+                    class="px-3 py-1 text-xs rounded-full font-semibold"
+                    :class="
+                      user.status === 'active'
+                        ? 'bg-green-100 text-green-700'
+                        : 'bg-red-100 text-red-700'
+                    "
+                  >
+                    {{ user.status === 'active' ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3 text-center text-gray-600">
+                  <span v-if="user.last_login_at">
+                    {{ dayjs(user.last_login_at).format('DD MMM YYYY, hh:mm A') }}
+                  </span>
+                  <span v-else class="italic text-gray-400"> Not Logged In </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- ================= MOBILE CARD VIEW (sm) ================= -->
+        <div class="md:hidden space-y-4">
+          <div
+            v-for="(user, index) in selectedRow.assign_users"
+            :key="user.id"
+            class="border rounded-xl p-4 shadow-sm bg-white"
+          >
+            <div class="flex justify-between items-center mb-2">
+              <h3 class="font-semibold text-gray-800">{{ index + 1 }}. {{ user.name }}</h3>
+
+              <span
+                class="px-2 py-1 text-xs rounded-full font-semibold"
+                :class="
+                  user.status === 'active'
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-red-100 text-red-700'
+                "
+              >
+                {{ user.status === 'active' ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+
+            <p class="text-sm text-gray-600"><strong>Username:</strong> {{ user.username }}</p>
+
+            <p class="text-sm mt-1">
+              <strong>Phone:</strong>
+              <span class="text-blue-600 font-medium">{{ user.phone }}</span>
+            </p>
+
+            <p class="text-sm mt-1 text-gray-500">
+              <strong>Last Login:</strong>
+              <span v-if="user.last_login_at">
+                {{ dayjs(user.last_login_at).format('DD MMM YYYY, hh:mm A') }}
+              </span>
+              <span v-else class="italic">Not Logged In</span>
+            </p>
+          </div>
+        </div>
+      </template>
+
+      <template v-else>
+        <p class="text-center text-gray-500">No Companies Assigned</p>
+      </template>
+
+      <template #footer>
+        <el-tooltip content="Close Company List" placement="top">
+          <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="userModal = false">Close</el-button>
+        </el-tooltip>
       </template>
     </el-dialog>
   </div>
@@ -299,40 +508,11 @@ import UserFilterComponent from '@/components/filter/UserFilterComponent.vue'
 import { User, Lock, Edit, Delete, Download, Printer, Check, Refresh } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 
-const title = 'Users'
-const store = useUserStore()
-const roleStore = useRoleStore()
 const companyStore = useCompanyStore()
-const { users, pagination, filters, loading } = storeToRefs(store)
-
+const { companies } = storeToRefs(companyStore)
 const isActiveUser = ref(true)
-const isModalOpen = ref(false)
-const isEdit = ref(false)
-const formRef = ref(null)
-const filterComponentRef = ref(null)
 
-const form = ref({
-  id: null,
-  username: '',
-  email: '',
-  password: '',
-  hrmEmployeeId: 0,
-  roleId: null,
-  uType: 0,
-  companyIds: [],
-  uStatus: true
-})
-
-const rules = {
-  username: [{ required: true, message: 'Username is required', trigger: 'blur' }],
-  email: [
-    { required: true, message: 'Email is required', trigger: 'blur' },
-    { type: 'email', message: 'Please enter a valid email', trigger: 'blur' }
-  ],
-  roleId: [{ required: true, message: 'Please assign a role', trigger: 'change' }],
-  companyIds: [{ type: 'array', required: true, message: 'Select at least one company', trigger: 'change' }]
-}
-
+// Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
 const updateWidth = () => { windowWidth.value = window.innerWidth }
 onMounted(() => {
@@ -357,82 +537,103 @@ async function fetchAllData() {
 
 const toggleActiveUser = async () => {
   isActiveUser.value = !isActiveUser.value
-  store.filters = { ...store.filters, status: isActiveUser.value ? 'active' : 'inactive' }
+
+  // ✅ merge filters (do NOT overwrite)
+  store.filters = {
+    ...store.filters,
+    status: isActiveUser.value == 1 ? 'active' : 'inactive',
+  }
+
+  // remove null values (optional but recommended)
+  Object.keys(store.filters).forEach(
+    (key) => store.filters[key] === null && delete store.filters[key],
+  )
+
   await store.fetchUsers(1)
+}
+
+// modal state
+const selectedRow = ref(null)
+const thanaModal = ref(false)
+const userModal = ref(false)
+
+const filterComponentRef = ref(null)
+
+
+const openUserModal = (row) => {
+  selectedRow.value = row
+  userModal.value = true
+}
+
+const title = 'Users'
+
+// Function to generate label for each user
+function getUserLabel(user) {
+  if (!user.assign_thanas || user.assign_thanas.length === 0) {
+    return `${user.name} → No Thana`
+  }
+  const thanas = user.assign_thanas.map((t) => t.name || 'No Name').join(', ')
+  return `${user.name} → ${thanas}`
 }
 
 const onSelectedItem = async ({ category, id }) => {
   if (category && id) {
-    store.filters = { [category]: id, status: isActiveUser.value ? 'active' : 'inactive' }
-  } else {
-    store.filters = { status: isActiveUser.value ? 'active' : 'inactive' }
-  }
-  await store.fetchUsers(1)
-}
+    // console.log("Fetching users for:", category, id);
 
-const openModal = (row = null) => {
-  store.clearErrors()
-  if (row) {
-    isEdit.value = true
-    form.value = {
-      id: row.id,
-      username: row.username,
-      email: row.email,
-      password: '',
-      hrmEmployeeId: row.hrmEmployeeId || 0,
-      roleId: row.roleId,
-      uType: row.uType || 0,
-      companyIds: row.companyIds || [],
-      uStatus: !!row.status
+    // Set filters dynamically
+    store.filters = { [category]: id }
+    store.filters = {
+      ...store.filters,
+      status: isActiveUser.value == 1 ? 'active' : 'inactive',
     }
+
+    // Fetch users
+    await store.fetchUsers(1)
   } else {
-    isEdit.value = false
-    form.value = {
-      id: null,
-      username: '',
-      email: '',
-      password: '',
-      hrmEmployeeId: 0,
-      roleId: null,
-      uType: 0,
-      companyIds: [],
-      uStatus: true
-    }
+    console.log('No category or id selected, fetching all users.')
+
+    // Clear filters
+    store.filters = {}
+
+    // Fetch all users
+    await store.fetchUsers(1)
   }
-  isModalOpen.value = true
+
+  // console.log("Selected Item:", category, id);
 }
 
-const handleSave = async () => {
-  if (!formRef.value) return
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return
-    try {
-      if (isEdit.value) {
-        await store.updateUser(form.value)
-      } else {
-        await store.createUser(form.value)
-      }
-      isModalOpen.value = false
-    } catch (err) {}
-  })
-}
+const user = JSON.parse(localStorage.getItem('user')) || null
+const store = useUserStore()
+const { users, filterUsers, pagination, filters, loading, error } = storeToRefs(store)
 
-const confirmDelete = (row) => {
-  ElMessageBox.confirm(`Are you sure you want to delete user "${row.username}"?`, 'Warning', {
-    confirmButtonText: 'Delete',
-    cancelButtonText: 'Cancel',
-    type: 'warning',
-    confirmButtonClass: 'el-button--danger'
-  }).then(async () => {
-    await store.deleteUser(row.id)
-  }).catch(() => {})
-}
+const showFilter = ref(0) // controls visibility of filter div
+const userShowFilter = ref(0) // controls visibility of filter div
+const isModalOpen = ref(false)
+const isEdit = ref(false)
+const saving = ref(false)
+const errors = ref({})
+const formRef = ref(null)
 
-const refreshData = async () => {
-  if (filterComponentRef.value) filterComponentRef.value.reset()
-  store.filters = { status: isActiveUser.value ? 'active' : 'inactive' }
-  await store.fetchUsers(1)
-}
+const form = ref({
+  id: null,
+  username: '',
+  name: '',
+  email: '',
+  phone: '',
+  password: '',
+  assign_user_id: '',
+  assign_thana_id: '',
+  is_assign_user_id: false,
+  is_assign_thana_id: false,
+  is_active: 1,
+})
+
+// Loading & Progress
+const isLoading = ref(false)
+const progress = ref(0)
+// const loading = ref(false);
+
+
 
 function downloadExcel() {
   if (!users.value || users.value.length === 0) return
@@ -440,7 +641,13 @@ function downloadExcel() {
   const headerRow = baseHeaders.join(',')
   const rows = users.value.map((item, index) => {
     const serial = index + 1 + (pagination.value.current_page - 1) * pagination.value.per_page
-    return [serial, `"${item.username}"`, `"${item.email}"`, `"${item.roleName ?? ''}"`, item.status ? 'Active' : 'Inactive'].join(',')
+    return [
+      serial,
+      `"${item.name ?? ''}"`,
+      `"${item.username ?? ''}"`,
+      `"${item.phone ?? ''}"`,
+      `"${item.map?.roles?.[0]?.name ?? ''}"`, // safe optional chaining
+    ].join(',')
   })
   const csvContent = '\uFEFF' + [headerRow, ...rows].join('\r\n')
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
@@ -452,7 +659,175 @@ function downloadExcel() {
   document.body.removeChild(link)
 }
 
-function printPdf() { window.print() }
+// =======================
+// Print / PDF
+// =======================
+function printPdf() {
+  window.print()
+}
+
+// =======================
+// Data Fetching
+// =======================
+async function refreshData() {
+  loading.value = true
+  try {
+    // Clear filters
+
+    // 🔹 Reset filter component UI
+    if (filterComponentRef.value) {
+      filterComponentRef.value.reset()
+    }
+    store.filters = {
+      ...store.filters,
+      status: isActiveUser.value == 1 ? 'active' : 'inactive',
+    }
+
+    await store.fetchUsers(1)
+    console.log('users fetched successfully')
+  } catch (err) {
+    console.error('Error fetching oters:', err)
+  } finally {
+    loading.value = false
+  }
+}
+
+// Table columns
+const tableFields = [
+  { key: 'username', label: 'User Name' },
+  { key: 'name', label: 'Name' },
+  { key: 'roles', label: 'Assign Role' },
+  { key: 'email', label: 'Email' },
+  { key: 'phone', label: 'Phone' },
+  { key: 'is_active', label: 'Status' },
+  { key: 'user_map', label: 'User Comapany' },
+  { key: 'last_login_at', label: 'Last Login' },
+]
+
+function openModal(item = null) {
+  resetForm()
+  // Always load base filters
+  store.fetchUserFilter()
+
+  if (item) {
+    // console.log('🟢 Edit mode item:', item);
+
+    isEdit.value = true
+    form.value = {
+      ...item,
+      id: item.id,
+    }
+    // Assume `item` is the user map record from API
+    form.value.is_active = item.is_active
+
+    form.value.is_assign_thana = !!item.map?.is_assign_thana
+    form.value.is_assign_user = !!item.map?.is_assign_user
+    showFilter.value = item.map?.is_assign_thana == 1 ? 1 : 0 // ensure number 1 or 0
+    userShowFilter.value = item.map?.is_assign_user == 1 ? 1 : 0 // ensure number 1 or 0
+
+    // Usage
+    preloadCascadingSelects(item)
+  } else {
+    console.log('🆕 Create mode')
+    isEdit.value = false
+  }
+
+  isModalOpen.value = true
+}
+
+async function preloadCascadingSelects(item) {
+  // Division → Region
+  if (item.map.assign_thana_id) {
+    form.value.assign_thana_id = item.map.assign_thana_id // store ID
+  }
+  if (item.map.assign_user_id) {
+    form.value.assign_user_id = item.map.assign_user_id // store ID
+  }
+}
+
+// ✅ 5. form reset
+const resetForm = () => {
+  form.value = {
+    id: null,
+    name: '',
+    password: '',
+    phone: '',
+    assign_user_id: '',
+    assign_thana_id: '',
+    email: '',
+    is_assign_thana: false,
+    is_assign_user: false,
+  }
+}
+
+const rules = {
+  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  username: [{ required: true, message: 'User Name is required', trigger: ['blur', 'change'] }],
+  phone: [{ pattern: /^\d{11}$/, message: 'Phone must be exactly 11 digits', trigger: 'blur' }],
+  password: [
+    { required: true, message: 'Password is required', trigger: 'blur' },
+    { min: 6, message: 'Password must be at least 6 characters', trigger: 'blur' },
+  ],
+  confirm_password: [
+    { required: true, message: 'Confirm Password is required', trigger: 'blur' },
+    {
+      validator: (rule, value, callback) => {
+        if (value !== form.value.password) {
+          callback(new Error('Passwords do not match'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'blur',
+    },
+  ],
+}
+
+// ✅ 6. main save function
+async function saveUser() {
+  await formRef.value.validate(async (valid) => {
+    if (!valid) return
+    // reset previous errors
+    store.clearErrors()
+
+    saving.value = true
+    // assifn is_assign_thana based on showFilter
+    form.value.is_assign_thana = showFilter.value
+    form.value.is_assign_user = userShowFilter.value
+    try {
+      if (isEdit.value) {
+        // Update existing user
+        await store.updateUser(form.value.id, form.value)
+        console.log('User updated successfully')
+        isModalOpen.value = false
+      } else {
+        // Create new user
+        await store.createUser(form.value)
+        console.log('User created successfully')
+        isModalOpen.value = false
+      }
+      await store.fetchUsers(this.pagination.current_page)
+      isModalOpen.value = false
+    } catch (error) {
+      console.error('Error saving user:', error)
+      errors.value = error.response?.data?.errors || {}
+    } finally {
+      saving.value = false
+    }
+  })
+}
+
+onMounted(async () => {
+  // 🔹 Reset filter component UI
+  if (filterComponentRef.value) {
+    filterComponentRef.value.reset()
+  }
+  store.filters = {
+    ...store.filters,
+    status: isActiveUser.value == 1 ? 'active' : 'inactive',
+  }
+  await store.fetchUsers(1)
+})
 </script>
 
 <style scoped>

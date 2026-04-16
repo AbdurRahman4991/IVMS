@@ -40,13 +40,14 @@
 
     <!-- SR Header Grid (bg-[#c0d5e8]) -->
     <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
-      <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
+      <el-form :model="form" :rules="rules" ref="formRef" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1 -->
           <el-col :span="8">
-            <el-form-item label="Requisition No:">
+            <el-form-item label="Requisition No:" prop="sr_no"> 
               <el-input v-model="form.sr_no" placeholder="SRQ-2214/25" class="compact-input" readonly />
             </el-form-item>
+             <p v-if="store.errors?.sr_no" class="text-xs text-red-500 mt-1">{{ store.errors.sr_no[0] }} </p>
             <el-form-item label="Department:">
               <el-select v-model="form.department_id" class="w-full" filterable placeholder="Admin">
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
@@ -56,16 +57,20 @@
               <el-input v-model="form.remarks" type="textarea" :rows="2" />
             </el-form-item>
           </el-col>
+          
 
           <!-- Column 2 -->
           <el-col :span="8">
-            <el-form-item label="Date:">
+            <el-form-item label="Date:" prop="date">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
+              <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1">{{ store.errors.date[0] }} </p>
+            
             <el-form-item label="Pref. Delivery Date:">
               <el-date-picker v-model="form.preferred_delivery_date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
           </el-col>
+        
 
           <!-- Column 3 -->
           <el-col :span="8">
@@ -79,12 +84,13 @@
                 <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
-            <el-form-item label="Document Status:">
+            <el-form-item label="Document Status:" prop="doc_status">
               <el-select v-model="form.doc_status" class="w-full" placeholder="--Select--">
                 <el-option label="Pending" value="Pending" />
                 <el-option label="Approved" value="Approved" />
               </el-select>
             </el-form-item>
+              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] }} </p>
           </el-col>
         </el-row>
       </el-form>
@@ -231,8 +237,9 @@
        <div class="grid grid-cols-12 gap-4">
           <div class="col-span-8 flex items-center">
              <span class="text-[11px] font-bold text-slate-700 w-32">Cancel Reason:</span>
-             <el-input v-model="form.cancel_reason" type="textarea" :rows="2" class="flex-1 shadow-sm" />
+             <el-input v-model="form.cancel_reason" prop="cancel_reason" type="textarea" :rows="2" class="flex-1 shadow-sm" />
           </div>
+          <p v-if="store.errors?.cancel_reason" class="text-xs text-red-500 mt-1">{{ store.errors.cancel_reason[0] }} </p>
           <div class="col-span-4">
              <div class="flex items-center mb-2">
                 <span class="text-[11px] font-bold text-slate-700 w-32">Reference Type:</span>
@@ -240,6 +247,7 @@
                    <el-option label="Purchase Order" value="Purchase Order" />
                 </el-select>
              </div>
+             
              <div class="text-[11px] font-bold text-slate-800 text-right uppercase tracking-tighter">
                 Total Record:{{ form.items.length }}
              </div>
@@ -257,6 +265,10 @@ import { ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
 
+import { useRoleStore } from '@/stores/user/setup/roleStore'
+import { storeToRefs } from 'pinia' 
+import { issueReturnRules } from '@/validation/Rules'
+
 const router = useRouter()
 const route = useRoute()
 const store = useStoreRequisitionStore()
@@ -271,6 +283,11 @@ const groups = ref([{ id: 1, name: 'Stationery' }])
 const warehouses = ref([{ id: 1, name: 'Admin Store' }, { id: 2, name: 'Main Store' }])
 const racks = ref([])
 const items = ref([])
+
+// validation
+const roleStore = useRoleStore()
+const { roles } = storeToRefs(roleStore)
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -354,13 +371,30 @@ const resetItemForm = () => {
   })
 }
 
+// const handleSave = async (status) => {
+//   saving.value = true
+//   try {
+//     await store.saveStoreRequisition(form)
+//     router.push('/store-requisition-lists')
+//   } catch (err) {
+//     console.error('Save Store Requisition failed:', err)
+//   } finally {
+//     saving.value = false
+//   }
+// }
+const formRef = ref(null)
+
 const handleSave = async (status) => {
+  if (!formRef.value) return
+
+  const valid = await formRef.value.validate()
+  if (!valid) return
+
   saving.value = true
   try {
+    form.status = status || form.status
     await store.saveStoreRequisition(form)
     router.push('/store-requisition-lists')
-  } catch (err) {
-    console.error('Save Store Requisition failed:', err)
   } finally {
     saving.value = false
   }
