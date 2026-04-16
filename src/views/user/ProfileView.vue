@@ -362,18 +362,40 @@ onMounted(async () => {
 
 <style scoped>
 .el-form-item :deep(.el-form-item__label) {
-  @apply !text-slate-500 !font-bold !text-xs !uppercase !tracking-widest !mb-2;
+  color: #64748b !important;
+  font-weight: 700 !important;
+  font-size: 0.75rem !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.1em !important;
+  margin-bottom: 0.5rem !important;
 }
 
 .el-input :deep(.el-input__wrapper) {
-  @apply !rounded-2xl !bg-slate-50 !shadow-none !border-slate-100 hover:!border-blue-300 focus:!border-blue-500 !h-12 !px-4 transition-all;
+  border-radius: 1rem !important;
+  background-color: #f8fafc !important;
+  box-shadow: none !important;
+  border: 1px solid #f1f5f9 !important;
+  height: 3rem !important;
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.el-input :deep(.el-input__wrapper):hover {
+  border-color: #93c5fd !important;
+}
+
+.el-input :deep(.el-input__wrapper).is-focus {
+  border-color: #3b82f6 !important;
+  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1) !important;
 }
 
 .el-input :deep(.el-input__inner) {
-  @apply !text-slate-700 !font-semibold;
+  color: #334155 !important;
+  font-weight: 600 !important;
 }
 
 .el-input :deep(.el-input__prefix-inner) {
-  @apply !text-slate-400;
+  color: #94a3b8 !important;
 }
 </style>

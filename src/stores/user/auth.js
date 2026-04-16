@@ -2,6 +2,7 @@ import { defineStore } from "pinia"
 import api from '../../plugins/axios'
 import router from '@/router'
 import toastr from "toastr"
+import userService from "../../services/userService"
 
 export const useAuthStore = defineStore('auth', {
     state: () => ({
@@ -69,10 +70,11 @@ export const useAuthStore = defineStore('auth', {
             try {
                 this.Loading = true
                 const response = await api.get('account/companies')
-                this.activeCompanies = response.data.companies || response.data || []
+                const companies = response.data.companies || response.data || []
                 
-                // Note: We don't save activeCompanies to localStorage 
-                // because it's only needed for the login screen.
+                this.activeCompanies = companies
+                // ✅ Strictly DO NOT update userCompanies here. 
+                // userCompanies should only come from profile/login (authorized only).
             } catch (err) {
                 this.error = err.response?.data?.message || 'Failed to fetch companies'
             } finally {
@@ -81,33 +83,75 @@ export const useAuthStore = defineStore('auth', {
         },
 
         async switchCompany(id) {
+            console.log(`[Auth] Switching to company ID: ${id}`)
+            if (!id) return;
+            
+            const oldCompanyId = this.selectedCompanyId;
             try {
                 this.Loading = true
+                toastr.info('Switching company context...')
                 
-                // Ensure ID is always 2-digits if numeric (e.g. 1 -> 01)
-                const paddedId = (id && /^\d+$/.test(String(id)) && String(id).length === 1) ? `0${id}` : String(id);
-                
-                this.selectedCompanyId = paddedId
+                // Optimistically update
+                this.selectedCompanyId = String(id)
                 localStorage.setItem('selectedCompanyId', this.selectedCompanyId)
+
+                // 1. Call the backend
+                const res = await userService.switchCompany(id)
+                console.log('[Auth] Switch Response:', res.data)
                 
-                const company = this.userCompanies.find(c => String(c.id) === paddedId)
-                if (company) {
-                    this.companyId = company.id
-                    this.companyName = company.name
-                    localStorage.setItem('companyId', this.companyId)
-                    localStorage.setItem('companyName', this.companyName)
+                // 2. Rebuild session using API response as Source of Truth
+                const { token, tokenType, companyId, companyName, roleId, roleName, permissions, user, companies } = res.data;
+                
+                this.token = token;
+                this.token_type = tokenType || 'Bearer';
+
+                // ✅ STRICTLY update companyId ONLY if it exists in response.
+                // Do NOT fall back to res.data.id (User ID).
+                if (companyId !== undefined && companyId !== null) {
+                    this.companyId = companyId;
+                    this.selectedCompanyId = String(companyId);
+                    localStorage.setItem('companyId', this.companyId);
+                    localStorage.setItem('selectedCompanyId', this.selectedCompanyId);
                 }
 
-                toastr.success(`Switched to ${this.companyName}`)
+                this.companyName = companyName;
+                this.roleId = roleId;
+                this.roleName = roleName;
+                this.permissions = permissions || [];
+                this.user = user;
+
+                // 2.1 Update accessible companies if provided
+                if (companies && companies.length > 0) {
+                    this.userCompanies = companies;
+                    localStorage.setItem('userCompanies', JSON.stringify(this.userCompanies));
+                }
+
+                // 3. Update localStorage to persist the NEW session context
+                localStorage.setItem('token', this.token);
+                localStorage.setItem('token_type', this.token_type);
+                localStorage.setItem('companyId', this.companyId);
+                localStorage.setItem('selectedCompanyId', this.selectedCompanyId);
+                localStorage.setItem('companyName', this.companyName);
+                localStorage.setItem('roleId', this.roleId);
+                localStorage.setItem('roleName', this.roleName);
+                localStorage.setItem('permissions', JSON.stringify(this.permissions));
+                localStorage.setItem('user', JSON.stringify(this.user));
                 
-                // Refresh permissions from backend for the new company context
-                await this.fetchPermissions()
+                toastr.success(`Switched to ${this.companyName} successfully`);
+                console.log('[Auth] Session Rebuild Complete. Redirecting for clean context...');
                 
-                // Redirect to dashboard or refresh the current route logic
-                router.push('/')
+                // 4. Force a hard redirect to ensure all module stores (Inventory, etc.) are 
+                // fully wiped and re-initialized with the new company's context.
+                window.location.href = '/';
+
             } catch (err) {
-                console.error('Switch Company Error:', err)
-                toastr.error(err.response?.data?.message || 'Failed to switch company')
+                console.error('Switch Company Detailed Error:', err.response || err)
+                const errorMsg = err.response?.data?.error || err.response?.data?.message || err.message || 'Unknown Error'
+                toastr.error(`Switch Failed: ${errorMsg}. Reverting...`)
+                
+                // Rollback logic
+                this.selectedCompanyId = oldCompanyId
+                localStorage.setItem('selectedCompanyId', oldCompanyId)
             } finally {
                 this.Loading = false
             }
@@ -128,11 +172,10 @@ export const useAuthStore = defineStore('auth', {
                 this.permissions = response.data.permissions || []
                 this.userCompanies = response.data.companies || []
                 
-                // Auto-select first company
-                const rawId = company_id || response.data.companyId;
-                const paddedId = (rawId && /^\d+$/.test(String(rawId)) && String(rawId).length === 1) ? `0${rawId}` : String(rawId);
+                // Auto-select the company used for login
+                const targetId = company_id || response.data.companyId;
+                const activeCompany = this.userCompanies.find(c => String(c.id) === String(targetId)) || this.userCompanies[0];
                 
-                const activeCompany = this.userCompanies.find(c => String(c.id) === paddedId) || this.userCompanies[0];
                 if (activeCompany) {
                     this.selectedCompanyId = String(activeCompany.id)
                     localStorage.setItem('selectedCompanyId', this.selectedCompanyId)
@@ -378,7 +421,21 @@ export const useAuthStore = defineStore('auth', {
                         this.roleName = res.data.roleName
                         localStorage.setItem('roleName', this.roleName)
                     }
-                    if (res.data.companies && Array.isArray(res.data.companies)) {
+                    
+                    // ✅ Sync active company context STRICTLY from company fields.
+                    // Do NOT fall back to res.data.id as that is the User ID.
+                    if (res.data.companyId !== undefined && res.data.companyId !== null) {
+                        this.companyId = res.data.companyId
+                        this.selectedCompanyId = String(res.data.companyId)
+                        localStorage.setItem('companyId', this.companyId)
+                        localStorage.setItem('selectedCompanyId', this.selectedCompanyId)
+                    }
+                    if (res.data.companyName !== undefined) {
+                      this.companyName = res.data.companyName
+                      localStorage.setItem('companyName', this.companyName)
+                    }
+
+                    if (res.data.companies && Array.isArray(res.data.companies) && res.data.companies.length > 0) {
                         this.userCompanies = res.data.companies
                         localStorage.setItem('userCompanies', JSON.stringify(this.userCompanies))
                     }
