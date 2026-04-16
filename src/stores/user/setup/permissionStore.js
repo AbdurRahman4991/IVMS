@@ -1,12 +1,13 @@
 import { defineStore } from "pinia";
-import api from "../../../plugins/axios";
+import resourceService from "@/services/resourceService";
 import toastr from "toastr";
 
 export const usePermissionStore = defineStore("permission", {
     state: () => ({
-
-        permissions: [],
+        resources: [],
+        selectedResource: null,
         loading: false,
+        submitting: false,
         error: null,
         pagination: {
             current_page: 1,
@@ -16,89 +17,119 @@ export const usePermissionStore = defineStore("permission", {
         },
     }),
 
+    getters: {
+        resourceList: (state) => state.resources,
+        isLoading: (state) => state.loading,
+        isSubmitting: (state) => state.submitting,
+    },
+
     actions: {
-        async fetchPermissions(page = 1) {
-
-            this.loading = true
-            const params = {
-                PageNumber: page,
-                PageSize: this.pagination.per_page,
-            };
+        /**
+         * Fetch all resources with pagination.
+         */
+        async fetchResources(page = 1) {
+            this.loading = true;
+            this.error = null;
             try {
-                const res = await api.get('resources', { params })
-                console.log("Fetch permissions response:", res.data);
-
-                this.permissions = res.data.items
+                const params = {
+                    PageNumber: page,
+                    PageSize: this.pagination.per_page,
+                };
+                const res = await resourceService.getResources(params);
+                
+                this.resources = res.data.items || [];
                 this.pagination = {
                     current_page: res.data.pageNumber || 1,
                     last_page: res.data.totalPages || 1,
                     per_page: res.data.pageSize || 10,
                     total: res.data.totalCount || 0,
                 };
+            } catch (err) {
+                this.error = "Failed to load resources";
+                console.error(err);
             } finally {
-                this.loading = false
-            }
-        },
-        goToPage(page) {
-            if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchPermissions(page);
+                this.loading = false;
             }
         },
 
-
-        async addPermission(payload) {
+        /**
+         * Get single resource details.
+         */
+        async fetchResourceById(id) {
             this.loading = true;
             try {
-                const res = await api.post("resources", payload);
+                const res = await resourceService.getResourceById(id);
+                this.selectedResource = res.data;
+            } finally {
+                this.loading = false;
+            }
+        },
 
-                const newPermission = res.data.data ?? res.data;
-
-                this.permissions.unshift(newPermission);
-
-                toastr.success('Permission created successfully');
-
-                return newPermission;
+        /**
+         * Create a new resource.
+         */
+        async createResource(payload) {
+            this.submitting = true;
+            try {
+                const res = await resourceService.createResource(payload);
+                toastr.success("Resource created successfully");
+                await this.fetchResources(this.pagination.current_page);
+                return res.data;
             } catch (err) {
-                console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create permission");
+                toastr.error(err.response?.data?.message || "Failed to create resource");
                 throw err;
             } finally {
-                this.loading = false;
+                this.submitting = false;
             }
         },
 
+        /**
+         * Update an existing resource.
+         */
+        async updateResource(id, payload) {
+            this.submitting = true;
+            try {
+                await resourceService.updateResource(id, payload);
+                toastr.success("Resource updated successfully");
+                await this.fetchResources(this.pagination.current_page);
+            } catch (err) {
+                toastr.error(err.response?.data?.message || "Update failed");
+                throw err;
+            } finally {
+                this.submitting = false;
+            }
+        },
 
-        async updatePermission(payload) {
+        /**
+         * Delete a resource.
+         */
+        async deleteResource(id) {
             this.loading = true;
             try {
-                const id = payload.rId ?? payload.id;
-                const res = await api.patch(`resources/${id}`, payload);
-
-                await this.fetchPermissions();
-
-                toastr.success('Permission updated successfully');
+                await resourceService.deleteResource(id);
+                toastr.success("Resource deleted successfully");
+                await this.fetchResources(this.pagination.current_page);
             } catch (err) {
-                console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
+                toastr.error(err.response?.data?.message || "Delete failed");
             } finally {
                 this.loading = false;
             }
         },
 
+        resetSelectedResource() {
+            this.selectedResource = null;
+        },
 
-
-        async deletePermission(id) {
-            this.loading = true;
-            try {
-                await api.delete(`resources/${id}`);
-                this.permissions = this.permissions.filter(t => (t.rId ?? t.id) !== id);
-                toastr.success('Permission deleted successfully');
-            } catch (err) {
-                console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
-            } finally {
-                this.loading = false;
+        // Helper for pagination transitions
+        goToPage(page) {
+            if (page >= 1 && page <= this.pagination.last_page) {
+                this.fetchResources(page);
             }
         },
+
+        // Legacy compatibility alias (if any other views still use this)
+        async fetchPermissions(page) {
+            return this.fetchResources(page);
+        }
     },
 });
