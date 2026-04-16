@@ -226,6 +226,21 @@ export const useAuthStore = defineStore('auth', {
                 const res = await api.get('account/profile')
                 this.permissions = res.data.permissions || []
                 localStorage.setItem('permissions', JSON.stringify(this.permissions))
+
+                // Also update other profile data while we're at it
+                if (res.data.roleId !== undefined) {
+                    this.roleId = res.data.roleId
+                    localStorage.setItem('roleId', this.roleId)
+                }
+                if (res.data.roleName !== undefined) {
+                    this.roleName = res.data.roleName
+                    localStorage.setItem('roleName', this.roleName)
+                }
+                if (res.data.companies && Array.isArray(res.data.companies)) {
+                    this.userCompanies = res.data.companies
+                    localStorage.setItem('userCompanies', JSON.stringify(this.userCompanies))
+                }
+
                 this.hasLoadedPermissions = true
                 return this.permissions
             } catch (err) {
@@ -353,6 +368,20 @@ export const useAuthStore = defineStore('auth', {
                 if (userData) {
                     this.user = userData
                     localStorage.setItem('user', JSON.stringify(this.user))
+
+                    // Map additional fields from profile response if available
+                    if (res.data.roleId !== undefined) {
+                        this.roleId = res.data.roleId
+                        localStorage.setItem('roleId', this.roleId)
+                    }
+                    if (res.data.roleName !== undefined) {
+                        this.roleName = res.data.roleName
+                        localStorage.setItem('roleName', this.roleName)
+                    }
+                    if (res.data.companies && Array.isArray(res.data.companies)) {
+                        this.userCompanies = res.data.companies
+                        localStorage.setItem('userCompanies', JSON.stringify(this.userCompanies))
+                    }
 
                     // ✅ Only update permissions if the server actually returned them (non-empty)
                     // If the profile endpoint doesn't include permissions, keep the existing ones

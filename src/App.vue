@@ -26,7 +26,7 @@
         <el-tooltip content="View Profile and Account Options" placement="bottom">
           <button
             @click="toggleDropdown"
-            class="flex items-center gap-1 bg-primary hover:bg-secondary px-1 py-1 rounded text-sm font-medium transition"
+            class="flex items-center gap-1 bg-primary hover:bg-secondary px-1 py-2 rounded text-sm font-medium transition"
           >
             <span>{{ auth.user?.name || 'User' }}</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,6 +45,15 @@
             v-if="open"
             class="absolute right-0 mt-2 w-56 bg-white text-gray-800 rounded shadow-lg z-50 border"
           >
+           <!-- profile btn -->
+            <RouterLink
+              to="/profile"
+              class="flex items-center px-4 py-2 hover:bg-gray-100"
+              @click="closeAll"
+            >
+              <span class="mr-2">👤</span> Profile
+            </RouterLink> 
+
             <div class="px-4 py-2 font-semibold border-b">
               {{ auth.user?.name || 'User' }}
             </div>
