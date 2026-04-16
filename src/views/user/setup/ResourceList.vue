@@ -41,7 +41,7 @@
 
             <td v-for="f in resourceFields" :key="f.key" class="td font-mono">
               <template v-if="f.key === 'module_id'">
-                  <span class="text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                  <span class="text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100 uppercase text-[10px]">
                     {{ getModuleName(row.smId) }}
                   </span>
               </template>
@@ -171,7 +171,7 @@
         <div class="form-card">
            <el-row :gutter="16">
               <el-col :xs="24" :md="12">
-                <el-form-item label="Module" prop="smId">
+                <el-form-item label="Module Name" prop="smId">
                   <el-select v-model="form.smId" placeholder="Select Module" class="w-full" filterable>
                     <el-option v-for="mod in moduleStore.modules" :key="mod.id" :label="mod.name" :value="mod.id" />
                   </el-select>
@@ -232,13 +232,13 @@ const form = reactive({
 })
 
 const rules = {
-  smId: [{ required: true, message: 'Module is required', trigger: 'change' }],
+  smId: [{ required: true, message: 'Module Name is required', trigger: 'change' }],
   rDisplayName: [{ required: true, message: 'Display Name is required', trigger: 'blur' }],
   rResourceName: [{ required: true, message: 'Internal Key is required', trigger: 'blur' }],
 }
 
 const resourceFields = [
-  { key: 'module_id', label: 'Module' },
+  { key: 'module_id', label: 'Module Name' },
   { key: 'rDisplayName', label: 'Display Name' },
   { key: 'rResourceName', label: 'Internal Key' },
 ]
@@ -309,9 +309,11 @@ async function saveResource() {
 
 onMounted(async () => {
   store.fetchResources(1)
-  moduleStore.fetchModules()
+  // Fetch ALL modules for dropdown to ensure lookup works
+  moduleStore.fetchModules(1, 500)
 })
 </script>
+
 
 <style scoped>
 .th {
