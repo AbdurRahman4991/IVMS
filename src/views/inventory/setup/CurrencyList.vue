@@ -125,6 +125,7 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Dollar" />
               </el-form-item>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
 
               <el-form-item label="Short Name" prop="short_name">
                 <el-input v-model="form.short_name" placeholder="USD" />
@@ -134,9 +135,10 @@
                 <el-input v-model="form.symbol" placeholder="$" />
               </el-form-item>
 
-              <el-form-item label="Active" prop="active">
+              <el-form-item label="Active" prop="status">
                 <el-checkbox v-model="form.active"> </el-checkbox>
               </el-form-item>
+              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
             </el-col>
           </el-row>
         </div>
@@ -162,6 +164,8 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, ArrowLeft, Check, Delete } from '@element-plus/icons-vue'
 import { useCurrencyStore } from '@/stores/inventory/setup/currencyStore'
+import { storeToRefs } from 'pinia' 
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useCurrencyStore()
 const title = 'Currency'
@@ -170,6 +174,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -186,11 +191,11 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
-const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
-  symbol: [{ required: true, message: 'Symbol is required', trigger: 'blur' }],
-}
+// const rules = {
+//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+//   short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
+//   symbol: [{ required: true, message: 'Symbol is required', trigger: 'blur' }],
+// }
 
 const currencyFields = [
   { key: 'name', label: 'Name' },
