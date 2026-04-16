@@ -1,148 +1,335 @@
 <template>
-  <transition name="fade">
-    <div v-if="isVisible" class="splash">
-      <div class="card">
-        <div class="logo-wrap">
-          <img :src="logo" alt="Aman Group Ltd" class="logo" />
-          <span class="dot"></span>
+  <transition name="splash-fade">
+    <div v-if="isVisible" class="splash-screen">
+      <!-- Luminous Mesh Background Elements -->
+      <div class="mesh mesh-1"></div>
+      <div class="mesh mesh-2"></div>
+
+      <div class="content-wrapper">
+        <!-- Signature Logo with Circular Loader -->
+        <div class="logo-container">
+          <!-- Circular SVG Progress Ring -->
+          <svg class="progress-ring" viewBox="0 0 100 100">
+            <circle
+              class="ring-bg"
+              cx="50"
+              cy="50"
+              r="48"
+            />
+            <circle
+              class="ring-fill"
+              cx="50"
+              cy="50"
+              r="48"
+              :style="{ strokeDashoffset: ringOffset }"
+            />
+          </svg>
+          
+          <div class="logo-inner">
+            <img :src="logo" alt="Aman Group" class="brand-logo" />
+          </div>
+          
+          <div class="pulse-dot"></div>
         </div>
 
-        <h1 class="title">AMAN GROUP</h1>
-
-        <div class="progress">
-          <div class="progress-fill" :style="{ width: progress + '%' }"></div>
+        <div class="brand-info">
+          <h1 class="brand-title">AMAN GROUP</h1>
+          <div class="status-wrap">
+            <transition name="status-fade" mode="out-in">
+              <p :key="loadingText" class="status-text">{{ loadingText }}</p>
+            </transition>
+            <span class="percentage font-mono">{{ displayProgress }}%</span>
+          </div>
         </div>
 
-        <p class="status">{{ loadingText }} · {{ progress }}%</p>
+        <!-- Secondary Linear Progress (Subtle) -->
+        <div class="footer-progress">
+          <div class="bar-fill" :style="{ width: progress + '%' }"></div>
+        </div>
       </div>
     </div>
   </transition>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed, watch } from 'vue'
 import logo from '@/assets/logo.jpg'
 
 const isVisible = ref(true)
 const progress = ref(0)
-const loadingText = ref('Loading')
+const displayProgress = ref(0)
+const loadingText = ref('Initializing')
 
 const emit = defineEmits(['loaded'])
 
-onMounted(() => {
-  const interval = setInterval(() => {
-    if (progress.value < 100) {
-      progress.value++
+// SVG Ring Calculation (Circumference = 2 * PI * R)
+// R=48 -> Circumference ≈ 301.59
+const circumference = 301.59
+const ringOffset = computed(() => {
+  return circumference - (progress.value / 100) * circumference
+})
 
-      if (progress.value === 40) loadingText.value = 'Preparing system'
-      if (progress.value === 80) loadingText.value = 'Almost ready'
+// Counter animation for smooth display
+watch(progress, (newVal) => {
+  const start = displayProgress.value
+  const end = newVal
+  const duration = 200
+  const startTime = performance.now()
+
+  const animate = (currentTime) => {
+    const elapsed = currentTime - startTime
+    const currentProgress = Math.min(elapsed / duration, 1)
+    displayProgress.value = Math.floor(start + (end - start) * currentProgress)
+    
+    if (currentProgress < 1) {
+      requestAnimationFrame(animate)
+    }
+  }
+  requestAnimationFrame(animate)
+})
+
+onMounted(() => {
+  // Sophisticated loading simulation
+  const timer = setInterval(() => {
+    if (progress.value < 100) {
+      // Linear but slightly randomized for "natural" feel
+      const jump = Math.floor(Math.random() * 3) + 1
+      progress.value = Math.min(progress.value + jump, 100)
+
+      if (progress.value >= 25 && progress.value < 60) loadingText.value = 'Preparing environment'
+      if (progress.value >= 60 && progress.value < 85) loadingText.value = 'Establishing connection'
+      if (progress.value >= 85) loadingText.value = 'Finalizing'
     } else {
-      clearInterval(interval)
+      clearInterval(timer)
       setTimeout(() => {
         isVisible.value = false
-        emit('loaded') // Notify parent to remove splash from DOM
-      }, 300)
+        setTimeout(() => emit('loaded'), 500)
+      }, 600)
     }
-  }, 25)
+  }, 40)
 })
 </script>
 
 <style scoped>
-/* Fullscreen Background */
-.splash {
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;700&display=swap');
+
+.splash-screen {
   position: fixed;
   inset: 0;
-  background: radial-gradient(circle at top, #ffffff, #f2f4f7);
-  display: grid;
-  place-items: center;
-  z-index: 9999;
-  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  background: #ffffff;
+  z-index: 10000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Outfit', sans-serif;
+  overflow: hidden;
 }
 
-/* Glass Card */
-.card {
-  width: 260px;
-  padding: 22px 20px 20px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  border-radius: 16px;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.06);
-  text-align: center;
+/* Mesh Background Animations */
+.mesh {
+  position: absolute;
+  width: 80vmax;
+  height: 80vmax;
+  filter: blur(80px);
+  opacity: 0.15;
+  border-radius: 50%;
+  pointer-events: none;
 }
 
-/* Logo + Ring */
-.logo-wrap {
+.mesh-1 {
+  top: -20%;
+  right: -20%;
+  background: radial-gradient(circle, #c4161c, transparent);
+  animation: meshFloat 20s infinite alternate;
+}
+
+.mesh-2 {
+  bottom: -20%;
+  left: -20%;
+  background: radial-gradient(circle, #2a5298, transparent);
+  animation: meshFloat 25s infinite alternate-reverse;
+}
+
+@keyframes meshFloat {
+  0% { transform: translate(0, 0); }
+  100% { transform: translate(5%, 10%); }
+}
+
+.content-wrapper {
   position: relative;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 12px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 320px;
+  width: 90%;
 }
 
-.logo {
+/* Logo & Circular Progress */
+.logo-container {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  margin-bottom: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: unveil 1s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.progress-ring {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.ring-bg {
+  fill: transparent;
+  stroke: #f3f4f6;
+  stroke-width: 3;
+}
+
+.ring-fill {
+  fill: transparent;
+  stroke: #c4161c;
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  stroke-dasharray: 301.59; /* Circumference */
+}
+
+.logo-inner {
+  width: 90px;
+  height: 90px;
+  background: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+  padding: 12px;
+  z-index: 2;
+  transition: transform 0.3s ease;
+}
+
+.logo-inner:hover {
+  transform: scale(1.05);
+}
+
+.brand-logo {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  background: #ffffff;
-  padding: 8px;
-  border-radius: 14px;
 }
 
-.dot {
+.pulse-dot {
   position: absolute;
-  right: -2px;
-  bottom: -2px;
+  bottom: 12px;
+  right: 12px;
   width: 10px;
   height: 10px;
   background: #c4161c;
   border-radius: 50%;
-  animation: pulse 1.4s ease-in-out infinite;
+  border: 2px solid #fff;
+  z-index: 3;
+  box-shadow: 0 0 10px rgba(196, 22, 28, 0.4);
+  animation: dotPulse 2s infinite;
 }
 
-@keyframes pulse {
-  0%, 100% { transform: scale(1); opacity: 0.6; }
-  50% { transform: scale(1.4); opacity: 1; }
+@keyframes dotPulse {
+  0% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.5); opacity: 0.5; }
+  100% { transform: scale(1); opacity: 1; }
 }
 
-/* Brand */
-.title {
-  font-size: 14px;
+/* Typography & Info */
+.brand-info {
+  text-align: center;
+  animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s both;
+}
+
+.brand-title {
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 3px;
-  color: #111111;
-  margin-bottom: 16px;
+  letter-spacing: 5px;
+  color: #1a1a1b;
+  margin-bottom: 8px;
 }
 
-/* subtitle removed for compact design */
+.status-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 20px;
+}
 
-/* Progress */
-.progress {
-  width: 100%;
-  height: 4px;
-  background: #e6e8eb;
-  border-radius: 4px;
+.status-text {
+  font-size: 11px;
+  font-weight: 500;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.percentage {
+  font-size: 11px;
+  font-weight: 700;
+  color: #c4161c;
+}
+
+/* Footer Linear Bar */
+.footer-progress {
+  position: fixed;
+  bottom: 40px;
+  width: 120px;
+  height: 2px;
+  background: #f1f3f5;
+  border-radius: 2px;
   overflow: hidden;
+  opacity: 0.6;
 }
 
-.progress-fill {
+.bar-fill {
   height: 100%;
   background: #c4161c;
-  transition: width 0.25s linear;
+  transition: width 0.3s ease;
 }
 
-/* Status */
-.status {
-  margin-top: 10px;
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: #666666;
-  text-transform: uppercase;
+/* Animations */
+@keyframes unveil {
+  from { opacity: 0; transform: scale(0.8) translateY(20px); filter: blur(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
 }
 
-/* Fade Transition */
-.fade-leave-active {
-  transition: opacity 0.3s ease;
+@keyframes slideUpFade {
+  from { opacity: 0; transform: translateY(15px); }
+  to { opacity: 1; transform: translateY(0); }
 }
-.fade-leave-to {
+
+/* Page Transitions */
+.splash-fade-leave-active {
+  transition: all 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.splash-fade-leave-to {
   opacity: 0;
+  transform: scale(1.05);
+  filter: blur(15px);
+}
+
+.status-fade-enter-active, .status-fade-leave-active {
+  transition: all 0.3s ease;
+}
+
+.status-fade-enter-from {
+  opacity: 0;
+  transform: translateY(5px);
+}
+
+.status-fade-leave-to {
+  opacity: 0;
+  transform: translateY(-5px);
 }
 </style>

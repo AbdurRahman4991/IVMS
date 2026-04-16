@@ -104,13 +104,21 @@ export const useAuthStore = defineStore('auth', {
                 
                 this.token = token;
                 this.token_type = tokenType || 'Bearer';
-                this.companyId = companyId;
+
+                // ✅ STRICTLY update companyId ONLY if it exists in response.
+                // Do NOT fall back to res.data.id (User ID).
+                if (companyId !== undefined && companyId !== null) {
+                    this.companyId = companyId;
+                    this.selectedCompanyId = String(companyId);
+                    localStorage.setItem('companyId', this.companyId);
+                    localStorage.setItem('selectedCompanyId', this.selectedCompanyId);
+                }
+
                 this.companyName = companyName;
                 this.roleId = roleId;
                 this.roleName = roleName;
                 this.permissions = permissions || [];
                 this.user = user;
-                this.selectedCompanyId = String(companyId);
 
                 // 2.1 Update accessible companies if provided
                 if (companies && companies.length > 0) {
@@ -414,11 +422,11 @@ export const useAuthStore = defineStore('auth', {
                         localStorage.setItem('roleName', this.roleName)
                     }
                     
-                    // ✅ Sync active company context
-                    const serverCompanyId = res.data.companyId || res.data.id;
-                    if (serverCompanyId !== undefined) {
-                        this.companyId = serverCompanyId
-                        this.selectedCompanyId = String(serverCompanyId)
+                    // ✅ Sync active company context STRICTLY from company fields.
+                    // Do NOT fall back to res.data.id as that is the User ID.
+                    if (res.data.companyId !== undefined && res.data.companyId !== null) {
+                        this.companyId = res.data.companyId
+                        this.selectedCompanyId = String(res.data.companyId)
                         localStorage.setItem('companyId', this.companyId)
                         localStorage.setItem('selectedCompanyId', this.selectedCompanyId)
                     }

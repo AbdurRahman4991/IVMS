@@ -6,9 +6,9 @@
         <!-- Logo + Title Group -->
         <h1 class="flex items-center gap-2 text-base lg:text-lg font-bold tracking-tight">
           <img class="h-8 w-auto object-contain" :src="companyLogo" alt="logo" />
-          <span class="text-gray-800 truncate max-w-[180px] lg:max-w-md">
+          <!-- <span class="text-gray-800 truncate max-w-[180px] lg:max-w-md">
             {{ auth.selectedCompany?.name || 'Aman Group Ltd.' }}
-          </span>
+          </span> -->
         </h1>
 
         <!-- Company Switcher (Mobile Visible) -->
