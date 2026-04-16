@@ -304,4 +304,14 @@ export default [
       permission: 'usersPermissionToolStripMenuItem',
     },
   },
+  {
+    path: '/an-fcost-center-lists',
+    name: 'AnFCostCenterList',
+    component: () => import('../../views/inventory/setup/AnFCostCenterList.vue'),
+    meta: {
+      title: 'AnF Cost Center List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'costCenterToolStripMenuItem',
+    },
+  },
 ]
