@@ -284,4 +284,34 @@ export default [
       permission: 'termConditionToolStripMenuItem',
     },
   },
+  {
+    path: '/resource-lists',
+    name: 'Resources',
+    component: () => import('../../views/user/setup/ResourceList.vue'),
+    meta: {
+      title: 'Resource List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'usersPermissionToolStripMenuItem',
+    },
+  },
+  {
+    path: '/smodule-lists',
+    name: 'SModules',
+    component: () => import('../../views/user/setup/SModuleList.vue'),
+    meta: {
+      title: 'S-Module List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'usersPermissionToolStripMenuItem',
+    },
+  },
+  {
+    path: '/an-fcost-center-lists',
+    name: 'AnFCostCenterList',
+    component: () => import('../../views/inventory/setup/AnFCostCenterList.vue'),
+    meta: {
+      title: 'AnF Cost Center List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'costCenterToolStripMenuItem',
+    },
+  },
 ]

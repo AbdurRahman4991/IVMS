@@ -220,6 +220,8 @@ const menuGroups = [
     children: [
       { name: 'User List ', path: '/user-lists', permission: 'userInfoToolStripMenuItem' },
       { name: 'Permission List', path: '/permissions', permission: 'usersPermissionToolStripMenuItem' },
+      { name: 'Resource List', path: '/resource-lists', permission: 'usersPermissionToolStripMenuItem' },
+      { name: 'Module List', path: '/smodule-lists', permission: 'usersPermissionToolStripMenuItem' },
       { name: 'Role List & Permission Assign', path: '/roles', permission: 'roleToolStripMenuItem' },
       {
         name: 'User Assign By Role',
@@ -267,6 +269,7 @@ const menuGroups = [
       },
       { name: 'Supplier  List', path: '/supplier-lists', permission: 'supplierToolStripMenuItem' },
       { name: 'Item List', path: '/item-lists', permission: 'itemToolStripMenuItem' },
+      { name: 'Cost Center List', path: '/an-fcost-center-lists', permission: 'costCenterToolStripMenuItem' },
     ],
   },
   {
