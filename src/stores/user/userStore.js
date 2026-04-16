@@ -1,8 +1,8 @@
 import { defineStore } from "pinia";
-import api from "../../plugins/axios";
-import toastr from "toastr";
-import userService from "../../services/userService";
-
+import api from "../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
+import toastr, { clear } from "toastr";
+import { useAuthStore } from "./auth";
+import { mapUserResponse } from "@/models/userModel";
 
 export const useUserStore = defineStore("userStore", {
     state: () => ({
@@ -36,31 +36,27 @@ export const useUserStore = defineStore("userStore", {
                 }
             }
         },
-       
+
         async fetchUsers(page = 1) {
             this.loading = true;
             this.error = null;
             try {
                 const params = {
                     PageNumber: page,
+                    CompanyId:1,
                     PageSize: this.pagination.per_page,
                     ...this.filters
                 };
-                const res = await userService.getUsers(params);
-                
-                // Mapping according to the sample response structure: data { items: [...] }
-                const responseData = res.data.data;
-                if (responseData && responseData.items) {
-                    this.users = responseData.items;
+
+                const res = await api.get("users", { params });
+                console.log("FULL API RESPONSE:", res.data); // 🔥 add this
+                this.users = res.data.data.items || [];
                     this.pagination = {
-                        current_page: responseData.pageNumber || 1,
-                        last_page: responseData.totalPages || 1,
-                        per_page: responseData.pageSize || 10,
-                        total: responseData.totalCount || 0,
+                      current_page: res.data.data.pageNumber || 1,
+                      last_page: res.data.data.totalPages || 1,
+                      per_page: res.data.data.pageSize || 10,
+                      total: res.data.data.totalCount || 0,
                     };
-                } else {
-                    this.users = Array.isArray(responseData) ? responseData : [];
-                }
             } catch (err) {
                 console.error("Fetch users failed", err);
                 toastr.error("Failed to fetch users");
@@ -75,11 +71,45 @@ export const useUserStore = defineStore("userStore", {
             }
         },
 
-        async createUser(data) {
-            this.saving = true;
-            this.clearErrors();
+        async fetchUserFilter(query = "") {
+            this.loading = true;
+            this.error = null;
             try {
-                const res = await userService.createUser(data);
+                const response = await api.get("users", {
+                    params: { search: query },
+                });
+                //this.filterUsers = response.data.data;
+                this.filterUsers = response.data.items || [];
+            } catch (error) {
+                console.error("Fetch user filter failed", error);
+            } finally {
+                this.loading = false;
+            }
+        },
+        async fetchRoleFilter() {
+            this.loading = true;
+            try {
+                const response = await api.get("sroles");
+                this.filterRoles = response.data.data;
+            } catch (error) {
+                console.error("Fetch role filter failed", error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+
+
+        async createUser(data) {
+        console.log("request data", data)
+
+            try {
+                this.loading = true
+                this.clearErrors()
+
+
+                const res = await api.post("users", data);
+                console.log(res);
                 const newUser = res.data.data;
                 // Add to list or refresh
                 await this.fetchUsers(this.pagination.current_page);
@@ -100,13 +130,17 @@ export const useUserStore = defineStore("userStore", {
             this.saving = true;
             this.clearErrors();
             try {
-                // Remove password if empty to avoid changing it
-                const data = { ...payload };
-                if (!data.password) {
-                    delete data.password;
+                console.log("Request data", payload)
+                this.loading = true
+                this.clearErrors()
+                const res = await api.patch(`users/${payload.id}`, payload);
+                const updatedUser = res.data.data;
+                const index = this.users.findIndex(u => u.id === payload.id);
+                if (index !== -1) {
+                    this.users.splice(index, 1, updatedUser);
                 }
 
-                const res = await userService.updateUser(payload.id, data);
+               // const res = await userService.updateUser(payload.id, data);
                 toastr.success("User updated successfully");
                 await this.fetchUsers(this.pagination.current_page);
                 return res.data.data;

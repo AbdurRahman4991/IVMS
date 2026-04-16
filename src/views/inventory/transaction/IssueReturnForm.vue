@@ -25,7 +25,7 @@
 
     <!-- Header Grid -->
     <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
-      <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
+      <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form" :rules="rules" ref="formRef">
         <el-row :gutter="15">
           <!-- Column 1 -->
           <el-col :span="8">
@@ -35,9 +35,12 @@
             <el-form-item label="Date:">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
-            <el-form-item label="Reference IR No:">
+            <el-form-item label="Reference IR No:" prop="ir_ref">
               <el-input v-model="form.ir_ref" class="compact-input" placeholder="e.g. IS-1857/25" />
             </el-form-item>
+           <p v-if="store.errors?.ir_ref" class="text-xs text-red-500 mt-1">
+  {{ store.errors.ir_ref[0] }}
+</p>
           </el-col>
 
           <!-- Column 2 -->
@@ -54,16 +57,21 @@
 
           <!-- Column 3 -->
           <el-col :span="8">
-             <el-form-item label="Status:">
+             <el-form-item label="Status:" prop="status">
               <el-select v-model="form.status" class="w-full" size="small">
                  <el-option label="Pending" value="Pending" />
                  <el-option label="Completed" value="Completed" />
               </el-select>
             </el-form-item>
+           <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">
+  {{ store.errors.status[0] }}
+</p>
           </el-col>
         </el-row>
       </el-form>
     </div>
+
+
 
     <!-- Item List Inline Input -->
     <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
@@ -167,12 +175,19 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useIssueReturnStore } from '@/stores/inventory/transaction/issueReturnStore'
 import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
+import { useRoleStore } from '@/stores/user/setup/roleStore'
+import { storeToRefs } from 'pinia' 
+import { issueReturnRules } from '@/validation/Rules'
+
 
 const router = useRouter()
 const route = useRoute()
 const store = useIssueReturnStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
+const roleStore = useRoleStore()
+const { roles } = storeToRefs(roleStore)
+const rules = issueReturnRules
 
 const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
 
@@ -200,6 +215,7 @@ onMounted(async () => {
     const data = await store.fetchReturn(route.params.id)
     if (data) Object.assign(form, data)
   }
+ await roleStore.fetchRoles()
 })
 
 const addItem = () => {
@@ -216,18 +232,38 @@ const resetItemForm = () => {
   })
 }
 
+const formRef = ref(null)
+
 const handleSave = async (status) => {
-  saving.value = true
-  try {
-    form.status = status || form.status
-    await store.saveReturn(form)
-    router.push('/issue-return-lists')
-  } catch (err) {
-    console.error('Save IR Return failed:', err)
-  } finally {
-    saving.value = false
-  }
+  if (!formRef.value) return
+
+  await formRef.value.validate(async (valid) => {
+    if (!valid) return
+
+    saving.value = true
+    try {
+      form.status = status || form.status
+      await store.saveReturn(form)
+      router.push('/issue-return-lists')
+    } catch (err) {
+      console.error('Save IR Return failed:', err)
+    } finally {
+      saving.value = false
+    }
+  })
 }
+// const handleSave = async (status) => {
+//   saving.value = true
+//   try {
+//     form.status = status || form.status
+//     await store.saveReturn(form)
+//     router.push('/issue-return-lists')
+//   } catch (err) {
+//     console.error('Save IR Return failed:', err)
+//   } finally {
+//     saving.value = false
+//   }
+// }
 </script>
 
 <style scoped>

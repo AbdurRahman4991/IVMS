@@ -25,12 +25,13 @@ export const useCompanyStore = defineStore('company', {
       try {
         const res = await api.get('cmn-companies', { params })
 
-        this.companies = res.data.data
+        //this.companies = res.data.data
+        this.companies = res.data.data.items
                 this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
+                    current_page: res.data.data.pageNumber || 1,
+                    last_page: res.data.data.totalPages || 1,
+                    per_page: res.data.data.pageSize || 10,
+                    total: res.data.data.totalCount || 0,
                 }
       } catch (err) {
         console.error('Fetch Companies failed:', err)
@@ -46,8 +47,12 @@ export const useCompanyStore = defineStore('company', {
     },
 
     async addCompany(payload) {
+     console.log("ADD API CALLED")
+
       try {
-        const res = await api.post('cmn-companies', payload)
+
+        const res = await api.post('scompanies', payload)
+
 
         const newCompany = res.data.data
 
@@ -64,8 +69,9 @@ export const useCompanyStore = defineStore('company', {
     },
 
     async updateCompany(payload) {
+     console.log("Update payload:", payload)
       try {
-        const res = await api.patch(`cmn-companies/${payload.id}`, payload)
+        const res = await api.patch(`scompanies/${payload.cId}`, payload)
 
         const updatedCompany = res.data.data
 

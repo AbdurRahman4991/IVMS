@@ -125,10 +125,12 @@
               <el-form-item label="Code" prop="code">
                 <el-input v-model="form.code" placeholder="Enter code" />
               </el-form-item>
+              <p v-if="store.errors?.code" class="text-xs text-red-500 mt-1"> {{ store.errors.code[0] }} </p>
 
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter name" />
               </el-form-item>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
 
               <el-form-item label="Warehouse" prop="warehouse_id">
                 <el-select
@@ -145,6 +147,7 @@
                   />
                 </el-select>
               </el-form-item>
+              <p v-if="store.errors?.warehouse_id" class="text-xs text-red-500 mt-1"> {{ store.errors.warehouse_id[0] }} </p>
 
               <el-form-item label="Rack Type" prop="rack_type_id">
                 <el-select
@@ -161,6 +164,7 @@
                   />
                 </el-select>
               </el-form-item>
+              <p v-if="store.errors?.rack_type_id" class="text-xs text-red-500 mt-1"> {{ store.errors.rack_type_id[0] }} </p>
 
               <el-form-item label="Location" prop="locationToolStripMenuItem">
                 <el-input
@@ -186,6 +190,7 @@
               <el-form-item label="Status" prop="status">
                 <el-checkbox v-model="form.active"> </el-checkbox>
               </el-form-item>
+              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
             </el-col>
           </el-row>
         </div>
@@ -210,6 +215,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useRackStore()
 const title = 'Rack'
@@ -218,6 +224,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -237,12 +244,12 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
-const rules = {
-  code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  warehouse_id: [{ required: true, message: 'Warehouse is required', trigger: 'change' }],
-  rack_type_id: [{ required: true, message: 'Rack Type is required', trigger: 'change' }],
-}
+// const rules = {
+//   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
+//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+//   warehouse_id: [{ required: true, message: 'Warehouse is required', trigger: 'change' }],
+//   rack_type_id: [{ required: true, message: 'Rack Type is required', trigger: 'change' }],
+// }
 
 const rackFields = [
   { key: 'code', label: 'Code' },
