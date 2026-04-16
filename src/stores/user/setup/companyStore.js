@@ -23,7 +23,7 @@ export const useCompanyStore = defineStore('company', {
         PageSize: this.pagination.per_page,
       }
       try {
-        const res = await api.get('scompanies', { params })
+        const res = await api.get('cmn-companies', { params })
 
         this.companies = res.data.data
                 this.pagination = {
@@ -47,7 +47,7 @@ export const useCompanyStore = defineStore('company', {
 
     async addCompany(payload) {
       try {
-        const res = await api.post('scompanies', payload)
+        const res = await api.post('cmn-companies', payload)
 
         const newCompany = res.data.data
 
@@ -65,7 +65,7 @@ export const useCompanyStore = defineStore('company', {
 
     async updateCompany(payload) {
       try {
-        const res = await api.patch(`scompanies/${payload.id}`, payload)
+        const res = await api.patch(`cmn-companies/${payload.id}`, payload)
 
         const updatedCompany = res.data.data
 
@@ -83,7 +83,7 @@ export const useCompanyStore = defineStore('company', {
 
     async deleteCompany(id) {
       try {
-        await api.delete(`scompanies/${id}`)
+        await api.delete(`cmn-companies/${id}`)
         this.companies = this.companies.filter((t) => t.id !== id)
         toastr.success('Company deleted successfully')
       } catch (err) {
