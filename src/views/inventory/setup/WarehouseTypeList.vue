@@ -167,6 +167,12 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter warehouse type name" />
               </el-form-item>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
+
+              <el-form-item label="code" prop="code">
+                <el-input v-model="form.code" placeholder="Enter account code" />
+              </el-form-item>
+              <p v-if="store.errors?.code" class="text-xs text-red-500 mt-1"> {{ store.errors.code[0] }} </p>
 
               <el-form-item label="Description" prop="description">
                 <el-input
@@ -178,9 +184,10 @@
                 />
               </el-form-item>
 
-              <el-form-item label="Active ?" prop="active">
+              <el-form-item label="Active ?" prop="status">
                 <el-checkbox v-model="form.active"></el-checkbox>
               </el-form-item>
+              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
             </el-col>
           </el-row>
         </div>
@@ -218,6 +225,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useWarehouseTypeStore } from '@/stores/inventory/setup/warehouseTypeStore'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useWarehouseTypeStore()
 const title = 'Warehouse Type'
@@ -226,6 +234,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -241,9 +250,9 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
-const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-}
+// const rules = {
+//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+// }
 
 const warehouseTypeFields = [
   { key: 'name', label: 'Warehouse Type' },

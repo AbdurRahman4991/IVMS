@@ -41,21 +41,23 @@
 
     <!-- Main Form Grid (Dense Screenshot Style - Refined) -->
     <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
-      <el-form :model="form" label-position="left" label-width="100px" size="small" class="dense-form">
+      <el-form :model="form" :rules="rules" ref="formRef" label-position="left" label-width="100px" size="small" class="dense-form">
         <el-row :gutter="20">
           <!-- Left Col -->
           <el-col :span="6">
-            <el-form-item label="Ref No:">
+            <el-form-item label="Ref No:" prop="pr_no">
               <el-input v-model="form.pr_no" readonly placeholder="PR-XXXX/XX" class="compact-input" />
             </el-form-item>
+            <p v-if="store.errors?.pr_no" class="text-xs text-red-500 mt-1"> {{ store.errors.pr_no[0] }} </p>
             <el-form-item label="Department:">
               <el-select v-model="form.department_id" class="w-full" filterable>
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
-            <el-form-item label="Date:">
+            <el-form-item label="Date:" prop="date">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" />
             </el-form-item>
+            <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1"> {{ store.errors.date[0] }} </p>
             <el-form-item label="Delivery Date:">
               <el-date-picker v-model="form.delivery_date" type="date" class="!w-full" format="DD-MMM-YYYY" />
             </el-form-item>
@@ -80,9 +82,11 @@
 
           <!-- Right Col -->
           <el-col :span="6">
-            <el-form-item label="Doc. Status:">
+            <el-form-item label="Doc. Status:" prop="status">
               <el-input v-model="form.status" readonly class="compact-input font-bold" />
             </el-form-item>
+            <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
+
             <el-form-item label="App. Status:">
               <el-input v-model="form.approval_status" readonly class="compact-input" />
             </el-form-item>
@@ -276,6 +280,10 @@ import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { ArrowLeft, Plus, RefreshRight } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
+import { useRoleStore } from '@/stores/user/setup/roleStore'
+import { storeToRefs } from 'pinia' 
+import { issueReturnRules } from '@/validation/Rules'
+
 
 const router = useRouter()
 const route = useRoute()
@@ -289,6 +297,7 @@ const racks = ref([{ id: 1, name: 'A1-01' }])
 const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
 const projects = ref([])
 const costCenters = ref([])
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -392,6 +401,8 @@ const resetItemForm = () => {
     has_date: true
   })
 }
+
+const formRef = ref(null)
 
 const handleSave = async (status) => {
   saving.value = true

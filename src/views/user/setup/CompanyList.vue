@@ -61,18 +61,13 @@
               </template>
             </td>
 
-            <td class="td" >
+            <td class="td" v-can="'user-edit'">
               <button
                 type="button"
                 @click="openModal(row)"
                 class="px-3 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded mr-2 hover:opacity-90 transition-all shadow-sm"
               >
                 Edit
-              </button>
-              <button @click="deletePermission(row)"
-                  class="px-3 py-1 border-none font-bold rounded hover:opacity-90 shadow-sm transition-all text-xs"
-                  style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;">
-                  Delete
               </button>
             </td>
           </tr>
@@ -106,18 +101,18 @@
             </div>
             
             <div class="flex flex-col">
-                <h3 class="font-bold text-gray-800 text-lg">{{ row?.cname }}</h3>
+                <h3 class="font-bold text-gray-800 text-lg">{{ row?.name }}</h3>
                 <span class="text-sm font-mono text-gray-500">{{ row?.code }}</span>
             </div>
         </div>
         
         <div class="text-sm text-gray-600 flex flex-col gap-1 mt-1">
             <div v-if="row?.phone" class="flex items-center gap-2"><strong class="text-gray-400">Phone:</strong> {{ row.phone }}</div>
-            <div v-if="row?.address" class="flex items-start gap-2"><strong class="text-gray-400">Address:</strong> <span class="leading-tight">{{ row.cAddress }}</span></div>
+            <div v-if="row?.address" class="flex items-start gap-2"><strong class="text-gray-400">Address:</strong> <span class="leading-tight">{{ row.address }}</span></div>
         </div>
 
         <div class="mt-2 flex justify-end" v-can="'user-edit'">
-          <el-button
+          <el-button 
             size="small"
             class="border-none font-bold shadow-sm"
             style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
@@ -126,7 +121,6 @@
             Edit
           </el-button>
         </div>
-
       </div>
       <div v-if="!store.companies || store.companies.length === 0" class="text-center text-gray-500 py-6">
         No companies found.
@@ -167,8 +161,8 @@
           <el-row :gutter="16">
             <!-- LEFT -->
             <el-col :xs="24" :md="14">
-              <el-form-item label="Name" prop="gid">
-                <el-input v-model="form.gid" placeholder="Enter company name" />
+              <el-form-item label="Code" prop="code">
+                <el-input v-model="form.code" placeholder="e.g. 1" />
               </el-form-item>
 
               <el-form-item label="Name" prop="name">
@@ -257,7 +251,7 @@
     </el-dialog>
 
     <!-- Mobile FAB for Add Company -->
-    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:edit="'costCenterToolStripMenuItem'">
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'userInfoToolStripMenuItem'">
         <button
             @click="openModal()"
             class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
@@ -285,10 +279,11 @@ const isEdit = ref(false)
 const saving = ref(false)
 
 const formRef = ref()
-//const previewIcon = ref('')
+const previewIcon = ref('')
 
 const form = reactive({
-  id: '',
+  id: null,
+  code: '',
   name: '',
   prefix: '',
   address: '',
@@ -296,15 +291,9 @@ const form = reactive({
   phone: '',
   email: '',
   web: '',
-  //icon: null, // base64 string
+  icon: null, // base64 string
   status: '1',
 })
-
-function deletePermission(id) {
-    if (confirm("Are you sure you want to delete this item?")) {
-        store.deleteCompany(id);
-    }
-}
 
 const rules = {
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
@@ -312,11 +301,11 @@ const rules = {
 }
 
 const companyFields = [
-  { key: 'cgId', label: 'Gid' },
-  { key: 'cName', label: 'Company Name' },
+  { key: 'code', label: 'Code' },
+  { key: 'name', label: 'Company Name' },
   { key: 'icon', label: 'Logo' },
   { key: 'status', label: 'Status' },
-  { key: 'cAddress', label: 'Address' },
+  { key: 'address', label: 'Address' },
 ]
 
 function beforeUpload(file) {
@@ -347,6 +336,7 @@ function handleFileChange(uploadFile) {
 
 function resetForm() {
   form.id = null
+  form.code = ''
   form.name = ''
   form.prefix = ''
   form.address = ''
@@ -354,8 +344,9 @@ function resetForm() {
   form.phone = ''
   form.email = ''
   form.web = ''
-  //form.icon = null
+  form.icon = null
   form.status = '1'
+  previewIcon.value = ''
 
   formRef.value?.clearValidate?.()
 }
@@ -370,16 +361,18 @@ function openModal(item = null) {
 
   if (item) {
     isEdit.value = true
-    form.gid = item.cgId ?? null,
-    form.id = item.cId ?? null,
-    form.name = item.cName ?? ''
+    form.id = item.id ?? null
+    form.code = item.code ?? ''
+    form.name = item.name ?? ''
     form.prefix = item.prefix ?? ''
-    form.address = item.cAddress ?? ''
-    form.factory_address = item.cFactoryAddress ?? ''
-    form.phone = item.cContactNo ?? ''
-    form.email = item.cEmail ?? ''
-    form.web = item.cWeb ?? ''
+    form.address = item.address ?? ''
+    form.factory_address = item.factory_address ?? ''
+    form.phone = item.phone ?? ''
+    form.email = item.email ?? ''
+    form.web = item.web ?? ''
     form.status = String(item.status ?? '1')
+    previewIcon.value = item.icon ?? ''
+    form.icon = item.icon ?? null
   } else {
     isEdit.value = false
   }
@@ -393,66 +386,42 @@ function onPageChange(page) {
 }
 
 async function saveCompany() {
-  console.log("SAVE CLICKED")
-
   if (!formRef.value) return
 
-  // ✅ validate with debug
-  const valid = await formRef.value.validate().catch((err) => {
-    console.log("VALIDATION ERROR:", err)
-    return false
-  })
-
-  console.log("FORM VALID:", valid)
-
-  if (!valid) {
-    ElMessage.error("Please fill all required fields!")
-    return
-  }
+  const valid = await formRef.value.validate().catch(() => false)
+  if (!valid) return
 
   saving.value = true
-
   try {
-    // ✅ correct payload mapping
+    // create plain payload
     const payload = {
-      cId: form.id || null,
-      cgId: form.gid || '',
-      cName: form.name || '',
-      prefix: form.prefix || '',
-      cAddress: form.address || '',
-      cFactoryAddress: form.factory_address || '', // ✅ FIXED
-      cPhone: form.phone || '',
-      cEmail: form.email || '',
-      cWeb: form.web || '',
-      icon: form.icon || '',
-      status: form.status || '1',
+      id: form.id,
+      code: form.code,
+      name: form.name,
+      prefix: form.prefix,
+      address: form.address,
+      factory_address: form.factory_address,
+      phone: form.phone,
+      email: form.email,
+      web: form.web,
+      icon: form.icon,
+      status: form.status,
     }
 
-    console.log("PAYLOAD:", payload)
-
     if (isEdit.value) {
-      console.log("CALLING UPDATE API")
       await store.updateCompany(payload)
       ElMessage.success('Company updated successfully!')
     } else {
-      console.log("CALLING ADD API")
       await store.addCompany(payload)
       ElMessage.success('Company added successfully!')
     }
 
-    // ✅ reset & close modal
     isModalOpen.value = false
     resetForm()
-
-    // ✅ refresh list
-    await store.fetchCompanies(store.pagination?.current_page ?? 1)
-
+    // refresh list after save
+    store.fetchCompanies(store.pagination?.current_page ?? 1)
   } catch (e) {
-    console.log("API ERROR:", e?.response?.data || e)
-    ElMessage.error(
-      e?.response?.data?.message ||
-      "Something went wrong!"
-    )
+    ElMessage.error(e?.message || 'Something went wrong!')
   } finally {
     saving.value = false
   }

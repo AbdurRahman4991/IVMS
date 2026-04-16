@@ -257,12 +257,14 @@
                   <el-option label="Foreign" value="Foreign" />
                 </el-select>
               </el-form-item>
+              <p v-if="store.errors?.type" class="text-xs text-red-500 mt-1"> {{ store.errors.type[0] }} </p>
             </el-col>
 
             <el-col :xs="24" :md="24">
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="ABC Corp Ltd." class="premium-input" />
               </el-form-item>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
             </el-col>
 
             <el-col :xs="24" :md="12">
@@ -349,12 +351,14 @@
               <el-form-item label="Is Elisted" prop="is_elisted">
                 <el-switch v-model="form.is_elisted" active-text="Yes" inactive-text="No" />
               </el-form-item>
+              <p v-if="store.errors?.is_elisted" class="text-xs text-red-500 mt-1"> {{ store.errors.is_elisted[0] }} </p>
             </el-col>
 
             <el-col :xs="12" :md="8">
               <el-form-item label="Status" prop="status">
                 <el-switch v-model="form.active" active-text="Active" inactive-text="Inactive" />
               </el-form-item>
+              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
             </el-col>
           </el-row>
         </div>
@@ -382,6 +386,8 @@ import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Edit, Delete, Back, UserFilled, Close, Check } from '@element-plus/icons-vue'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
+import { storeToRefs } from 'pinia' 
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useSupplierStore()
 const title = 'Supplier'
@@ -390,6 +396,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const rules = issueReturnRules
 
 // Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
@@ -431,13 +438,13 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
-const rules = {
-  code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  type: [{ required: true, message: 'Type is required', trigger: 'change' }],
-  country: [{ required: true, message: 'Country is required', trigger: 'change' }],
-  email: [{ type: 'email', message: 'Invalid email', trigger: 'blur' }],
-}
+// const rules = {
+//   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
+  // name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  // type: [{ required: true, message: 'Type is required', trigger: 'change' }],
+//   country: [{ required: true, message: 'Country is required', trigger: 'change' }],
+//   email: [{ type: 'email', message: 'Invalid email', trigger: 'blur' }],
+// }
 
 const supplierFields = [
   { key: 'code', label: 'Code' },

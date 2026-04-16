@@ -220,6 +220,11 @@
               View
             </RouterLink>
           </el-tooltip>
+          <button v-can="'costCenterToolStripMenuItem'" @click="deletePermission(value.rId)" 
+              class="px-3 py-1 border-none font-bold rounded hover:opacity-90 shadow-sm transition-all text-xs"
+              style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;">
+              Delete
+          </button>
         </div>
       </div>
     </div>
@@ -264,7 +269,11 @@
         </div>
       </template>
 
-      <div class="px-6 py-5">
+      
+
+
+
+<div class="px-6 py-5">
         <el-form
           ref="formRef"
           :model="form"
@@ -335,9 +344,9 @@
 
               <!-- Comapny el-option use-->
               <div>
-                <el-form-item label="Company" prop="company" class="!mb-1">
+                <el-form-item label="Company" prop="companyIds" class="!mb-1">
                   <el-select
-                    v-model="form.company_id"
+                    v-model="form.companyIds"
                     placeholder="Select company"
                     clearable
                     filterable
@@ -357,9 +366,9 @@
               </div>
               <!-- Role Id el-select -->
               <div>
-                <el-form-item label="Role ID" prop="role_id" class="!mb-1">
+                <el-form-item label="Role ID" prop="roleId" class="!mb-1">
                   <el-select
-                    v-model="form.role_id"
+                    v-model="form.roleId"
                     placeholder="Select role"
                     clearable
                     filterable
@@ -374,7 +383,7 @@
                   </el-select>
                 </el-form-item>
                 <p v-if="store.errors.role_id" class="text-xs text-red-500 mt-1">
-                  {{ store.errors.role_id }}
+                  {{ store.errors.roleId }}
                 </p>
               </div>
               <!-- Status -->
@@ -385,15 +394,15 @@
                   >
                     <div>
                       <p class="font-medium text-gray-800">
-                        {{ form.is_active == '1' ? 'Active' : 'Inactive' }}
+                        {{ form.uStatus == '1' ? 'Active' : 'Inactive' }}
                       </p>
                       <p class="text-xs text-gray-500">Toggle to enable/disable this account.</p>
                     </div>
 
                     <el-switch
-                      v-model="form.is_active"
-                      active-value="1"
-                      inactive-value="0"
+                      v-model="form.uStatus"
+                      :active-value="true"
+                      :inactive-value="false"
                       inline-prompt
                       active-text="ON"
                       inactive-text="OFF"
@@ -458,6 +467,12 @@
           </el-card>
         </el-form>
       </div>
+
+
+
+
+
+
 
       <!-- Sticky Footer -->
       <template #footer>
@@ -639,13 +654,13 @@ const openUserModal = (row) => {
 const title = 'Users'
 
 // Function to generate label for each user
-function getUserLabel(user) {
-  if (!user.assign_thanas || user.assign_thanas.length === 0) {
-    return `${user.name} → No Thana`
-  }
-  const thanas = user.assign_thanas.map((t) => t.name || 'No Name').join(', ')
-  return `${user.name} → ${thanas}`
-}
+// function getUserLabel(user) {
+//   if (!user.assign_thanas || user.assign_thanas.length === 0) {
+//     return `${user.name} → No Thana`
+//   }
+//   const thanas = user.assign_thanas.map((t) => t.name || 'No Name').join(', ')
+//   return `${user.name} → ${thanas}`
+// }
 
 const onSelectedItem = async ({ category, id }) => {
   if (category && id) {
@@ -689,12 +704,11 @@ const formRef = ref(null)
 const form = ref({
   id: null,
   username: '',
-  name: '',
   email: '',
   phone: '',
   password: '',
   companyIds: [],
-  uStatus: 1,
+  uStatus: true, // ✅ boolean
   roleId: '',
 })
 
@@ -716,8 +730,7 @@ function downloadExcel() {
   const rows = users.value.map((item, index) => {
     const serial = index + 1 + (pagination.value.current_page - 1) * pagination.value.per_page
     return [
-      serial,
-      `"${item.name ?? ''}"`,
+      serial,      
       `"${item.username ?? ''}"`,
       `"${item.phone ?? ''}"`,
       `"${item.map?.roles?.[0]?.name ?? ''}"`, // safe optional chaining
@@ -789,32 +802,16 @@ function openModal(item = null) {
     isEdit.value = true
 
     form.value = {
-      ...item,
       id: item.id,
-        roleId: item.roles?.[0]?.id || '',
-      companyId:[],
+      username: item.username,
+      email: item.email,
+      phone: item.phone,
+      password: '',
+      roleId: item.roles?.[0]?.id || '',
+      companyIds: item.assign_users?.map(c => c.id) || [], // ✅ FIX
+      uStatus: item.uStatus == 1 || item.uStatus === true // ✅ FIX
     }
 
-    form.value.uStatus = item.uStatus
-
-    // ✅ Role set
-    if (item.roles && item.roles.length > 0) {
-      form.value.roleId = item.roles[0].id
-    }
-
-    // ✅ Company set
-    if (item.company_id && item.company_id.length > 0) {
-      form.value.companyIds = item.assign_users[0].id
-    }
-
-    // existing logic
-    form.value.is_assign_thana = !!item.map?.is_assign_thana
-    form.value.is_assign_user = !!item.map?.is_assign_user
-
-    showFilter.value = item.map?.is_assign_thana == 1 ? 1 : 0
-    userShowFilter.value = item.map?.is_assign_user == 1 ? 1 : 0
-
-    preloadCascadingSelects(item)
   } else {
     isEdit.value = false
   }
@@ -828,7 +825,7 @@ async function preloadCascadingSelects(item) {
     form.value.assign_thana_id = item.map.assign_thana_id // store ID
   }
   if (item.map.company_id) {
-    form.value.company_id = item.map.company_id // store ID
+    form.value.companyIds = item.map.companyIds // store ID
   }
 }
 
@@ -836,19 +833,28 @@ async function preloadCascadingSelects(item) {
 const resetForm = () => {
   form.value = {
     id: null,
-    name: '',
-    password: '',
-    phone: '',
-    companyIds: [],
+    username: '',
     email: '',
-    roleId:''
+    phone: '',
+    password: '',
+    companyIds: [],
+    uStatus: true,
+    roleId: '',
   }
 }
 
-const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+const rules = {  
   username: [{ required: true, message: 'User Name is required', trigger: ['blur', 'change'] }],
   phone: [{ pattern: /^\d{11}$/, message: 'Phone must be exactly 11 digits', trigger: 'blur' }],
+  companyIds: [
+    { required: true, message: 'Please select at least one company', trigger: 'change' }
+  ],
+
+  roleId: [
+    { required: true, message: 'Please select a role', trigger: 'change' }
+  ],
+
+
   password: [
     { required: true, message: 'Password is required', trigger: 'blur' },
     { min: 6, message: 'Password must be at least 6 characters', trigger: 'blur' },
@@ -872,26 +878,35 @@ const rules = {
 async function saveUser() {
   await formRef.value.validate(async (valid) => {
     if (!valid) return
-    // reset previous errors
-    store.clearErrors()
 
+    store.clearErrors()
     saving.value = true
+
     try {
-if (isEdit.value) {
-    // Update existing user
-    await store.updateUser(form.value)
-    console.log('User updated successfully')
-    isModalOpen.value = false
-} else {
-    // Create new user
-    await store.createUser(form.value)
-    console.log('User created successfully')
-    isModalOpen.value = false
-}
-      await store.fetchUsers(this.pagination.current_page)
+      // ✅ Backend অনুযায়ী payload
+      const payload = {
+        Username: form.value.username,
+        Email: form.value.email,
+        Phone: form.value.phone,
+        Password: form.value.password,
+        RoleId: form.value.roleId,
+        UStatus: form.value.uStatus === true,
+        CompanyIds: [...form.value.companyIds]
+      }
+
+      console.log('FINAL PAYLOAD:', payload)
+
+      if (isEdit.value) {
+        await store.updateUser(payload)
+      } else {
+        await store.createUser(payload)
+      }
+
+      await store.fetchUsers(pagination.value.current_page)
       isModalOpen.value = false
+
     } catch (error) {
-      console.error('Error saving user:', error)
+      console.error('Error:', error)
       errors.value = error.response?.data?.errors || {}
     } finally {
       saving.value = false

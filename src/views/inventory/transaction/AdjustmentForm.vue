@@ -25,16 +25,18 @@
 
     <!-- Header Grid -->
     <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
-      <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
+      <el-form :model="form" :rules="rules" ref="formRef" label-position="left" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1 -->
           <el-col :span="8">
-            <el-form-item label="Adjustment No:">
+            <el-form-item label="Adjustment No:" prop="adjustment_no">
               <el-input v-model="form.adjustment_no" placeholder="ADJ-1002" class="compact-input" readonly />
             </el-form-item>
-            <el-form-item label="Date:">
+            <p v-if="store.errors?.adjustment_no" class="text-xs text-red-500 mt-1"> {{ store.errors.adjustment_no[0] }} </p>
+            <el-form-item label="Date:" prop="date">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
+            <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1"> {{ store.errors.date[0] }} </p>
           </el-col>
 
           <!-- Column 2 -->
@@ -52,12 +54,13 @@
 
           <!-- Column 3 -->
           <el-col :span="8">
-             <el-form-item label="Status:">
+             <el-form-item label="Status:" prop="status">
               <el-select v-model="form.status" class="w-full" size="small">
                  <el-option label="Pending" value="Pending" />
                  <el-option label="Completed" value="Completed" />
               </el-select>
             </el-form-item>
+            <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
           </el-col>
         </el-row>
       </el-form>
@@ -165,11 +168,19 @@ import { useRouter, useRoute } from 'vue-router'
 import { useAdjustmentStore } from '@/stores/inventory/transaction/adjustmentStore'
 import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 
+// validtion rules 
+import { storeToRefs } from 'pinia' 
+import { issueReturnRules } from '@/validation/Rules'
+
+
 const router = useRouter()
 const route = useRoute()
 const store = useAdjustmentStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
+
+//validation rules
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -210,18 +221,41 @@ const resetItemForm = () => {
   })
 }
 
+const formRef = ref(null)
 const handleSave = async (status) => {
-  saving.value = true
-  try {
-    form.status = status || form.status
-    await store.saveAdjustment(form)
-    router.push('/adjustment-lists')
-  } catch (err) {
-    console.error('Save Adjustment failed:', err)
-  } finally {
-    saving.value = false
-  }
+  if (!formRef.value) return
+
+  await formRef.value.validate(async (valid) => {
+    if (!valid) {
+      console.log('Validation failed')
+      return
+    }
+
+    saving.value = true
+    try {
+      form.status = status || form.status
+      await store.saveAdjustment(form)
+      router.push('/adjustment-lists')
+    } catch (err) {
+      console.error('Save Adjustment failed:', err)
+    } finally {
+      saving.value = false
+    }
+  })
 }
+
+// const handleSave = async (status) => {
+//   saving.value = true
+//   try {
+//     form.status = status || form.status
+//     await store.saveAdjustment(form)
+//     router.push('/adjustment-lists')
+//   } catch (err) {
+//     console.error('Save Adjustment failed:', err)
+//   } finally {
+//     saving.value = false
+//   }
+// }
 </script>
 
 <style scoped>

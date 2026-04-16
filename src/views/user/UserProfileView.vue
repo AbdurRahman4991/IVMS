@@ -70,7 +70,7 @@
                                 class="group p-4 rounded-xl hover:bg-gradient-to-r hover:from-blue-50 hover:to-transparent transition-all">
                                 <p class="text-sm text-gray-500 mb-1">Full Name</p>
                                 <p class="text-lg font-medium text-gray-800">
-                                    {{ authUser.user?.name || 'N/A' }}
+                                    {{ authUser.username?.username || 'N/A' }}
                                 </p>
                             </div>
 
