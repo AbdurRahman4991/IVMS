@@ -1,24 +1,71 @@
 <template>
   <!-- Navbar -->
-  <header class="bg-white text-white h-10 fixed top-0 inset-x-0 z-50">
-    <div class="container mx-auto flex justify-between items-center py-1 px-4">
-      <h1 class="flex items-center gap-2 text-lg lg:text-xl font-bold tracking-wide">
-        <img class="h-8 w-auto object-contain" :src="companyLogo" alt="logo" />
-        <span class="text-gray-800">
-          {{ auth.selectedCompany?.name || 'Aman Group Ltd.' }}
-        </span>
-      </h1>
+  <header class="bg-white shadow-md fixed top-0 inset-x-0 z-50">
+    <div class="container mx-auto flex flex-col lg:flex-row justify-between lg:items-center py-2 px-4 gap-2 lg:gap-4">
+      <div class="flex items-center justify-between lg:justify-start gap-4">
+        <!-- Logo + Title Group -->
+        <h1 class="flex items-center gap-2 text-base lg:text-lg font-bold tracking-tight">
+          <img class="h-8 w-auto object-contain" :src="companyLogo" alt="logo" />
+          <!-- <span class="text-gray-800 truncate max-w-[180px] lg:max-w-md">
+            {{ auth.selectedCompany?.name || 'Aman Group Ltd.' }}
+          </span> -->
+        </h1>
 
-      <!-- Mobile/Tablet Hamburger Menu Toggle -->
-      <div v-if="auth.token" class="lg:hidden flex items-center mr-2">
-        <button
-          @click="openMobileMenu"
-          class="p-2 text-gray-700 hover:text-primary transition-colors focus:outline-none"
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
+        <!-- Company Switcher (Mobile Visible) -->
+        <div v-if="auth.token && auth.userCompanies.length > 1" class="lg:hidden flex items-center relative">
+            <select
+              :value="auth.selectedCompanyId"
+              @change="e => {
+                  console.log('[UI-Mobile] Manual Switch Change:', e.target.value);
+                  auth.switchCompany(e.target.value);
+              }"
+              class="bg-slate-50 border border-slate-200 text-slate-700 text-[10px] font-bold rounded-lg px-2 py-1 outline-none cursor-pointer"
+              :disabled="auth.Loading"
+            >
+              <option disabled value="">Switch</option>
+              <option v-for="c in auth.userCompanies" :key="c.id" :value="String(c.id)">
+                {{ c.name }}
+              </option>
+            </select>
+            <div v-if="auth.Loading" class="ml-2">
+               <div class="animate-spin h-3 w-3 border-2 border-primary border-t-transparent rounded-full"></div>
+            </div>
+        </div>
+      </div>
+
+      <!-- Company Switcher (Desktop Visible) -->
+      <div v-if="auth.token && auth.userCompanies.length > 1" class="hidden lg:flex items-center flex-1 max-w-xs relative">
+          <select
+            :value="auth.selectedCompanyId"
+            @change="e => { 
+                console.log('[UI] Manual Switch Change:', e.target.value);
+                auth.switchCompany(e.target.value);
+            }"
+            class="bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold rounded-xl focus:ring-2 focus:ring-primary focus:border-transparent block w-full p-2.5 transition-all outline-none cursor-pointer hover:bg-white shadow-sm"
+            :disabled="auth.Loading"
+          >
+            <option disabled value="">Select Company to Switch</option>
+            <option v-for="c in auth.userCompanies" :key="c.id" :value="String(c.id)">
+              {{ c.name }}
+            </option>
+          </select>
+          <div v-if="auth.Loading" class="absolute right-8 top-1/2 -translate-y-1/2">
+             <div class="animate-spin h-4 w-4 border-2 border-primary border-t-transparent rounded-full"></div>
+          </div>
+      </div>
+
+      <div class="flex items-center gap-4 ml-auto">
+        <!-- Mobile/Tablet Hamburger Menu Toggle -->
+        <div v-if="auth.token" class="lg:hidden flex items-center">
+          <button
+            @click="openMobileMenu"
+            class="p-2 text-gray-700 hover:text-primary transition-colors focus:outline-none"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+        </div>
       </div>
 
       <!-- User Dropdown (Desktop) -->
@@ -26,7 +73,7 @@
         <el-tooltip content="View Profile and Account Options" placement="bottom">
           <button
             @click="toggleDropdown"
-            class="flex items-center gap-1 bg-primary hover:bg-secondary px-1 py-1 rounded text-sm font-medium transition"
+            class="flex items-center gap-1 bg-primary hover:bg-secondary px-1 py-2 rounded text-sm font-medium transition"
           >
             <span>{{ auth.user?.name || 'User' }}</span>
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -45,31 +92,18 @@
             v-if="open"
             class="absolute right-0 mt-2 w-56 bg-white text-gray-800 rounded shadow-lg z-50 border"
           >
-            <div class="px-4 py-2 font-semibold border-b">
-              {{ auth.user?.name || 'User' }}
-            </div>
+           <!-- profile btn -->
+            <RouterLink
+              to="/profile"
+              class="flex items-center px-4 py-2 hover:bg-gray-100"
+              @click="closeAll"
+            >
+              <span class="mr-2">👤</span> Profile
+            </RouterLink> 
 
-            <!-- Company Switch -->
-            <div class="px-4 py-2 border-b">
-              <div class="text-xs text-gray-500 mb-1 font-semibold uppercase tracking-wider">Active Company</div>
-
-              <div class="flex items-center gap-2 mb-3 mt-1">
-                 <img class="h-6 w-auto object-contain" :src="companyLogo" />
-                 <div class="text-sm font-bold text-primary truncate">
-                    {{ auth.selectedCompany?.name || 'Select company' }}
-                 </div>
-              </div>
-
-              <select
-                :value="auth.selectedCompanyId"
-                @change="e => auth.switchCompany(e.target.value)"
-                class="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:ring-2 focus:ring-primary focus:border-transparent outline-none bg-gray-50 transition-all cursor-pointer"
-              >
-                <option disabled value="">Select company</option>
-                <option v-for="c in auth.userCompanies" :key="c.id" :value="String(c.id)">
-                  {{ c.name }}
-                </option>
-              </select>
+            <!-- User Header Info (Optional) -->
+            <div class="px-4 py-3 font-semibold border-b bg-gray-50 text-primary">
+              {{ auth.user?.name || 'User Profile' }}
             </div>
 
             <!-- Menu -->
@@ -128,8 +162,8 @@
             v-if="openMob"
             class="absolute right-0 mt-2 w-48 bg-white text-gray-800 rounded shadow-lg z-50 border"
           >
-            <div class="px-4 py-2 font-semibold border-b">
-              {{ auth.user?.name || 'User' }}
+            <div class="px-4 py-3 font-semibold border-b bg-gray-50 text-primary uppercase text-[10px] tracking-wider">
+              {{ auth.user?.name || 'User Profile' }}
             </div>
 
             <ul class="text-sm">
@@ -163,7 +197,7 @@
   </header>
 
   <!-- Main Content -->
-  <main class="mt-16 " v-if="auth.token">
+  <main class="mt-[110px] lg:mt-[100px]" v-if="auth.token">
     <SplashScreen v-if="showSplash || !isAppReady" @loaded="onSplashComplete" />
     <router-view v-if="isAppReady" />
   </main>
@@ -282,11 +316,6 @@ onMounted(async () => {
   // Wait for initialize() to complete so permissions are ready BEFORE menu renders
   if (auth.token) {
     await auth.initialize()
-  }
-
-  // Ensure companies are fetched if not present
-  if (!auth.userCompanies.length) {
-    await auth.fetchUserCompanies()
   }
 
   // ✅ Mark app as ready — this unblocks router-view and menu rendering

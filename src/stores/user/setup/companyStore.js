@@ -89,7 +89,7 @@ export const useCompanyStore = defineStore('company', {
 
     async deleteCompany(id) {
       try {
-        await api.delete(`scompanies/${id}`)
+        await api.delete(`cmn-companies/${id}`)
         this.companies = this.companies.filter((t) => t.id !== id)
         toastr.success('Company deleted successfully')
       } catch (err) {

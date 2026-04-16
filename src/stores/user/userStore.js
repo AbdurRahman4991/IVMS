@@ -14,31 +14,32 @@ export const useUserStore = defineStore("userStore", {
         pagination: {
             current_page: 1,
             last_page: 1,
-            per_page: 100,
+            per_page: 10,
             total: 0,
         },
-
         loading: false,
+        saving: false,
         error: null,
         errors: {},
     }),
 
     actions: {
-
         clearErrors() {
             this.errors = {};
         },
+
         setErrors(backErrors) {
-            this.errors = {}
-            for (const key in backErrors) {
-                this.errors[key] = backErrors[key][0];
+            this.errors = {};
+            if (typeof backErrors === 'object') {
+                for (const key in backErrors) {
+                    this.errors[key] = Array.isArray(backErrors[key]) ? backErrors[key][0] : backErrors[key];
+                }
             }
         },
 
         async fetchUsers(page = 1) {
             this.loading = true;
             this.error = null;
-
             try {
                 const params = {
                     PageNumber: page,
@@ -63,6 +64,7 @@ export const useUserStore = defineStore("userStore", {
                 this.loading = false;
             }
         },
+
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 this.fetchUsers(page);
@@ -109,21 +111,24 @@ export const useUserStore = defineStore("userStore", {
                 const res = await api.post("users", data);
                 console.log(res);
                 const newUser = res.data.data;
-                this.users.unshift(newUser);
+                // Add to list or refresh
+                await this.fetchUsers(this.pagination.current_page);
                 toastr.success("User created successfully");
                 return newUser;
             } catch (error) {
                 if (error.response && error.response.status === 422) {
-                    this.setErrors(error.response.data.errors);
+                    this.setErrors(error.response.data.validationErrors || error.response.data.errors);
                 }
                 toastr.error(error.response?.data?.message || "Something went wrong");
                 throw error;
             } finally {
-                this.loading = false
+                this.saving = false;
             }
         },
 
         async updateUser(payload) {
+            this.saving = true;
+            this.clearErrors();
             try {
                 console.log("Request data", payload)
                 this.loading = true
@@ -134,24 +139,27 @@ export const useUserStore = defineStore("userStore", {
                 if (index !== -1) {
                     this.users.splice(index, 1, updatedUser);
                 }
+
+               // const res = await userService.updateUser(payload.id, data);
                 toastr.success("User updated successfully");
-                return updatedUser;
+                await this.fetchUsers(this.pagination.current_page);
+                return res.data.data;
             } catch (error) {
                 if (error.response && error.response.status === 422) {
-                    this.setErrors(error.response.data.errors);
+                    this.setErrors(error.response.data.validationErrors || error.response.data.errors);
                 }
                 toastr.error(error.response?.data?.message || "Something went wrong");
                 throw error;
             } finally {
-                this.loading = false
+                this.saving = false;
             }
         },
 
         async deleteUser(id) {
             try {
-                await api.delete(`users/${id}`);
-                this.users = this.users.filter((t) => t.id !== id);
+                await userService.deleteUser(id);
                 toastr.success("User deleted successfully");
+                await this.fetchUsers(this.pagination.current_page);
             } catch (err) {
                 console.error("Failed to delete user:", err);
                 toastr.error(err.response?.data?.message || "Delete failed");
@@ -159,7 +167,34 @@ export const useUserStore = defineStore("userStore", {
             }
         },
 
+        async fetchUserFilter(query = "") {
+            this.loading = true;
+            try {
+                // Adjusting to the project's expectation for filter search
+                const response = await userService.getUsers({ search: query });
+                this.filterUsers = response.data.data?.items || response.data.data || [];
+            } catch (error) {
+                console.error("Fetch user filter failed", error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async fetchRoleFilter() {
+            this.loading = true;
+            try {
+                // Assuming sroles is the endpoint for role filter based on original code
+                const response = await api.get("sroles");
+                this.filterRoles = response.data.data || [];
+            } catch (error) {
+                console.error("Fetch role filter failed", error);
+            } finally {
+                this.loading = false;
+            }
+        },
+
         async applyFilters(filters = {}) {
+
             this.filters = { ...this.filters, ...filters };
             await this.fetchUsers(1);
         },
