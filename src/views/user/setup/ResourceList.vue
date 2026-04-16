@@ -46,6 +46,11 @@
                   </span>
               </template>
               <template v-else-if="f.key === 'rResourceName'">
+                  <span class="text-green-700 font-bold bg-green-50 px-2 py-0.5 rounded border border-green-100 uppercase text-[10px]">
+                    {{ getCompanyName(row.rResourceName) }}
+                  </span>
+              </template>
+              <template v-else-if="f.key === 'rDisplayName'">
                   <span class="text-primary font-bold">{{ row?.[f.key] || 'N/A' }}</span>
               </template>
               <template v-else>
@@ -100,7 +105,7 @@
         
         <div class="flex flex-col">
             <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ row.rDisplayName }}</h3>
-            <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">{{ getModuleName(row.smId) }} / {{ row.rResourceName }}</p>
+            <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">{{ getModuleName(row.smId) }} / {{ getCompanyName(row.rResourceName) }}</p>
         </div>
 
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
@@ -183,8 +188,10 @@
                 </el-form-item>
               </el-col>
               <el-col :xs="24" :md="24">
-                <el-form-item label="Internal Key" prop="rResourceName">
-                  <el-input v-model="form.rResourceName" placeholder="e.g. item-create" class="font-mono" />
+                <el-form-item label="Company Name" prop="rResourceName">
+                  <el-select v-model="form.rResourceName" placeholder="Select Company" class="w-full" filterable>
+                    <el-option v-for="comp in companyStore.companies" :key="comp.id" :label="comp.name" :value="String(comp.id)" />
+                  </el-select>
                 </el-form-item>
               </el-col>
            </el-row>
@@ -212,11 +219,13 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { usePermissionStore } from '@/stores/user/setup/permissionStore'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
+import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 
 const store = usePermissionStore()
 const moduleStore = useModuleStore()
+const companyStore = useCompanyStore()
 const title = 'Resource'
 
 const isModalOpen = ref(false)
@@ -234,18 +243,23 @@ const form = reactive({
 const rules = {
   smId: [{ required: true, message: 'Module Name is required', trigger: 'change' }],
   rDisplayName: [{ required: true, message: 'Display Name is required', trigger: 'blur' }],
-  rResourceName: [{ required: true, message: 'Internal Key is required', trigger: 'blur' }],
+  rResourceName: [{ required: true, message: 'Company Name is required', trigger: 'change' }],
 }
 
 const resourceFields = [
   { key: 'module_id', label: 'Module Name' },
   { key: 'rDisplayName', label: 'Display Name' },
-  { key: 'rResourceName', label: 'Internal Key' },
+  { key: 'rResourceName', label: 'Company Name' },
 ]
 
 function getModuleName(id) {
   const mod = moduleStore.modules.find(m => m.id === id)
   return mod ? mod.name : 'Unknown'
+}
+
+function getCompanyName(id) {
+    const comp = companyStore.companies.find(c => String(c.id) === String(id))
+    return comp ? comp.name : (id || 'Unknown')
 }
 
 function resetForm() {
@@ -264,7 +278,7 @@ function openModal(item = null, mode = 'create') {
     isViewOnly.value = mode === 'view'
     form.rId = item.rId
     form.smId = item.smId
-    form.rResourceName = item.rResourceName
+    form.rResourceName = String(item.rResourceName || '')
     form.rDisplayName = item.rDisplayName
   } else {
     isEdit.value = false
@@ -309,8 +323,9 @@ async function saveResource() {
 
 onMounted(async () => {
   store.fetchResources(1)
-  // Fetch ALL modules for dropdown to ensure lookup works
-  moduleStore.fetchModules(1, 500)
+  // Fetch modules and companies for lookups
+  moduleStore.fetchModules(1, 1000)
+  companyStore.fetchCompanies(1)
 })
 </script>
 
