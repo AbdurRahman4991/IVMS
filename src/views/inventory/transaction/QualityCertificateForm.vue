@@ -40,7 +40,7 @@
 
     <!-- QC Header Grid (bg-[#c0d5e8]) -->
     <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
-      <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
+      <el-form :model="form"  :rules="rules" ref="formRef"  label-position="left" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1: Core Info -->
           <el-col :span="6">
@@ -49,12 +49,14 @@
                 <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
-            <el-form-item label="QC Date:">
+            <el-form-item label="QC Date:" prop="date">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
-            <el-form-item label="QC Ref No:">
+            <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1">{{ store.errors.date[0] }} </p>
+            <el-form-item label="QC Ref No:" prop="qc_no" >
               <el-input v-model="form.qc_no" placeholder="QC-953/25" class="compact-input" readonly />
             </el-form-item>
+            <p v-if="store.errors?.qc_no" class="text-xs text-red-500 mt-1">{{ store.errors.qc_no[0] }} </p>
             <el-form-item label="MRR Ref No:">
               <el-select v-model="form.mrr_id" class="w-full" filterable placeholder="Select MRR No" @change="onMRRChange">
                  <el-option v-for="m in pendingMRRs" :key="m.id" :label="m.mrr_no" :value="m.id" />
@@ -104,11 +106,12 @@
 
           <!-- Column 3: Status & Remarks -->
           <el-col :span="6">
-            <el-form-item label="Status:">
+            <el-form-item label="Status:" prop="status">
               <el-select v-model="form.status" class="w-full" size="small">
                  <el-option label="Open" value="Open" />
               </el-select>
             </el-form-item>
+            <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] }} </p>  
             <el-form-item label="Remarks:">
               <el-input v-model="form.remarks" type="textarea" :rows="3" />
             </el-form-item>
@@ -175,12 +178,14 @@ import { useQCStore } from '@/stores/inventory/transaction/qcStore'
 import { ArrowLeft, Search } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
+import { issueReturnRules } from '@/validation/Rules'
 
 const router = useRouter()
 const route = useRoute()
 const store = useQCStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
+const rules = issueReturnRules
 
 const pendingSearch = ref('')
 const costCenters = ref([{ id: 1, name: 'Aman Group QC Lab' }])
@@ -247,17 +252,38 @@ const onMRRChange = (val) => {
   }
 }
 
+const formRef = ref(null)
+
 const handleSave = async (status) => {
-  saving.value = true
-  try {
-    await store.saveQC(form)
-    router.push('/quality-certificate-lists')
-  } catch (err) {
-    console.error('Save QC failed:', err)
-  } finally {
-    saving.value = false
-  }
+  if (!formRef.value) return
+
+  await formRef.value.validate(async (valid) => {
+    if (!valid) return   // ❌ validation fail হলে stop
+
+    saving.value = true
+    try {
+      form.status = status || form.status
+      await store.saveQC(form)
+      router.push('/quality-certificate-lists')
+    } catch (err) {
+      console.error('Save QC failed:', err)
+    } finally {
+      saving.value = false
+    }
+  })
 }
+
+// const handleSave = async (status) => {
+//   saving.value = true
+//   try {
+//     await store.saveQC(form)
+//     router.push('/quality-certificate-lists')
+//   } catch (err) {
+//     console.error('Save QC failed:', err)
+//   } finally {
+//     saving.value = false
+//   }
+// }
 </script>
 
 <style scoped>

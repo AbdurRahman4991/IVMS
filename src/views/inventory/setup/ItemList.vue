@@ -139,6 +139,7 @@
                   <el-form-item label="Name" prop="name">
                     <el-input v-model="form.name" placeholder="Ball Pen (Blue)" />
                   </el-form-item>
+                  <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1">{{ store.errors.name[0] }} </p>
 
                   <el-form-item label="Category" prop="category_id">
                     <el-select v-model="form.category_id" class="w-full" placeholder="Select category" filterable>
@@ -316,6 +317,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useItemStore()
 const title = 'Item'
@@ -324,6 +326,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const rules = issueReturnRules
 
 const activeTab = ref('general')
 
@@ -362,13 +365,13 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
-const rules = {
-  code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  category_id: [{ required: true, message: 'Category is required', trigger: 'change' }],
-  group_id: [{ required: true, message: 'Group is required', trigger: 'change' }],
-  unit_id: [{ required: true, message: 'Unit is required', trigger: 'change' }],
-}
+// const rules = {
+//   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
+//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+//   category_id: [{ required: true, message: 'Category is required', trigger: 'change' }],
+//   group_id: [{ required: true, message: 'Group is required', trigger: 'change' }],
+//   unit_id: [{ required: true, message: 'Unit is required', trigger: 'change' }],
+// }
 
 const itemFields = [
   { key: 'code', label: 'Code' },

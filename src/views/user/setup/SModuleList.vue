@@ -213,26 +213,24 @@
                   <el-input v-model="form.moduleName" placeholder="Enter name" />
                 </el-form-item>
               </el-col>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3"> {{ store.errors.name[0] }} </p>
               <el-col :span="24">
-                <el-form-item label="Display Name" prop="displayName">
-                  <el-input v-model="form.displayName" placeholder="Enter display name" />
+                <el-form-item label="Remark" prop="remark">
+                  <el-input v-model="form.remark" placeholder="Enter remark" class="font-mono" />
                 </el-form-item>
               </el-col>
-              <el-col :span="12">
-                <el-form-item label="Status">
-                   <el-switch v-model="form.status" active-text="Active" inactive-text="Inactive" />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item label="Initial Date">
-                    <el-date-picker v-model="form.initialDate" type="date" class="!w-full" format="DD-MMM-YYYY" />
-                </el-form-item>
-              </el-col>
-              <el-col :span="24">
-                <el-form-item label="Remarks">
-                  <el-input v-model="form.remarks" type="textarea" :rows="3" placeholder="Enter remarks" />
-                </el-form-item>
-              </el-col>
+
+            <el-col :span="8">
+            <el-form-item label="Status" prop="status">
+                <el-radio-group v-model="form.status">
+                  <el-radio label="1">Active</el-radio>
+                  <el-radio label="0">Inactive</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            <p v-if="store.errors?.doc_status" class="text-xs text-red-500 mt-1"> {{ store.errors.doc_status[0] }} </p>
+          </el-col>
+              
+             
            </el-row>
         </div>
       </el-form>
@@ -255,8 +253,8 @@
 import { ref, reactive, onMounted } from 'vue'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
-import { ElMessageBox, ElMessage } from 'element-plus'
-import dayjs from 'dayjs'
+import { ElMessageBox } from 'element-plus'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useModuleStore()
 const title = 'Module'
@@ -265,6 +263,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const isViewOnly = ref(false)
 const formRef = ref()
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -275,9 +274,10 @@ const form = reactive({
   remarks: '',
 })
 
-const rules = {
-  moduleName: [{ required: true, message: 'Module Name is required', trigger: 'blur' }],
-}
+// const rules = {
+//   name: [{ required: true, message: 'Module Name is required', trigger: 'blur' }],
+//   code: [{ required: true, message: 'Module Code is required', trigger: 'blur' }],
+// }
 
 function resetForm() {
   Object.assign(form, {

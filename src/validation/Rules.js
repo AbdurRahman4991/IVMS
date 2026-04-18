@@ -21,6 +21,11 @@ export const issueReturnRules = {
   rack_type_id: [{ required: true, message: 'Rack Type is required', trigger: 'change' }],
   warehouse_type_id: [{ required: true, message: 'Warehouse Type is required', trigger: 'change' }],
   quantity: [{ required: true, message: 'Quantity is required', trigger: 'blur' }],
+  po_no: [{ required: true, message: 'PO No is required', trigger: 'blur' }],
+  start_date: [{ required: true, message: 'Start Date is required', trigger: 'change' }],
+  module_id: [{ required: true, message: 'Module name is required', trigger: 'change' }],
+  qc_no: [{ required: true, message: 'QC Ref No is required', trigger: 'blur' }],
+  
 
 
 
