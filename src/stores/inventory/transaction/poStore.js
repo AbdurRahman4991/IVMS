@@ -31,7 +31,7 @@ export const usePOStore = defineStore('poStore', {
           ...this.filters,
         }
         const res = await api.get('invpurchaseorders', { params })
-        this.pos = res.data.data || []
+        this.pos = res.data.data.items || []
         this.pagination = {
           current_page: res.data.pageNumber || 1,
           last_page: res.data.totalPages || 1,

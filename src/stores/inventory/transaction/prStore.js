@@ -32,12 +32,13 @@ export const usePRStore = defineStore('prStore', {
           ...this.filters,
         }
         const res = await api.get('inv-purchase-requisitions', { params })
-        this.prs = res.data.data || []
+        const data = res.data?.data || {}
+        this.prs = data.items || []
         this.pagination = {
-          current_page: res.data.pageNumber || 1,
-          last_page: res.data.totalPages || 1,
-          per_page: res.data.pageSize || 10,
-          total: res.data.totalCount || 0,
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || this.pagination.per_page || 10,
+          total: data.totalCount || 0,
         }
       } catch (err) {
         console.error('Fetch PRs failed:', err)
@@ -45,6 +46,13 @@ export const usePRStore = defineStore('prStore', {
       } finally {
         this.loading = false
       }
+    },
+
+    goToPage(page) {
+      if (page >= 1 && page <= this.pagination.last_page) {
+        return this.fetchPRs(page)
+      }
+      return Promise.resolve()
     },
 
     async fetchPR(id) {
@@ -75,7 +83,7 @@ export const usePRStore = defineStore('prStore', {
     async fetchItemLookup(query) {
         try {
             const res = await api.get('inv-purchase-requisitions/item-lookup', { params: { search: query } })
-            return res.data.data || []
+            return res.data.data.items || []
         } catch (err) {
             console.error('Item lookup failed:', err)
             return []
@@ -161,7 +169,7 @@ export const usePRStore = defineStore('prStore', {
         this.loading = true
         try {
             const res = await api.get('inv-purchase-requisitions/approval-pr')
-            return res.data.data || []
+            return res.data.data.items || []
         } finally {
             this.loading = false
         }
@@ -170,7 +178,7 @@ export const usePRStore = defineStore('prStore', {
     async fetchApprovalPRItems(id) {
         try {
             const res = await api.get(`inv-purchase-requisitions/approval-pr-items/${id}`)
-            return res.data.data || []
+            return res.data.data.items || []
         } catch (err) {
             console.error('Fetch approval items failed:', err)
             return []
