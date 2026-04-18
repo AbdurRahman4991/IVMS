@@ -19,7 +19,7 @@
       </div>
     </div>
 
-    <!-- Table (same design) -->
+    <!-- Table Section -->
     <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
       <table class="min-w-full table-fixed border-collapse text-sm">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
@@ -35,7 +35,7 @@
         <tbody>
           <tr v-for="(row, index) in (store.uoms ?? [])" :key="row.id ?? index">
             <td class="td text-center font-semibold">
-              {{ index + 1 }}
+              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
             <td v-for="f in uomFields" :key="f.key" class="td font-mono">
@@ -108,7 +108,7 @@
       />
     </div>
 
-    <!-- MODAL (same design, image-like fields) -->
+    <!-- MODAL -->
     <el-dialog
       :title="isEdit ? 'Edit UoM' : 'Add UoM'"
       v-model="isModalOpen"
@@ -130,17 +130,13 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Liter" />
               </el-form-item>
-              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p> 
 
               <el-form-item label="Short Name" prop="short_name">
                 <el-input v-model="form.short_name" placeholder="Ltr" />
               </el-form-item>
 
               <el-form-item label="Conversion Value" prop="conversion_value">
-                <el-input
-                  v-model="form.conversion_value"
-                  placeholder="1.00"
-                />
+                <el-input v-model="form.conversion_value" placeholder="1.00" />
               </el-form-item>
 
               <el-form-item label="Base Unit" prop="base_unit_id">
@@ -151,7 +147,6 @@
                   filterable
                   clearable
                 >
-                  <!-- base units list (same uoms) -->
                   <el-option
                     v-for="u in (store.uoms ?? [])"
                     :key="u.id"
@@ -161,13 +156,12 @@
                 </el-select>
               </el-form-item>
 
-              <el-form-item label="Active" prop="status">
-                <el-checkbox v-model="form.active"> </el-checkbox>
+              <el-form-item label="Active" prop="active">
+                <el-checkbox v-model="form.active"> Active ?</el-checkbox>
               </el-form-item>
-              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
 
               <el-form-item label="Is At Actual" prop="is_at_actual">
-                <el-checkbox v-model="form.is_at_actual"> </el-checkbox>
+                <el-checkbox v-model="form.is_at_actual"> Is At Actual ?</el-checkbox>
               </el-form-item>
             </el-col>
           </el-row>
@@ -176,10 +170,10 @@
 
       <template #footer>
         <el-tooltip content="Cancel and Close" placement="top">
-          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update UoM' : 'Save UoM'" placement="top">
-          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveUnit" :loading="saving">
+          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" type="primary" @click="saveUom" :loading="saving">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </el-tooltip>
@@ -193,8 +187,6 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
-import { storeToRefs } from 'pinia' 
-import { issueReturnRules } from '@/validation/Rules'
 
 const store = useItemUnitStore()
 const title = 'UoM'
@@ -203,7 +195,6 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
-const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -211,8 +202,8 @@ const form = reactive({
   short_name: '',
   conversion_value: '1.00',
   base_unit_id: null,
-  active: true,          // UI checkbox -> status
-  is_at_actual: false,   // checkbox
+  active: true,
+  is_at_actual: false,
 })
 
 function activeToStatus(active) {
@@ -222,21 +213,10 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
-// const rules = {
-//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-//   short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
-//   conversion_value: [
-//     { required: true, message: 'Conversion Value is required', trigger: 'blur' },
-//     {
-//       validator: (_, value, cb) => {
-//         const n = Number(value)
-//         if (Number.isNaN(n) || n <= 0) return cb(new Error('Conversion Value must be a positive number'))
-//         cb()
-//       },
-//       trigger: 'blur',
-//     },
-//   ],
-// }
+const rules = {
+  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
+}
 
 const uomFields = [
   { key: 'name', label: 'Name' },
@@ -344,6 +324,22 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.th {
+    border: 1px solid #e2e8f0;
+    padding: 0.75rem 1rem;
+    background-color: var(--table-header-bg);
+    color: var(--table-header-color);
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+.td {
+    border: 1px solid #f1f5f9;
+    padding: 0.75rem 1rem;
+    background-color: var(--table-body-bg);
+    color: var(--table-body-color);
+}
+
 .uom-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
 }

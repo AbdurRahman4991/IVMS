@@ -19,7 +19,7 @@
       </div>
     </div>
 
-    <!-- Table (same design) -->
+    <!-- Table Section -->
     <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
       <table class="min-w-full table-fixed border-collapse text-sm">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
@@ -35,7 +35,7 @@
         <tbody>
           <tr v-for="(row, index) in (store.groups ?? [])" :key="row.id ?? index">
             <td class="td text-center font-semibold">
-              {{ index + 1 }}
+              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
             <td v-for="f in groupFields" :key="f.key" class="td font-mono">
@@ -101,7 +101,7 @@
       />
     </div>
 
-    <!-- MODAL (same design, fields like image) -->
+    <!-- MODAL -->
     <el-dialog
       :title="isEdit ? 'Edit Item Group' : 'Add Item Group'"
       v-model="isModalOpen"
@@ -114,14 +114,14 @@
         ref="formRef"
         :model="form"
         :rules="rules"
-        label-width="120px"
+        label-width="140px"
         class="group-form"
       >
         <div class="form-card">
           <el-row :gutter="16">
             <el-col :xs="24" :md="24">
               <el-form-item label="Name" prop="name">
-                <el-input v-model="form.name" placeholder="Mechanics" />
+                <el-input v-model="form.name" placeholder="Enter name" />
               </el-form-item>
 
               <el-form-item label="Category" prop="category_id">
@@ -140,9 +140,8 @@
                 </el-select>
               </el-form-item>
 
-              <!-- Active checkbox -->
-              <el-form-item label="Active ?" prop="active">
-                <el-checkbox v-model="form.active"> </el-checkbox>
+              <el-form-item label="Status" prop="active">
+                <el-checkbox v-model="form.active"> Active ?</el-checkbox>
               </el-form-item>
             </el-col>
           </el-row>
@@ -151,10 +150,10 @@
 
       <template #footer>
         <el-tooltip content="Cancel and Close" placement="top">
-          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update Group' : 'Save Group'" placement="top">
-          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveGroup" :loading="saving">
+          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" type="primary" @click="saveGroup" :loading="saving">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </el-tooltip>
@@ -291,6 +290,22 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+.th {
+    border: 1px solid #e2e8f0;
+    padding: 0.75rem 1rem;
+    background-color: var(--table-header-bg);
+    color: var(--table-header-color);
+    text-transform: uppercase;
+    font-weight: 700;
+}
+
+.td {
+    border: 1px solid #f1f5f9;
+    padding: 0.75rem 1rem;
+    background-color: var(--table-body-bg);
+    color: var(--table-body-color);
+}
+
 .group-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
 }
