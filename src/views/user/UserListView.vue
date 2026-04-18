@@ -2,7 +2,7 @@
   <div class="mob">
     <section class="toolbar-shell">
       <div class="toolbar-grid">
-        <div class="filter-panel">
+        <!-- <div class="filter-panel">
           <div class="filter-head">
             <div class="filter-label">Filter Users</div>
             <span class="filter-badge">Quick Actions</span>
@@ -10,7 +10,7 @@
           <div class="filter-host">
             <UserFilterComponent ref="filterComponentRef" @update:selected="onSelectedItem" />
           </div>
-        </div>
+        </div> -->
 
         <div class="action-panel">
           <el-tooltip :content="'Add New ' + title" placement="top">
@@ -448,6 +448,8 @@ function updateWidth() {
 function buildListFilters(category = null, id = null) {
   const filters = {
     uStatus: isActiveUser.value,
+    isActive: isActiveUser.value,
+    status: isActiveUser.value ? 'active' : 'inactive',
   }
 
   if (!category || id === null || id === undefined || id === '') {
@@ -578,6 +580,7 @@ async function refreshData() {
 
 async function toggleActiveUser() {
   isActiveUser.value = !isActiveUser.value
+  selectedFilter.value = { ...selectedFilter.value }
   await applyCurrentFilters(1)
 }
 
