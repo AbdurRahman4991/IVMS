@@ -172,11 +172,24 @@
                   <el-input v-model="form.name" placeholder="Enter name" />
                 </el-form-item>
               </el-col>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3"> {{ store.errors.name[0] }} </p>
               <el-col :span="24">
-                <el-form-item label="Module Code" prop="code">
-                  <el-input v-model="form.code" placeholder="Enter code" class="font-mono" />
+                <el-form-item label="Remark" prop="remark">
+                  <el-input v-model="form.remark" placeholder="Enter remark" class="font-mono" />
                 </el-form-item>
               </el-col>
+
+            <el-col :span="8">
+            <el-form-item label="Status" prop="status">
+                <el-radio-group v-model="form.status">
+                  <el-radio label="1">Active</el-radio>
+                  <el-radio label="0">Inactive</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            <p v-if="store.errors?.doc_status" class="text-xs text-red-500 mt-1"> {{ store.errors.doc_status[0] }} </p>
+          </el-col>
+              
+             
            </el-row>
         </div>
       </el-form>
@@ -203,6 +216,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useModuleStore()
 const title = 'Module'
@@ -211,6 +225,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const isViewOnly = ref(false)
 const formRef = ref()
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -218,10 +233,10 @@ const form = reactive({
   code: '',
 })
 
-const rules = {
-  name: [{ required: true, message: 'Module Name is required', trigger: 'blur' }],
-  code: [{ required: true, message: 'Module Code is required', trigger: 'blur' }],
-}
+// const rules = {
+//   name: [{ required: true, message: 'Module Name is required', trigger: 'blur' }],
+//   code: [{ required: true, message: 'Module Code is required', trigger: 'blur' }],
+// }
 
 const moduleFields = [
   { key: 'code', label: 'Code' },

@@ -40,13 +40,14 @@
 
     <!-- PO Header Grid (PR Color bg-[#c0d5e8]) -->
     <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
-      <el-form :model="form" label-position="left" label-width="110px" size="small" class="dense-form">
+      <el-form :model="form" :rules="rules" ref="formRef" label-position="left" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1 -->
           <el-col :span="8">
-            <el-form-item label="PO Reference No:">
+            <el-form-item label="PO Reference No:" prop="po_no">
               <el-input v-model="form.po_no" placeholder="PO-1062/25" class="compact-input" />
             </el-form-item>
+            <p v-if="store.errors?.po_no" class="text-xs text-red-500 mt-1"> {{ store.errors.po_no[0] }} </p>
             <el-form-item label="Supplier:">
               <el-select v-model="form.supplier_id" class="w-full" filterable placeholder="--Select--">
                 <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="s.id" />
@@ -84,11 +85,12 @@
 
           <!-- Column 3 -->
           <el-col :span="8">
-            <el-form-item label="Document Status:">
+            <el-form-item label="Document Status:" prop="doc_status">
               <el-select v-model="form.doc_status" class="w-full">
                 <el-option label="Open" value="Open" />
               </el-select>
             </el-form-item>
+            <p v-if="store.errors?.doc_status" class="text-xs text-red-500 mt-1"> {{ store.errors.doc_status[0] }} </p>
             <el-form-item label="Approval Status :">
               <el-input v-model="form.approval_status" readonly class="compact-input" />
             </el-form-item>
@@ -346,6 +348,7 @@ import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
 import { ArrowLeft, Plus, RefreshRight, CaretRight } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
+import { issueReturnRules } from '@/validation/Rules'
 
 const router = useRouter()
 const route = useRoute()
@@ -355,6 +358,7 @@ const poTermsStore = usePoTermsStore()
 const isEdit = ref(false)
 const saving = ref(false)
 const isTCModalOpen = ref(false)
+const rules = issueReturnRules
 
 const items = ref([])
 const suppliers = ref([{ id: 1, name: 'ACI Limited' }, { id: 2, name: 'Standard Suppliers' }])
