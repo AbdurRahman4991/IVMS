@@ -10,7 +10,7 @@
             <el-button
               class="!h-10 !w-full lg:!w-auto !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] hover:opacity-90 transition-all border-none font-bold"
               @click="openModal()"
-              v-can="'costCenterToolStripMenuItem'"
+              v-can="'userInfoToolStripMenuItem'"
             >
               + Add {{ title }}
             </el-button>
@@ -88,7 +88,7 @@
 
               <!-- Role -->
               <template v-if="field.key === 'roles'">
-                {{ map.roles?.[0]?.name ?? 'N/A' }}
+                {{ user.roles?.[0]?.name ?? user.roleName ?? 'N/A' }}
               </template>
 
               <!-- User Map -->
@@ -97,10 +97,10 @@
                   type="success"
                   round
                   effect="light"
-                  @click="openUserModal(map)"
+                  @click="openUserModal(user)"
                   class="cursor-pointer"
                 >
-                  {{ map.assign_users?.length ?? 0 }} Companies
+                  {{ user.assign_users?.length ?? user.companies?.length ?? 0 }} Companies
                 </el-tag>
               </template>
 
@@ -109,25 +109,25 @@
                 <span
                   class="px-2 py-1 rounded-full font-semibold"
                   :class="
-                    map.is_active == 1 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
+                    user.is_active == 1 ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'
                   "
                 >
-                  {{ map.is_active == 1 ? 'Active' : 'Inactive' }}
+                  {{ user.is_active == 1 ? 'Active' : 'Inactive' }}
                 </span>
               </template>
 
               <!-- Last Login -->
               <template v-else-if="field.key === 'last_login_at'">
                 {{
-                  map.last_login_at
-                    ? dayjs(map.last_login_at).format('DD MMM YYYY, hh:mm A')
+                  user.last_login_at
+                    ? dayjs(user.last_login_at).format('DD MMM YYYY, hh:mm A')
                     : 'Not Login'
                 }}
               </template>
 
               <!-- Default -->
               <template v-else>
-                {{ map[field.key] ?? '—' }}
+                {{ user[field.key] ?? '-' }}
               </template>
             </td>
             <td class="td">
@@ -135,7 +135,7 @@
                 <el-tooltip content="Edit User" placement="top">
                   <el-button
                     size="small"
-                    @click="openModal(map)" 
+                    @click="openModal(user)" 
                     class="!p-1.5 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 transition-all shadow-sm"
                   >
                     <el-icon><Edit /></el-icon>
@@ -172,17 +172,17 @@
         <div class="text-sm space-y-1 text-gray-600">
           <p><strong>Email:</strong> {{ user.email }}</p>
           <p><strong>Role:</strong> {{ user.roleName ?? 'N/A' }}</p>
-          <p><strong>Companies:</strong> {{ user.companies?.length ?? 0 }}</p>
+          <p><strong>Companies:</strong> {{ user.assign_users?.length ?? user.companies?.length ?? 0 }}</p>
         </div>
         <div class="flex gap-2 mt-3">
           <el-tooltip content="Edit User" placement="top">
-            <el-button @click="openModal(map)" class="flex-1 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] font-bold border-none shadow-sm hover:opacity-90">
+            <el-button @click="openModal(user)" class="flex-1 !bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] font-bold border-none shadow-sm hover:opacity-90">
               Edit
             </el-button>
           </el-tooltip>
           <el-tooltip content="View Profile" placement="top">
             <RouterLink
-              :to="`/user-profile/${map.username}`"
+              :to="`/user-profile/${user.username || user.id}`"
               class="flex-1 py-1 bg-[var(--info-btn-bg)] text-[var(--info-btn-color)] font-bold rounded text-center shadow-sm hover:opacity-90"
             >
               View
@@ -287,7 +287,7 @@
                     :disabled="!userShowFilter"
                   >
                     <el-option
-                      v-for="option in filterUsers.value"
+                      v-for="option in filterUsers"
                       :key="option.id"
                       :label="option.name"
                       :value="option.id"
@@ -381,25 +381,24 @@
 
     <!-- ================= USER MODAL ================= -->
     <el-dialog v-model="userModal" title="Assigned Company List" :width="dialogWidth" destroy-on-close>
-      <template v-if="selectedRow?.assign_users?.length">
+      <template v-if="assignedCompanies.length">
         <!-- ================= DESKTOP TABLE (md+) ================= -->
         <div class="hidden md:block overflow-x-auto rounded-xl shadow-lg bg-white">
           <table class="min-w-full border border-gray-200">
             <thead class="bg-gray-800 text-white">
               <tr class="text-center text-sm uppercase">
                 <th class="px-4 py-3 w-14">SL</th>
-                <th class="px-4 py-3 text-left">Name</th>
-                <th class="px-4 py-3 text-left">User Name</th>
-                <th class="px-4 py-3">Phone</th>
-                <th class="px-4 py-3">Status</th>
-                <th class="px-4 py-3">Last Login</th>
+                <th class="px-4 py-3 text-left">Company Name</th>
+                <th class="px-4 py-3 text-left">Address</th>
+                <th class="px-4 py-3">Contact</th>
+                <th class="px-4 py-3 text-left">Email</th>
               </tr>
             </thead>
 
             <tbody class="divide-y text-sm">
               <tr
-                v-for="(user, index) in selectedRow.assign_users"
-                :key="user.id"
+                v-for="(company, index) in assignedCompanies"
+                :key="company.id || index"
                 class="hover:bg-gray-50"
               >
                 <td class="px-4 py-3 text-center font-semibold">
@@ -407,37 +406,21 @@
                 </td>
 
                 <td class="px-4 py-3 font-medium">
-                  {{ user.name }}
+                  {{ company.name || company.companyName || 'N/A' }}
                 </td>
 
                 <td class="px-4 py-3 text-gray-600">
-                  {{ user.username }}
+                  {{ company.address || company.location || 'N/A' }}
                 </td>
 
                 <td class="px-4 py-3 text-center">
                   <span class="px-3 py-1 text-xs rounded-full bg-blue-100 text-blue-700">
-                    {{ user.phone }}
+                    {{ company.contactNo || company.phone || 'N/A' }}
                   </span>
                 </td>
 
-                <td class="px-4 py-3 text-center">
-                  <span
-                    class="px-3 py-1 text-xs rounded-full font-semibold"
-                    :class="
-                      user.status === 'active'
-                        ? 'bg-green-100 text-green-700'
-                        : 'bg-red-100 text-red-700'
-                    "
-                  >
-                    {{ user.status === 'active' ? 'Active' : 'Inactive' }}
-                  </span>
-                </td>
-
-                <td class="px-4 py-3 text-center text-gray-600">
-                  <span v-if="user.last_login_at">
-                    {{ dayjs(user.last_login_at).format('DD MMM YYYY, hh:mm A') }}
-                  </span>
-                  <span v-else class="italic text-gray-400"> Not Logged In </span>
+                <td class="px-4 py-3 text-gray-600">
+                  {{ company.email || 'N/A' }}
                 </td>
               </tr>
             </tbody>
@@ -447,38 +430,27 @@
         <!-- ================= MOBILE CARD VIEW (sm) ================= -->
         <div class="md:hidden space-y-4">
           <div
-            v-for="(user, index) in selectedRow.assign_users"
-            :key="user.id"
+            v-for="(company, index) in assignedCompanies"
+            :key="company.id || index"
             class="border rounded-xl p-4 shadow-sm bg-white"
           >
             <div class="flex justify-between items-center mb-2">
-              <h3 class="font-semibold text-gray-800">{{ index + 1 }}. {{ user.name }}</h3>
-
-              <span
-                class="px-2 py-1 text-xs rounded-full font-semibold"
-                :class="
-                  user.status === 'active'
-                    ? 'bg-green-100 text-green-700'
-                    : 'bg-red-100 text-red-700'
-                "
-              >
-                {{ user.status === 'active' ? 'Active' : 'Inactive' }}
-              </span>
+              <h3 class="font-semibold text-gray-800">
+                {{ index + 1 }}. {{ company.name || company.companyName || 'N/A' }}
+              </h3>
             </div>
 
-            <p class="text-sm text-gray-600"><strong>Username:</strong> {{ user.username }}</p>
+            <p class="text-sm text-gray-600">
+              <strong>Address:</strong> {{ company.address || company.location || 'N/A' }}
+            </p>
 
             <p class="text-sm mt-1">
-              <strong>Phone:</strong>
-              <span class="text-blue-600 font-medium">{{ user.phone }}</span>
+              <strong>Contact:</strong>
+              <span class="text-blue-600 font-medium">{{ company.contactNo || company.phone || 'N/A' }}</span>
             </p>
 
             <p class="text-sm mt-1 text-gray-500">
-              <strong>Last Login:</strong>
-              <span v-if="user.last_login_at">
-                {{ dayjs(user.last_login_at).format('DD MMM YYYY, hh:mm A') }}
-              </span>
-              <span v-else class="italic">Not Logged In</span>
+              <strong>Email:</strong> {{ company.email || 'N/A' }}
             </p>
           </div>
         </div>
@@ -510,6 +482,8 @@ import dayjs from 'dayjs'
 
 const companyStore = useCompanyStore()
 const { companies } = storeToRefs(companyStore)
+const roleStore = useRoleStore()
+const { roles } = storeToRefs(roleStore)  
 const isActiveUser = ref(true)
 
 // Modal Responsiveness logic
@@ -525,6 +499,22 @@ const dialogWidth = computed(() => {
   if (windowWidth.value < 768) return '95%'
   if (windowWidth.value < 1024) return '85%'
   return '980px'
+})
+
+const assignedCompanies = computed(() => {
+  if (!selectedRow.value) {
+    return []
+  }
+
+  if (Array.isArray(selectedRow.value.companies) && selectedRow.value.companies.length) {
+    return selectedRow.value.companies
+  }
+
+  if (Array.isArray(selectedRow.value.assign_users) && selectedRow.value.assign_users.length) {
+    return selectedRow.value.assign_users
+  }
+
+  return []
 })
 
 async function fetchAllData() {
@@ -737,10 +727,10 @@ function openModal(item = null) {
 
 async function preloadCascadingSelects(item) {
   // Division → Region
-  if (item.map.assign_thana_id) {
+  if (item?.map?.assign_thana_id) {
     form.value.assign_thana_id = item.map.assign_thana_id // store ID
   }
-  if (item.map.assign_user_id) {
+  if (item?.map?.assign_user_id) {
     form.value.assign_user_id = item.map.assign_user_id // store ID
   }
 }
@@ -797,7 +787,7 @@ async function saveUser() {
     try {
       if (isEdit.value) {
         // Update existing user
-        await store.updateUser(form.value.id, form.value)
+        await store.updateUser(form.value)
         console.log('User updated successfully')
         isModalOpen.value = false
       } else {
@@ -806,7 +796,7 @@ async function saveUser() {
         console.log('User created successfully')
         isModalOpen.value = false
       }
-      await store.fetchUsers(this.pagination.current_page)
+      await store.fetchUsers(pagination.value.current_page)
       isModalOpen.value = false
     } catch (error) {
       console.error('Error saving user:', error)
@@ -815,6 +805,28 @@ async function saveUser() {
       saving.value = false
     }
   })
+}
+
+const handleSave = () => saveUser()
+
+async function confirmDelete(user) {
+  try {
+    await ElMessageBox.confirm(
+      `Delete user "${user?.username || user?.name || user?.id}"?`,
+      'Confirm Delete',
+      {
+        confirmButtonText: 'Delete',
+        cancelButtonText: 'Cancel',
+        type: 'warning',
+      },
+    )
+
+    await store.deleteUser(user.id)
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('Error deleting user:', error)
+    }
+  }
 }
 
 onMounted(async () => {
