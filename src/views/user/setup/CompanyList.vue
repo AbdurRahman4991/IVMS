@@ -61,7 +61,7 @@
               </template>
             </td>
 
-            <td class="td" v-can="'user-edit'">
+            <td class="td" v-can="'costCenterToolStripMenuItem'">
               <button
                 type="button"
                 @click="openModal(row)"
