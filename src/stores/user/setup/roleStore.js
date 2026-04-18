@@ -3,6 +3,12 @@ import api from "../../../plugins/axios";
 import toastr from "toastr";
 import { useAuthStore } from "../auth";
 
+const normalizeRole = (role = {}) => ({
+    ...role,
+    id: role.id ?? role.roleId ?? null,
+    name: role.name ?? role.roleName ?? "",
+});
+
 export const useRoleStore = defineStore("role", {
     state: () => ({
 
@@ -31,7 +37,9 @@ export const useRoleStore = defineStore("role", {
             try {
                 const res = await api.get('roles', { params })
 
-                this.roles = res.data.data
+                this.roles = Array.isArray(res.data.data)
+                    ? res.data.data.map(normalizeRole)
+                    : []
                 this.allPermissions = res.data.allPermissions
                 this.allUsers = res.data.allUsers
                 this.pagination = {
@@ -69,7 +77,7 @@ export const useRoleStore = defineStore("role", {
             try {
                 const res = await api.post("roles", payload);
 
-                const newRole = res.data.data;
+                const newRole = normalizeRole(res.data.data);
 
                 this.roles.unshift(newRole);
 
@@ -88,7 +96,7 @@ export const useRoleStore = defineStore("role", {
             try {
                 const res = await api.patch(`roles/${payload.id}`, payload);
 
-                const updatedRole = res.data.data;
+                const updatedRole = normalizeRole(res.data.data);
 
                 const index = this.roles.findIndex(b => b.id === payload.id);
                 if (index !== -1) {

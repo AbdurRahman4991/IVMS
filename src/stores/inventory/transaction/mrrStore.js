@@ -23,7 +23,7 @@ export const useMRRStore = defineStore('mrrStore', {
       try {
         const params = { PageNumber: page, PageSize: this.pagination.per_page, ...this.filters }
         const res = await api.get('invmaterialreceivedreceipts', { params })
-        this.mrrs = res.data.data || []
+        this.mrrs = res.data.data.items || []
         this.pagination = {
           current_page: res.data.pageNumber || 1,
           last_page: res.data.totalPages || 1,

@@ -38,7 +38,7 @@ export const useCostCenterStore = defineStore("costCenter", {
                 const res = await costCenterService.getCostCenters(params);
                 
                 // standardizing response mapping
-                this.costCenters = res.data.data?.items || res.data.data || [];
+                this.costCenters = res.data.data?.items || res.data.data.items || [];
                 this.pagination = {
                     current_page: res.data.data?.pageNumber || res.data.pageNumber || 1,
                     last_page: res.data.data?.totalPages || res.data.totalPages || 1,

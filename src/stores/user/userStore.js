@@ -1,8 +1,33 @@
 import { defineStore } from "pinia";
-import api from "../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
-import toastr, { clear } from "toastr";
-import { useAuthStore } from "./auth";
-import { mapUserResponse } from "@/models/userModel";
+import toastr from "toastr";
+import userService from "@/services/userService";
+
+const normalizeValidationErrors = (backendErrors) => {
+    if (!backendErrors || typeof backendErrors !== "object") {
+        return {};
+    }
+
+    return Object.entries(backendErrors).reduce((acc, [key, value]) => {
+        acc[key] = Array.isArray(value) ? value[0] : value;
+        return acc;
+    }, {});
+};
+
+const extractItems = (response) => {
+    const data = response?.data?.data ?? response?.data ?? {};
+    return data?.items ?? data ?? [];
+};
+
+const extractPagination = (response, fallbackPerPage = 10) => {
+    const data = response?.data?.data ?? {};
+
+    return {
+        current_page: data.pageNumber || 1,
+        last_page: data.totalPages || 1,
+        per_page: data.pageSize || fallbackPerPage,
+        total: data.totalCount || 0,
+    };
+};
 
 export const useUserStore = defineStore("userStore", {
     state: () => ({
@@ -26,40 +51,31 @@ export const useUserStore = defineStore("userStore", {
     actions: {
         clearErrors() {
             this.errors = {};
+            this.error = null;
         },
 
-        setErrors(backErrors) {
-            this.errors = {};
-            if (typeof backErrors === 'object') {
-                for (const key in backErrors) {
-                    this.errors[key] = Array.isArray(backErrors[key]) ? backErrors[key][0] : backErrors[key];
-                }
-            }
+        setErrors(backendErrors) {
+            this.errors = normalizeValidationErrors(backendErrors);
         },
 
         async fetchUsers(page = 1) {
             this.loading = true;
             this.error = null;
-            try {
-                const params = {
-                    PageNumber: page,
-                    CompanyId:1,
-                    PageSize: this.pagination.per_page,
-                    ...this.filters
-                };
 
-                const res = await api.get("users", { params });
-                console.log("FULL API RESPONSE:", res.data); // 🔥 add this
-                this.users = res.data.data.items || [];
-                    this.pagination = {
-                      current_page: res.data.data.pageNumber || 1,
-                      last_page: res.data.data.totalPages || 1,
-                      per_page: res.data.data.pageSize || 10,
-                      total: res.data.data.totalCount || 0,
-                    };
-            } catch (err) {
-                console.error("Fetch users failed", err);
-                toastr.error("Failed to fetch users");
+            try {
+                const response = await userService.getUsers({
+                    PageNumber: page,
+                    PageSize: this.pagination.per_page,
+                    ...this.filters,
+                });
+
+                this.users = extractItems(response);
+                this.pagination = extractPagination(response, this.pagination.per_page);
+            } catch (error) {
+                this.error = error.response?.data?.message || "Failed to fetch users";
+                console.error("fetchUsers failed:", error);
+                toastr.error(this.error);
+                throw error;
             } finally {
                 this.loading = false;
             }
@@ -67,59 +83,67 @@ export const useUserStore = defineStore("userStore", {
 
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchUsers(page);
+                return this.fetchUsers(page);
             }
+
+            return Promise.resolve();
         },
 
         async fetchUserFilter(query = "") {
             this.loading = true;
             this.error = null;
+
             try {
-                const response = await api.get("users", {
-                    params: { search: query },
-                });
-                //this.filterUsers = response.data.data;
-                this.filterUsers = response.data.items || [];
+                const response = await userService.getUserFilter(query);
+                this.filterUsers = extractItems(response);
             } catch (error) {
-                console.error("Fetch user filter failed", error);
+                this.error = error.response?.data?.message || "Failed to fetch user filter";
+                this.filterUsers = [];
+                console.error("fetchUserFilter failed:", error);
+                toastr.error(this.error);
+                throw error;
             } finally {
                 this.loading = false;
             }
         },
+
         async fetchRoleFilter() {
             this.loading = true;
+            this.error = null;
+
             try {
-                const response = await api.get("sroles");
-                this.filterRoles = response.data.data;
+                const response = await userService.getRoleFilter();
+                this.filterRoles = response?.data?.data ?? response?.data ?? [];
             } catch (error) {
-                console.error("Fetch role filter failed", error);
+                this.error = error.response?.data?.message || "Failed to fetch roles";
+                this.filterRoles = [];
+                console.error("fetchRoleFilter failed:", error);
+                toastr.error(this.error);
+                throw error;
             } finally {
                 this.loading = false;
             }
         },
 
-
-
-        async createUser(data) {
-        console.log("request data", data)
+        async createUser(payload) {
+            this.saving = true;
+            this.clearErrors();
 
             try {
-                this.loading = true
-                this.clearErrors()
+                const response = await userService.createUser(payload);
+                const newUser = response?.data?.data ?? response?.data;
 
-
-                const res = await api.post("users", data);
-                console.log(res);
-                const newUser = res.data.data;
-                // Add to list or refresh
                 await this.fetchUsers(this.pagination.current_page);
                 toastr.success("User created successfully");
+
                 return newUser;
             } catch (error) {
-                if (error.response && error.response.status === 422) {
+                if (error.response?.status === 422) {
                     this.setErrors(error.response.data.validationErrors || error.response.data.errors);
                 }
-                toastr.error(error.response?.data?.message || "Something went wrong");
+
+                this.error = error.response?.data?.message || "Failed to create user";
+                toastr.error(this.error);
                 throw error;
             } finally {
                 this.saving = false;
@@ -129,26 +153,27 @@ export const useUserStore = defineStore("userStore", {
         async updateUser(payload) {
             this.saving = true;
             this.clearErrors();
+
             try {
-                console.log("Request data", payload)
-                this.loading = true
-                this.clearErrors()
-                const res = await api.patch(`users/${payload.id}`, payload);
-                const updatedUser = res.data.data;
-                const index = this.users.findIndex(u => u.id === payload.id);
+                const response = await userService.updateUser(payload.id, payload);
+                const updatedUser = response?.data?.data ?? response?.data;
+                const index = this.users.findIndex((user) => user.id === payload.id);
+
                 if (index !== -1) {
                     this.users.splice(index, 1, updatedUser);
                 }
 
-               // const res = await userService.updateUser(payload.id, data);
-                toastr.success("User updated successfully");
                 await this.fetchUsers(this.pagination.current_page);
-                return res.data.data;
+                toastr.success("User updated successfully");
+
+                return updatedUser;
             } catch (error) {
-                if (error.response && error.response.status === 422) {
+                if (error.response?.status === 422) {
                     this.setErrors(error.response.data.validationErrors || error.response.data.errors);
                 }
-                toastr.error(error.response?.data?.message || "Something went wrong");
+
+                this.error = error.response?.data?.message || "Failed to update user";
+                toastr.error(this.error);
                 throw error;
             } finally {
                 this.saving = false;
@@ -156,45 +181,24 @@ export const useUserStore = defineStore("userStore", {
         },
 
         async deleteUser(id) {
+            this.loading = true;
+            this.error = null;
+
             try {
                 await userService.deleteUser(id);
-                toastr.success("User deleted successfully");
                 await this.fetchUsers(this.pagination.current_page);
-            } catch (err) {
-                console.error("Failed to delete user:", err);
-                toastr.error(err.response?.data?.message || "Delete failed");
-                throw err;
-            }
-        },
-
-        async fetchUserFilter(query = "") {
-            this.loading = true;
-            try {
-                // Adjusting to the project's expectation for filter search
-                const response = await userService.getUsers({ search: query });
-                this.filterUsers = response.data.data?.items || response.data.data || [];
+                toastr.success("User deleted successfully");
             } catch (error) {
-                console.error("Fetch user filter failed", error);
-            } finally {
-                this.loading = false;
-            }
-        },
-
-        async fetchRoleFilter() {
-            this.loading = true;
-            try {
-                // Assuming sroles is the endpoint for role filter based on original code
-                const response = await api.get("sroles");
-                this.filterRoles = response.data.data || [];
-            } catch (error) {
-                console.error("Fetch role filter failed", error);
+                this.error = error.response?.data?.message || "Failed to delete user";
+                console.error("deleteUser failed:", error);
+                toastr.error(this.error);
+                throw error;
             } finally {
                 this.loading = false;
             }
         },
 
         async applyFilters(filters = {}) {
-
             this.filters = { ...this.filters, ...filters };
             await this.fetchUsers(1);
         },

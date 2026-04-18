@@ -60,9 +60,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in store.prs" :key="row.id" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in prs" :key="row.id" class="hover:bg-gray-50 border-b border-gray-200">
             <td class="td text-center">
-              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
+              {{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}
             </td>
             <td class="td font-bold">{{ row.pr_no || 'Draft' }}</td>
             <td class="td">{{ row.date }}</td>
@@ -96,7 +96,7 @@
               </div>
             </td>
           </tr>
-          <tr v-if="store.prs.length === 0">
+          <tr v-if="prs.length === 0">
             <td colspan="8" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
@@ -105,12 +105,12 @@
 
     <!-- Pagination -->
     <div class="mt-4 flex justify-between items-center text-xs text-gray-500">
-      <span>Total Records: {{ store.pagination.total }}</span>
+      <span>Total Records: {{ pagination.total }}</span>
       <el-pagination
-        v-model:current-page="store.pagination.current_page"
-        :page-size="store.pagination.per_page"
+        v-model:current-page="pagination.current_page"
+        :page-size="pagination.per_page"
         layout="prev, pager, next"
-        :total="store.pagination.total"
+        :total="pagination.total"
         @current-change="handlePageChange"
         background
       />
@@ -120,17 +120,19 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = usePRStore()
+const { prs, pagination } = storeToRefs(store)
 const router = useRouter()
 const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
 
 onMounted(() => {
-  store.fetchPRs()
+  store.fetchPRs(1)
 })
 
 const getStatusClass = (status) => {
@@ -144,8 +146,8 @@ const getStatusClass = (status) => {
 const handlePageChange = (page) => store.fetchPRs(page)
 const handleSearch = () => store.fetchPRs(1)
 const resetFilters = () => {
-  store.filters = { search: '', status: '', department_id: null }
-  store.fetchPrs(1)
+  store.filters = { search: '', date_range: [], department_id: null, status: '' }
+  store.fetchPRs(1)
 }
 
 const handleDelete = async (id) => {
@@ -157,7 +159,7 @@ const handleDelete = async (id) => {
     })
     await store.deletePR(id)
     ElMessage.success('Requisition deleted successfully!')
-    store.fetchPrs(store.pagination?.current_page ?? 1)
+    store.fetchPRs(pagination.value?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || 'Delete failed')
@@ -187,4 +189,3 @@ const handleDelete = async (id) => {
   white-space: nowrap;
 }
 </style>
-

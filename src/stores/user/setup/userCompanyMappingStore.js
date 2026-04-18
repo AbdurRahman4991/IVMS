@@ -26,7 +26,7 @@ export const useUserCompanyMappingStore = defineStore("userCompanyMapping", {
                 };
                 const res = await api.get('suserxcompanies', { params });
                 
-                this.users = res.data.data || [];
+                this.users = res.data.data.items || [];
                 this.pagination = {
                     current_page: res.data.pageNumber || 1,
                     last_page: res.data.totalPages || 1,

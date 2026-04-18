@@ -37,7 +37,7 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       try {
         const params = { PageNumber: page, PageSize: this.pagination.per_page, ...this.filters }
         const res = await api.get('invstorerequisitions', { params })
-        this.storeRequisitions = res.data.data || []
+        this.storeRequisitions = res.data.data.items || []
         this.pagination = {
           current_page: res.data.pageNumber || 1,
           last_page: res.data.totalPages || 1,
