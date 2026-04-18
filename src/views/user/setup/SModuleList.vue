@@ -10,7 +10,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button 
-            v-can="'module-create'" 
+            v-can:add="'usersPermissionToolStripMenuItem'" 
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" 
             @click="openModal()"
           >
@@ -54,7 +54,7 @@
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Module" placement="top">
                   <el-button 
-                    v-can="'module-edit'"
+                    v-can:edit="'usersPermissionToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -63,7 +63,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Module" placement="top">
                   <el-button 
-                    v-can="'module-delete'"
+                    v-can:delete="'usersPermissionToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -102,7 +102,7 @@
 
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
             <el-button 
-                v-can="'module-edit'"
+                v-can:edit="'usersPermissionToolStripMenuItem'"
                 size="small"
                 class="border-none font-bold shadow-sm"
                 style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
@@ -111,7 +111,7 @@
                 Edit
             </el-button>
             <el-button 
-                v-can="'module-delete'"
+                v-can:delete="'usersPermissionToolStripMenuItem'"
                 size="small"
                 class="border-none font-bold shadow-sm"
                 style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
@@ -136,7 +136,7 @@
     </div>
 
     <!-- Mobile FAB -->
-    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'module-create'">
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'usersPermissionToolStripMenuItem'">
         <button
             @click="openModal()"
             class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
@@ -172,11 +172,24 @@
                   <el-input v-model="form.name" placeholder="Enter name" />
                 </el-form-item>
               </el-col>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3"> {{ store.errors.name[0] }} </p>
               <el-col :span="24">
-                <el-form-item label="Module Code" prop="code">
-                  <el-input v-model="form.code" placeholder="Enter code" class="font-mono" />
+                <el-form-item label="Remark" prop="remark">
+                  <el-input v-model="form.remark" placeholder="Enter remark" class="font-mono" />
                 </el-form-item>
               </el-col>
+
+            <el-col :span="8">
+            <el-form-item label="Status" prop="status">
+                <el-radio-group v-model="form.status">
+                  <el-radio label="1">Active</el-radio>
+                  <el-radio label="0">Inactive</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            <p v-if="store.errors?.doc_status" class="text-xs text-red-500 mt-1"> {{ store.errors.doc_status[0] }} </p>
+          </el-col>
+              
+             
            </el-row>
         </div>
       </el-form>
@@ -203,6 +216,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useModuleStore()
 const title = 'Module'
@@ -211,6 +225,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const isViewOnly = ref(false)
 const formRef = ref()
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -218,10 +233,10 @@ const form = reactive({
   code: '',
 })
 
-const rules = {
-  name: [{ required: true, message: 'Module Name is required', trigger: 'blur' }],
-  code: [{ required: true, message: 'Module Code is required', trigger: 'blur' }],
-}
+// const rules = {
+//   name: [{ required: true, message: 'Module Name is required', trigger: 'blur' }],
+//   code: [{ required: true, message: 'Module Code is required', trigger: 'blur' }],
+// }
 
 const moduleFields = [
   { key: 'code', label: 'Code' },

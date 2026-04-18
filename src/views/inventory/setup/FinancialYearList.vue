@@ -132,6 +132,7 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Financial Year 2025" />
               </el-form-item>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1">{{ store.errors.name[0] }} </p>
 
               <el-form-item label="Start Date" prop="start_date">
                 <el-date-picker
@@ -143,6 +144,7 @@
                   value-format="YYYY-MM-DD"
                 />
               </el-form-item>
+              <p v-if="store.errors?.start_date" class="text-xs text-red-500 mt-1">{{ store.errors.start_date[0] }} </p>
 
               <el-form-item label="End Date" prop="end_date">
                 <el-date-picker
@@ -155,10 +157,19 @@
                 />
               </el-form-item>
 
+              <el-form-item label="Module name" prop="module_id">
+                <el-select v-model="form.module_id" placeholder="Select module" class="w-full" filterable>
+                  <el-option v-for="b in store.model_id" :key="b.id" :label="b.name" :value="b.id" />
+                </el-select>
+              </el-form-item>
+              <p v-if="store.errors?.module_id" class="text-xs text-red-500 mt-1">{{ store.errors.module_id[0] }} </p>
+
+
               <!-- Active checkbox like image -->
-              <el-form-item label="Active" prop="active">
+              <el-form-item label="Active" prop="status">
                 <el-checkbox v-model="form.active"> </el-checkbox>
               </el-form-item>
+              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] }} </p>
             </el-col>
           </el-row>
         </div>
@@ -184,6 +195,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, ArrowLeft, Check, Delete } from '@element-plus/icons-vue'
 import { useFinancialYearStore } from '@/stores/inventory/setup/financialYearStore'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useFinancialYearStore()
 const title = 'Financial Year'
@@ -192,6 +204,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -208,11 +221,11 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
-const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  start_date: [{ required: true, message: 'Start Date is required', trigger: 'change' }],
-  end_date: [{ required: true, message: 'End Date is required', trigger: 'change' }],
-}
+// const rules = {
+//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+//   start_date: [{ required: true, message: 'Start Date is required', trigger: 'change' }],
+//   end_date: [{ required: true, message: 'End Date is required', trigger: 'change' }],
+// }
 
 const financialYearFields = [
   { key: 'name', label: 'Name' },

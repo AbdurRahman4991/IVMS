@@ -172,9 +172,10 @@
                   <el-input v-model="form.name" placeholder="Enter name" />
                 </el-form-item>
               </el-col>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3"> {{ store.errors.name[0] }} </p>
               <el-col :span="24">
-                <el-form-item label="Reference Code" prop="code">
-                  <el-input v-model="form.code" placeholder="Enter code" class="font-mono" />
+                <el-form-item label="Reference Code" prop="cost-code">
+                  <el-input v-model="form.costCode" placeholder="Enter cost code" class="font-mono" />
                 </el-form-item>
               </el-col>
            </el-row>
@@ -203,6 +204,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useCostCenterStore()
 const title = 'Cost Center'
@@ -211,6 +213,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const isViewOnly = ref(false)
 const formRef = ref()
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
@@ -218,10 +221,10 @@ const form = reactive({
   code: '',
 })
 
-const rules = {
-  name: [{ required: true, message: 'Cost Center Name is required', trigger: 'blur' }],
-  code: [{ required: true, message: 'Cost Center Code is required', trigger: 'blur' }],
-}
+// const rules = {
+//   name: [{ required: true, message: 'Cost Center Name is required', trigger: 'blur' }],
+//   code: [{ required: true, message: 'Cost Center Code is required', trigger: 'blur' }],
+// }
 
 const fields = [
   { key: 'code', label: 'Code' },
