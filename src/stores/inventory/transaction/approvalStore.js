@@ -19,7 +19,7 @@ export const useApprovalStore = defineStore('approvalStore', {
       this.loading = true
       try {
         const res = await api.get('/inventory/approvals/pending', { params: this.filters })
-        this.pendingDocs = res.data.data || []
+        this.pendingDocs = res.data.data.items || []
       } catch (err) {
         console.error('Fetch pending docs failed:', err)
         // Mocking for demo

@@ -20,7 +20,7 @@ export const useQCReturnStore = defineStore('qcReturn', {
       try {
         const params = { PageNumber: page, PageSize: this.pagination.per_page, ...this.filters }
         const res = await api.get('invqualitycertificatereturns', { params })
-        this.returns = res.data.data || []
+        this.returns = res.data.data.items || []
         this.pagination = {
           current_page: res.data.pageNumber || 1,
           last_page: res.data.totalPages || 1,
