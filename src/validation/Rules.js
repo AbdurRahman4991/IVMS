@@ -25,7 +25,9 @@ export const issueReturnRules = {
   start_date: [{ required: true, message: 'Start Date is required', trigger: 'change' }],
   module_id: [{ required: true, message: 'Module name is required', trigger: 'change' }],
   qc_no: [{ required: true, message: 'QC Ref No is required', trigger: 'blur' }],
-  
+  rmId: [{ required: true, message: 'Module is required', trigger: 'change' }],
+  rDisplayName: [{ required: true, message: 'Display name is required', trigger: 'blur' }],
+  rResourceName: [{ required: true, message: 'Resource name is required', trigger: 'blur' }],
 
 
 
