@@ -2,6 +2,12 @@ import { defineStore } from 'pinia'
 import api from '../../../plugins/axios' // তোমার axios instance (baseURL, headers সহ)
 import toastr from 'toastr'
 
+const normalizeCompany = (company = {}) => ({
+  ...company,
+  id: company.id ?? company.companyId ?? company.cId ?? null,
+  name: company.name ?? company.companyName ?? '',
+})
+
 export const useCompanyStore = defineStore('company', {
   state: () => ({
     companies: [],
@@ -25,8 +31,9 @@ export const useCompanyStore = defineStore('company', {
       try {
         const res = await api.get('cmn-companies', { params })
 
-        //this.companies = res.data.data
-        this.companies = res.data.data.items
+        this.companies = Array.isArray(res.data.data.items)
+          ? res.data.data.items.map(normalizeCompany)
+          : []
                 this.pagination = {
                     current_page: res.data.data.pageNumber || 1,
                     last_page: res.data.data.totalPages || 1,
@@ -54,7 +61,7 @@ export const useCompanyStore = defineStore('company', {
         const res = await api.post('scompanies', payload)
 
 
-        const newCompany = res.data.data
+        const newCompany = normalizeCompany(res.data.data)
 
         this.companies.unshift(newCompany)
 
@@ -73,7 +80,7 @@ export const useCompanyStore = defineStore('company', {
       try {
         const res = await api.patch(`scompanies/${payload.cId}`, payload)
 
-        const updatedCompany = res.data.data
+        const updatedCompany = normalizeCompany(res.data.data)
 
         const index = this.companies.findIndex((b) => b.id === payload.id)
         if (index !== -1) {
