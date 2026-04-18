@@ -36,13 +36,14 @@ export const usePermissionStore = defineStore("permission", {
                     PageSize: this.pagination.per_page,
                 };
                 const res = await resourceService.getResources(params);
-                
-                this.resources = res.data.items || [];
+
+                this.resources = res.data.data.items || [];
+
                 this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
+                    current_page: res.data.data.pageNumber || 1,
+                    last_page: res.data.data.totalPages || 1,
+                    per_page: res.data.data.pageSize || 10,
+                    total: res.data.data.totalCount || 0,
                 };
             } catch (err) {
                 this.error = "Failed to load resources";
@@ -69,6 +70,7 @@ export const usePermissionStore = defineStore("permission", {
          * Create a new resource.
          */
         async createResource(payload) {
+            console.log("Creating resource with payload:", payload);
             this.submitting = true;
             try {
                 const res = await resourceService.createResource(payload);

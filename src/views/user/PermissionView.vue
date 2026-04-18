@@ -42,15 +42,25 @@
             <td v-for="f in fields" :key="f.key" class="td font-mono">
               <template v-if="f.key === 'rmId'">
                   <span class="text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                    {{ getModuleName(row.smId) }}
+                    {{ getModuleName(row.rmId) }}
                   </span>
               </template>
               <template v-else-if="f.key === 'rResourceName'">
                   <span class="text-primary font-bold">{{ row?.[f.key] || 'N/A' }}</span>
               </template>
+
+              <template v-else-if="f.key === 'rStatus'">
+                  <span :class="row.rStatus ? 'text-green-600' : 'text-red-500'">
+                    {{ row.rStatus ? 'Active' : 'Inactive' }}
+                  </span>
+                </template>
+
               <template v-else>
                 {{ row?.[f.key] ?? 'N/A' }}
               </template>
+              
+
+
             </td>
 
             <td class="td text-center">
@@ -94,7 +104,7 @@
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
           <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
-            {{ getModuleName(row.smId) }}
+            {{ getModuleName(row.rmId) }}
           </span>
         </div>
         
@@ -169,10 +179,23 @@
       >
         <div class="form-card">
            <el-row :gutter="16">
+              
               <el-col :span="24">
-                <el-form-item label="Module" prop="smId">
+                <el-form-item label="Resource Name" prop="rResourceName">
+                  <el-input v-model="form.rResourceName" placeholder="e.g. user-create" class="font-mono" />
+                </el-form-item>
+              </el-col>
+              
+              <el-col :span="24">
+                <el-form-item label="Display Name" prop="rDisplayName">
+                  <el-input v-model="form.rDisplayName" placeholder="e.g. User Create" />
+                </el-form-item>
+              </el-col>
+
+              <el-col :span="24">
+                <el-form-item label=" R M ID  " prop="rmId">
                     <el-select
-                        v-model="form.smId"
+                        v-model="form.rmId"
                         placeholder="Select Module"
                         class="w-full"
                         clearable
@@ -181,22 +204,27 @@
                         <el-option
                             v-for="mod in moduleStore.modules"
                             :key="mod.id"
-                            :label="mod.name"
+                            :label="mod.moduleName"
                             :value="mod.id"
                         />
                     </el-select>
                 </el-form-item>
               </el-col>
               <el-col :span="24">
-                <el-form-item label="Display Name" prop="rDisplayName">
-                  <el-input v-model="form.rDisplayName" placeholder="e.g. User Create" />
+                <el-form-item label="Tag" prop="rTag">
+                  <el-input v-model="form.rTag" placeholder="Enter tag" class="font-mono" />
                 </el-form-item>
               </el-col>
-              <el-col :span="24">
-                <el-form-item label="Internal Key / Resource Name" prop="rResourceName">
-                  <el-input v-model="form.rResourceName" placeholder="e.g. user-create" class="font-mono" />
+
+              <el-col :xs="24" :md="12">
+                <el-form-item label="Status" prop="rStatus">
+                  <el-radio-group v-model="form.rStatus">
+                    <el-radio :label="true">Active</el-radio>
+                    <el-radio :label="false">Inactive</el-radio>
+                  </el-radio-group>
                 </el-form-item>
               </el-col>
+
            </el-row>
         </div>
       </el-form>
@@ -221,10 +249,12 @@ import { usePermissionStore } from '@/stores/user/setup/permissionStore'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = usePermissionStore()
 const moduleStore = useModuleStore()
 const title = 'Permission'
+const rules = issueReturnRules
 
 const isModalOpen = ref(false)
 const isEdit = ref(false)
@@ -232,33 +262,36 @@ const formRef = ref()
 
 const form = reactive({
   rId: null,
-  smId: null,
+  rmId: null,
   rDisplayName: '',
   rResourceName: '',
+  rTag: '',
+  rStatus: true
 })
 
-const rules = {
-  smId: [{ required: true, message: 'Module is required', trigger: 'change' }],
-  rDisplayName: [{ required: true, message: 'Display name is required', trigger: 'blur' }],
-  rResourceName: [{ required: true, message: 'Resource name is required', trigger: 'blur' }],
-}
 
 const fields = [
-  { key: 'rmId', label: 'Module' },
+  
+  { key: 'rResourceName', label: 'Resource Name' },
   { key: 'rDisplayName', label: 'Display Name' },
-  { key: 'rResourceName', label: 'Internal Key' },
+  { key: 'rmId', label: 'Module' },
+  { key: 'rTag', label: 'Tag' },
+  { key: 'rStatus', label: 'Status' },
+ 
 ]
 
 function getModuleName(id) {
   const mod = moduleStore.modules.find(m => m.id === id)
-  return mod ? mod.name : (id || 'N/A')
+  return mod ? mod.moduleName  : (id || 'N/A')
 }
 
 function resetForm() {
   form.rId = null
-  form.smId = null
+  form.rmId = null
   form.rDisplayName = ''
   form.rResourceName = ''
+  form.rTag = ''
+  form.rStatus = true
   formRef.value?.clearValidate?.()
 }
 
@@ -267,9 +300,11 @@ function openModal(item = null, mode = 'create') {
   if (item) {
     isEdit.value = mode === 'edit'
     form.rId = item.rId
-    form.smId = item.smId
+    form.rmId = item.rmId
     form.rDisplayName = item.rDisplayName
     form.rResourceName = item.rResourceName
+    form.rTag = item.rTag
+    form.rStatus = item.rStatus ? '1' : '0'
   } else {
     isEdit.value = false
   }
@@ -293,17 +328,27 @@ function confirmDelete(id) {
         await store.deleteResource(id)
     }).catch(() => {})
 }
-
 async function savePermission() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
   try {
-    if (isEdit.value) {
-      await store.updateResource(form.rId, { ...form })
-    } else {
-      await store.createResource({ ...form })
+    const payload = {
+      rResourceName: form.rResourceName,
+      rDisplayName: form.rDisplayName,
+      rmId: form.rmId,
+      rStatus: form.rStatus === true || form.rStatus === 'true',
+      rTag: form.rTag
     }
+
+    console.log("Final Payload:", payload)
+
+    if (isEdit.value) {
+      await store.updateResource(form.rId, payload)
+    } else {
+      await store.createResource(payload)
+    }
+
     isModalOpen.value = false
   } catch (e) {
     console.error(e)
