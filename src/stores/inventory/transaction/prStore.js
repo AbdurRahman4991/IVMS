@@ -7,6 +7,7 @@ export const usePRStore = defineStore('prStore', {
     prs: [],
     currentPR: null,
     loading: false,
+    submitting: false,
     pagination: {
       current_page: 1,
       last_page: 1,
@@ -30,7 +31,7 @@ export const usePRStore = defineStore('prStore', {
           PageSize: this.pagination.per_page,
           ...this.filters,
         }
-        const res = await api.get('invpurchaserequisitions', { params })
+        const res = await api.get('inv-purchase-requisitions', { params })
         this.prs = res.data.data || []
         this.pagination = {
           current_page: res.data.pageNumber || 1,
@@ -49,7 +50,7 @@ export const usePRStore = defineStore('prStore', {
     async fetchPR(id) {
       this.loading = true
       try {
-        const res = await api.get(`invpurchaserequisitions/${id}`)
+        const res = await api.get(`inv-purchase-requisitions/${id}`)
         this.currentPR = res.data.data
         return res.data.data
       } catch (err) {
@@ -61,15 +62,57 @@ export const usePRStore = defineStore('prStore', {
       }
     },
 
+    async generatePRNo() {
+        try {
+            const res = await api.get('inv-purchase-requisitions/refno-generate')
+            return res.data // Expected to be the string or object with refno
+        } catch (err) {
+            console.error('Failed to generate PR No:', err)
+            return null
+        }
+    },
+
+    async fetchItemLookup(query) {
+        try {
+            const res = await api.get('inv-purchase-requisitions/item-lookup', { params: { search: query } })
+            return res.data.data || []
+        } catch (err) {
+            console.error('Item lookup failed:', err)
+            return []
+        }
+    },
+
+    async fetchItemStockLookup(itemId, warehouseId) {
+        try {
+            const res = await api.get('inv-purchase-requisitions/item-stock-lookup', { 
+                params: { itemId, warehouseId } 
+            })
+            return res.data.data || 0
+        } catch (err) {
+            console.error('Stock lookup failed:', err)
+            return 0
+        }
+    },
+
+    async fetchItemMetadata(itemId) {
+        try {
+            const res = await api.get(`inv-purchase-requisitions/item-metadata/${itemId}`)
+            return res.data.data
+        } catch (err) {
+            console.error('Metadata fetch failed:', err)
+            return null
+        }
+    },
+
     async savePR(payload) {
-      this.loading = true
+      this.submitting = true
       try {
         let res
         if (payload.id) {
-          res = await api.patch(`invpurchaserequisitions/${payload.id}`, payload)
+          res = await api.patch(`inv-purchase-requisitions/${payload.id}`, payload)
           toastr.success('PR updated successfully')
         } else {
-          res = await api.post('invpurchaserequisitions', payload)
+          res = await api.post('inv-purchase-requisitions', payload)
           toastr.success('PR created successfully')
         }
         return res.data.data
@@ -77,18 +120,61 @@ export const usePRStore = defineStore('prStore', {
         toastr.error(err.response?.data?.message || 'Failed to save PR')
         throw err
       } finally {
-        this.loading = false
+        this.submitting = false
       }
+    },
+
+    async submitPR(id) {
+        this.submitting = true
+        try {
+            await api.post(`inv-purchase-requisitions/submit/${id}`)
+            toastr.success('PR submitted successfully')
+            await this.fetchPRs(this.pagination.current_page)
+        } catch (err) {
+            toastr.error(err.response?.data?.message || 'Failed to submit PR')
+        } finally {
+            this.submitting = false
+        }
     },
 
     async cancelPR(id) {
       try {
-        await api.post(`invpurchaserequisitions/${id}/cancel`)
+        await api.post(`inv-purchase-requisitions/${id}/cancel`)
         toastr.success('PR cancelled successfully')
         await this.fetchPRs(this.pagination.current_page)
       } catch (err) {
         toastr.error(err.response?.data?.message || 'Failed to cancel PR')
       }
+    },
+
+    async deletePR(id) {
+        try {
+            await api.delete(`inv-purchase-requisitions/${id}`)
+            toastr.success('PR deleted successfully')
+            await this.fetchPRs(this.pagination.current_page)
+        } catch (err) {
+            toastr.error(err.response?.data?.message || 'Failed to delete PR')
+        }
+    },
+
+    async fetchApprovalPRs() {
+        this.loading = true
+        try {
+            const res = await api.get('inv-purchase-requisitions/approval-pr')
+            return res.data.data || []
+        } finally {
+            this.loading = false
+        }
+    },
+
+    async fetchApprovalPRItems(id) {
+        try {
+            const res = await api.get(`inv-purchase-requisitions/approval-pr-items/${id}`)
+            return res.data.data || []
+        } catch (err) {
+            console.error('Fetch approval items failed:', err)
+            return []
+        }
     }
   }
 })
