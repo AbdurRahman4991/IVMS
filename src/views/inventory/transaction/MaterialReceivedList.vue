@@ -297,17 +297,23 @@ const getItemsCount = (row = {}) => {
   return 0
 }
 
-const getStatusValue = (row = {}) => row.status ?? row.mrr_status ?? row.mrrStatus ?? row.receipt_status ?? row.receiptStatus ?? null
+const getStatusValue = (row = {}) => {
+  const v = row.status ?? row.mrr_status ?? row.mrrStatus ?? row.receipt_status ?? row.receiptStatus
+  if (v === '' || v === undefined) return null
+  return v
+}
 
 const getApprovalValue = (row = {}) => {
-  return row.approval_status ?? row.approvalStatus ?? row.is_approved ?? row.isApproved ?? row.approved ?? null
+  const v = row.approval_status ?? row.approvalStatus ?? row.is_approved ?? row.isApproved ?? row.approved
+  if (v === '' || v === undefined) return null
+  return v
 }
 
 const getStatusText = (status) => {
-  if (status === 0 || status === 'Pending') return 'Pending'
-  if (status === 1 || status === 'Received' || status === 'Open') return 'Received'
-  if (status === 2 || status === 'Cancelled') return 'Cancelled'
-  return String(status ?? 'N/A')
+  if (status === 0 || status === '0' || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === 'Received' || status === 'Open') return 'Received'
+  if (status === 2 || status === '2' || status === 'Cancelled') return 'Cancelled'
+  return status == null ? 'Pending' : String(status)
 }
 
 const getStatusClass = (status) => {
@@ -318,10 +324,10 @@ const getStatusClass = (status) => {
 }
 
 const getApprovalText = (status) => {
-  if (status === 0 || status === false || status === 'Pending') return 'Pending'
-  if (status === 1 || status === true || status === 'Approved') return 'Approved'
-  if (status === 2 || status === 'Rejected') return 'Rejected'
-  return 'N/A'
+  if (status === 0 || status === '0' || status === false || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === true || status === 'Approved') return 'Approved'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'Rejected'
+  return status == null ? 'Pending' : String(status)
 }
 
 const getApprovalClass = (status) => {

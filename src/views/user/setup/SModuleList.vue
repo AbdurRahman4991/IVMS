@@ -207,31 +207,37 @@
         :disabled="isViewOnly"
       >
         <div class="form-card">
-           <el-row :gutter="16">
-              <el-col :span="24">
-                <el-form-item label="Module Name" prop="moduleName">
-                  <el-input v-model="form.moduleName" placeholder="Enter name" />
-                </el-form-item>
-              </el-col>
-              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3"> {{ store.errors.name[0] }} </p>
-              <el-col :span="24">
-                <el-form-item label="Remark" prop="remark">
-                  <el-input v-model="form.remark" placeholder="Enter remark" class="font-mono" />
-                </el-form-item>
-              </el-col>
+          <el-row :gutter="16">
+            <el-col :span="24">
+              <el-form-item label="Module Name" prop="moduleName">
+                <el-input v-model="form.moduleName" placeholder="Enter module name" />
+              </el-form-item>
+            </el-col>
+            <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3">{{ store.errors.name[0] || store.errors.name }}</p>
+            <p v-if="store.errors?.moduleName" class="text-xs text-red-500 mt-1 mb-3">{{ store.errors.moduleName[0] || store.errors.moduleName }}</p>
 
-            <el-col :span="8">
-            <el-form-item label="Status" prop="status">
+            <el-col :span="24">
+              <el-form-item label="Display Name" prop="displayName">
+                <el-input v-model="form.displayName" placeholder="Enter display name" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :span="24">
+              <el-form-item label="Remarks" prop="remarks">
+                <el-input v-model="form.remarks" placeholder="Enter remarks" class="font-mono" type="textarea" :rows="3" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :span="10">
+              <el-form-item label="Status" prop="status">
                 <el-radio-group v-model="form.status">
-                  <el-radio label="1">Active</el-radio>
-                  <el-radio label="0">Inactive</el-radio>
+                  <el-radio :label="true">Active</el-radio>
+                  <el-radio :label="false">Inactive</el-radio>
                 </el-radio-group>
               </el-form-item>
-            <p v-if="store.errors?.doc_status" class="text-xs text-red-500 mt-1"> {{ store.errors.doc_status[0] }} </p>
-          </el-col>
-              
-             
-           </el-row>
+            </el-col>
+            <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] || store.errors.status }}</p>
+          </el-row>
         </div>
       </el-form>
 
@@ -254,7 +260,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
-import { issueReturnRules } from '@/validation/Rules'
+import dayjs from 'dayjs'
 
 const store = useModuleStore()
 const title = 'Module'
@@ -263,7 +269,11 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const isViewOnly = ref(false)
 const formRef = ref()
-const rules = issueReturnRules
+const rules = {
+  moduleName: [{ required: true, message: 'Module name is required', trigger: 'blur' }],
+  displayName: [{ required: true, message: 'Display name is required', trigger: 'blur' }],
+  status: [{ required: true, message: 'Status is required', trigger: 'change' }],
+}
 
 const form = reactive({
   id: null,
@@ -333,8 +343,6 @@ function confirmDelete(id) {
         }
     ).then(async () => {
         await store.deleteModule(id)
-        ElMessage.success('Module deleted successfully!')
-        store.fetchModules(store.pagination.current_page)
     }).catch(() => {})
 }
 
@@ -351,6 +359,7 @@ async function saveModule() {
       await store.createModule(payload)
     }
     isModalOpen.value = false
+    resetForm()
   } catch (e) {
     console.error(e)
   }

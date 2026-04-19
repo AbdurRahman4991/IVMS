@@ -136,34 +136,34 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in pos" :key="row.id" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in pos" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
             <td class="td text-center">
               {{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}
             </td>
-            <td class="td font-bold">{{ row.refNo || 'N/A' }}</td>
-            <td class="td">{{ row.supplierName || 'N/A' }}</td>
-            <td class="td">{{ formatDate(row.orderDate) }}</td>
-            <td class="td">{{ formatDate(row.deliveryDate) }}</td>
+            <td class="td font-bold">{{ getRefNo(row) }}</td>
+            <td class="td">{{ getSupplierName(row) }}</td>
+            <td class="td">{{ formatDate(getOrderDate(row)) }}</td>
+            <td class="td">{{ formatDate(getDeliveryDate(row)) }}</td>
             <td class="td text-center">
-              <span :class="getStatusClass(row.status)" class="status-badge">
-                {{ getStatusText(row.status) }}
+              <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
+                {{ getStatusText(getStatusValue(row)) }}
               </span>
             </td>
             <td class="td text-center">
-              <span :class="row.isApproved ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-600'" class="status-badge">
-                {{ row.isApproved ? 'Yes' : 'No' }}
+              <span :class="getApprovalValue(row) ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-600'" class="status-badge">
+                {{ getApprovalValue(row) ? 'Yes' : 'No' }}
               </span>
             </td>
-            <td class="td text-right font-mono font-bold">{{ Number(row.totalPrice || 0).toLocaleString() }}</td>
+            <td class="td text-right font-mono font-bold">{{ Number(getTotalPrice(row) || 0).toLocaleString() }}</td>
             <td class="td whitespace-normal break-words">
               <el-tooltip
-                :content="row.remarks || 'N/A'"
+                :content="getRemarks(row)"
                 placement="top-start"
                 :show-after="250"
                 effect="dark"
               >
                 <span class="cursor-help">
-                  {{ getShortRemarks(row.remarks) }}
+                  {{ getShortRemarks(getRemarks(row)) }}
                 </span>
               </el-tooltip>
             </td>
@@ -174,7 +174,7 @@
                     size="small"
                     :icon="View"
                     class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
-                    @click="$router.push(`/purchase-order-view/${row.id}`)"
+                    @click="$router.push(`/purchase-order-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
                 <el-tooltip content="Edit Purchase Order" placement="top">
@@ -183,7 +183,7 @@
                     size="small"
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
-                    @click="$router.push(`/purchase-order-edit/${row.id}`)"
+                    @click="$router.push(`/purchase-order-edit/${getRowId(row)}`)"
                   />
                 </el-tooltip>
                 <el-tooltip content="Delete Purchase Order" placement="top">
@@ -192,7 +192,7 @@
                     size="small"
                     :icon="Delete"
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
-                    @click="handleDelete(row.id)"
+                    @click="handleDelete(getRowId(row))"
                   />
                 </el-tooltip>
               </div>
@@ -275,18 +275,18 @@ const handleDelete = async (id) => {
 }
 
 const getStatusText = (status) => {
-  if (status === 0) return 'Draft'
-  if (status === 1) return 'Open'
-  if (status === 2) return 'Closed'
-  if (status === 3) return 'Cancelled'
+  if (status === 0 || status === 'Draft') return 'Draft'
+  if (status === 1 || status === 'Open') return 'Open'
+  if (status === 2 || status === 'Closed') return 'Closed'
+  if (status === 3 || status === 'Cancelled') return 'Cancelled'
   return String(status ?? 'N/A')
 }
 
 const getStatusClass = (status) => {
-  if (status === 0) return 'bg-gray-100 text-gray-500 border border-gray-200'
-  if (status === 1) return 'bg-blue-100 text-blue-700 border border-blue-200'
-  if (status === 2) return 'bg-slate-100 text-slate-700 border border-slate-200'
-  if (status === 3) return 'bg-red-50 text-red-500 border border-red-100'
+  if (status === 0 || status === 'Draft') return 'bg-gray-100 text-gray-500 border border-gray-200'
+  if (status === 1 || status === 'Open') return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (status === 2 || status === 'Closed') return 'bg-slate-100 text-slate-700 border border-slate-200'
+  if (status === 3 || status === 'Cancelled') return 'bg-red-50 text-red-500 border border-red-100'
   return 'bg-blue-50 text-blue-600'
 }
 
@@ -308,6 +308,22 @@ const getShortRemarks = (text) => {
   if (!text) return 'N/A'
   return text.length > 100 ? `${text.slice(0, 100)}...` : text
 }
+
+const getRowId = (row = {}) => row.id || row.poId || row.po_id || row.purchaseOrderId || null
+const getRefNo = (row = {}) => row.refNo || row.ref_no || row.poNo || row.po_no || 'N/A'
+const getSupplierName = (row = {}) => row.supplierName || row.supplier_name || row.supplier?.name || 'N/A'
+const getOrderDate = (row = {}) => row.orderDate || row.order_date || row.date || ''
+const getDeliveryDate = (row = {}) => row.deliveryDate || row.delivery_date || ''
+const getStatusValue = (row = {}) => row.status ?? row.poStatus ?? row.po_status ?? null
+const getApprovalValue = (row = {}) => {
+  if (row.isApproved != null) return row.isApproved
+  if (row.is_approved != null) return row.is_approved
+  if (row.approvalStatus != null) return row.approvalStatus === 'Approved' || row.approvalStatus === 1
+  if (row.approval_status != null) return row.approval_status === 'Approved' || row.approval_status === 1
+  return false
+}
+const getTotalPrice = (row = {}) => row.totalPrice ?? row.total_price ?? row.totalAmount ?? row.total_amount ?? 0
+const getRemarks = (row = {}) => row.remarks || row.remark || 'N/A'
 </script>
 
 <style scoped>
