@@ -119,7 +119,7 @@
       </el-form>
     </div>
 
-    <div v-loading="store.loading" class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
+    <div v-loading="store.loading" class="list-loading-wrap max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
@@ -347,5 +347,17 @@ const getShortRemarks = (text) => {
   padding-right: 6px;
   font-size: 12px;
   font-weight: 600;
+}
+
+.list-loading-wrap {
+  position: relative;
+}
+
+.list-loading-wrap :deep(.el-loading-mask) {
+  z-index: 30;
+}
+
+.list-loading-wrap :deep(.el-loading-spinner) {
+  z-index: 31;
 }
 </style>
