@@ -17,25 +17,35 @@ export const useDepartmentStore = defineStore("department", {
 
     actions: {
         async fetchDepartments(page = 1) {
+        this.loading = true
 
-            this.loading = true
-            const params = {
-                PageNumber: page,
-                PageSize: this.pagination.per_page,
-            };
-            try {
-                const res = await api.get('sdepartments', { params })
+        const params = {
+            PageNumber: page,
+            PageSize: this.pagination.per_page,
+        }
 
-                this.departments = res.data.data
-                this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
-                };
-            } finally {
-                this.loading = false
+        try {
+            const res = await api.get('hrm-departments', { params })
+
+            // ✅ FIX HERE
+            this.departments = Array.isArray(res.data.data.items)
+            ? res.data.data.items
+            : []
+
+            // ✅ FIX pagination
+            this.pagination = {
+            current_page: res.data.data.pageNumber || 1,
+            last_page: res.data.data.totalPages || 1,
+            per_page: res.data.data.pageSize || 10,
+            total: res.data.data.totalCount || 0,
             }
+
+        } catch (err) {
+            console.error('Fetch failed:', err)
+            toastr.error('Failed to fetch departments')
+        } finally {
+            this.loading = false
+        }
         },
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
@@ -46,7 +56,7 @@ export const useDepartmentStore = defineStore("department", {
 
         async addDepartment(payload) {
             try {
-                const res = await api.post("sdepartments", payload);
+                const res = await api.post("hrm-departments", payload);
 
                 const newDepartment = res.data.data;
 
@@ -65,7 +75,7 @@ export const useDepartmentStore = defineStore("department", {
 
         async updateDepartment(payload) {
             try {
-                const res = await api.patch(`sdepartments/${payload.id}`, payload);
+                const res = await api.patch(`hrm-departments/${payload.id}`, payload);
 
                 const updatedDepartment = res.data.data;
 
@@ -85,7 +95,7 @@ export const useDepartmentStore = defineStore("department", {
 
         async deleteDepartment(id) {
             try {
-                await api.delete(`sdepartments/${id}`);
+                await api.delete(`hrm-departments/${id}`);
                 this.departments = this.departments.filter(t => t.id !== id);
                 toastr.success('Department deleted successfully');
             } catch (err) {
