@@ -24,9 +24,6 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-tooltip content="Run Search" placement="top">
-            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
-          </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
             <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="resetFilters">Reset</el-button>
           </el-tooltip>
@@ -56,7 +53,11 @@
             <td class="td">{{ row.date }}</td>
             <td class="td font-mono">{{ row.mrr_ref }}</td>
             <td class="td font-semibold italic">{{ row.supplier_name }}</td>
-            <td class="td text-center">{{ row.items_count }}</td>
+            <td class="td text-center">
+              <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
+                {{ getItemsCount(row) }} Items
+              </span>
+            </td>
             <td class="td">
               <span :class="getStatusClass(row.status)" class="px-2 py-0.5 rounded text-[10px] font-black uppercase">
                 {{ row.status }}
@@ -94,7 +95,7 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMRRReturnStore } from '@/stores/inventory/transaction/mrrReturnStore'
 import { Plus, View, Edit } from '@element-plus/icons-vue'
@@ -102,8 +103,24 @@ import { ElMessage } from 'element-plus'
 
 const store = useMRRReturnStore()
 const router = useRouter()
+let liveSearchTimer = null
 
 onMounted(() => store.fetchReturns())
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchReturns(1)
+    }, 350)
+  },
+  { deep: true }
+)
 
 const getStatusClass = (status) => {
   if (status === 'Pending') return 'bg-orange-100 text-orange-600'
@@ -119,6 +136,15 @@ const resetFilters = () => {
 
 const handleView = (id) => {
   ElMessage.info('View mode is under development.')
+}
+
+const getItemsCount = (row = {}) => {
+  if (row.items_count != null) return row.items_count
+  if (row.itemsCount != null) return row.itemsCount
+  if (Array.isArray(row.items)) return row.items.length
+  if (Array.isArray(row.mrr_items)) return row.mrr_items.length
+  if (Array.isArray(row.return_items)) return row.return_items.length
+  return 0
 }
 </script>
 
