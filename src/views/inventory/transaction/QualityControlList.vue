@@ -79,7 +79,7 @@
           <tr>
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[130px]">QC Number</th>
-            <th class="th w-[130px]">MRR Number</th>
+            <th class="th w-[130px]">MRR Ref No</th>
             <th class="th w-[100px]">Entry Date</th>
             <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[100px]">QC Status</th>
@@ -90,38 +90,38 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in qcs" :key="row.id || index" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in qcs" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
             <td class="td text-center">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</td>
-            <td class="td font-bold">{{ row.refNo || 'QC-PENDING' }}</td>
+            <td class="td font-bold">{{ getQcNo(row) }}</td>
             <td class="td font-bold text-blue-600">
-              {{ row.mrrNo || row.invMrrid || 'N/A' }}
+              {{ getMrrNo(row) }}
             </td>
-            <td class="td">{{ formatDate(row.entryDate) }}</td>
+            <td class="td">{{ formatDate(getEntryDate(row)) }}</td>
             <td class="td text-center">
               <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
                 {{ getItemsCount(row) }} Items
               </span>
             </td>
             <td class="td">
-              <span :class="getStatusClass(row.qcstatus)" class="status-badge">
-                {{ getStatusText(row.qcstatus) }}
+              <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
+                {{ getStatusText(getStatusValue(row)) }}
               </span>
             </td>
-            <td class="td italic text-gray-600">{{ row.qcStatusTitle || 'N/A' }}</td>
-            <td class="td truncate max-w-[150px]">{{ row.closeReason || '---' }}</td>
+            <td class="td italic text-gray-600">{{ getStatusTitle(row) }}</td>
+            <td class="td truncate max-w-[150px]">{{ getCloseReason(row) }}</td>
             <td class="td">
-              <span :class="getApprovalClass(row.isApproved)" class="status-badge">
-                {{ row.isApproved ? 'Approved' : 'Pending' }}
+              <span :class="getApprovalClass(getApprovalValue(row))" class="status-badge">
+                {{ getApprovalText(getApprovalValue(row)) }}
               </span>
             </td>
             <td class="td text-center">
               <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                <el-tooltip content="View Attachment" placement="top" v-if="row.attachment && row.attachment.trim()">
+                <el-tooltip content="View Attachment" placement="top" v-if="getAttachment(row)">
                   <el-button 
                     size="small" 
                     :icon="Paperclip"
                     class="!bg-gray-100 !text-gray-600 !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="window.open(row.attachment, '_blank')" 
+                    @click="openAttachment(row)" 
                   />
                 </el-tooltip>
                 <el-tooltip content="View QC Details" placement="top">
@@ -129,32 +129,32 @@
                     size="small" 
                     :icon="View"
                     class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/quality-control-view/${row.id}`)" 
+                    @click="$router.push(`/quality-control-view/${getRowId(row)}`)" 
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit QC" placement="top" v-if="!row.isApproved">
+                <el-tooltip content="Edit QC" placement="top" v-if="!isApproved(row)">
                   <el-button 
                     v-can:edit="'qualityControlToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/quality-control-edit/${row.id}`)" 
+                    @click="$router.push(`/quality-control-edit/${getRowId(row)}`)" 
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete QC" placement="top" v-if="!row.isApproved">
+                <el-tooltip content="Delete QC" placement="top" v-if="!isApproved(row)">
                   <el-button 
                     v-can:delete="'qualityControlToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="handleDelete(row.id)" 
+                    @click="handleDelete(getRowId(row))" 
                   />
                 </el-tooltip>
               </div>
             </td>
           </tr>
           <tr v-if="!store.loading && qcs.length === 0">
-            <td colspan="9" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
+            <td colspan="10" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
@@ -178,13 +178,11 @@
 <script setup>
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
 import { useQCStore } from '@/stores/inventory/transaction/qcStore'
 import { Plus, View, Edit, Delete, Paperclip } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useQCStore()
-const router = useRouter()
 const { qcs, pagination } = storeToRefs(store)
 let liveSearchTimer = null
 
@@ -232,6 +230,161 @@ const handleDelete = async (id) => {
 
 const handlePageChange = (page) => store.fetchQCs(page)
 
+const firstValue = (source = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    const value = source?.[key]
+    if (value !== undefined && value !== null && value !== '') return value
+  }
+  return fallback
+}
+
+const nestedValue = (source = {}, parents = [], keys = [], fallback = '') => {
+  for (const parent of parents) {
+    const nested = source?.[parent]
+    if (nested && typeof nested === 'object') {
+      const value = firstValue(nested, keys, null)
+      if (value !== null) return value
+    }
+  }
+  return fallback
+}
+
+const getRowId = (row = {}) => {
+  return firstValue(row, [
+    'id',
+    'Id',
+    'qc_id',
+    'qcId',
+    'QcId',
+    'qualityControlId',
+    'QualityControlId',
+    'invQualityControlId',
+    'InvQualityControlId',
+  ], null)
+}
+
+const getQcNo = (row = {}) => {
+  return firstValue(row, [
+    'qc_no',
+    'qcNo',
+    'QCNo',
+    'QcNo',
+    'ref_no',
+    'refNo',
+    'RefNo',
+    'qcNumber',
+    'QCNumber',
+    'qualityControlNo',
+    'QualityControlNo',
+  ], 'QC-PENDING')
+}
+
+const getMrrNo = (row = {}) => {
+  return firstValue(row, [
+    'mrrrefno',
+    'mrrRefNo',
+    'MrrRefNo',
+    'MRRRefNo',
+    'mrr_ref_no',
+    'mrr_no',
+    'mrrNo',
+    'MRRNo',
+    'MrrNo',
+    'inv_mrr_no',
+    'invMrrNo',
+    'InvMrrNo',
+    'invMrrid',
+    'invMrrId',
+    'InvMrrId',
+  ], nestedValue(row, ['mrr', 'Mrr', 'invMrr', 'InvMrr'], ['mrr_no', 'mrrNo', 'MRRNo', 'MrrNo', 'refNo', 'RefNo'], 'N/A'))
+}
+
+const getEntryDate = (row = {}) => {
+  return firstValue(row, [
+    'entry_date',
+    'entryDate',
+    'EntryDate',
+    'date',
+    'Date',
+    'qc_date',
+    'qcDate',
+    'QCDate',
+    'QcDate',
+    'created_at',
+    'createdAt',
+    'CreatedAt',
+  ], '')
+}
+
+const getStatusValue = (row = {}) => {
+  const value = firstValue(row, [
+    'qc_status',
+    'qcStatus',
+    'QcStatus',
+    'qcstatus',
+    'status',
+    'Status',
+  ], null)
+  return value === '' ? null : value
+}
+
+const getStatusTitle = (row = {}) => {
+  return firstValue(row, [
+    'qc_status_title',
+    'qcStatusTitle',
+    'QcStatusTitle',
+    'status_title',
+    'statusTitle',
+    'StatusTitle',
+  ], 'N/A')
+}
+
+const getCloseReason = (row = {}) => {
+  return firstValue(row, [
+    'close_reason',
+    'closeReason',
+    'CloseReason',
+    'reason',
+    'Reason',
+    'remarks',
+    'Remarks',
+  ], '---')
+}
+
+const getApprovalValue = (row = {}) => {
+  const value = firstValue(row, [
+    'is_approved',
+    'isApproved',
+    'IsApproved',
+    'approved',
+    'Approved',
+    'approval',
+    'Approval',
+    'approval_status',
+    'approvalStatus',
+    'ApprovalStatus',
+  ], null)
+  return value === '' ? null : value
+}
+
+const getAttachment = (row = {}) => {
+  return firstValue(row, [
+    'attachment',
+    'Attachment',
+    'attachment_url',
+    'attachmentUrl',
+    'AttachmentUrl',
+    'file_path',
+    'filePath',
+    'FilePath',
+  ], '')
+}
+
+const openAttachment = (row = {}) => {
+  const attachment = getAttachment(row)
+  if (attachment) window.open(attachment, '_blank')
+}
+
 const formatDate = (value) => {
   if (!value) return 'N/A'
   const date = new Date(value)
@@ -241,29 +394,51 @@ const formatDate = (value) => {
 
 const getItemsCount = (row = {}) => {
   if (row.items_count != null) return row.items_count
+  if (row.ItemsCount != null) return row.ItemsCount
   if (row.itemsCount != null) return row.itemsCount
+  if (row.details_count != null) return row.details_count
+  if (row.detailsCount != null) return row.detailsCount
+  if (row.DetailsCount != null) return row.DetailsCount
+  if (Array.isArray(row.items)) return row.items.length
+  if (Array.isArray(row.Items)) return row.Items.length
   if (Array.isArray(row.details)) return row.details.length
+  if (Array.isArray(row.Details)) return row.Details.length
+  if (Array.isArray(row.qualityControlDetails)) return row.qualityControlDetails.length
+  if (Array.isArray(row.QualityControlDetails)) return row.QualityControlDetails.length
   return 0
 }
 
 const getStatusText = (status) => {
-  if (status === 0 || status === '0') return 'Pending'
-  if (status === 1 || status === '1') return 'Passed'
-  if (status === 2 || status === '2') return 'Failed'
-  return 'Unknown'
+  if (status === 0 || status === '0' || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === 'Passed' || status === 'Verified' || status === 'Approved') return 'Passed'
+  if (status === 2 || status === '2' || status === 'Failed' || status === 'Rejected') return 'Failed'
+  return status == null ? 'Pending' : String(status)
 }
 
 const getStatusClass = (status) => {
-  if (status === 0 || status === '0') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === '1') return 'bg-green-100 text-green-700 border border-green-200'
-  if (status === 2 || status === '2') return 'bg-red-50 text-red-500 border border-red-100'
+  if (status === 0 || status === '0' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === 'Passed' || status === 'Verified' || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || status === 'Failed' || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 
-const getApprovalClass = (approved) => {
-  return approved 
-    ? 'bg-green-100 text-green-700 border border-green-200'
-    : 'bg-orange-100 text-orange-600 border border-orange-200'
+const getApprovalText = (status) => {
+  if (status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'Approved'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'Rejected'
+  return status == null ? 'Pending' : String(status)
+}
+
+const getApprovalClass = (status) => {
+  if (status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
+  return 'bg-gray-100 text-gray-500 border border-gray-200'
+}
+
+const isApproved = (row = {}) => {
+  const status = getApprovalValue(row)
+  return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
 }
 </script>
 
