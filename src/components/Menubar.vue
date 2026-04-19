@@ -293,14 +293,14 @@ const menuGroups = [
         permission: 'materialReceiveReportTSMI',
         moduleId: 'MMR'
       },
-      { 
-        name: 'MRR Return', 
-        path: '/material-received-return-lists', 
-        permission: 'toolStripMenuItemReturnToParty',
-        moduleId: 'Return'
-      },
+      // { 
+      //   name: 'MRR Return', 
+      //   path: '/material-received-return-lists', 
+      //   permission: 'toolStripMenuItemReturnToParty',
+      //   moduleId: 'Return'
+      // },
       { name: 'Quality Control(QC)', path: '/quality-control-lists', permission: 'qualityControlToolStripMenuItem' },
-      { name: 'QC Return', path: '/quality-control-return-lists', permission: 'qualityControlToolStripMenuItem', moduleId: 'Return' },
+      // { name: 'QC Return', path: '/quality-control-return-lists', permission: 'qualityControlToolStripMenuItem', moduleId: 'Return' },
       { 
         name: 'Store Requisition(SR)', 
         path: '/store-requisition-lists', 
@@ -313,8 +313,8 @@ const menuGroups = [
         permission: 'issueToolStripMenuItem',
         moduleId: 'IIS'
       },
-      { name: 'Issue Return', path: '/issue-return-lists', permission: 'returnToStoreToolStripMenuItem', moduleId: 'Return' },
-      { name: 'Adjustment', path: '/adjustment-lists', permission: 'stockAdjustmentToolStripMenuItem' },
+      // { name: 'Issue Return', path: '/issue-return-lists', permission: 'returnToStoreToolStripMenuItem', moduleId: 'Return' },
+      // { name: 'Adjustment', path: '/adjustment-lists', permission: 'stockAdjustmentToolStripMenuItem' },
       { name: 'Document Approval', path: '/document-approvals', permission: 'approvalToolStripMenuItem' },
     ],
   },

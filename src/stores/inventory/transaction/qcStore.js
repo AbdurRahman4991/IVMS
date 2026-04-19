@@ -31,10 +31,12 @@ const buildFilterParams = (filters = {}) => {
 
 const extractItems = (response) => {
   const root = response?.data || {}
-  const data = root?.data
+  const data = root?.data || root?.Data
 
   if (Array.isArray(data?.items)) return data.items
+  if (Array.isArray(data?.Items)) return data.Items
   if (Array.isArray(root?.items)) return root.items
+  if (Array.isArray(root?.Items)) return root.Items
   if (Array.isArray(data)) return data
   if (Array.isArray(root)) return root
 
@@ -43,13 +45,13 @@ const extractItems = (response) => {
 
 const extractPagination = (response, fallbackPerPage = 10) => {
   const root = response?.data || {}
-  const data = root?.data || {}
+  const data = root?.data || root?.Data || {}
 
   return {
-    current_page: data.pageNumber || root.pageNumber || 1,
-    last_page: data.totalPages || root.totalPages || 1,
-    per_page: data.pageSize || root.pageSize || fallbackPerPage,
-    total: data.totalCount || root.totalCount || extractItems(response).length || 0,
+    current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+    last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+    per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+    total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
   }
 }
 
@@ -88,7 +90,7 @@ export const useQCStore = defineStore('qcStore', {
       this.loading = true
       try {
         const res = await api.get(`inv-quality-controls/${id}`)
-        return res.data.data
+        return res.data?.data || res.data?.Data || res.data
       } catch (err) {
         console.error('Fetch QC failed:', err)
         toastr.error('Failed to fetch QC details')
