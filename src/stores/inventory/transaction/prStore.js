@@ -2,6 +2,55 @@ import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
 
+const getDefaultFilters = () => ({
+  FromDate: '',
+  ToDate: '',
+  PrNo: '',
+  Status: null,
+  IsApproved: null,
+  DepartmentId: null,
+  SearchTerm: '',
+  SortColumn: '',
+  SortDirection: '',
+})
+
+const SORT_COLUMN_MAP = {
+  RefNo: 'refNo',
+  RequisitionDate: 'requisitionDate',
+  DepartmentName: 'departmentName',
+  Status: 'status',
+  ApprovalStatus: 'approvalStatus',
+  refNo: 'refNo',
+  requisitionDate: 'requisitionDate',
+  departmentName: 'departmentName',
+  status: 'status',
+  approvalStatus: 'approvalStatus',
+}
+
+const buildFilterParams = (filters = {}) => {
+  const params = {}
+
+  Object.entries(filters).forEach(([key, value]) => {
+    const isEmptyArray = Array.isArray(value) && value.length === 0
+    const isEmptyString = typeof value === 'string' && value.trim() === ''
+    const isNullish = value === null || value === undefined
+
+    if (!isEmptyArray && !isEmptyString && !isNullish) {
+      params[key] = value
+    }
+  })
+
+  if (params.SortColumn) {
+    params.SortColumn = SORT_COLUMN_MAP[params.SortColumn] || params.SortColumn
+  }
+
+  if (params.SortDirection) {
+    params.SortDirection = String(params.SortDirection).toLowerCase()
+  }
+
+  return params
+}
+
 export const usePRStore = defineStore('prStore', {
   state: () => ({
     prs: [],
@@ -14,12 +63,7 @@ export const usePRStore = defineStore('prStore', {
       per_page: 10,
       total: 0,
     },
-    filters: {
-      search: '',
-      date_range: [],
-      department_id: null,
-      status: '',
-    }
+    filters: getDefaultFilters(),
   }),
 
   actions: {
@@ -29,7 +73,7 @@ export const usePRStore = defineStore('prStore', {
         const params = {
           PageNumber: page,
           PageSize: this.pagination.per_page,
-          ...this.filters,
+          ...buildFilterParams(this.filters),
         }
         const res = await api.get('inv-purchase-requisitions', { params })
         const data = res.data?.data || {}
@@ -53,6 +97,10 @@ export const usePRStore = defineStore('prStore', {
         return this.fetchPRs(page)
       }
       return Promise.resolve()
+    },
+
+    resetFilters() {
+      this.filters = getDefaultFilters()
     },
 
     async fetchPR(id) {

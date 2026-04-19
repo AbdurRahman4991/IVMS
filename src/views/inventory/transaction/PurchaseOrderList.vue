@@ -1,127 +1,219 @@
 <template>
-  <div class="mob po-list">
-    <!-- Header -->
+  <div class="mob pr-list">
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-semibold text-gray-700 font-bold uppercase tracking-tight">Purchase Order List</h2>
+      <h2 class="text-xl font-semibold text-gray-700">Purchase Order List</h2>
       <el-tooltip content="Create New Purchase Order" placement="top">
-        <el-button 
+        <el-button
           v-can:add="'purchaseOrderTSMI'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/purchase-order-create')">
+          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm"
+          @click="$router.push('/purchase-order-create')"
+        >
           <el-icon class="mr-1"><Plus /></el-icon> New PO
         </el-button>
       </el-tooltip>
     </div>
 
-    <!-- Filters (Standard row of inputs) -->
-    <div class="bg-white p-3 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" :model="store.filters" size="default">
-        <el-form-item label="Search">
-          <el-input v-model="store.filters.search" placeholder="PO No / Ref..." clearable @keyup.enter="handleSearch" class="!w-48" />
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="po-filter-form">
+        <el-form-item label="From" class="!mb-1">
+          <el-date-picker
+            v-model="store.filters.FromDate"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            placeholder="From Date"
+            clearable
+            class="!w-44"
+          />
         </el-form-item>
-        <el-form-item label="Status">
-          <el-select v-model="store.filters.status" placeholder="All" clearable class="!w-32">
-            <el-option label="Draft" value="Draft" />
-            <el-option label="Pending" value="Pending" />
-            <el-option label="Approved" value="Approved" />
-            <el-option label="Cancelled" value="Cancelled" />
+
+        <el-form-item label="To" class="!mb-1">
+          <el-date-picker
+            v-model="store.filters.ToDate"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            placeholder="To Date"
+            clearable
+            class="!w-44"
+          />
+        </el-form-item>
+
+        <el-form-item label="PO No" class="!mb-1">
+          <el-input
+            v-model="store.filters.PoNo"
+            placeholder="PO No"
+            clearable
+            class="!w-36"
+          />
+        </el-form-item>
+
+        <el-form-item label="Status" class="!mb-1">
+          <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-28">
+            <el-option label="Draft" :value="0" />
+            <el-option label="Open" :value="1" />
+            <el-option label="Closed" :value="2" />
+            <el-option label="Cancelled" :value="3" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Supplier">
-          <el-select v-model="store.filters.supplier_id" placeholder="Select Supplier" clearable class="!w-56" filterable>
+
+        <el-form-item label="Supplier" class="!mb-1">
+          <el-select v-model="store.filters.SupplierId" placeholder="Supplier" clearable filterable class="!w-40">
             <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-tooltip content="Run Search" placement="top">
-            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
-          </el-tooltip>
+
+        <el-form-item label="Payment" class="!mb-1">
+          <el-select v-model="store.filters.PaymentMode" placeholder="Mode" clearable class="!w-28">
+            <el-option label="Mode 0" :value="0" />
+            <el-option label="Mode 1" :value="1" />
+            <el-option label="Mode 2" :value="2" />
+            <el-option label="Mode 3" :value="3" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Approval" class="!mb-1">
+          <el-select v-model="store.filters.ApprovalStatus" placeholder="Status" clearable class="!w-32">
+            <el-option label="Pending" :value="0" />
+            <el-option label="Approved" :value="1" />
+            <el-option label="Rejected" :value="2" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="PO No / Supplier / Remarks"
+            clearable
+            class="!w-44"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-40">
+            <el-option label="Ref No" value="refNo" />
+            <el-option label="Supplier" value="supplierName" />
+            <el-option label="Order Date" value="orderDate" />
+            <el-option label="Delivery Date" value="deliveryDate" />
+            <el-option label="Total Price" value="totalPrice" />
+            <el-option label="Status" value="status" />
+            <el-option label="Approval" value="isApproved" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="resetFilters">Reset</el-button>
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
     </div>
 
-    <!-- PO Table (Raw HTML Table) -->
-    <div class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm">
+    <div v-loading="store.loading" class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
-            <th class="th w-[130px]">PO Number</th>
-            <th class="th w-[100px]">Date</th>
-            <th class="th min-w-[200px]">Supplier</th>
-            <th class="th w-[100px]">Delivery</th>
-            <th class="th w-[80px] text-center">Items</th>
-            <th class="th w-[120px] text-right">Amount</th>
-            <th class="th w-[100px]">Status</th>
+            <th class="th w-[120px]">Ref No</th>
+            <th class="th min-w-[180px]">Supplier</th>
+            <th class="th w-[130px]">Order Date</th>
+            <th class="th w-[130px]">Delivery Date</th>
+            <th class="th w-[90px] text-center">Status</th>
+            <th class="th w-[90px] text-center">Approved</th>
+            <th class="th w-[120px] text-right">Total Price</th>
+            <th class="th min-w-[220px]">Remarks</th>
             <th class="th w-[160px] text-center">Action</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in store.pos" :key="row.id" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in pos" :key="row.id" class="hover:bg-gray-50 border-b border-gray-200">
             <td class="td text-center">
-              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
+              {{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}
             </td>
-            <td class="td font-bold tracking-tight">{{ row.po_no || 'DRAFT' }}</td>
-            <td class="td">{{ row.date }}</td>
-            <td class="td">{{ row.supplier_name }}</td>
-            <td class="td">{{ row.delivery_date }}</td>
-            <td class="td text-center">{{ row.items_count }}</td>
-            <td class="td text-right font-mono font-bold">{{ Number(row.total_amount).toLocaleString() }}</td>
-            <td class="td">
+            <td class="td font-bold">{{ row.refNo || 'N/A' }}</td>
+            <td class="td">{{ row.supplierName || 'N/A' }}</td>
+            <td class="td">{{ formatDate(row.orderDate) }}</td>
+            <td class="td">{{ formatDate(row.deliveryDate) }}</td>
+            <td class="td text-center">
               <span :class="getStatusClass(row.status)" class="status-badge">
-                {{ row.status }}
+                {{ getStatusText(row.status) }}
               </span>
             </td>
             <td class="td text-center">
+              <span :class="row.isApproved ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-600'" class="status-badge">
+                {{ row.isApproved ? 'Yes' : 'No' }}
+              </span>
+            </td>
+            <td class="td text-right font-mono font-bold">{{ Number(row.totalPrice || 0).toLocaleString() }}</td>
+            <td class="td whitespace-normal break-words">
+              <el-tooltip
+                :content="row.remarks || 'N/A'"
+                placement="top-start"
+                :show-after="250"
+                effect="dark"
+              >
+                <span class="cursor-help">
+                  {{ getShortRemarks(row.remarks) }}
+                </span>
+              </el-tooltip>
+            </td>
+            <td class="td text-center border">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="View Purchase Order" placement="top">
-                  <el-button 
-                    size="small" 
+                  <el-button
+                    size="small"
                     :icon="View"
-                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
+                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
                     @click="$router.push(`/purchase-order-view/${row.id}`)"
                   />
                 </el-tooltip>
                 <el-tooltip content="Edit Purchase Order" placement="top">
-                  <el-button 
+                  <el-button
                     v-can:edit="'purchaseOrderTSMI'"
-                    size="small" 
+                    size="small"
                     :icon="Edit"
-                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
                     @click="$router.push(`/purchase-order-edit/${row.id}`)"
                   />
                 </el-tooltip>
                 <el-tooltip content="Delete Purchase Order" placement="top">
-                  <el-button 
+                  <el-button
                     v-can:delete="'purchaseOrderTSMI'"
-                    size="small" 
+                    size="small"
                     :icon="Delete"
-                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="handleDelete(row.id)"
                   />
                 </el-tooltip>
               </div>
             </td>
           </tr>
-          <tr v-if="store.pos.length === 0">
-            <td colspan="9" class="td text-center text-gray-400 py-16 bg-gray-50 italic">
-              No purchase orders found matching your criteria.
+          <tr v-if="!store.loading && pos.length === 0">
+            <td colspan="10" class="td text-center text-gray-400 py-10 bg-gray-50">
+              No records found.
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <!-- Pagination -->
-    <div class="mt-4 flex justify-between items-center text-[11px] font-bold text-gray-500 uppercase tracking-widest">
-      <span>Total POs: {{ store.pagination.total }}</span>
+    <div class="mt-4 flex justify-between items-center text-xs text-gray-500">
+      <span>Total Records: {{ pagination.total }}</span>
       <el-pagination
-        v-model:current-page="store.pagination.current_page"
-        :page-size="store.pagination.per_page"
+        v-model:current-page="pagination.current_page"
+        :page-size="pagination.per_page"
         layout="prev, pager, next"
-        :total="store.pagination.total"
+        :total="pagination.total"
         @current-change="handlePageChange"
         background
       />
@@ -130,19 +222,40 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
+import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = usePOStore()
+const supplierStore = useSupplierStore()
+const { pos, pagination } = storeToRefs(store)
+const { suppliers } = storeToRefs(supplierStore)
 const router = useRouter()
-const suppliers = ref([{ id: 1, name: 'Aman Textile Mills' }, { id: 2, name: 'Global Logistics' }])
+let liveSearchTimer = null
 
 onMounted(() => {
-  store.fetchPOs()
+  supplierStore.fetchSuppliers(1)
+  store.fetchPOs(1)
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchPOs(1)
+    }, 350)
+  },
+  { deep: true }
+)
 
 const handleDelete = async (id) => {
   try {
@@ -153,7 +266,7 @@ const handleDelete = async (id) => {
     })
     await store.deletePO(id)
     ElMessage.success('Purchase order deleted successfully!')
-    store.fetchPOs(store.pagination?.current_page ?? 1)
+    store.fetchPOs(pagination.value?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || 'Delete failed')
@@ -161,52 +274,60 @@ const handleDelete = async (id) => {
   }
 }
 
+const getStatusText = (status) => {
+  if (status === 0) return 'Draft'
+  if (status === 1) return 'Open'
+  if (status === 2) return 'Closed'
+  if (status === 3) return 'Cancelled'
+  return String(status ?? 'N/A')
+}
+
 const getStatusClass = (status) => {
-  if (status === 'Draft') return 'bg-gray-100 text-gray-500 border border-gray-200'
-  if (status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200 font-bold'
-  if (status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200 font-bold'
-  if (status === 'Cancelled') return 'bg-red-50 text-red-500 border border-red-100'
+  if (status === 0) return 'bg-gray-100 text-gray-500 border border-gray-200'
+  if (status === 1) return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (status === 2) return 'bg-slate-100 text-slate-700 border border-slate-200'
+  if (status === 3) return 'bg-red-50 text-red-500 border border-red-100'
   return 'bg-blue-50 text-blue-600'
 }
 
 const handlePageChange = (page) => store.fetchPOs(page)
-const handleSearch = () => store.fetchPOs(1)
+
 const resetFilters = () => {
-  store.filters = { search: '', status: '', supplier_id: null }
+  store.resetFilters()
   store.fetchPOs(1)
 }
 
-const handleCancel = (id) => {
-  ElMessageBox.confirm('Are you sure to cancel this Purchase Order?', 'Warning', {
-    type: 'warning'
-  }).then(() => {
-    store.cancelPO(id)
-  })
+const formatDate = (value) => {
+  if (!value) return 'N/A'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString()
+}
+
+const getShortRemarks = (text) => {
+  if (!text) return 'N/A'
+  return text.length > 100 ? `${text.slice(0, 100)}...` : text
 }
 </script>
 
 <style scoped>
-.po-list {
+.pr-list {
   background-color: #f9fafb;
   padding: 1rem;
   min-height: 100vh;
-  color: #374151;
 }
 
 .th {
-  border: 1px solid #1e3a8a; /* Deep blue border */
-  padding: 0.6rem;
+  border: 1px solid #1e40af;
+  padding: 0.5rem;
   text-align: left;
   white-space: nowrap;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
 }
 
 .td {
-  padding: 0.5rem 0.6rem;
+  padding: 0.4rem 0.5rem;
   white-space: nowrap;
 }
 
@@ -217,5 +338,14 @@ const handleCancel = (id) => {
   text-transform: uppercase;
   font-weight: 900;
 }
-</style>
 
+.po-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.po-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+</style>
