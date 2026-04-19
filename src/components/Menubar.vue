@@ -299,8 +299,8 @@ const menuGroups = [
         permission: 'toolStripMenuItemReturnToParty',
         moduleId: 'Return'
       },
-      { name: 'Quality Certificate(QC)', path: '/quality-certificate-lists', permission: 'qualityControlToolStripMenuItem' },
-      { name: 'QC Return', path: '/quality-certificate-return-lists', permission: 'qualityControlToolStripMenuItem', moduleId: 'Return' },
+      { name: 'Quality Control(QC)', path: '/quality-control-lists', permission: 'qualityControlToolStripMenuItem' },
+      { name: 'QC Return', path: '/quality-control-return-lists', permission: 'qualityControlToolStripMenuItem', moduleId: 'Return' },
       { 
         name: 'Store Requisition(SR)', 
         path: '/store-requisition-lists', 

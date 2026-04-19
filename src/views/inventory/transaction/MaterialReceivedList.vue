@@ -119,7 +119,7 @@
 
     <div v-loading="store.loading" class="list-loading-wrap max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-1">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[130px]">MRR Number</th>

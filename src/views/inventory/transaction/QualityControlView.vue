@@ -18,15 +18,15 @@
       </div>
       <div class="flex gap-3">
         <el-tooltip content="Return to QC List" placement="top">
-          <el-button @click="$router.push('/quality-certificate-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 !bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none hover:opacity-90">
-            Back to List
+          <el-button @click="$router.push('/quality-control-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 !bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none hover:opacity-90">
+            <el-icon class="mr-2"><ArrowLeft /></el-icon> Back to List
           </el-button>
         </el-tooltip>
-        <el-tooltip content="Modify Inspection Results" placement="top">
-          <el-button size="large" @click="$router.push(`/quality-certificate-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90">
+        <div class="flex gap-3">
+          <el-button size="large" @click="$router.push(`/quality-control-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90">
             Re-Inspect
           </el-button>
-        </el-tooltip>
+        </div>
       </div>
     </div>
 
