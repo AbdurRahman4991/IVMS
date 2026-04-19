@@ -28,6 +28,7 @@ export const issueReturnRules = {
   rmId: [{ required: true, message: 'Module is required', trigger: 'change' }],
   rDisplayName: [{ required: true, message: 'Display name is required', trigger: 'blur' }],
   rResourceName: [{ required: true, message: 'Resource name is required', trigger: 'blur' }],
+  cmnGroupId: [selectRequired('Please select company group')],
 
 
 

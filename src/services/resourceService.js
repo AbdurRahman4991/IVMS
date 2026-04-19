@@ -24,27 +24,17 @@ export const resourceService = {
    * Create a new resource.
    * @param {Object} data 
    */
-  // createResource(data) {
-  //   return api.post('resources', data);
-  // },
   createResource(data) {
-  return api.post('resources', {
-    createDto: data
-  });
-},
+    return api.post('resources', data);
+  },
 
   /**
    * Update an existing resource.
    * @param {number|string} id 
    * @param {Object} data 
    */
-  // updateResource(id, data) {
-  //   return api.patch(`resources/${id}`, data);
-  // },
   updateResource(id, data) {
-    return api.patch(`resources/${id}`, {
-      updateDto: data
-    });
+    return api.patch(`resources/${id}`, data);
   },
 
   /**

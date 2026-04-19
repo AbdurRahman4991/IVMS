@@ -61,7 +61,7 @@
               </template>
             </td>
 
-            <td class="td" v-can="'user-edit'">
+            <td class="td" v-can="'costCenterToolStripMenuItem'">
               <button
                 type="button"
                 @click="openModal(row)"
@@ -161,13 +161,28 @@
           <el-row :gutter="16">
             <!-- LEFT -->
             <el-col :xs="24" :md="14">
-              <el-form-item label="Code" prop="code">
-                <el-input v-model="form.code" placeholder="e.g. 1" />
+              
+              <el-form-item label="Company Group" prop="cmnGroupId">
+                <el-select
+                  v-model="form.cmnGroupId"
+                  placeholder="Select company Group"
+                  class="w-full"
+                  clearable
+                  filterable
+                >
+                  <el-option label="Group A" :value="1" />
+                  <el-option label="Group B" :value="2" />
+                  <el-option label="Group C" :value="3" />
+                  <el-option label="Group D" :value="4" />
+                </el-select>
               </el-form-item>
+                <p v-if="store.errors?.cmnGroupId" class="text-xs text-red-500 mt-1"> {{ store.errors.cmnGroupId[0] }} </p>
+              
 
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter company name" />
               </el-form-item>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
 
               <el-form-item label="Prefix" prop="prefix">
                 <el-input v-model="form.prefix" placeholder="e.g. CMPNY" />
@@ -183,12 +198,21 @@
                 />
               </el-form-item>
 
-              <el-form-item label="Factory Address" prop="factory_address">
+              <el-form-item label="Factory Address" prop="factoryAddress">
                 <el-input
-                  v-model="form.factory_address"
+                  v-model="form.factoryAddress"
                   type="textarea"
                   :rows="4"
                   placeholder="Enter factory address"
+                  resize="none"
+                />
+              </el-form-item>
+              <el-form-item label="Remarks" prop="remarks">
+                <el-input
+                  v-model="form.remarks"
+                  type="textarea"
+                  :rows="4"
+                  placeholder="Enter remarks"
                   resize="none"
                 />
               </el-form-item>
@@ -196,8 +220,8 @@
 
             <!-- RIGHT -->
             <el-col :xs="24" :md="10">
-              <el-form-item label="Contact No" prop="phone">
-                <el-input v-model="form.phone" placeholder="e.g. +8801XXXXXXXXX" />
+              <el-form-item label="Contact No" prop="contactNo">
+                <el-input v-model="form.contactNo" placeholder="e.g. +8801XXXXXXXXX" />
               </el-form-item>
 
               <el-form-item label="Email" prop="email">
@@ -270,6 +294,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { useCompanyStore } from '@/stores/user/setup/companyStore'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useCompanyStore()
 const title = 'Company'
@@ -280,32 +305,35 @@ const saving = ref(false)
 
 const formRef = ref()
 const previewIcon = ref('')
+const rules = issueReturnRules
 
 const form = reactive({
   id: null,
-  code: '',
   name: '',
-  prefix: '',
   address: '',
-  factory_address: '',
-  phone: '',
+  factoryAddress: '',
+  contactNo: '',
   email: '',
   web: '',
-  icon: null, // base64 string
-  status: '1',
+  remarks: '',
+  prefix: '',
+  cmnGroupId: null, // ✅ number হবে
 })
 
-const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  // code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-}
 
 const companyFields = [
-  { key: 'code', label: 'Code' },
   { key: 'name', label: 'Company Name' },
-  { key: 'icon', label: 'Logo' },
-  { key: 'status', label: 'Status' },
   { key: 'address', label: 'Address' },
+  { key: 'factoryAddress', label: 'Factory Address' },
+  { key: 'contactNo', label: 'Contact Number' },
+  { key: 'email', label: 'Email' },
+  { key: 'web', label: 'Website' },
+  { key: 'remarks', label: 'Remarks' },
+  { key: 'prefix', label: 'Prefix' },
+  { key: 'cmnGroupId', label: 'Company Group' },
+  // { key: 'icon', label: 'Logo' },
+  // { key: 'status', label: 'Status' },
+  
 ]
 
 function beforeUpload(file) {
@@ -335,17 +363,18 @@ function handleFileChange(uploadFile) {
 }
 
 function resetForm() {
-  form.id = null
-  form.code = ''
+  form.id = null 
   form.name = ''
-  form.prefix = ''
   form.address = ''
-  form.factory_address = ''
-  form.phone = ''
+  form.factoryAddress = ''
+  form.contactNo = ''
   form.email = ''
   form.web = ''
-  form.icon = null
-  form.status = '1'
+  form.remarks = ''
+  form.prefix = ''
+  form.cmnGroupId = ''
+  // form.icon = null
+  // form.status = '1'
   previewIcon.value = ''
 
   formRef.value?.clearValidate?.()
@@ -362,17 +391,18 @@ function openModal(item = null) {
   if (item) {
     isEdit.value = true
     form.id = item.id ?? null
-    form.code = item.code ?? ''
+    form.cmnGroupId = item.cmnGroupId ?? ''
     form.name = item.name ?? ''
     form.prefix = item.prefix ?? ''
     form.address = item.address ?? ''
-    form.factory_address = item.factory_address ?? ''
-    form.phone = item.phone ?? ''
+    form.factoryAddress = item.factoryAddress ?? ''
+    form.contactNo  = item.phone ?? ''
     form.email = item.email ?? ''
     form.web = item.web ?? ''
-    form.status = String(item.status ?? '1')
-    previewIcon.value = item.icon ?? ''
-    form.icon = item.icon ?? null
+    form.remarks = item.remarks ?? ''
+    // form.status = String(item.status ?? '1')
+    // previewIcon.value = item.icon ?? ''
+   // form.icon = item.icon ?? null
   } else {
     isEdit.value = false
   }
@@ -393,23 +423,20 @@ async function saveCompany() {
 
   saving.value = true
   try {
-    // create plain payload
     const payload = {
-      id: form.id,
-      code: form.code,
       name: form.name,
-      prefix: form.prefix,
       address: form.address,
-      factory_address: form.factory_address,
-      phone: form.phone,
+      cmnGroupId: Number(form.cmnGroupId), // ✅ important
+      factoryAddress: form.factoryAddress,
+      contactNo: form.contactNo,
       email: form.email,
       web: form.web,
-      icon: form.icon,
-      status: form.status,
+      remarks: form.remarks,
+      prefix: form.prefix,
     }
 
     if (isEdit.value) {
-      await store.updateCompany(payload)
+      await store.updateCompany({ ...payload, id: form.id })
       ElMessage.success('Company updated successfully!')
     } else {
       await store.addCompany(payload)
@@ -418,10 +445,11 @@ async function saveCompany() {
 
     isModalOpen.value = false
     resetForm()
-    // refresh list after save
     store.fetchCompanies(store.pagination?.current_page ?? 1)
+
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    console.log(e.response)
+    ElMessage.error(e?.response?.data?.message || 'Something went wrong!')
   } finally {
     saving.value = false
   }

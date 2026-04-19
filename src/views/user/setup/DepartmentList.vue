@@ -48,7 +48,7 @@
               </template>
             </td>
 
-            <td class="td" v-can="'user-edit'">
+            <td class="td" v-can="'costCenterToolStripMenuItem'">
               <button
                 type="button"
                 @click="openModal(row)"
@@ -81,7 +81,7 @@
         
         <div class="flex flex-col">
             <h3 class="font-bold text-gray-800 text-lg">{{ row?.name }}</h3>
-            <span class="text-sm font-mono text-gray-500">Short Name: {{ row?.short_name || 'N/A' }}</span>
+            <span class="text-sm font-mono text-gray-500">Short Name: {{ row?.shortName || 'N/A' }}</span>
         </div>
 
         <div class="mt-2 flex justify-end" v-can="'user-edit'">
@@ -136,17 +136,18 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter department name" />
               </el-form-item>
+                <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
 
-              <el-form-item label="Short Name" prop="short_name">
-                <el-input v-model="form.short_name" placeholder="e.g. HR" />
+              <el-form-item label="Short Name" prop="shortName">
+                <el-input v-model="form.shortName" placeholder="e.g. Short name" />
               </el-form-item>
-
+<!-- 
               <el-form-item label="Status" prop="status">
                 <el-select v-model="form.status" placeholder="Select status" class="w-full">
                   <el-option label="Active" value="1" />
                   <el-option label="Inactive" value="0" />
                 </el-select>
-              </el-form-item>
+              </el-form-item> -->
             </el-col>
           </el-row>
         </div>
@@ -179,6 +180,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { issueReturnRules } from '@/validation/Rules'
 
 const store = useDepartmentStore()
 const title = 'Department'
@@ -186,31 +188,32 @@ const title = 'Department'
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
+const rules = issueReturnRules
 
 const formRef = ref()
 
 const form = reactive({
   id: null,
   name: '',
-  short_name: '',
-  status: '1',
+  shortName: '',
+ // status: '1',
 })
 
-const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-}
+// const rules = {
+//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+// }
 
 const departmentFields = [
-  { key: 'name', label: 'Department Name' },
-  { key: 'short_name', label: 'Short Name' },
-  { key: 'status', label: 'Status' },
+  { key: 'name', label: 'Name' },
+  { key: 'shortName', label: 'Short Name' },
+  //{ key: 'status', label: 'Status' },
 ]
 
 function resetForm() {
   form.id = null
   form.name = ''
-  form.short_name = ''
-  form.status = '1'
+  form.shortName  = ''
+ // form.status = '1'
   formRef.value?.clearValidate?.()
 }
 
@@ -226,8 +229,8 @@ function openModal(item = null) {
     isEdit.value = true
     form.id = item.id ?? null
     form.name = item.name ?? ''
-    form.short_name = item.short_name ?? ''
-    form.status = String(item.status ?? '1')
+    form.shortName = item.shortName ?? ''
+    //form.status = String(item.status ?? '1')
   } else {
     isEdit.value = false
   }
@@ -250,8 +253,8 @@ async function saveDepartment() {
     const payload = {
       id: form.id,
       name: form.name,
-      short_name: form.short_name,
-      status: form.status,
+      shortName: form.shortName,
+      //status: form.status,
     }
 
     if (isEdit.value) {

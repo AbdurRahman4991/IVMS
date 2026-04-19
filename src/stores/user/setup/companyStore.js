@@ -53,32 +53,26 @@ export const useCompanyStore = defineStore('company', {
       }
     },
 
-    async addCompany(payload) {
-     console.log("ADD API CALLED")
+async addCompany(payload) {
+  try {
+    const res = await api.post('cmn-companies', payload) // ✅ FIXED
 
-      try {
+    const newCompany = normalizeCompany(res.data.data)
+    this.companies.unshift(newCompany)
 
-        const res = await api.post('scompanies', payload)
-
-
-        const newCompany = normalizeCompany(res.data.data)
-
-        this.companies.unshift(newCompany)
-
-        toastr.success('Company created successfully')
-
-        return newCompany
-      } catch (err) {
-        console.error('Add failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to create company')
-        throw err
-      }
-    },
+    toastr.success('Company created successfully')
+    return newCompany
+  } catch (err) {
+    console.error('Add failed:', err)
+    toastr.error(err.response?.data?.message || 'Failed to create company')
+    throw err
+  }
+},
 
     async updateCompany(payload) {
      console.log("Update payload:", payload)
       try {
-        const res = await api.patch(`scompanies/${payload.cId}`, payload)
+        await api.patch(`cmn-companies/${payload.id}`, payload)
 
         const updatedCompany = normalizeCompany(res.data.data)
 
