@@ -85,7 +85,7 @@
         <el-form-item label="Search" class="!mb-1">
           <el-input
             v-model="store.filters.SearchTerm"
-            placeholder="MRR No / PO No / Supplier"
+            placeholder="MRR No / Supplier"
             clearable
             class="!w-44"
             @keyup.enter="handleSearch"
@@ -96,7 +96,6 @@
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36">
             <el-option label="MRR No" value="mrrNo" />
             <el-option label="Date" value="date" />
-            <el-option label="PO No" value="poNo" />
             <el-option label="Supplier" value="supplierName" />
             <el-option label="Status" value="status" />
             <el-option label="Approval" value="approvalStatus" />
@@ -111,9 +110,6 @@
         </el-form-item>
 
         <el-form-item class="!mb-1">
-          <el-tooltip content="Run Search" placement="top">
-            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="handleSearch">Search</el-button>
-          </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
             <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
           </el-tooltip>
@@ -128,7 +124,6 @@
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[130px]">MRR Number</th>
             <th class="th w-[100px]">Date</th>
-            <th class="th w-[130px]">PO Number</th>
             <th class="th min-w-[200px]">Supplier</th>
             <th class="th w-[100px] text-center">Items</th>
             <th class="th w-[100px]">Status</th>
@@ -141,9 +136,12 @@
             <td class="td text-center">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</td>
             <td class="td font-bold">{{ getMrrNo(row) }}</td>
             <td class="td">{{ formatDate(getDate(row)) }}</td>
-            <td class="td font-mono">{{ getPoNo(row) }}</td>
             <td class="td font-semibold italic">{{ getSupplierName(row) }}</td>
-            <td class="td text-center">{{ getItemsCount(row) }}</td>
+            <td class="td text-center">
+              <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
+                {{ getItemsCount(row) }} Items
+              </span>
+            </td>
             <td class="td">
               <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
                 {{ getStatusText(getStatusValue(row)) }}
@@ -186,7 +184,7 @@
             </td>
           </tr>
           <tr v-if="!store.loading && store.mrrs.length === 0">
-            <td colspan="9" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
+            <td colspan="8" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
@@ -282,8 +280,6 @@ const getRowId = (row = {}) => row.id || row.mrr_id || row.mrrId || row.inv_mrr_
 const getMrrNo = (row = {}) => row.mrr_no || row.mrrNo || row.ref_no || row.refNo || 'Pending'
 
 const getDate = (row = {}) => row.date || row.mrr_date || row.mrrDate || row.received_date || row.receivedDate || ''
-
-const getPoNo = (row = {}) => row.po_no || row.poNo || row.purchase_order_no || row.purchaseOrderNo || row.ref_po_no || row.refPoNo || 'N/A'
 
 const getSupplierName = (row = {}) => {
   return row.supplier_name || row.supplierName || row.supplier?.name || row.vendor_name || row.vendorName || 'N/A'

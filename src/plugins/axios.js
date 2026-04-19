@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: 'https://cemmarket.amangroupbd.com:5086/api/v1',
+    baseURL: 'http://localhost:5086/api/v1',
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -32,7 +32,7 @@ api.interceptors.request.use((config) => {
     // ✅ Query Param injection for GET/DELETE
     if (companyId && ['get', 'delete'].includes(config.method)) {
         if (!config.params) config.params = {};
-        config.params.companyId = companyId;
+        config.params.CompanyId = companyId;
     }
 
     // ✅ Body injection for POST/PUT/PATCH
@@ -40,7 +40,7 @@ api.interceptors.request.use((config) => {
     if (companyId && ['post', 'put', 'patch'].includes(config.method) && !config.url.includes('switch-company')) {
         if (!config.data) config.data = {};
         if (typeof config.data === 'object') {
-            config.data.companyId = companyId;
+            config.data.CompanyId = companyId;
         }
     }
 
