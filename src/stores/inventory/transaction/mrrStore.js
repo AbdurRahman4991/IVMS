@@ -22,7 +22,7 @@ export const useMRRStore = defineStore('mrrStore', {
       this.loading = true
       try {
         const params = { PageNumber: page, PageSize: this.pagination.per_page, ...this.filters }
-        const res = await api.get('invmaterialreceivedreceipts', { params })
+        const res = await api.get('inv-mrrs', { params })
         this.mrrs = res.data.data.items || []
         this.pagination = {
           current_page: res.data.pageNumber || 1,
@@ -40,7 +40,7 @@ export const useMRRStore = defineStore('mrrStore', {
     async fetchMRR(id) {
       this.loading = true
       try {
-        const res = await api.get(`invmaterialreceivedreceipts/${id}`)
+        const res = await api.get(`inv-mrrs/${id}`)
         return res.data.data
       } catch (err) {
         console.error('Fetch MRR failed:', err)
@@ -53,10 +53,10 @@ export const useMRRStore = defineStore('mrrStore', {
       this.loading = true
       try {
         if (payload.id) {
-          await api.patch(`invmaterialreceivedreceipts/${payload.id}`, payload)
+          await api.patch(`inv-mrrs/${payload.id}`, payload)
           toastr.success('MRR updated')
         } else {
-          await api.post('invmaterialreceivedreceipts', payload)
+          await api.post('inv-mrrs', payload)
           toastr.success('MRR created')
         }
       } catch (err) {

@@ -2,6 +2,38 @@ import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
 
+const getDefaultFilters = () => ({
+  FromDate: '',
+  ToDate: '',
+  PoNo: '',
+  Status: null,
+  SupplierId: null,
+  PaymentMode: null,
+  ApprovalStatus: null,
+  SearchTerm: '',
+  SortColumn: '',
+  SortDirection: '',
+})
+
+const buildFilterParams = (filters = {}) => {
+  const params = {}
+
+  Object.entries(filters).forEach(([key, value]) => {
+    const isEmptyString = typeof value === 'string' && value.trim() === ''
+    const isNullish = value === null || value === undefined
+
+    if (!isEmptyString && !isNullish) {
+      params[key] = value
+    }
+  })
+
+  if (params.SortDirection) {
+    params.SortDirection = String(params.SortDirection).toLowerCase()
+  }
+
+  return params
+}
+
 export const usePOStore = defineStore('poStore', {
   state: () => ({
     pos: [],
@@ -13,12 +45,7 @@ export const usePOStore = defineStore('poStore', {
       per_page: 10,
       total: 0,
     },
-    filters: {
-      search: '',
-      date_range: [],
-      supplier_id: null,
-      status: '',
-    }
+    filters: getDefaultFilters(),
   }),
 
   actions: {
@@ -28,15 +55,16 @@ export const usePOStore = defineStore('poStore', {
         const params = {
           PageNumber: page,
           PageSize: this.pagination.per_page,
-          ...this.filters,
+          ...buildFilterParams(this.filters),
         }
-        const res = await api.get('invpurchaseorders', { params })
-        this.pos = res.data.data.items || []
+        const res = await api.get('prc-purchase-orders', { params })
+        const data = res.data?.data || {}
+        this.pos = data.items || []
         this.pagination = {
-          current_page: res.data.pageNumber || 1,
-          last_page: res.data.totalPages || 1,
-          per_page: res.data.pageSize || 10,
-          total: res.data.totalCount || 0,
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || this.pagination.per_page || 10,
+          total: data.totalCount || 0,
         }
       } catch (err) {
         console.error('Fetch POs failed:', err)
@@ -46,10 +74,21 @@ export const usePOStore = defineStore('poStore', {
       }
     },
 
+    goToPage(page) {
+      if (page >= 1 && page <= this.pagination.last_page) {
+        return this.fetchPOs(page)
+      }
+      return Promise.resolve()
+    },
+
+    resetFilters() {
+      this.filters = getDefaultFilters()
+    },
+
     async fetchPO(id) {
       this.loading = true
       try {
-        const res = await api.get(`invpurchaseorders/${id}`)
+        const res = await api.get(`prc-purchase-orders/${id}`)
         this.currentPO = res.data.data
         return res.data.data
       } catch (err) {
@@ -66,10 +105,10 @@ export const usePOStore = defineStore('poStore', {
       try {
         let res
         if (payload.id) {
-          res = await api.patch(`invpurchaseorders/${payload.id}`, payload)
+          res = await api.patch(`prc-purchase-orders/${payload.id}`, payload)
           toastr.success('PO updated successfully')
         } else {
-          res = await api.post('invpurchaseorders', payload)
+          res = await api.post('prc-purchase-orders', payload)
           toastr.success('PO created successfully')
         }
         return res.data.data
@@ -83,12 +122,23 @@ export const usePOStore = defineStore('poStore', {
 
     async cancelPO(id) {
       try {
-        await api.post(`invpurchaseorders/${id}/cancel`)
+        await api.post(`prc-purchase-orders/${id}/cancel`)
         toastr.success('PO cancelled successfully')
         await this.fetchPOs(this.pagination.current_page)
       } catch (err) {
         toastr.error(err.response?.data?.message || 'Failed to cancel PO')
       }
-    }
+    },
+
+    async deletePO(id) {
+      try {
+        await api.delete(`prc-purchase-orders/${id}`)
+        toastr.success('PO deleted successfully')
+        await this.fetchPOs(this.pagination.current_page)
+      } catch (err) {
+        toastr.error(err.response?.data?.message || 'Failed to delete PO')
+        throw err
+      }
+    },
   }
 })

@@ -2,6 +2,12 @@ import { defineStore } from "pinia";
 import api from "../../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
 import toastr from "toastr";
 
+const normalizeSupplier = (supplier = {}) => ({
+    ...supplier,
+    id: supplier.id ?? supplier.supplierId ?? supplier.invSupplierId ?? null,
+    name: supplier.name ?? supplier.supplierName ?? supplier.displayName ?? "",
+});
+
 export const useSupplierStore = defineStore("supplier", {
     state: () => ({
         suppliers: [],
@@ -24,14 +30,19 @@ export const useSupplierStore = defineStore("supplier", {
                 PageSize: this.pagination.per_page,
             };
             try {
-                const res = await api.get('invsuppliers', { params })
+                const res = await api.get('inv-suppliers', { params })
+                const data = res.data?.data || {}
 
-                this.suppliers = res.data.data
+                this.suppliers = Array.isArray(data.items)
+                    ? data.items.map(normalizeSupplier)
+                    : Array.isArray(data)
+                        ? data.map(normalizeSupplier)
+                        : []
                 this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
+                    current_page: data.pageNumber || 1,
+                    last_page: data.totalPages || 1,
+                    per_page: data.pageSize || this.pagination.per_page || 10,
+                    total: data.totalCount || 0,
                 };
             } finally {
                 this.loading = false
