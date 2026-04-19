@@ -2,9 +2,9 @@
   <div class="mob qc-return-list">
     <!-- Header -->
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">QC Return List</h2>
+      <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">Quality Control Return List</h2>
       <el-tooltip content="Create New QC Return" placement="top">
-        <el-button v-can:add="'qualityControlToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/quality-certificate-return-create')">
+        <el-button v-can:add="'qualityControlToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" @click="$router.push('/quality-control-return-create')">
           <el-icon class="mr-1"><Plus /></el-icon> New QC Return
         </el-button>
       </el-tooltip>
@@ -62,21 +62,21 @@
             </td>
             <td class="td text-center">
               <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                <el-tooltip content="View Quality Certificate Return" placement="top">
+                <el-tooltip content="View Quality Control Return" placement="top">
                   <el-button 
                     size="small" 
                     :icon="View"
                     class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/quality-certificate-return-view/${row.id}`)"
+                    @click="$router.push(`/quality-control-return-view/${row.id}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Quality Certificate Return" placement="top">
+                <el-tooltip content="Edit Quality Control Return" placement="top">
                   <el-button 
                     v-can:edit="'qualityControlToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/quality-certificate-return-edit/${row.id}`)"
+                    @click="$router.push(`/quality-control-return-edit/${row.id}`)"
                   />
                 </el-tooltip>
               </div>

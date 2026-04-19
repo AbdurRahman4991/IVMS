@@ -88,7 +88,7 @@ const operations = [
     shortLabel: 'QC',
     fullLabel: 'Quality Control',
     icon: Checked,
-    path: '/quality-certificate-lists',
+    path: '/quality-control-lists',
     colorClass: 'bg-emerald-50 text-emerald-600 border-emerald-100'
   },
   {
