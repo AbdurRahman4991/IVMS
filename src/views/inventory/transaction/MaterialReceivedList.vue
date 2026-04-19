@@ -1,12 +1,11 @@
 <template>
   <div class="mob mrr-list">
-    <!-- Header -->
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">Material Received (MRR) List</h2>
+      <h2 class="text-xl font-semibold text-gray-700">Material Received (MRR) List</h2>
       <el-tooltip content="Create New Material Received Record" placement="top">
-        <el-button 
+        <el-button
           v-can:add="'materialReceiveReportTSMI'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" 
+          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm"
           @click="$router.push('/material-received-create')"
         >
           <el-icon class="mr-1"><Plus /></el-icon> New MRR
@@ -14,34 +13,117 @@
       </el-tooltip>
     </div>
 
-    <!-- Filters -->
-    <div class="bg-white p-3 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" :model="store.filters" size="default">
-        <el-form-item label="Search">
-          <el-input v-model="store.filters.search" placeholder="MRR No / PO No..." clearable @keyup.enter="handleSearch" class="!w-48" />
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="mrr-filter-form">
+        <el-form-item label="From" class="!mb-1">
+          <el-date-picker
+            v-model="store.filters.FromDate"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            placeholder="From Date"
+            clearable
+            class="!w-44"
+          />
         </el-form-item>
-        <el-form-item label="Status">
-          <el-select v-model="store.filters.status" placeholder="All" clearable class="!w-32">
-            <el-option label="Pending" value="Pending" />
-            <el-option label="Received" value="Received" />
-            <el-option label="Cancelled" value="Cancelled" />
+
+        <el-form-item label="To" class="!mb-1">
+          <el-date-picker
+            v-model="store.filters.ToDate"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            placeholder="To Date"
+            clearable
+            class="!w-44"
+          />
+        </el-form-item>
+
+        <el-form-item label="Received By" class="!mb-1">
+          <el-select
+            v-model="store.filters.ReceivedBy"
+            placeholder="Received By"
+            clearable
+            filterable
+            class="!w-40"
+          >
+            <el-option
+              v-for="user in filterUsers"
+              :key="user.id"
+              :label="getUserOptionLabel(user)"
+              :value="user.id"
+            />
           </el-select>
         </el-form-item>
-        <el-form-item>
+
+        <el-form-item label="Status" class="!mb-1">
+          <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-28">
+            <el-option label="Pending" :value="0" />
+            <el-option label="Received" :value="1" />
+            <el-option label="Cancelled" :value="2" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Supplier" class="!mb-1">
+          <el-select v-model="store.filters.SupplierId" placeholder="Supplier" clearable filterable class="!w-40">
+            <el-option v-for="supplier in suppliers" :key="supplier.id" :label="supplier.name" :value="supplier.id" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Cost Center" class="!mb-1">
+          <el-select v-model="store.filters.CostCenterId" placeholder="Cost Center" clearable filterable class="!w-40">
+            <el-option v-for="costCenter in costCenters" :key="costCenter.id" :label="costCenter.name" :value="costCenter.id" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Approval" class="!mb-1">
+          <el-select v-model="store.filters.ApprovalStatus" placeholder="Status" clearable class="!w-32">
+            <el-option label="Pending" :value="0" />
+            <el-option label="Approved" :value="1" />
+            <el-option label="Rejected" :value="2" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="MRR No / PO No / Supplier"
+            clearable
+            class="!w-44"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36">
+            <el-option label="MRR No" value="mrrNo" />
+            <el-option label="Date" value="date" />
+            <el-option label="PO No" value="poNo" />
+            <el-option label="Supplier" value="supplierName" />
+            <el-option label="Status" value="status" />
+            <el-option label="Approval" value="approvalStatus" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
           <el-tooltip content="Run Search" placement="top">
-            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
+            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="handleSearch">Search</el-button>
           </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
     </div>
 
-    <!-- Table (ItemList style) -->
-    <div class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm">
+    <div v-loading="store.loading" class="list-loading-wrap max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[130px]">MRR Number</th>
@@ -50,20 +132,26 @@
             <th class="th min-w-[200px]">Supplier</th>
             <th class="th w-[100px] text-center">Items</th>
             <th class="th w-[100px]">Status</th>
+            <th class="th w-[100px]">Approval</th>
             <th class="th w-[120px] text-center">Action</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in store.mrrs" :key="row.id || index" class="hover:bg-gray-50 border-b border-gray-200">
-            <td class="td text-center">{{ index + 1 }}</td>
-            <td class="td font-bold">{{ row.mrr_no || 'Pending' }}</td>
-            <td class="td">{{ row.date }}</td>
-            <td class="td font-mono">{{ row.po_no }}</td>
-            <td class="td font-semibold italic">{{ row.supplier_name }}</td>
-            <td class="td text-center">{{ row.items_count }}</td>
+          <tr v-for="(row, index) in store.mrrs" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
+            <td class="td text-center">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</td>
+            <td class="td font-bold">{{ getMrrNo(row) }}</td>
+            <td class="td">{{ formatDate(getDate(row)) }}</td>
+            <td class="td font-mono">{{ getPoNo(row) }}</td>
+            <td class="td font-semibold italic">{{ getSupplierName(row) }}</td>
+            <td class="td text-center">{{ getItemsCount(row) }}</td>
             <td class="td">
-              <span :class="getStatusClass(row.status)" class="px-2 py-0.5 rounded text-[10px] font-black uppercase">
-                {{ row.status }}
+              <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
+                {{ getStatusText(getStatusValue(row)) }}
+              </span>
+            </td>
+            <td class="td">
+              <span :class="getApprovalClass(getApprovalValue(row))" class="status-badge">
+                {{ getApprovalText(getApprovalValue(row)) }}
               </span>
             </td>
             <td class="td text-center">
@@ -73,7 +161,7 @@
                     size="small" 
                     :icon="View"
                     class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/material-received-view/${row.id}`)" 
+                    @click="$router.push(`/material-received-view/${getRowId(row)}`)" 
                   />
                 </el-tooltip>
                 <el-tooltip content="Edit MRR" placement="top">
@@ -82,7 +170,7 @@
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/material-received-edit/${row.id}`)" 
+                    @click="$router.push(`/material-received-edit/${getRowId(row)}`)" 
                   />
                 </el-tooltip>
                 <el-tooltip content="Delete MRR" placement="top">
@@ -91,46 +179,87 @@
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
-                    @click="handleDelete(row.id)" 
+                    @click="handleDelete(getRowId(row))" 
                   />
                 </el-tooltip>
               </div>
             </td>
           </tr>
-          <tr v-if="store.mrrs.length === 0">
-            <td colspan="8" class="td text-center text-gray-400 py-16 bg-gray-50 italic">No records found.</td>
+          <tr v-if="!store.loading && store.mrrs.length === 0">
+            <td colspan="9" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="mt-4 flex justify-between items-center text-xs text-gray-500">
+      <span>Total Records: {{ pagination.total }}</span>
+      <el-pagination
+        v-model:current-page="pagination.current_page"
+        :page-size="pagination.per_page"
+        layout="prev, pager, next"
+        :total="pagination.total"
+        @current-change="handlePageChange"
+        background
+      />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
+import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
+import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
+import { useUserStore } from '@/stores/user/userStore'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useMRRStore()
-const router = useRouter()
+const supplierStore = useSupplierStore()
+const costCenterStore = useCostCenterStore()
+const userStore = useUserStore()
+const { pagination } = storeToRefs(store)
+const { suppliers } = storeToRefs(supplierStore)
+const { costCenters } = storeToRefs(costCenterStore)
+const { filterUsers } = storeToRefs(userStore)
+let liveSearchTimer = null
 
-onMounted(() => store.fetchMRRs())
+onMounted(() => {
+  supplierStore.fetchSuppliers(1)
+  costCenterStore.fetchCostCenters(1)
+  userStore.fetchUserFilter('')
+  store.fetchMRRs(1)
+})
 
-const getStatusClass = (status) => {
-  if (status === 'Pending') return 'bg-orange-100 text-orange-600'
-  if (status === 'Received') return 'bg-green-100 text-green-700'
-  return 'bg-gray-100 text-gray-500'
-}
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchMRRs(1)
+    }, 350)
+  },
+  { deep: true }
+)
 
 const handleSearch = () => store.fetchMRRs(1)
 const resetFilters = () => {
-  store.filters = { search: '', status: '', supplier_id: null }
-  store.fetchMrrs(1)
+  store.resetFilters()
+  store.fetchMRRs(1)
 }
 
 const handleDelete = async (id) => {
+  if (!id) {
+    ElMessage.error('MRR id not found')
+    return
+  }
+
   try {
     await ElMessageBox.confirm('Are you sure to delete this MRR?', 'Warning', {
       confirmButtonText: 'OK',
@@ -139,12 +268,78 @@ const handleDelete = async (id) => {
     })
     await store.deleteMRR(id)
     ElMessage.success('MRR deleted successfully!')
-    store.fetchMrrs(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || 'Delete failed')
     }
   }
+}
+
+const handlePageChange = (page) => store.fetchMRRs(page)
+
+const getRowId = (row = {}) => row.id || row.mrr_id || row.mrrId || row.inv_mrr_id || row.invMrrId || null
+
+const getMrrNo = (row = {}) => row.mrr_no || row.mrrNo || row.ref_no || row.refNo || 'Pending'
+
+const getDate = (row = {}) => row.date || row.mrr_date || row.mrrDate || row.received_date || row.receivedDate || ''
+
+const getPoNo = (row = {}) => row.po_no || row.poNo || row.purchase_order_no || row.purchaseOrderNo || row.ref_po_no || row.refPoNo || 'N/A'
+
+const getSupplierName = (row = {}) => {
+  return row.supplier_name || row.supplierName || row.supplier?.name || row.vendor_name || row.vendorName || 'N/A'
+}
+
+const getItemsCount = (row = {}) => {
+  if (row.items_count != null) return row.items_count
+  if (row.itemsCount != null) return row.itemsCount
+  if (Array.isArray(row.items)) return row.items.length
+  if (Array.isArray(row.mrr_items)) return row.mrr_items.length
+  return 0
+}
+
+const getStatusValue = (row = {}) => row.status ?? row.mrr_status ?? row.mrrStatus ?? row.receipt_status ?? row.receiptStatus ?? null
+
+const getApprovalValue = (row = {}) => {
+  return row.approval_status ?? row.approvalStatus ?? row.is_approved ?? row.isApproved ?? row.approved ?? null
+}
+
+const getStatusText = (status) => {
+  if (status === 0 || status === 'Pending') return 'Pending'
+  if (status === 1 || status === 'Received' || status === 'Open') return 'Received'
+  if (status === 2 || status === 'Cancelled') return 'Cancelled'
+  return String(status ?? 'N/A')
+}
+
+const getStatusClass = (status) => {
+  if (status === 0 || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === 'Received' || status === 'Open') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === 'Cancelled') return 'bg-red-50 text-red-500 border border-red-100'
+  return 'bg-gray-100 text-gray-500 border border-gray-200'
+}
+
+const getApprovalText = (status) => {
+  if (status === 0 || status === false || status === 'Pending') return 'Pending'
+  if (status === 1 || status === true || status === 'Approved') return 'Approved'
+  if (status === 2 || status === 'Rejected') return 'Rejected'
+  return 'N/A'
+}
+
+const getApprovalClass = (status) => {
+  if (status === 0 || status === false || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === true || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
+  return 'bg-gray-100 text-gray-500 border border-gray-200'
+}
+
+const getUserOptionLabel = (user) => {
+  return user?.fullName || user?.name || user?.username || user?.email || `User #${user?.id ?? ''}`
+}
+
+const formatDate = (value) => {
+  if (!value) return 'N/A'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString()
 }
 </script>
 
@@ -153,13 +348,50 @@ const handleDelete = async (id) => {
   background-color: #f9fafb;
   padding: 1rem;
   min-height: 100vh;
-  color: #374151;
 }
-.th { 
-  border: 1px solid #1e3a8a; padding: 0.6rem; text-align: left; 
+
+.th {
+  border: 1px solid #1e40af;
+  padding: 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
-.td { 
-  border: 1px solid #e5e7eb; padding: 0.5rem 0.6rem; 
+
+.td {
+  padding: 0.4rem 0.5rem;
+  white-space: nowrap;
+}
+
+.status-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 900;
+}
+
+.mrr-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.mrr-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.list-loading-wrap {
+  position: relative;
+}
+
+.list-loading-wrap :deep(.el-loading-mask) {
+  z-index: 30;
+}
+
+.list-loading-wrap :deep(.el-loading-spinner) {
+  z-index: 31;
 }
 </style>
 
