@@ -220,7 +220,6 @@ const menuGroups = [
     children: [
       { name: 'User List ', path: '/user-lists', permission: 'userInfoToolStripMenuItem' },
       { name: 'Permission List', path: '/permissions', permission: 'usersPermissionToolStripMenuItem' },
-      { name: 'Resource List', path: '/resource-lists', permission: 'usersPermissionToolStripMenuItem' },
       { name: 'Module List', path: '/smodule-lists', permission: 'usersPermissionToolStripMenuItem' },
       { name: 'Role List & Permission Assign', path: '/roles', permission: 'roleToolStripMenuItem' },
       {

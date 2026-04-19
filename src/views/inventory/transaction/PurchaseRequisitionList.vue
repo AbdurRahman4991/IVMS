@@ -115,32 +115,32 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in prs" :key="row.id" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in prs" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
             <td class="td text-center">
               {{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}
             </td>
-            <td class="td font-bold">{{ row.refNo || 'N/A' }}</td>
-            <td class="td">{{ row.requisitionDate || 'N/A' }}</td>
-            <td class="td uppercase">{{ row.departmentName || 'N/A' }}</td>
+            <td class="td font-bold">{{ getRefNo(row) }}</td>
+            <td class="td">{{ formatDate(getReqDate(row)) }}</td>
+            <td class="td uppercase">{{ getDepartmentName(row) }}</td>
             <td class="td text-center">
-              <span :class="getReqStatusClass(row.status)" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
-                {{ getReqStatusText(row.status) }}
+              <span :class="getReqStatusClass(getStatusValue(row))" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                {{ getReqStatusText(getStatusValue(row)) }}
               </span>
             </td>
             <td class="td">
-              <span :class="getApprovalClass(row.approvalStatus)" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
-                {{ row.approvalStatus || 'N/A' }}
+              <span :class="getApprovalClass(getApprovalValue(row))" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                {{ getApprovalText(getApprovalValue(row)) }}
               </span>
             </td>
             <td class="td whitespace-normal break-words">
               <el-tooltip
-                :content="row.remarks || row.remarks100 || 'N/A'"
+                :content="getRemarks(row)"
                 placement="top-start"
                 :show-after="250"
                 effect="dark"
               >
                 <span class="cursor-help">
-                  {{ getShortRemarks(row.remarks || row.remarks100) }}
+                  {{ getShortRemarks(getRemarks(row)) }}
                 </span>
               </el-tooltip>
             </td>
@@ -151,7 +151,7 @@
                     size="small"
                     :icon="View"
                     class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
-                    @click="$router.push(`/purchase-requisition-view/${row.id}`)"
+                    @click="$router.push(`/purchase-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
                 <el-tooltip content="Delete Requisition" placement="top">
@@ -160,7 +160,7 @@
                     size="small"
                     :icon="Delete"
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
-                    @click="handleDelete(row.id)"
+                    @click="handleDelete(getRowId(row))"
                   />
                 </el-tooltip>
               </div>
@@ -210,28 +210,50 @@ onBeforeUnmount(() => {
 })
 
 const getReqStatusText = (status) => {
-  if (status === 1) return 'Open'
-  if (status === 2) return 'Closed'
+  if (status === 1 || status === 'Open') return 'Open'
+  if (status === 2 || status === 'Closed') return 'Closed'
   return String(status ?? 'N/A')
 }
 
 const getReqStatusClass = (status) => {
-  if (status === 1) return 'bg-blue-100 text-blue-700'
-  if (status === 2) return 'bg-slate-100 text-slate-700'
+  if (status === 1 || status === 'Open') return 'bg-blue-100 text-blue-700'
+  if (status === 2 || status === 'Closed') return 'bg-slate-100 text-slate-700'
   return 'bg-gray-100 text-gray-600'
 }
 
 const getApprovalClass = (status) => {
-  if (status === 'Pending') return 'bg-orange-100 text-orange-600'
-  if (status === 'Approved') return 'bg-green-100 text-green-600'
-  if (status === 'Rejected') return 'bg-red-100 text-red-600'
+  if (status === 0 || status === false || status === 'Pending') return 'bg-orange-100 text-orange-600'
+  if (status === 1 || status === true || status === 'Approved') return 'bg-green-100 text-green-600'
+  if (status === 2 || status === 'Rejected') return 'bg-red-100 text-red-600'
   return 'bg-blue-100 text-blue-600'
+}
+
+const getApprovalText = (status) => {
+  if (status === 0 || status === false || status === 'Pending') return 'Pending'
+  if (status === 1 || status === true || status === 'Approved') return 'Approved'
+  if (status === 2 || status === 'Rejected') return 'Rejected'
+  return 'N/A'
 }
 
 const getShortRemarks = (text) => {
   if (!text) return 'N/A'
   return text.length > 100 ? `${text.slice(0, 100)}...` : text
 }
+
+const formatDate = (value) => {
+  if (!value) return 'N/A'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString()
+}
+
+const getRowId = (row = {}) => row.id || row.prId || row.pr_id || row.requisitionId || null
+const getRefNo = (row = {}) => row.refNo || row.ref_no || row.prNo || row.pr_no || 'N/A'
+const getReqDate = (row = {}) => row.requisitionDate || row.requisition_date || row.date || ''
+const getDepartmentName = (row = {}) => row.departmentName || row.department_name || row.department?.name || 'N/A'
+const getStatusValue = (row = {}) => row.status ?? row.prStatus ?? row.pr_status ?? null
+const getApprovalValue = (row = {}) => row.approvalStatus ?? row.approval_status ?? row.isApproved ?? row.is_approved ?? null
+const getRemarks = (row = {}) => row.remarks || row.remarks100 || row.remark || 'N/A'
 
 const handlePageChange = (page) => store.fetchPRs(page)
 

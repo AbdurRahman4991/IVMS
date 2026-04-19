@@ -21,7 +21,7 @@
     </div>
 
     <!-- Table Section (Desktop) -->
-    <div v-loading="store.loading" class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white text-gray-700">
+    <div v-loading="store.loading" class="hidden md:block max-h-[calc(100vh-15em)] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
       <table class="min-w-full table-fixed border-collapse text-sm">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 text-[11px] uppercase font-black">
           <tr>
@@ -35,7 +35,7 @@
 
         <tbody>
           <tr v-for="(row, index) in store.resources" :key="row.rId" class="hover:bg-blue-50/20 transition-colors">
-            <td class="td text-center font-semibold text-gray-600 bg-gray-50/10">
+            <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
@@ -46,14 +46,17 @@
                   </span>
               </template>
               <template v-else-if="f.key === 'rResourceName'">
-                  <span class="text-primary font-bold">{{ row?.[f.key] || 'N/A' }}</span>
+                  <span class="font-semibold text-slate-800">{{ row?.[f.key] || 'N/A' }}</span>
               </template>
 
               <template v-else-if="f.key === 'rStatus'">
-                  <span :class="row.rStatus ? 'text-green-600' : 'text-red-500'">
+                  <span
+                    class="px-3 py-1 rounded-full text-xs font-semibold"
+                    :class="row.rStatus ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                  >
                     {{ row.rStatus ? 'Active' : 'Inactive' }}
                   </span>
-                </template>
+              </template>
 
               <template v-else>
                 {{ row?.[f.key] ?? 'N/A' }}
@@ -363,19 +366,19 @@ onMounted(() => {
 
 <style scoped>
 .th {
-    border: 1px solid #e2e8f0;
-    padding: 0.75rem 1rem;
-    background-color: var(--table-header-bg);
-    color: var(--table-header-color);
-    text-transform: uppercase;
-    font-weight: 700;
+  border: 1px solid #e2e8f0;
+  padding: 0.75rem 1rem;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
 }
 
 .td {
-    border: 1px solid #f1f5f9;
-    padding: 0.75rem 1rem;
-    background-color: var(--table-body-bg);
-    color: var(--table-body-color);
+  border: 1px solid #f1f5f9;
+  padding: 0.75rem 1rem;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
 }
 
 .form-card {

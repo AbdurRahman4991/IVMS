@@ -285,16 +285,6 @@ export default [
     },
   },
   {
-    path: '/resource-lists',
-    name: 'Resources',
-    component: () => import('../../views/user/setup/ResourceList.vue'),
-    meta: {
-      title: 'Resource List - Aman Group Ltd.',
-      requiresAuth: true,
-      permission: 'usersPermissionToolStripMenuItem',
-    },
-  },
-  {
     path: '/smodule-lists',
     name: 'SModules',
     component: () => import('../../views/user/setup/SModuleList.vue'),
