@@ -222,11 +222,11 @@ const menuGroups = [
       { name: 'Permission List', path: '/permissions', permission: 'usersPermissionToolStripMenuItem' },
       { name: 'Module List', path: '/smodule-lists', permission: 'usersPermissionToolStripMenuItem' },
       { name: 'Role List & Permission Assign', path: '/roles', permission: 'roleToolStripMenuItem' },
-      {
-        name: 'User Assign By Role',
-        path: '/assign-user-permission',
-        permission: 'userRoleToolStripMenuItem',
-      },
+      // {
+      //   name: 'User Assign By Role',
+      //   path: '/assign-user-permission',
+      //   permission: 'userRoleToolStripMenuItem',
+      // },
       { name: 'Company Group', path: '/company-group-list', permission: 'groupToolStripMenuItem' },
       { name: 'Company List', path: '/company-lists', permission: 'companyToolStripMenuItem' },
       { name: 'Department List', path: '/department-lists', permission: 'departmentToolStripMenuItem' },

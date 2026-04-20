@@ -1,12 +1,11 @@
 <template>
   <div class="mob store-requisition-list">
-    <!-- Header -->
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">Store Requisition List</h2>
+      <h2 class="text-xl font-semibold text-gray-700">Store Requisition List</h2>
       <el-tooltip content="Create New Store Requisition" placement="top">
-        <el-button 
+        <el-button
           v-can:add="'storeRequisitionToolStripMenuItem'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" 
+          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm"
           @click="$router.push('/store-requisition-create')"
         >
           <el-icon class="mr-1"><Plus /></el-icon> New Requisition
@@ -14,121 +13,312 @@
       </el-tooltip>
     </div>
 
-    <!-- Filters -->
-    <div class="bg-white p-3 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" :model="store.filters" size="default">
-        <el-form-item label="Search">
-          <el-input v-model="store.filters.search" placeholder="Req No / MRR No..." clearable @keyup.enter="handleSearch" class="!w-48" />
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="store-requisition-filter-form">
+        <el-form-item label="From" class="!mb-1">
+          <el-date-picker
+            v-model="store.filters.FromDate"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            placeholder="From Date"
+            clearable
+            class="!w-44"
+          />
         </el-form-item>
-        <el-form-item label="Status">
-          <el-select v-model="store.filters.status" placeholder="All" clearable class="!w-32">
-            <el-option label="Stored" value="Stored" />
-            <el-option label="Pending" value="Pending" />
+
+        <el-form-item label="To" class="!mb-1">
+          <el-date-picker
+            v-model="store.filters.ToDate"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            placeholder="To Date"
+            clearable
+            class="!w-44"
+          />
+        </el-form-item>
+
+        <el-form-item label="Status" class="!mb-1">
+          <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-32">
+            <el-option label="Pending" :value="0" />
+            <el-option label="Open" :value="1" />
+            <el-option label="Closed" :value="2" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-tooltip content="Run Search" placement="top">
-            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
-          </el-tooltip>
+
+        <el-form-item label="Approval" class="!mb-1">
+          <el-select v-model="store.filters.Approval" placeholder="All" clearable class="!w-32">
+            <el-option label="Pending" :value="false" />
+            <el-option label="Approved" :value="true" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Department" class="!mb-1">
+          <el-input-number
+            v-model="store.filters.DepartmentId"
+            :controls="false"
+            :min="1"
+            placeholder="DepartmentId"
+            class="!w-36"
+          />
+        </el-form-item>
+
+        <el-form-item label="Cost Center" class="!mb-1">
+          <el-input-number
+            v-model="store.filters.CostCenterId"
+            :controls="false"
+            :min="1"
+            placeholder="CostCenterId"
+            class="!w-36"
+          />
+        </el-form-item>
+
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Ref No / Remarks"
+            clearable
+            class="!w-44"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-40">
+            <el-option label="Ref No" value="refNo" />
+            <el-option label="Date" value="requisitionDate" />
+            <el-option label="Status" value="status" />
+            <el-option label="Approval" value="isApproved" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
     </div>
 
-    <!-- Table -->
-    <div class="max-h-[600px] overflow-y-auto border border-gray-300 rounded shadow-sm">
+    <div v-loading="store.loading" class="list-loading-wrap max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
-            <th class="th w-[130px]">Requisition Number</th>
-            <th class="th w-[100px]">Date</th>
-            <th class="th w-[130px]">MRR Number</th>
-            <th class="th min-w-[200px]">Destination Store</th>
-            <th class="th w-[100px] text-center">Items</th>
+            <th class="th w-[130px]">Ref No</th>
+            <th class="th w-[110px]">Req Date</th>
+            <th class="th w-[120px]">Preferred Date</th>
+            <th class="th w-[120px]">Department ID</th>
+            <th class="th w-[120px]">Cost Center ID</th>
+            <th class="th w-[100px]">Requisitor</th>
+            <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[100px]">Status</th>
+            <th class="th w-[100px]">Approval</th>
+            <th class="th min-w-[180px]">Remarks</th>
             <th class="th w-[120px] text-center">Action</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in store.storeRequisitions" :key="row.id || index" class="hover:bg-gray-50 border-b border-gray-200">
-            <td class="td text-center">{{ index + 1 }}</td>
-            <td class="td font-bold">{{ row.sr_no || 'DRAFT' }}</td>
-            <td class="td">{{ row.date }}</td>
-            <td class="td font-mono italic">{{ row.mrr_no }}</td>
-            <td class="td uppercase font-black tracking-tighter">{{ row.warehouse_name }}</td>
-            <td class="td text-center">{{ row.items_count }}</td>
-            <td class="td">
-              <span :class="getStatusClass(row.status)" class="px-2 py-0.5 rounded text-[10px] font-black uppercase">
-                {{ row.status }}
+          <tr v-for="(row, index) in storeRequisitions" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
+            <td class="td text-center">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</td>
+            <td class="td font-bold">{{ getRefNo(row) }}</td>
+            <td class="td">{{ formatDate(getRequisitionDate(row)) }}</td>
+            <td class="td">{{ formatDate(getPreferredDate(row)) }}</td>
+            <td class="td">{{ getDepartmentId(row) }}</td>
+            <td class="td">{{ getCostCenterId(row) }}</td>
+            <td class="td">{{ getRequisitor(row) }}</td>
+            <td class="td text-center">
+              <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
+                {{ getItemsCount(row) }} Items
               </span>
             </td>
+            <td class="td">
+              <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
+                {{ getStatusText(row) }}
+              </span>
+            </td>
+            <td class="td">
+              <span :class="getApprovalClass(getApprovalValue(row))" class="status-badge">
+                {{ getApprovalText(getApprovalValue(row)) }}
+              </span>
+            </td>
+            <td class="td truncate max-w-[220px]">{{ getRemarks(row) }}</td>
             <td class="td text-center">
               <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                 <el-tooltip content="View Store Requisition" placement="top">
-                  <el-button 
-                    size="small" 
+                  <el-button
+                    size="small"
                     :icon="View"
-                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/store-requisition-view/${row.id}`)"
+                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="$router.push(`/store-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Store Requisition" placement="top">
-                  <el-button 
+                <el-tooltip content="Edit Store Requisition" placement="top" v-if="!isApproved(row)">
+                  <el-button
                     v-can:edit="'storeRequisitionToolStripMenuItem'"
-                    size="small" 
+                    size="small"
                     :icon="Edit"
-                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/store-requisition-edit/${row.id}`)"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="$router.push(`/store-requisition-edit/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Store Requisition" placement="top">
-                  <el-button 
+                <el-tooltip content="Delete Store Requisition" placement="top" v-if="!isApproved(row)">
+                  <el-button
                     v-can:delete="'storeRequisitionToolStripMenuItem'"
-                    size="small" 
+                    size="small"
                     :icon="Delete"
-                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
-                    @click="handleDelete(row.id)"
+                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
+                    @click="handleDelete(getRowId(row))"
                   />
                 </el-tooltip>
               </div>
             </td>
           </tr>
-          <tr v-if="store.storeRequisitions.length === 0">
-             <td colspan="8" class="td text-center text-gray-400 py-16 bg-gray-50 italic">Storage pipeline empty.</td>
+          <tr v-if="!store.loading && storeRequisitions.length === 0">
+            <td colspan="12" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="mt-4 flex justify-between items-center text-xs text-gray-500">
+      <span>Total Records: {{ pagination.total }}</span>
+      <el-pagination
+        v-model:current-page="pagination.current_page"
+        :page-size="pagination.per_page"
+        layout="prev, pager, next"
+        :total="pagination.total"
+        @current-change="handlePageChange"
+        background
+      />
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRequisitionStore'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useStoreRequisitionStore()
-const router = useRouter()
+const { storeRequisitions, pagination } = storeToRefs(store)
+let liveSearchTimer = null
 
-onMounted(() => store.fetchStoreRequisitions())
+onMounted(() => {
+  store.fetchStoreRequisitions(1)
+})
 
-const getStatusClass = (status) => {
-  if (status === 'Stored') return 'bg-green-100 text-green-700'
-  return 'bg-blue-100 text-blue-700'
-}
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchStoreRequisitions(1)
+    }, 350)
+  },
+  { deep: true }
+)
 
 const handleSearch = () => store.fetchStoreRequisitions(1)
 const resetFilters = () => {
-  store.filters = { search: '', status: '' }
+  store.resetFilters()
   store.fetchStoreRequisitions(1)
 }
 
+const handlePageChange = (page) => store.fetchStoreRequisitions(page)
+
+const firstValue = (source = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    const value = source?.[key]
+    if (value !== undefined && value !== null && value !== '') return value
+  }
+  return fallback
+}
+
+const getRowId = (row = {}) => firstValue(row, ['id', 'Id', 'storeRequisitionId', 'StoreRequisitionId'], null)
+const getRefNo = (row = {}) => firstValue(row, ['refNo', 'RefNo', 'ref_no', 'sr_no', 'srNo'], 'DRAFT')
+const getRequisitionDate = (row = {}) => firstValue(row, ['requisitionDate', 'RequisitionDate', 'requisition_date', 'date', 'Date'], '')
+const getPreferredDate = (row = {}) => firstValue(row, ['prefferedDeliveryDate', 'preferredDeliveryDate', 'PrefferedDeliveryDate', 'PreferredDeliveryDate'], '')
+const getDepartmentId = (row = {}) => firstValue(row, ['hrmCompanyDepartmentId', 'HrmCompanyDepartmentId', 'departmentId', 'DepartmentId'], 'N/A')
+const getCostCenterId = (row = {}) => firstValue(row, ['anfCostCenterId', 'AnfCostCenterId', 'costCenterId', 'CostCenterId'], 'N/A')
+const getRequisitor = (row = {}) => firstValue(row, ['requisitor', 'Requisitor', 'requisitorName', 'RequisitorName'], 'N/A')
+const getRemarks = (row = {}) => firstValue(row, ['remarks', 'Remarks'], '---')
+const getStatusValue = (row = {}) => firstValue(row, ['status', 'Status'], null)
+const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval'], null)
+
+const getItemsCount = (row = {}) => {
+  if (row.items_count != null) return row.items_count
+  if (row.itemsCount != null) return row.itemsCount
+  if (row.DetailsCount != null) return row.DetailsCount
+  if (Array.isArray(row.details)) return row.details.length
+  if (Array.isArray(row.Details)) return row.Details.length
+  if (Array.isArray(row.items)) return row.items.length
+  if (Array.isArray(row.Items)) return row.Items.length
+  return 0
+}
+
+const formatDate = (value) => {
+  if (!value) return 'N/A'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString()
+}
+
+const getStatusText = (row = {}) => {
+  const title = firstValue(row, ['statusTitle', 'StatusTitle'], '')
+  if (title) return title
+
+  const status = getStatusValue(row)
+  if (status === 0 || status === '0' || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === 'Open') return 'Open'
+  if (status === 2 || status === '2' || status === 'Closed') return 'Closed'
+  return status == null ? 'Pending' : String(status)
+}
+
+const getStatusClass = (status) => {
+  if (status === 0 || status === '0' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === 'Open') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || status === 'Closed') return 'bg-red-50 text-red-500 border border-red-100'
+  return 'bg-gray-100 text-gray-500 border border-gray-200'
+}
+
+const getApprovalText = (status) => {
+  if (status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'Approved'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'Rejected'
+  return status == null ? 'Pending' : String(status)
+}
+
+const getApprovalClass = (status) => {
+  if (status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
+  return 'bg-gray-100 text-gray-500 border border-gray-200'
+}
+
+const isApproved = (row = {}) => {
+  const status = getApprovalValue(row)
+  return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
+}
+
 const handleDelete = async (id) => {
+  if (!id) {
+    ElMessage.error('Store requisition id not found')
+    return
+  }
+
   try {
     await ElMessageBox.confirm('Are you sure to delete this store requisition?', 'Warning', {
       confirmButtonText: 'OK',
@@ -137,7 +327,6 @@ const handleDelete = async (id) => {
     })
     await store.deleteStoreRequisition(id)
     ElMessage.success('Store requisition deleted successfully!')
-    store.fetchStoreRequisitions(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || 'Delete failed')
@@ -153,5 +342,40 @@ const handleDelete = async (id) => {
   min-height: 100vh;
   color: #374151;
 }
-</style>
 
+.th {
+  border: 1px solid #1e40af;
+  padding: 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+}
+
+.td {
+  padding: 0.4rem 0.5rem;
+  white-space: nowrap;
+}
+
+.status-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 0.25rem;
+  font-size: 10px;
+  text-transform: uppercase;
+  font-weight: 900;
+}
+
+.store-requisition-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.store-requisition-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.list-loading-wrap {
+  position: relative;
+}
+</style>

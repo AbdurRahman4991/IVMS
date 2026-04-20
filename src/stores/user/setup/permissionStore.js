@@ -2,6 +2,32 @@ import { defineStore } from "pinia";
 import resourceService from "@/services/resourceService";
 import toastr from "toastr";
 
+const extractItems = (response) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data;
+
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.Items)) return data.Items;
+    if (Array.isArray(root?.items)) return root.items;
+    if (Array.isArray(root?.Items)) return root.Items;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(root)) return root;
+
+    return [];
+};
+
+const extractPagination = (response, fallbackPerPage = 100) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data || {};
+
+    return {
+        current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+        last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+        per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+        total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+    };
+};
+
 export const usePermissionStore = defineStore("permission", {
     state: () => ({
         resources: [],
@@ -37,14 +63,8 @@ export const usePermissionStore = defineStore("permission", {
                 };
                 const res = await resourceService.getResources(params);
 
-                this.resources = res.data.data.items || [];
-
-                this.pagination = {
-                    current_page: res.data.data.pageNumber || 1,
-                    last_page: res.data.data.totalPages || 1,
-                    per_page: res.data.data.pageSize || 10,
-                    total: res.data.data.totalCount || 0,
-                };
+                this.resources = extractItems(res);
+                this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load resources";
                 console.error(err);

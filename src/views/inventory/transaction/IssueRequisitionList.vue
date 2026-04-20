@@ -1,125 +1,185 @@
 <template>
   <div class="mob ir-list">
-    <!-- Header -->
     <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-bold text-gray-700 uppercase tracking-tight">Issue Requisition List</h2>
-      <el-tooltip content="Create New Issue Requisition" placement="top">
-        <el-button 
+      <h2 class="text-xl font-semibold text-gray-700">Issue List</h2>
+      <el-tooltip content="Create New Issue" placement="top">
+        <el-button
           v-can:add="'issueToolStripMenuItem'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" 
+          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm"
           @click="$router.push('/issue-requisition-create')"
         >
-          <el-icon class="mr-1"><Plus /></el-icon> New Issue Slip
+          <el-icon class="mr-1"><Plus /></el-icon> New Issue
         </el-button>
       </el-tooltip>
     </div>
 
-    <!-- Filters -->
-    <div class="bg-white p-3 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" :model="store.filters" size="default">
-        <el-form-item label="Search">
-          <el-input v-model="store.filters.search" placeholder="IR No / Ref..." clearable @keyup.enter="handleSearch" class="!w-48" />
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="ir-filter-form">
+        <el-form-item label="From" class="!mb-1">
+          <el-date-picker
+            v-model="store.filters.FromDate"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            placeholder="From Date"
+            clearable
+            class="!w-44"
+          />
         </el-form-item>
-        <el-form-item label="Status">
-          <el-select v-model="store.filters.status" placeholder="All" clearable class="!w-32">
-            <el-option label="Draft" value="Draft" />
-            <el-option label="Pending" value="Pending" />
-            <el-option label="Approved" value="Approved" />
-            <el-option label="Rejected" value="Rejected" />
+
+        <el-form-item label="To" class="!mb-1">
+          <el-date-picker
+            v-model="store.filters.ToDate"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            placeholder="To Date"
+            clearable
+            class="!w-44"
+          />
+        </el-form-item>
+
+        <el-form-item label="Status" class="!mb-1">
+          <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-32">
+            <el-option label="Pending" :value="0" />
+            <el-option label="Open" :value="1" />
+            <el-option label="Closed" :value="2" />
           </el-select>
         </el-form-item>
-        <el-form-item label="Department">
-          <el-select v-model="store.filters.department_id" placeholder="Select Dept" clearable class="!w-48" filterable>
-            <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
+
+        <el-form-item label="Approval" class="!mb-1">
+          <el-select v-model="store.filters.Approval" placeholder="All" clearable class="!w-32">
+            <el-option label="Pending" :value="false" />
+            <el-option label="Approved" :value="true" />
           </el-select>
         </el-form-item>
-        <el-form-item>
-          <el-tooltip content="Run Search" placement="top">
-            <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
-          </el-tooltip>
+
+        <el-form-item label="Department" class="!mb-1">
+          <el-input-number
+            v-model="store.filters.DepartmentId"
+            :controls="false"
+            :min="1"
+            placeholder="DepartmentId"
+            class="!w-36"
+          />
+        </el-form-item>
+
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Ref No / Remarks"
+            clearable
+            class="!w-44"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-40">
+            <el-option label="Ref No" value="refNo" />
+            <el-option label="Date" value="date" />
+            <el-option label="Status" value="status" />
+            <el-option label="Approval" value="isApproved" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
     </div>
 
-    <!-- Table -->
-    <div class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm">
+    <div v-loading="store.loading" class="list-loading-wrap max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
-            <th class="th w-[130px]">IR Number</th>
-            <th class="th w-[100px]">Date</th>
-            <th class="th min-w-[200px]">Issuing Department</th>
+            <th class="th w-[130px]">Ref No</th>
+            <th class="th w-[110px]">Date</th>
+            <th class="th w-[150px]">Store Requisition No</th>
             <th class="th w-[80px] text-center">Items</th>
-            <th class="th w-[100px] text-center">Total Qty</th>
             <th class="th w-[100px]">Status</th>
-            <th class="th w-[140px] text-center">Action</th>
+            <th class="th w-[100px]">Approval</th>
+            <th class="th min-w-[220px]">Remarks</th>
+            <th class="th w-[150px]">Close Reason</th>
+            <th class="th w-[120px] text-center">Action</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in store.irs" :key="row.id || index" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in irs" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
+            <td class="td text-center">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</td>
+            <td class="td font-bold">{{ getRefNo(row) }}</td>
+            <td class="td">{{ formatDate(getDate(row)) }}</td>
+            <td class="td">{{ getStoreRequisitionNo(row) }}</td>
             <td class="td text-center">
-              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
-            </td>
-            <td class="td font-bold tracking-tight">{{ row.ir_no || 'DRAFT' }}</td>
-            <td class="td whitespace-nowrap">{{ row.date }}</td>
-            <td class="td font-semibold italic">{{ row.department_name }}</td>
-            <td class="td text-center">{{ row.items_count }}</td>
-            <td class="td text-center font-mono">{{ row.total_qty }}</td>
-            <td class="td">
-              <span :class="getStatusClass(row.status)" class="status-badge">
-                {{ row.status }}
+              <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
+                {{ getItemsCount(row) }} Items
               </span>
             </td>
+            <td class="td">
+              <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
+                {{ getStatusText(row) }}
+              </span>
+            </td>
+            <td class="td">
+              <span :class="getApprovalClass(getApprovalValue(row))" class="status-badge">
+                {{ getApprovalText(getApprovalValue(row)) }}
+              </span>
+            </td>
+            <td class="td truncate max-w-[260px]">{{ getRemarks(row) }}</td>
+            <td class="td truncate max-w-[180px]">{{ getCloseReason(row) }}</td>
             <td class="td text-center">
               <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
-                <el-tooltip content="View Issue Requisition" placement="top">
-                  <el-button 
-                    size="small" 
+                <el-tooltip content="View Issue" placement="top">
+                  <el-button
+                    size="small"
                     :icon="View"
-                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/issue-requisition-view/${row.id}`)"
+                    class="!bg-[var(--show-btn-bg)] !text-[var(--show-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="$router.push(`/issue-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Issue Requisition" placement="top">
-                  <el-button 
+                <el-tooltip content="Edit Issue" placement="top" v-if="!isApproved(row)">
+                  <el-button
                     v-can:edit="'issueToolStripMenuItem'"
-                    size="small" 
+                    size="small"
                     :icon="Edit"
-                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all" 
-                    @click="$router.push(`/issue-requisition-edit/${row.id}`)"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="$router.push(`/issue-requisition-edit/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Issue Requisition" placement="top">
-                  <el-button 
+                <el-tooltip content="Delete Issue" placement="top" v-if="!isApproved(row)">
+                  <el-button
                     v-can:delete="'issueToolStripMenuItem'"
-                    size="small" 
+                    size="small"
                     :icon="Delete"
-                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
-                    @click="handleDelete(row.id)"
+                    class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
+                    @click="handleDelete(getRowId(row))"
                   />
                 </el-tooltip>
               </div>
             </td>
           </tr>
-          <tr v-if="store.irs.length === 0">
-            <td colspan="8" class="td text-center text-gray-400 py-16 bg-gray-50 italic">No records found.</td>
+          <tr v-if="!store.loading && irs.length === 0">
+            <td colspan="10" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <!-- Pagination -->
-    <div class="mt-4 flex justify-between items-center text-[11px] font-bold text-gray-500 uppercase tracking-widest">
-      <span>Total Records: {{ store.pagination.total }}</span>
+    <div class="mt-4 flex justify-between items-center text-xs text-gray-500">
+      <span>Total Records: {{ pagination.total }}</span>
       <el-pagination
-        v-model:current-page="store.pagination.current_page"
-        :page-size="store.pagination.per_page"
+        v-model:current-page="pagination.current_page"
+        :page-size="pagination.per_page"
         layout="prev, pager, next"
-        :total="store.pagination.total"
+        :total="pagination.total"
         @current-change="handlePageChange"
         background
       />
@@ -128,49 +188,164 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useIRStore()
-const router = useRouter()
-const departments = ref([
-  { id: 1, name: 'Production Floor' },
-  { id: 2, name: 'Maintenance Dept' },
-  { id: 3, name: 'Quality Lab' }
-])
+const { irs, pagination } = storeToRefs(store)
+let liveSearchTimer = null
 
 onMounted(() => {
-  store.fetchIRs()
+  store.fetchIRs(1)
 })
 
-const getStatusClass = (status) => {
-  if (status === 'Draft') return 'bg-gray-100 text-gray-500 border border-gray-200'
-  if (status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200 font-bold'
-  if (status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200 font-bold'
-  if (status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
-  return 'bg-blue-50 text-blue-600'
-}
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
 
-const handlePageChange = (page) => store.fetchIRs(page)
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchIRs(1)
+    }, 350)
+  },
+  { deep: true }
+)
+
 const handleSearch = () => store.fetchIRs(1)
 const resetFilters = () => {
-  store.filters = { search: '', status: '', department_id: null }
+  store.resetFilters()
   store.fetchIRs(1)
 }
 
+const handlePageChange = (page) => store.fetchIRs(page)
+
+const firstValue = (source = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    const value = source?.[key]
+    if (value !== undefined && value !== null && value !== '') return value
+  }
+  return fallback
+}
+
+const getRowId = (row = {}) => firstValue(row, ['id', 'Id', 'issueId', 'IssueId'], null)
+const getRefNo = (row = {}) => firstValue(row, ['refNo', 'RefNo', 'ref_no', 'ir_no', 'irNo'], 'DRAFT')
+const getDate = (row = {}) => firstValue(row, ['date', 'Date', 'issueDate', 'IssueDate'], '')
+const nestedValue = (source = {}, parents = [], keys = [], fallback = '') => {
+  for (const parent of parents) {
+    const nested = source?.[parent]
+    if (nested && typeof nested === 'object') {
+      const value = firstValue(nested, keys, null)
+      if (value !== null) return value
+    }
+  }
+  return fallback
+}
+
+const getStoreRequisitionNo = (row = {}) => {
+  return firstValue(row, [
+    'storeRequisitionRefNo',
+    'StoreRequisitionRefNo',
+    'invStoreRequisitionRefNo',
+    'InvStoreRequisitionRefNo',
+    'storeRequtiobNo',
+    'storeRequisitionNo',
+    'StoreRequisitionNo',
+    'store_requisition_no',
+    'srNo',
+    'SRNo',
+  ], nestedValue(row, [
+    'storeRequisition',
+    'StoreRequisition',
+    'invStoreRequisition',
+    'InvStoreRequisition',
+  ], [
+    'refNo',
+    'RefNo',
+    'ref_no',
+    'storeRequisitionRefNo',
+    'StoreRequisitionRefNo',
+  ], 'N/A'))
+}
+const getRemarks = (row = {}) => firstValue(row, ['remarks', 'Remarks'], '---')
+const getCloseReason = (row = {}) => firstValue(row, ['closeReason', 'CloseReason', 'close_reason'], '---')
+const getStatusValue = (row = {}) => firstValue(row, ['status', 'Status'], null)
+const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval'], null)
+
+const getItemsCount = (row = {}) => {
+  if (row.items_count != null) return row.items_count
+  if (row.itemsCount != null) return row.itemsCount
+  if (row.DetailsCount != null) return row.DetailsCount
+  if (Array.isArray(row.details)) return row.details.length
+  if (Array.isArray(row.Details)) return row.Details.length
+  if (Array.isArray(row.items)) return row.items.length
+  if (Array.isArray(row.Items)) return row.Items.length
+  return 0
+}
+
+const formatDate = (value) => {
+  if (!value) return 'N/A'
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleDateString()
+}
+
+const getStatusText = (row = {}) => {
+  const title = firstValue(row, ['statusTitle', 'StatusTitle'], '')
+  if (title) return title
+
+  const status = getStatusValue(row)
+  if (status === 0 || status === '0' || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === 'Open') return 'Open'
+  if (status === 2 || status === '2' || status === 'Closed') return 'Closed'
+  return status == null ? 'Pending' : String(status)
+}
+
+const getStatusClass = (status) => {
+  if (status === 0 || status === '0' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === 'Open') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || status === 'Closed') return 'bg-red-50 text-red-500 border border-red-100'
+  return 'bg-gray-100 text-gray-500 border border-gray-200'
+}
+
+const getApprovalText = (status) => {
+  if (status === null || status === undefined || status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'Approved'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'Rejected'
+  return String(status)
+}
+
+const getApprovalClass = (status) => {
+  if (status === null || status === undefined || status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
+  return 'bg-gray-100 text-gray-500 border border-gray-200'
+}
+
+const isApproved = (row = {}) => {
+  const status = getApprovalValue(row)
+  return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
+}
+
 const handleDelete = async (id) => {
+  if (!id) {
+    ElMessage.error('Issue id not found')
+    return
+  }
+
   try {
-    await ElMessageBox.confirm('Are you sure to delete this issue requisition?', 'Warning', {
+    await ElMessageBox.confirm('Are you sure to delete this issue?', 'Warning', {
       confirmButtonText: 'OK',
       cancelButtonText: 'Cancel',
       type: 'warning',
     })
     await store.deleteIR(id)
-    ElMessage.success('Issue requisition deleted successfully!')
-    store.fetchIRs(store.pagination?.current_page ?? 1)
+    ElMessage.success('Issue deleted successfully!')
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || 'Delete failed')
@@ -186,15 +361,21 @@ const handleDelete = async (id) => {
   min-height: 100vh;
   color: #374151;
 }
-.th { 
-  border: 1px solid #1e3a8a;
+
+.th {
+  border: 1px solid #1e40af;
   padding: 0.5rem;
   text-align: left;
+  white-space: nowrap;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
 }
-.td { 
-  border: 1px solid #e5e7eb;
-  padding: 0.5rem;
+
+.td {
+  padding: 0.4rem 0.5rem;
+  white-space: nowrap;
 }
+
 .status-badge {
   padding: 0.125rem 0.5rem;
   border-radius: 0.25rem;
@@ -202,5 +383,18 @@ const handleDelete = async (id) => {
   text-transform: uppercase;
   font-weight: 900;
 }
-</style>
 
+.ir-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.ir-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.list-loading-wrap {
+  position: relative;
+}
+</style>
