@@ -20,10 +20,52 @@
       </div>
     </div>
 
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="module-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Module / Display / Remarks"
+            clearable
+            class="!w-56"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="ID" value="id" />
+            <el-option label="Module Name" value="moduleName" />
+            <el-option label="Display Name" value="displayName" />
+            <el-option label="Status" value="status" />
+            <el-option label="Initial Date" value="initialDate" />
+            <el-option label="Remarks" value="remarks" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table Section (Desktop) -->
-    <div v-loading="store.loading" class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white text-gray-700">
-      <table class="min-w-full border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 text-[11px] uppercase font-black">
+    <div v-loading="store.loading" class="module-table-shell hidden md:block mt-6">
+      <table class="module-list-table min-w-full border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
             <th class="th w-[70px] text-center">ID</th>
             <th class="th min-w-[180px]">Module Name</th>
@@ -36,33 +78,33 @@
         </thead>
 
         <tbody>
-          <tr v-for="(row) in store.modules" :key="row.id" class="hover:bg-blue-50/20 transition-colors">
-            <td class="td text-center font-bold text-blue-700 bg-gray-50/10">
+          <tr v-for="(row) in filteredModules" :key="row.id" class="module-table-row">
+            <td class="td text-center font-semibold text-gray-600">
               {{ row.id }}
             </td>
 
-            <td class="td font-bold text-gray-800 italic uppercase">
+            <td class="td font-semibold text-slate-800">
               {{ row.moduleName || '-' }}
             </td>
 
-            <td class="td font-medium">
+            <td class="td">
               {{ row.displayName || '-' }}
             </td>
 
             <td class="td text-center">
               <span 
-                class="px-2 py-0.5 rounded text-[10px] font-black uppercase"
+                class="module-table-chip px-3 py-1 rounded-full font-semibold"
                 :class="row.status ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
               >
                 {{ row.status ? 'Active' : 'Inactive' }}
               </span>
             </td>
 
-            <td class="td font-mono text-[11px]">
+            <td class="td">
               {{ row.initialDate ? formatDate(row.initialDate) : '-' }}
             </td>
 
-            <td class="td text-gray-500 italic text-[12px]">
+            <td class="td">
               {{ row.remarks || '-' }}
             </td>
 
@@ -90,7 +132,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.loading && (!store.modules || store.modules.length === 0)">
+          <tr v-if="!store.loading && filteredModules.length === 0">
             <td colspan="7" class="td text-center text-gray-500 py-16 bg-gray-50 italic text-sm">
               No modules found.
             </td>
@@ -101,7 +143,7 @@
 
     <!-- Mobile Card View -->
     <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-24">
-      <div v-for="(row) in store.modules" :key="'card-'+row.id"
+      <div v-for="(row) in filteredModules" :key="'card-'+row.id"
            class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-3 relative overflow-hidden">
         
         <!-- Status Badge corner -->
@@ -157,14 +199,14 @@
         </div>
       </div>
 
-      <div v-if="!store.loading && store.modules.length === 0" class="text-center py-20 text-gray-400 italic">
+      <div v-if="!store.loading && filteredModules.length === 0" class="text-center py-20 text-gray-400 italic">
           No records found.
       </div>
     </div>
 
     <!-- Pagination -->
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-6 flex flex-col sm:flex-row justify-between items-center gap-4 px-2">
-      <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Showing {{ store.modules.length }} of {{ store.pagination.total }} records</span>
+      <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Showing {{ filteredModules.length }} of {{ store.pagination.total }} records</span>
       <el-pagination
         v-model:current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
@@ -256,7 +298,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
@@ -269,6 +311,8 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const isViewOnly = ref(false)
 const formRef = ref()
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 const rules = {
   moduleName: [{ required: true, message: 'Module name is required', trigger: 'blur' }],
   displayName: [{ required: true, message: 'Display name is required', trigger: 'blur' }],
@@ -282,6 +326,43 @@ const form = reactive({
   status: true,
   initialDate: null,
   remarks: '',
+})
+
+const filteredModules = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+
+  let rows = [...(store.modules || [])]
+
+  if (search) {
+    rows = rows.filter((row) => {
+      return [
+        row.id,
+        row.moduleName,
+        row.displayName,
+        row.status ? 'active' : 'inactive',
+        row.initialDate ? formatDate(row.initialDate) : '',
+        row.remarks,
+      ]
+        .some((value) => String(value ?? '').toLowerCase().includes(search))
+    })
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const aValue = a?.[sortColumn]
+      const bValue = b?.[sortColumn]
+      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
 })
 
 // const rules = {
@@ -327,6 +408,12 @@ function onPageChange(page) {
   store.fetchModules(page)
 }
 
+async function resetFilters() {
+  suppressNextFilterFetch = true
+  store.resetFilters()
+  await store.fetchModules(1)
+}
+
 function formatDate(date) {
   if (!date) return '-'
   return dayjs(date).format('DD MMM YYYY, hh:mm A')
@@ -368,23 +455,96 @@ async function saveModule() {
 onMounted(() => {
   store.fetchModules(1)
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchModules(1)
+    }, 350)
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>
+.module-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.module-list-table {
+  width: 100%;
+  min-width: 1000px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.module-list-table .th,
+.module-list-table .td,
+.module-list-table .module-table-chip,
+.module-list-table :deep(.el-button),
+.module-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.module-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.module-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .th {
-    border: 1px solid #e2e8f0;
-    padding: 0.75rem 1rem;
-    background-color: var(--table-header-bg);
-    color: var(--table-header-color);
-    text-transform: uppercase;
-    font-weight: 700;
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {
-    border: 1px solid #f1f5f9;
-    padding: 0.75rem 1rem;
-    background-color: var(--table-body-bg);
-    color: var(--table-body-color);
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.module-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.module-table-row:hover .td {
+  background-color: #eff6ff;
 }
 
 .form-card {

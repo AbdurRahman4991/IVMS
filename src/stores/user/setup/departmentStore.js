@@ -1,12 +1,25 @@
 import { defineStore } from "pinia";
-import api from "../../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
+import api from "../../../plugins/axios";
 import toastr from "toastr";
+
+const defaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const cleanParams = (params = {}) => Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
+);
+
+const extractData = (response) => response?.data?.data ?? response?.data ?? {};
 
 export const useDepartmentStore = defineStore("department", {
     state: () => ({
         departments: [],
         loading: false,
         error: null,
+        filters: defaultFilters(),
         pagination: {
             current_page: 1,
             last_page: 1,
@@ -17,53 +30,55 @@ export const useDepartmentStore = defineStore("department", {
 
     actions: {
         async fetchDepartments(page = 1) {
-        this.loading = true
+            this.loading = true;
+            this.error = null;
 
-        const params = {
-            PageNumber: page,
-            PageSize: this.pagination.per_page,
-        }
+            const params = cleanParams({
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
+                ...this.filters,
+            });
 
-        try {
-            const res = await api.get('hrm-departments', { params })
+            try {
+                const res = await api.get("hrm-departments", { params });
+                const data = extractData(res);
 
-            // ✅ FIX HERE
-            this.departments = Array.isArray(res.data.data.items)
-            ? res.data.data.items
-            : []
-
-            // ✅ FIX pagination
-            this.pagination = {
-            current_page: res.data.data.pageNumber || 1,
-            last_page: res.data.data.totalPages || 1,
-            per_page: res.data.data.pageSize || 10,
-            total: res.data.data.totalCount || 0,
+                this.departments = Array.isArray(data.items) ? data.items : [];
+                this.pagination = {
+                    current_page: data.pageNumber || 1,
+                    last_page: data.totalPages || 1,
+                    per_page: data.pageSize || this.pagination.per_page,
+                    total: data.totalCount || 0,
+                };
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to fetch departments";
+                console.error("Fetch failed:", err);
+                toastr.error(this.error);
+            } finally {
+                this.loading = false;
             }
-
-        } catch (err) {
-            console.error('Fetch failed:', err)
-            toastr.error('Failed to fetch departments')
-        } finally {
-            this.loading = false
-        }
         },
+
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchDepartments(page);
+                return this.fetchDepartments(page);
             }
+
+            return Promise.resolve();
         },
-       
+
+        resetFilters() {
+            Object.assign(this.filters, defaultFilters());
+        },
 
         async addDepartment(payload) {
             try {
                 const res = await api.post("hrm-departments", payload);
-
-                const newDepartment = res.data.data;
+                const newDepartment = extractData(res);
 
                 this.departments.unshift(newDepartment);
+                toastr.success("Department created successfully");
 
-                toastr.success('Department created successfully');
-                
                 return newDepartment;
             } catch (err) {
                 console.error("Add failed:", err);
@@ -72,35 +87,33 @@ export const useDepartmentStore = defineStore("department", {
             }
         },
 
-
         async updateDepartment(payload) {
             try {
                 const res = await api.patch(`hrm-departments/${payload.id}`, payload);
+                const updatedDepartment = extractData(res);
 
-                const updatedDepartment = res.data.data;
-
-                const index = this.departments.findIndex(b => b.id === payload.id);
+                const index = this.departments.findIndex((department) => department.id === payload.id);
                 if (index !== -1) {
                     this.departments.splice(index, 1, updatedDepartment);
                 }
 
-                toastr.success('Department updated successfully');
+                toastr.success("Department updated successfully");
             } catch (err) {
-                console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
+                console.error("Update failed:", err);
+                toastr.error(err.response?.data?.message || "Update failed");
+                throw err;
             }
         },
-
-
 
         async deleteDepartment(id) {
             try {
                 await api.delete(`hrm-departments/${id}`);
-                this.departments = this.departments.filter(t => t.id !== id);
-                toastr.success('Department deleted successfully');
+                this.departments = this.departments.filter((department) => department.id !== id);
+                toastr.success("Department deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
+                toastr.error(err.response?.data?.message || "Delete failed");
+                throw err;
             }
         },
     },

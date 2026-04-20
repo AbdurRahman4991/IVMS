@@ -11,10 +11,54 @@
       </div>
     </div>
 
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="company-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Name / Email / Phone / Address"
+            clearable
+            class="!w-60"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Company Name" value="name" />
+            <el-option label="Address" value="address" />
+            <el-option label="Factory Address" value="factoryAddress" />
+            <el-option label="Contact Number" value="contactNo" />
+            <el-option label="Email" value="email" />
+            <el-option label="Website" value="web" />
+            <el-option label="Prefix" value="prefix" />
+            <el-option label="Company Group" value="cmnGroupId" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table -->
-    <div class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div v-loading="store.loading" class="company-table-shell hidden md:block mt-6">
+      <table class="company-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
             <th class="th">SL</th>
             <th v-for="f in companyFields" :key="f.key" class="th">
@@ -25,12 +69,17 @@
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in store.companies" :key="row.id">
-            <td class="td text-center font-semibold text-gray-800">
-              {{ index + 1 }}
+          <tr v-for="(row, index) in filteredCompanies" :key="row.id" class="company-table-row">
+            <td class="td text-center font-semibold text-gray-600">
+              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in companyFields" :key="f.key" class="td font-mono text-gray-800">
+            <td
+              v-for="f in companyFields"
+              :key="f.key"
+              class="td"
+              :class="{ 'company-address-cell': f.key === 'address' || f.key === 'factoryAddress' }"
+            >
               <!-- Icon -->
               <template v-if="f.key === 'icon'">
                 <img
@@ -47,9 +96,10 @@
               <!-- Status -->
               <template v-else-if="f.key === 'status'">
                 <span
+                  class="company-table-chip px-3 py-1 rounded-full font-semibold"
                   :class="String(row?.status) === '1'
-                    ? 'text-green-600 font-bold'
-                    : 'text-red-600 font-bold'"
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-red-100 text-red-700'"
                 >
                   {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
                 </span>
@@ -72,7 +122,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.companies || store.companies.length === 0">
+          <tr v-if="!store.loading && filteredCompanies.length === 0">
             <td :colspan="companyFields.length + 2" class="td text-center text-gray-500 py-6">
               No companies found.
             </td>
@@ -83,10 +133,10 @@
 
     <!-- Mobile Card View -->
     <div class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in store.companies" :key="'card-'+row.id"
+      <div v-for="(row, index) in filteredCompanies" :key="'card-'+row.id"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
-          <span class="text-xs font-bold text-gray-400">#{{ index + 1 }}</span>
+          <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
           <span :class="String(row?.status) === '1' ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
             {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
           </span>
@@ -122,7 +172,7 @@
           </el-button>
         </div>
       </div>
-      <div v-if="!store.companies || store.companies.length === 0" class="text-center text-gray-500 py-6">
+      <div v-if="!store.loading && filteredCompanies.length === 0" class="text-center text-gray-500 py-6">
         No companies found.
       </div>
     </div>
@@ -290,7 +340,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { useCompanyStore } from '@/stores/user/setup/companyStore'
@@ -306,6 +356,8 @@ const saving = ref(false)
 const formRef = ref()
 const previewIcon = ref('')
 const rules = issueReturnRules
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 const form = reactive({
   id: null,
@@ -324,17 +376,55 @@ const form = reactive({
 const companyFields = [
   { key: 'name', label: 'Company Name' },
   { key: 'address', label: 'Address' },
-  { key: 'factoryAddress', label: 'Factory Address' },
-  { key: 'contactNo', label: 'Contact Number' },
+  // { key: 'contactNo', label: 'Contact Number' },
   { key: 'email', label: 'Email' },
-  { key: 'web', label: 'Website' },
-  { key: 'remarks', label: 'Remarks' },
+
   { key: 'prefix', label: 'Prefix' },
-  { key: 'cmnGroupId', label: 'Company Group' },
   // { key: 'icon', label: 'Logo' },
   // { key: 'status', label: 'Status' },
   
 ]
+
+const filteredCompanies = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+
+  let rows = [...(store.companies || [])]
+
+  if (search) {
+    rows = rows.filter((row) => {
+      return [
+        row.name,
+        row.address,
+        row.factoryAddress,
+        row.contactNo,
+        row.phone,
+        row.email,
+        row.web,
+        row.remarks,
+        row.prefix,
+        row.cmnGroupId,
+        String(row.status) === '1' ? 'active' : 'inactive',
+      ].some((value) => String(value ?? '').toLowerCase().includes(search))
+    })
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const aValue = sortColumn === 'contactNo' ? (a.contactNo ?? a.phone) : a?.[sortColumn]
+      const bValue = sortColumn === 'contactNo' ? (b.contactNo ?? b.phone) : b?.[sortColumn]
+      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
 
 function beforeUpload(file) {
   const isImage = !!file?.type?.startsWith?.('image/')
@@ -415,6 +505,12 @@ function onPageChange(page) {
   store.fetchCompanies(page)
 }
 
+async function resetFilters() {
+  suppressNextFilterFetch = true
+  store.resetFilters()
+  await store.fetchCompanies(1)
+}
+
 async function saveCompany() {
   if (!formRef.value) return
 
@@ -458,6 +554,26 @@ async function saveCompany() {
 onMounted(() => {
   store.fetchCompanies(1)
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchCompanies(1)
+    }, 350)
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>
@@ -532,18 +648,76 @@ onMounted(() => {
   align-items: center;
 }
 
+.company-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.company-list-table {
+  width: 100%;
+  min-width: 1200px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.company-list-table .th,
+.company-list-table .td,
+.company-list-table .company-table-chip,
+.company-list-table :deep(.el-button),
+.company-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.company-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.company-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .th {
-  border: 1px solid #1e40af;
-  padding: 0.5rem 1rem;
-  text-align: left;
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {
-  border: 1px solid #d1d5db;
-  padding: 0.5rem 1rem;
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.company-address-cell {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.company-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.company-table-row:hover .td {
+  background-color: #eff6ff;
 }
 </style>

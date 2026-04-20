@@ -28,6 +28,18 @@ const extractPagination = (response, fallbackPerPage = 100) => {
     };
 };
 
+const defaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const cleanParams = (params = {}) => {
+    return Object.fromEntries(
+        Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
+    );
+};
+
 export const usePermissionStore = defineStore("permission", {
     state: () => ({
         resources: [],
@@ -41,6 +53,7 @@ export const usePermissionStore = defineStore("permission", {
             per_page: 100,
             total: 0,
         },
+        filters: defaultFilters(),
     }),
 
     getters: {
@@ -57,10 +70,12 @@ export const usePermissionStore = defineStore("permission", {
             this.loading = true;
             this.error = null;
             try {
-                const params = {
+                const params = cleanParams({
                     PageNumber: page,
                     PageSize: this.pagination.per_page,
-                };
+                    ...this.filters,
+                });
+
                 const res = await resourceService.getResources(params);
 
                 this.resources = extractItems(res);
@@ -140,6 +155,10 @@ export const usePermissionStore = defineStore("permission", {
 
         resetSelectedResource() {
             this.selectedResource = null;
+        },
+
+        resetFilters() {
+            Object.assign(this.filters, defaultFilters());
         },
 
         // Helper for pagination transitions

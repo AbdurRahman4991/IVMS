@@ -20,10 +20,51 @@
       </div>
     </div>
 
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="permission-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Resource / Display / Tag"
+            clearable
+            class="!w-56"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Resource Name" value="rResourceName" />
+            <el-option label="Display Name" value="rDisplayName" />
+            <el-option label="Module" value="rmId" />
+            <el-option label="Tag" value="rTag" />
+            <el-option label="Status" value="rStatus" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table Section (Desktop) -->
-    <div v-loading="store.loading" class="hidden md:block max-h-[calc(100vh-15em)] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 text-[11px] uppercase font-black">
+    <div v-loading="store.loading" class="permission-table-shell hidden md:block mt-2">
+      <table class="permission-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
             <th class="th w-[80px] text-center border-gray-100">SL</th>
             <th v-for="f in fields" :key="f.key" class="th border-gray-100">
@@ -34,14 +75,14 @@
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in store.resources" :key="row.rId" class="hover:bg-blue-50/20 transition-colors">
+          <tr v-for="(row, index) in filteredResources" :key="row.rId" class="permission-table-row">
             <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in fields" :key="f.key" class="td font-mono">
+            <td v-for="f in fields" :key="f.key" class="td">
               <template v-if="f.key === 'rmId'">
-                  <span class="text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                  <span class="permission-table-chip text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
                     {{ getModuleName(row.rmId) }}
                   </span>
               </template>
@@ -51,7 +92,7 @@
 
               <template v-else-if="f.key === 'rStatus'">
                   <span
-                    class="px-3 py-1 rounded-full text-xs font-semibold"
+                    class="permission-table-chip px-3 py-1 rounded-full font-semibold"
                     :class="row.rStatus ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                   >
                     {{ row.rStatus ? 'Active' : 'Inactive' }}
@@ -90,7 +131,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.loading && (!store.resources || store.resources.length === 0)">
+          <tr v-if="!store.loading && filteredResources.length === 0">
             <td :colspan="fields.length + 2" class="td text-center text-gray-500 py-6">
               No permissions found.
             </td>
@@ -101,7 +142,7 @@
 
     <!-- Mobile Card View -->
     <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in store.resources" :key="'card-'+row.rId"
+      <div v-for="(row, index) in filteredResources" :key="'card-'+row.rId"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         
         <div class="flex justify-between items-start">
@@ -247,7 +288,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { usePermissionStore } from '@/stores/user/setup/permissionStore'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
@@ -262,6 +303,8 @@ const rules = issueReturnRules
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const formRef = ref()
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 const form = reactive({
   rId: null,
@@ -282,6 +325,42 @@ const fields = [
   { key: 'rStatus', label: 'Status' },
  
 ]
+
+const filteredResources = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+
+  let rows = [...(store.resources || [])]
+
+  if (search) {
+    rows = rows.filter((row) => {
+      return [
+        row.rResourceName,
+        row.rDisplayName,
+        row.rTag,
+        row.rStatus ? 'active' : 'inactive',
+        getModuleName(row.rmId),
+      ]
+        .some((value) => String(value ?? '').toLowerCase().includes(search))
+    })
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const aValue = sortColumn === 'rmId' ? getModuleName(a.rmId) : a?.[sortColumn]
+      const bValue = sortColumn === 'rmId' ? getModuleName(b.rmId) : b?.[sortColumn]
+      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
 
 function getModuleName(id) {
   const mod = moduleStore.modules.find(m => m.id === id)
@@ -307,7 +386,7 @@ function openModal(item = null, mode = 'create') {
     form.rDisplayName = item.rDisplayName
     form.rResourceName = item.rResourceName
     form.rTag = item.rTag
-    form.rStatus = item.rStatus ? '1' : '0'
+    form.rStatus = !!item.rStatus
   } else {
     isEdit.value = false
   }
@@ -316,6 +395,12 @@ function openModal(item = null, mode = 'create') {
 
 function onPageChange(page) {
   store.fetchResources(page)
+}
+
+async function resetFilters() {
+  suppressNextFilterFetch = true
+  store.resetFilters()
+  await store.fetchResources(1)
 }
 
 function confirmDelete(id) {
@@ -362,23 +447,96 @@ onMounted(() => {
   store.fetchResources(1)
   moduleStore.fetchModules()
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchResources(1)
+    }, 350)
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>
+.permission-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.permission-list-table {
+  width: 100%;
+  min-width: 900px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.permission-list-table .th,
+.permission-list-table .td,
+.permission-list-table .permission-table-chip,
+.permission-list-table :deep(.el-button),
+.permission-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.permission-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.permission-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .th {
   border: 1px solid #e2e8f0;
-  padding: 0.75rem 1rem;
+  padding: 5px 8px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
   text-transform: uppercase;
   font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {
   border: 1px solid #f1f5f9;
-  padding: 0.75rem 1rem;
+  padding: 4px 8px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.permission-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.permission-table-row:hover .td {
+  background-color: #eff6ff;
 }
 
 .form-card {
