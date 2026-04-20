@@ -113,9 +113,9 @@
       <el-tab-pane label="Enabled Types" name="approval-enabled-types" />
     </el-tabs>
 
-    <div v-loading="loading" class="hidden md:block max-h-[560px] overflow-y-auto overflow-x-auto border rounded shadow bg-white">
-      <table v-if="activeTab !== 'approval-enabled-types'" class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div v-loading="loading" class="approval-table-shell hidden md:block">
+      <table v-if="activeTab !== 'approval-enabled-types'" class="approval-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
             <th class="th w-[70px] text-center">SL</th>
             <th class="th w-[140px]">Reference</th>
@@ -129,9 +129,9 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in currentRows" :key="getRowId(row) || index" class="hover:bg-gray-50">
-            <td class="td text-center font-semibold text-gray-700">{{ getSerial(index) }}</td>
-            <td class="td font-mono font-bold">{{ getReference(row) }}</td>
+          <tr v-for="(row, index) in currentRows" :key="getRowId(row) || index" class="approval-table-row">
+            <td class="td text-center font-semibold text-gray-600">{{ getSerial(index) }}</td>
+            <td class="td font-semibold text-slate-800">{{ getReference(row) }}</td>
             <td class="td">{{ getApprovalType(row) }}</td>
             <td class="td">{{ getDocumentName(row) }}</td>
             <td class="td">{{ getRequester(row) }}</td>
@@ -139,7 +139,7 @@
               <span :class="getStatusClass(getStatus(row))" class="status-badge">{{ getStatusText(getStatus(row)) }}</span>
             </td>
             <td class="td">{{ formatDate(getDate(row)) }}</td>
-            <td class="td whitespace-normal break-words">{{ getRemarks(row) }}</td>
+            <td class="td">{{ getRemarks(row) }}</td>
             <td class="td text-center">
               <div class="flex justify-center gap-1 flex-wrap">
                 <el-button size="small" class="action-btn approve" @click="openActionDialog('approve', row)">Approve</el-button>
@@ -155,8 +155,8 @@
         </tbody>
       </table>
 
-      <table v-else class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+      <table v-else class="approval-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
             <th class="th w-[70px] text-center">SL</th>
             <th class="th">Type Name</th>
@@ -165,10 +165,10 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(type, index) in enabledTypes" :key="getTypeValue(type) || index">
-            <td class="td text-center font-semibold">{{ index + 1 }}</td>
-            <td class="td font-bold">{{ getTypeLabel(type) }}</td>
-            <td class="td font-mono">{{ getTypeValue(type) }}</td>
+          <tr v-for="(type, index) in enabledTypes" :key="getTypeValue(type) || index" class="approval-table-row">
+            <td class="td text-center font-semibold text-gray-600">{{ index + 1 }}</td>
+            <td class="td font-semibold text-slate-800">{{ getTypeLabel(type) }}</td>
+            <td class="td">{{ getTypeValue(type) }}</td>
             <td class="td text-center">
               <span class="status-badge bg-green-100 text-green-700 border border-green-200">Enabled</span>
             </td>
@@ -218,8 +218,7 @@
       </template>
     </div>
 
-    <div v-if="activeTab !== 'approval-enabled-types' && currentPagination.total > 0" class="mt-4 flex justify-between items-center text-xs text-gray-500">
-      <span>Total Records: {{ currentPagination.total }}</span>
+    <div v-if="activeTab !== 'approval-enabled-types' && currentPagination.total > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
         layout="prev, pager, next, total"
@@ -630,12 +629,6 @@ function getStatusClass(status: any) {
 </script>
 
 <style scoped>
-.approval-page {
-  background-color: #f9fafb;
-  min-height: 100vh;
-  padding: 1rem;
-}
-
 .summary-box {
   background: #ffffff;
   border: 1px solid #e5e7eb;
@@ -673,33 +666,72 @@ function getStatusClass(status: any) {
   margin-bottom: 0.75rem;
 }
 
+.approval-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.approval-list-table {
+  width: 100%;
+  min-width: 1250px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.approval-list-table .th,
+.approval-list-table .td,
+.approval-list-table .status-badge,
+.approval-list-table :deep(.el-button),
+.approval-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .th {
-  border: 1px solid #1e40af;
-  padding: 0.65rem 0.75rem;
-  white-space: nowrap;
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
   text-transform: uppercase;
-  font-weight: 800;
-  font-size: 12px;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {
-  border: 1px solid #e5e7eb;
-  padding: 0.6rem 0.75rem;
-  white-space: nowrap;
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.approval-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.approval-table-row:hover .td {
+  background-color: #eff6ff;
 }
 
 .status-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0.15rem 0.5rem;
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 900;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-weight: 600;
   text-transform: uppercase;
 }
 
