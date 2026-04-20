@@ -51,6 +51,19 @@ const extractPagination = (response, fallbackPerPage = 100) => {
     };
 };
 
+const cleanPayload = (payload = {}) => {
+    const data = {};
+    Object.entries(payload).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+        if (!isEmptyString && !isNullish) {
+            data[key] = value;
+        }
+    });
+
+    return data;
+};
+
 export const useWarehouseStore = defineStore("warehouse", {
     state: () => ({
         warehouses: [],
@@ -148,7 +161,7 @@ export const useWarehouseStore = defineStore("warehouse", {
         async addWarehouse(payload) {
             this.errors = {};
             try {
-                const res = await api.post("inv-ware-houses", payload);
+                const res = await api.post("inv-ware-houses", cleanPayload(payload));
                 const newWarehouse = res.data?.data || res.data?.Data || res.data;
 
                 this.warehouses.unshift(newWarehouse);
@@ -166,7 +179,7 @@ export const useWarehouseStore = defineStore("warehouse", {
         async updateWarehouse(payload) {
             this.errors = {};
             try {
-                const res = await api.patch(`inv-ware-houses/${payload.id}`, payload);
+                const res = await api.patch(`inv-ware-houses/${payload.id}`, cleanPayload(payload));
                 const updatedWarehouse = res.data?.data || res.data?.Data || res.data;
 
                 const index = this.warehouses.findIndex(b => b.id === payload.id);
