@@ -6,13 +6,29 @@ const normalizeCompany = (company = {}) => ({
   ...company,
   id: company.id ?? company.companyId ?? company.cId ?? null,
   name: company.name ?? company.companyName ?? '',
+  contactNo: company.contactNo ?? company.phone ?? company.ContactNo ?? company.Phone ?? '',
+  phone: company.phone ?? company.contactNo ?? company.Phone ?? company.ContactNo ?? '',
 })
+
+const defaultFilters = () => ({
+  SearchTerm: '',
+  SortColumn: '',
+  SortDirection: '',
+})
+
+const cleanParams = (params = {}) => Object.fromEntries(
+  Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined)
+)
+
+const extractData = (response) => response?.data?.data ?? response?.data ?? {}
 
 export const useCompanyStore = defineStore('company', {
   state: () => ({
     companies: [],
     loading: false,
     error: null,
+    errors: {},
+    filters: defaultFilters(),
     pagination: {
       current_page: 1,
       last_page: 1,
@@ -24,25 +40,29 @@ export const useCompanyStore = defineStore('company', {
   actions: {
     async fetchCompanies(page = 1) {
       this.loading = true
-      const params = {
+      this.error = null
+      const params = cleanParams({
         PageNumber: page,
         PageSize: this.pagination.per_page,
-      }
+        ...this.filters,
+      })
       try {
         const res = await api.get('cmn-companies', { params })
+        const data = extractData(res)
 
-        this.companies = Array.isArray(res.data.data.items)
-          ? res.data.data.items.map(normalizeCompany)
+        this.companies = Array.isArray(data.items)
+          ? data.items.map(normalizeCompany)
           : []
-                this.pagination = {
-                    current_page: res.data.data.pageNumber || 1,
-                    last_page: res.data.data.totalPages || 1,
-                    per_page: res.data.data.pageSize || 10,
-                    total: res.data.data.totalCount || 0,
-                }
+        this.pagination = {
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || this.pagination.per_page,
+          total: data.totalCount || 0,
+        }
       } catch (err) {
+        this.error = err.response?.data?.message || 'Failed to fetch companies'
         console.error('Fetch Companies failed:', err)
-        toastr.error('Failed to fetch companies')
+        toastr.error(this.error)
       } finally {
         this.loading = false
       }
@@ -51,6 +71,9 @@ export const useCompanyStore = defineStore('company', {
       if (page >= 1 && page <= this.pagination.last_page) {
         this.fetchCompanies(page)
       }
+    },
+    resetFilters() {
+      Object.assign(this.filters, defaultFilters())
     },
 
 async addCompany(payload) {
@@ -72,7 +95,7 @@ async addCompany(payload) {
     async updateCompany(payload) {
      console.log("Update payload:", payload)
       try {
-        await api.patch(`cmn-companies/${payload.id}`, payload)
+        const res = await api.patch(`cmn-companies/${payload.id}`, payload)
 
         const updatedCompany = normalizeCompany(res.data.data)
 

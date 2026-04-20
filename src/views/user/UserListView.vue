@@ -109,11 +109,10 @@
     </div>
 
     <div class="hidden md:block max-h-[calc(100vh-15em)] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 text-[11px] uppercase font-black">
+      <table class="user-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 uppercase font-black">
           <tr>
             <th class="th w-[70px] text-center">SL</th>
-            <th class="th text-center">ID</th>
             <th class="th">Username</th>
             <th class="th">Email</th>
             <th class="th">Role</th>
@@ -128,13 +127,12 @@
             <td class="td text-center font-semibold text-gray-600">
               {{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}
             </td>
-            <td class="td text-center">{{ user.id }}</td>
             <td class="td font-semibold text-slate-800">{{ user.username || 'N/A' }}</td>
             <td class="td">{{ user.email || 'N/A' }}</td>
             <td class="td">{{ getRoleName(user) }}</td>
             <td class="td text-center">
               <span
-                class="px-3 py-1 rounded-full text-xs font-semibold"
+                class="user-table-chip px-3 py-1 rounded-full font-semibold"
                 :class="isUserActive(user) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
               >
                 {{ isUserActive(user) ? 'Active' : 'Inactive' }}
@@ -145,7 +143,7 @@
                 type="success"
                 round
                 effect="light"
-                class="cursor-pointer"
+                class="user-table-chip cursor-pointer"
                 @click="openUserModal(user)"
               >
                 {{ getCompanyCount(user) }} Companies
@@ -930,13 +928,32 @@ watch(
   margin-top: 4vh !important;
 }
 
+.user-list-table {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.user-list-table .th,
+.user-list-table .td,
+.user-list-table .user-table-chip,
+.user-list-table :deep(.el-tag__content),
+.user-list-table :deep(.el-button),
+.user-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .th {
   border: 1px solid #e2e8f0;
-  padding: 0.75rem 1rem;
+  padding: 5px 8px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
   text-transform: uppercase;
   font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {

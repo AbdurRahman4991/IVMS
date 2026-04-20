@@ -11,32 +11,65 @@
       </div>
     </div>
 
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="department-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Name / Short Name"
+            clearable
+            class="!w-56"
+          />
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table -->
-    <div class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div v-loading="store.loading" class="department-table-shell hidden md:block mt-6">
+      <table class="department-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th">SL</th>
-            <th v-for="f in departmentFields" :key="f.key" class="th">
-              {{ f.label }}
+            <th class="th w-[70px] text-center sortable-th" :class="{ 'sorted-th': isSorted('sl') }" @click="toggleSort('sl')">
+              <span class="sort-header">SL <span class="sort-icon">{{ getSortIcon('sl') }}</span></span>
+            </th>
+            <th
+              v-for="f in departmentFields"
+              :key="f.key"
+              class="th sortable-th"
+              :class="{ 'sorted-th': isSorted(f.key) }"
+              @click="toggleSort(f.key)"
+            >
+              <span class="sort-header">{{ f.label }} <span class="sort-icon">{{ getSortIcon(f.key) }}</span></span>
             </th>
             <th class="th">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in store.departments" :key="row.id">
-            <td class="td text-center font-semibold text-gray-800">
-              {{ index + 1 }}
+          <tr v-for="(row, index) in filteredDepartments" :key="row.id" class="department-table-row">
+            <td class="td text-center font-semibold text-gray-600">
+              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in departmentFields" :key="f.key" class="td font-mono text-gray-800">
+            <td v-for="f in departmentFields" :key="f.key" class="td">
               <!-- Status -->
               <template v-if="f.key === 'status'">
                 <span
+                  class="department-table-chip px-3 py-1 rounded-full font-semibold"
                   :class="String(row?.status) === '1'
-                    ? 'text-green-600 font-bold'
-                    : 'text-red-600 font-bold'"
+                    ? 'bg-green-100 text-green-700'
+                    : 'bg-red-100 text-red-700'"
                 >
                   {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
                 </span>
@@ -59,7 +92,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.departments || store.departments.length === 0">
+          <tr v-if="!store.loading && filteredDepartments.length === 0">
             <td :colspan="departmentFields.length + 2" class="td text-center text-gray-500 py-6">
               No departments found.
             </td>
@@ -70,10 +103,10 @@
 
     <!-- Mobile Card View -->
     <div class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in store.departments" :key="'card-'+row.id"
+      <div v-for="(row, index) in filteredDepartments" :key="'card-'+row.id"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
-          <span class="text-xs font-bold text-gray-400">#{{ index + 1 }}</span>
+          <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
           <span :class="String(row?.status) === '1' ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
             {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
           </span>
@@ -95,7 +128,7 @@
           </el-button>
         </div>
       </div>
-      <div v-if="!store.departments || store.departments.length === 0" class="text-center text-gray-500 py-6">
+      <div v-if="!store.loading && filteredDepartments.length === 0" class="text-center text-gray-500 py-6">
         No departments found.
       </div>
     </div>
@@ -104,10 +137,12 @@
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="sizes, prev, pager, next, total"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 20, 50, 100]"
         :total="store.pagination.total"
+        @size-change="onPageSizeChange"
         @current-change="onPageChange"
       />
     </div>
@@ -177,7 +212,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { issueReturnRules } from '@/validation/Rules'
@@ -191,6 +226,8 @@ const saving = ref(false)
 const rules = issueReturnRules
 
 const formRef = ref()
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 const form = reactive({
   id: null,
@@ -208,6 +245,58 @@ const departmentFields = [
   { key: 'shortName', label: 'Short Name' },
   //{ key: 'status', label: 'Status' },
 ]
+
+const filteredDepartments = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+
+  let rows = [...(store.departments || [])]
+
+  if (search) {
+    rows = rows.filter((row) => {
+      return [
+        row.name,
+        row.shortName,
+        String(row.status) === '1' ? 'active' : 'inactive',
+      ].some((value) => String(value ?? '').toLowerCase().includes(search))
+    })
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const aValue = sortColumn === 'sl' ? (a.id ?? '') : a?.[sortColumn]
+      const bValue = sortColumn === 'sl' ? (b.id ?? '') : b?.[sortColumn]
+      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
+
+function isSorted(column) {
+  return store.filters.SortColumn === column && !!store.filters.SortDirection
+}
+
+function getSortIcon(column) {
+  if (store.filters.SortColumn !== column) return '↕'
+  return store.filters.SortDirection === 'desc' ? '↓' : '↑'
+}
+
+function toggleSort(column) {
+  if (store.filters.SortColumn !== column) {
+    store.filters.SortColumn = column
+    store.filters.SortDirection = 'asc'
+    return
+  }
+
+  store.filters.SortDirection = store.filters.SortDirection === 'asc' ? 'desc' : 'asc'
+}
 
 function resetForm() {
   form.id = null
@@ -240,6 +329,17 @@ function openModal(item = null) {
 
 function onPageChange(page) {
   store.fetchDepartments(page)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  store.fetchDepartments(1)
+}
+
+async function resetFilters() {
+  suppressNextFilterFetch = true
+  store.resetFilters()
+  await store.fetchDepartments(1)
 }
 
 async function saveDepartment() {
@@ -278,6 +378,26 @@ async function saveDepartment() {
 onMounted(() => {
   store.fetchDepartments(1)
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchDepartments(1)
+    }, 350)
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>
@@ -301,18 +421,95 @@ onMounted(() => {
   color: #2b3a55;
 }
 
+.department-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.department-list-table {
+  width: 100%;
+  min-width: 760px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.department-list-table .th,
+.department-list-table .td,
+.department-list-table .department-table-chip,
+.department-list-table :deep(.el-button),
+.department-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.department-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.department-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .th {
-  border: 1px solid #1e40af;
-  padding: 0.5rem 1rem;
-  text-align: left;
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {
-  border: 1px solid #d1d5db;
-  padding: 0.5rem 1rem;
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.department-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.department-table-row:hover .td {
+  background-color: #eff6ff;
+}
+
+.sortable-th {
+  cursor: pointer;
+  user-select: none;
+  transition: filter 0.15s ease, background-color 0.15s ease;
+}
+
+.sortable-th:hover,
+.sorted-th {
+  filter: brightness(1.06);
+}
+
+.sort-header {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sort-icon {
+  font-size: 11px;
+  line-height: 1;
+  opacity: 0.9;
 }
 </style>

@@ -36,6 +36,18 @@ const extractPagination = (response, fallbackPerPage = 10) => {
     };
 };
 
+const defaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const cleanParams = (params = {}) => {
+    return Object.fromEntries(
+        Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
+    );
+};
+
 const normalizePayload = (payload = {}) => ({
     moduleName: payload.moduleName?.trim?.() ?? payload.moduleName ?? "",
     displayName: payload.displayName?.trim?.() ?? payload.displayName ?? "",
@@ -52,6 +64,7 @@ export const useModuleStore = defineStore("module", {
         submitting: false,
         error: null,
         errors: {},
+        filters: defaultFilters(),
         pagination: {
             current_page: 1,
             last_page: 1,
@@ -71,10 +84,11 @@ export const useModuleStore = defineStore("module", {
             this.loading = true;
             this.error = null;
             try {
-                const params = {
+                const params = cleanParams({
                     PageNumber: page,
                     PageSize: this.pagination.per_page,
-                };
+                    ...this.filters,
+                });
                 const res = await moduleService.getModules(params);
 
                 this.modules = extractModuleItems(res);
@@ -156,6 +170,10 @@ export const useModuleStore = defineStore("module", {
         resetSelectedModule() {
             this.selectedModule = null;
             this.errors = {};
+        },
+
+        resetFilters() {
+            Object.assign(this.filters, defaultFilters());
         },
 
         goToPage(page) {

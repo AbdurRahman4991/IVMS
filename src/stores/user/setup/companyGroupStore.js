@@ -86,6 +86,20 @@ function extractErrorMessage(err, fallback) {
     ?? fallback
 }
 
+function defaultFilters() {
+  return {
+    SearchTerm: '',
+    SortColumn: '',
+    SortDirection: '',
+  }
+}
+
+function cleanParams(params = {}) {
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined)
+  )
+}
+
 export const useCompanyGroupStore = defineStore('companyGroup', {
   state: () => ({
     groups: [],
@@ -93,6 +107,7 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
     submitting: false,
     errors: {},
     error: null,
+    filters: defaultFilters(),
     pagination: {
       current_page: 1,
       last_page: 1,
@@ -117,12 +132,13 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
       this.loading = true
       this.clearErrors()
 
-      const params = {
+      const params = cleanParams({
         current_page: page,
         per_page: this.pagination.per_page,
         PageNumber: page,
         PageSize: this.pagination.per_page,
-      }
+        ...this.filters,
+      })
 
       try {
         const res = await api.get(ENDPOINT, { params })
@@ -142,6 +158,10 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
       if (page >= 1 && page <= this.pagination.last_page) {
         return this.fetchGroups(page)
       }
+    },
+
+    resetFilters() {
+      Object.assign(this.filters, defaultFilters())
     },
 
     async getGroup(id) {
