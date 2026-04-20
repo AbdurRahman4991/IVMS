@@ -231,7 +231,7 @@ const menuGroups = [
       { name: 'Company List', path: '/company-lists', permission: 'companyToolStripMenuItem' },
       { name: 'Department List', path: '/department-lists', permission: 'departmentToolStripMenuItem' },
       { name: 'User-Company Mapping', path: '/user-company-mapping', permission: 'userAccountToolStripMenuItem' },
-      { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'companyDepartmentToolStripMenuItem' },
+      // { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'companyDepartmentToolStripMenuItem' },
       { name: 'Approval Setup', path: '/approval-setup/workflows', permission: 'approvalToolStripMenuItem' },
     ],
   },
