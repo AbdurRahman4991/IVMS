@@ -251,6 +251,7 @@ const menuGroups = [
         children: [
           { name: 'Location  List', path: '/location-lists', permission: 'locationToolStripMenuItem' },
           { name: 'Rack  List', path: '/rack-lists', permission: 'rackToolStripMenuItem' },
+          { name: 'Rack Type List', path: '/rack-type-lists', permission: 'rackTypeToolStripMenuItem' },
           { name: 'Financial  List', path: '/financial-lists', permission: 'financialYearToolStripMenuItem' },
           { name: 'Item Group List', path: '/item-group-lists', permission: 'itemMasterToolStripMenuItem' },
           { name: 'Item Unit List', path: '/item-unit-lists', permission: 'unitOfMeasurementToolStripMenuItem' },

@@ -376,8 +376,6 @@ const rules = {
 const locationFields = [
   { key: 'location', label: 'Location' },
   { key: 'locationAddress', label: 'Address' },
-  { key: 'city', label: 'City' },
-  { key: 'district', label: 'District' },
   { key: 'country', label: 'Country' },
   { key: 'status', label: 'Status' },
 ]
