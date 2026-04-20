@@ -1,25 +1,49 @@
 <template>
   <div class="mob">
+    <!-- Header -->
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Department Lists</h2>
-
       <div class="flex gap-2">
-        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
-        <el-button v-can="'userInfoToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" @click="openModal()">
-          + Add {{ title }}
-        </el-button>
+        <el-tooltip content="Go Back" placement="top">
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
+        </el-tooltip>
+        <el-tooltip content="Add New Department" placement="top">
+          <el-button
+            v-can="'userInfoToolStripMenuItem'"
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex"
+            @click="openModal()"
+          >
+            + Add {{ title }}
+          </el-button>
+        </el-tooltip>
       </div>
     </div>
 
+    <!-- Filter -->
     <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
-      <el-form :inline="true" :model="store.filters" size="small" class="department-filter-form">
+      <el-form :inline="true" :model="store.filters" size="small">
         <el-form-item label="Search" class="!mb-1">
           <el-input
             v-model="store.filters.SearchTerm"
-            placeholder="Name / Short Name"
+            placeholder="Name / Description"
             clearable
             class="!w-56"
           />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Name" value="name" />
+            <el-option label="Short Name" value="shortName" />
+            <el-option label="Status" value="status" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
         </el-form-item>
 
         <el-form-item class="!mb-1">
@@ -36,28 +60,19 @@
     </div>
 
     <!-- Table -->
-    <div v-loading="store.loading" class="department-table-shell hidden md:block mt-6">
-      <table class="department-list-table min-w-full table-fixed border-collapse">
+    <!-- Table Desktop -->
+    <div v-loading="store.loading" class="hidden md:block mt-2">
+      <table class="min-w-full table-fixed border-collapse">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[70px] text-center sortable-th" :class="{ 'sorted-th': isSorted('sl') }" @click="toggleSort('sl')">
-              <span class="sort-header">SL <span class="sort-icon">{{ getSortIcon('sl') }}</span></span>
-            </th>
-            <th
-              v-for="f in departmentFields"
-              :key="f.key"
-              class="th sortable-th"
-              :class="{ 'sorted-th': isSorted(f.key) }"
-              @click="toggleSort(f.key)"
-            >
-              <span class="sort-header">{{ f.label }} <span class="sort-icon">{{ getSortIcon(f.key) }}</span></span>
-            </th>
-            <th class="th">Action</th>
+            <th class="th w-[70px] text-center">SL</th>
+            <th v-for="f in departmentFields" :key="f.key" class="th">{{ f.label }}</th>
+            <th class="th w-[120px] text-center">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in filteredDepartments" :key="row.id" class="department-table-row">
+          <tr v-for="(row, index) in filteredDepartments" :key="row.id" class="hover:bg-gray-50">
             <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
@@ -81,14 +96,8 @@
               </template>
             </td>
 
-            <td class="td" v-can="'costCenterToolStripMenuItem'">
-              <button
-                type="button"
-                @click="openModal(row)"
-                class="px-3 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded mr-2 hover:opacity-90 transition-all shadow-sm"
-              >
-                Edit
-              </button>
+            <td class="td text-center" v-can="'costCenterToolStripMenuItem'">
+              <el-button size="small" class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none font-bold" @click="openModal(row)">Edit</el-button>
             </td>
           </tr>
 
@@ -137,12 +146,10 @@
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="sizes, prev, pager, next, total"
+        layout="prev, pager, next, total"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
-        :page-sizes="[10, 20, 50, 100]"
         :total="store.pagination.total"
-        @size-change="onPageSizeChange"
         @current-change="onPageChange"
       />
     </div>

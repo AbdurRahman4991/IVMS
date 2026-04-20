@@ -7,7 +7,7 @@
       </el-tooltip>
     </div>
 
-    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
       <el-form :inline="true" :model="store.filters" size="small" class="mapping-filter-form">
         <el-form-item label="Search" class="!mb-1">
           <el-input
@@ -47,32 +47,36 @@
     </div>
 
     <!-- Table Section -->
-    <div v-loading="store.loading" class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div v-loading="store.loading" class="mapping-table-shell hidden md:block mt-2">
+      <table class="mapping-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[70px] text-center">SL</th>
-            <th class="th text-left">Username</th>
-            <th class="th text-left">Company Name</th>
-            <th class="th w-[160px] text-center">Company Code</th>
-            <th class="th w-[120px] text-center">Action</th>
+            <th class="th w-[80px] text-center border-gray-100">SL</th>
+            <th class="th border-gray-100">Username</th>
+            <th class="th border-gray-100">Company Name</th>
+            <th class="th w-[170px] text-center border-gray-100">Company Code</th>
+            <th class="th w-[130px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in store.mappings" :key="row.id || `${row.userId}-${row.companyId}-${index}`">
-            <td class="td text-center font-semibold text-gray-800">
+          <tr v-for="(row, index) in filteredMappings" :key="row.id || `${row.userId}-${row.companyId}-${index}`" class="mapping-table-row">
+            <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
-            <td class="td font-mono text-gray-800">{{ row.userName || 'N/A' }}</td>
-            <td class="td text-gray-800">{{ row.companyName || 'N/A' }}</td>
-            <td class="td text-center font-mono">{{ row.companyCode || '-' }}</td>
+            <td class="td font-semibold text-slate-800">{{ row.userName || 'N/A' }}</td>
+            <td class="td">{{ row.companyName || 'N/A' }}</td>
+            <td class="td text-center">
+              <span class="mapping-table-chip font-mono text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
+                {{ row.companyCode || '-' }}
+              </span>
+            </td>
             <td class="td text-center">
               <el-tooltip content="Assign Companies" placement="top">
                 <button
                   type="button"
                   @click="openMappingModal(row)"
-                  class="px-3 py-1 bg-[var(--primary-btn-bg)] text-white rounded text-xs font-semibold hover:bg-opacity-90 transition-all font-bold"
+                  class="action-btn px-3 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] rounded text-xs font-semibold hover:bg-opacity-90 transition-all font-bold"
                 >
                   Assign
                 </button>
@@ -80,7 +84,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.loading && (!store.mappings || store.mappings.length === 0)">
+          <tr v-if="!store.loading && filteredMappings.length === 0">
             <td colspan="5" class="td text-center text-gray-500 py-6">
               No user-company mappings found.
             </td>
@@ -91,7 +95,7 @@
 
     <!-- Mobile Card View -->
     <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in store.mappings" :key="'card-'+(row.id || `${row.userId}-${row.companyId}-${index}`)"
+      <div v-for="(row, index) in filteredMappings" :key="'card-'+(row.id || `${row.userId}-${row.companyId}-${index}`)"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
@@ -123,7 +127,7 @@
           </el-button>
         </div>
       </div>
-      <div v-if="!store.loading && (!store.mappings || store.mappings.length === 0)" class="text-center text-gray-500 py-6">
+      <div v-if="!store.loading && filteredMappings.length === 0" class="text-center text-gray-500 py-6">
         No user-company mappings found.
       </div>
     </div>
@@ -235,6 +239,7 @@ const searchQuery = ref('')
 const selectedCompanyIds = ref([])
 const saving = ref(false)
 let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 onMounted(() => {
   store.fetchUsersWithMappingCount()
@@ -278,6 +283,37 @@ const isAllSelected = computed({
   }
 })
 
+const filteredMappings = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+
+  let rows = [...(store.mappings || [])]
+
+  if (search) {
+    rows = rows.filter((row) => {
+      return [
+        row.userName,
+        row.companyName,
+        row.companyCode,
+      ].some((value) => String(value ?? '').toLowerCase().includes(search))
+    })
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const result = String(a?.[sortColumn] ?? '').localeCompare(String(b?.[sortColumn] ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
+
 const handleSave = async () => {
   saving.value = true
   try {
@@ -291,6 +327,7 @@ const handleSave = async () => {
 }
 
 const resetFilters = () => {
+  suppressNextFilterFetch = true
   store.resetFilters()
   store.fetchUsersWithMappingCount(1)
 }
@@ -298,6 +335,11 @@ const resetFilters = () => {
 watch(
   () => ({ ...store.filters }),
   () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
     clearTimeout(liveSearchTimer)
     liveSearchTimer = setTimeout(() => {
       store.fetchUsersWithMappingCount(1)
@@ -330,20 +372,70 @@ watch(
   font-weight: 600;
 }
 
+.mapping-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.mapping-list-table {
+  width: 100%;
+  min-width: 900px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.mapping-list-table .th,
+.mapping-list-table .td,
+.mapping-list-table .mapping-table-chip,
+.mapping-list-table .action-btn,
+.mapping-list-table :deep(.el-button),
+.mapping-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 .th {
-  border: 1px solid #1e40af;
-  padding: 0.75rem 1rem;
-  white-space: nowrap;
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {
-  border: 1px solid #d1d5db;
-  padding: 0.75rem 1rem;
-  white-space: nowrap;
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.mapping-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.mapping-table-row:hover .td {
+  background-color: #eff6ff;
+}
+
+.action-btn {
+  border: none !important;
+  border-radius: 6px !important;
+  font-weight: 800 !important;
 }
 
 :deep(.el-checkbox__label) {
