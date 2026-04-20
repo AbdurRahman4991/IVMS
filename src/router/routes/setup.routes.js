@@ -110,6 +110,17 @@ export default [
     },
   },
   {
+    path: '/rack-type-lists',
+    name: 'RackType',
+    component: () => import('../../views/inventory/setup/RackTypeList.vue'),
+    meta: {
+      title: 'Rack Type List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'rackTypeToolStripMenuItem',
+      action: 'readOnly'
+    },
+  },
+  {
     path: '/financial-lists',
     name: 'Financial',
     component: () => import('../../views/inventory/setup/FinancialYearList.vue'),

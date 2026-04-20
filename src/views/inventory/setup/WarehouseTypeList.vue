@@ -299,7 +299,6 @@ function statusToActive(status) {
 
 const warehouseTypeFields = [
   { key: 'name', label: 'Warehouse Type' },
-  { key: 'code', label: 'Code' },
   { key: 'description', label: 'Description' },
   { key: 'status', label: 'Status' },
 ]

@@ -461,11 +461,11 @@ function getLocationOptionLabel(item) {
 }
 
 function isActiveStatus(status) {
-  return String(status ?? '1') === '1' || status === true
+  return String(status ?? true) === '1' || status === true || String(status).toLowerCase() === 'true'
 }
 
 function activeToStatus(active) {
-  return active ? '1' : '0'
+  return active === true
 }
 
 function statusToActive(status) {
@@ -525,20 +525,20 @@ async function saveWarehouse() {
   saving.value = true
   try {
     const payload = {
-      id: form.id,
-      warehouse_type_id: form.warehouse_type_id,
       warehouseTypeId: form.warehouse_type_id,
+      wareHouseTypeId: form.warehouse_type_id,
+      invWareHouseTypeId: form.warehouse_type_id,
       code: form.code,
       name: form.name,
-      location_id: form.location_id,
       locationId: form.location_id,
-      business_id: form.business_id,
+      cmnLocationId: form.location_id,
+      businessId: form.business_id,
       phone: form.phone,
       status: activeToStatus(form.active),
     }
 
     if (isEdit.value) {
-      await store.updateWarehouse(payload)
+      await store.updateWarehouse({ ...payload, id: form.id })
       ElMessage.success('Warehouse updated successfully!')
     } else {
       await store.addWarehouse(payload)
