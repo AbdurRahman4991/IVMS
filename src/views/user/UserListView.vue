@@ -67,6 +67,47 @@
       </div>
     </section>
 
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="user-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Username / Email / Role"
+            clearable
+            class="!w-52"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-40">
+            <el-option label="ID" value="id" />
+            <el-option label="Username" value="username" />
+            <el-option label="Email" value="email" />
+            <el-option label="Role" value="roleName" />
+            <el-option label="Status" value="status" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <div class="hidden md:block max-h-[calc(100vh-15em)] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
       <table class="min-w-full table-fixed border-collapse text-sm">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 text-[11px] uppercase font-black">
@@ -360,7 +401,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessageBox } from 'element-plus'
 import { Edit, Delete, Download, Printer, Check } from '@element-plus/icons-vue'
@@ -387,6 +428,8 @@ const selectedFilter = ref({ category: null, id: null })
 const formRef = ref(null)
 const filterComponentRef = ref(null)
 const windowWidth = ref(window.innerWidth)
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 const form = ref(getDefaultForm())
 
@@ -479,7 +522,8 @@ function buildListFilters(category = null, id = null) {
 
 async function applyCurrentFilters(page = 1) {
   const { category, id } = selectedFilter.value
-  store.filters = buildListFilters(category, id)
+  clearTimeout(liveSearchTimer)
+  Object.assign(store.filters, buildListFilters(category, id))
   await store.fetchUsers(page)
 }
 
@@ -572,6 +616,8 @@ async function refreshData() {
       filterComponentRef.value.reset()
     }
     selectedFilter.value = { category: null, id: null }
+    suppressNextFilterFetch = true
+    store.resetFilters()
     await applyCurrentFilters(1)
   } finally {
     loading.value = false
@@ -586,6 +632,13 @@ async function toggleActiveUser() {
 
 async function onSelectedItem({ category, id }) {
   selectedFilter.value = { category, id }
+  await applyCurrentFilters(1)
+}
+
+async function resetFilters() {
+  selectedFilter.value = { category: null, id: null }
+  suppressNextFilterFetch = true
+  store.resetFilters()
   await applyCurrentFilters(1)
 }
 
@@ -671,8 +724,25 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
   window.removeEventListener('resize', updateWidth)
 })
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      applyCurrentFilters(1)
+    }, 350)
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>
@@ -795,6 +865,16 @@ onBeforeUnmount(() => {
 .filter-host :deep(.is-focused .el-select__wrapper),
 .filter-host :deep(.el-select__wrapper.is-focused) {
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12), 0 8px 18px rgba(59, 130, 246, 0.12) !important;
+}
+
+.user-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.user-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .action-panel {

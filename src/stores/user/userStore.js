@@ -29,12 +29,24 @@ const extractPagination = (response, fallbackPerPage = 10) => {
     };
 };
 
+const defaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const cleanParams = (params = {}) => {
+    return Object.fromEntries(
+        Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
+    );
+};
+
 export const useUserStore = defineStore("userStore", {
     state: () => ({
         users: [],
         filterUsers: [],
         user_profile: null,
-        filters: {},
+        filters: defaultFilters(),
         filterRoles: [],
         pagination: {
             current_page: 1,
@@ -63,11 +75,11 @@ export const useUserStore = defineStore("userStore", {
             this.error = null;
 
             try {
-                const response = await userService.getUsers({
+                const response = await userService.getUsers(cleanParams({
                     PageNumber: page,
                     PageSize: this.pagination.per_page,
                     ...this.filters,
-                });
+                }));
 
                 this.users = extractItems(response);
                 this.pagination = extractPagination(response, this.pagination.per_page);
@@ -201,6 +213,10 @@ export const useUserStore = defineStore("userStore", {
         async applyFilters(filters = {}) {
             this.filters = { ...this.filters, ...filters };
             await this.fetchUsers(1);
+        },
+
+        resetFilters() {
+            Object.assign(this.filters, defaultFilters());
         },
     },
 });

@@ -6,52 +6,84 @@ const ENDPOINT = 'cmn-groups'
 
 function normalizeStatus(status) {
   if (typeof status === 'boolean') return status ? '1' : '0'
-  return String(status ?? '1') === '1' ? '1' : '0'
+  const value = String(status ?? '1').toLowerCase()
+  return value === '1' || value === 'true' || value === 'active' ? '1' : '0'
 }
 
 function normalizeGroup(group = {}) {
   return {
     ...group,
     id: group.id ?? group.Id ?? null,
-    code: group.code ?? group.group_code ?? group.groupCode ?? '',
-    name: group.name ?? group.group_name ?? group.groupName ?? '',
-    address: group.address ?? '',
-    remarks: group.remarks ?? group.note ?? '',
-    phone: group.phone ?? group.contact ?? '',
-    email: group.email ?? '',
-    web: group.web ?? '',
-    icon: group.icon ?? '',
-    description: group.description ?? '',
-    status: normalizeStatus(group.status ?? group.active ?? group.isActive),
+    code: group.code ?? group.Code ?? group.group_code ?? group.groupCode ?? group.GroupCode ?? '',
+    name: group.name ?? group.Name ?? group.group_name ?? group.groupName ?? group.GroupName ?? '',
+    address: group.address ?? group.Address ?? '',
+    remarks: group.remarks ?? group.Remarks ?? group.note ?? group.Note ?? '',
+    phone: group.phone ?? group.Phone ?? group.contact ?? group.Contact ?? group.contactNo ?? group.ContactNo ?? '',
+    email: group.email ?? group.Email ?? '',
+    web: group.web ?? group.Web ?? group.website ?? group.Website ?? '',
+    icon: group.icon ?? group.Icon ?? group.logo ?? group.Logo ?? '',
+    description: group.description ?? group.Description ?? '',
+    status: normalizeStatus(group.status ?? group.Status ?? group.active ?? group.Active ?? group.isActive ?? group.IsActive),
   }
 }
 
+function unwrapPayload(payload) {
+  return payload?.data ?? payload?.Data ?? payload ?? {}
+}
+
 function extractCollection(payload) {
+  const data = unwrapPayload(payload)
+
   if (Array.isArray(payload)) return payload
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.items)) return data.items
+  if (Array.isArray(data?.Items)) return data.Items
   if (Array.isArray(payload?.groups?.data)) return payload.groups.data
   if (Array.isArray(payload?.data?.data)) return payload.data.data
   if (Array.isArray(payload?.data)) return payload.data
   if (Array.isArray(payload?.items)) return payload.items
+  if (Array.isArray(payload?.Items)) return payload.Items
   return []
 }
 
 function extractEntity(payload) {
-  return normalizeGroup(payload?.group ?? payload?.data ?? payload?.item ?? payload)
+  const data = unwrapPayload(payload)
+  return normalizeGroup(data?.group ?? data?.Group ?? data?.item ?? data?.Item ?? data)
 }
 
 function extractPagination(payload, fallbackPerPage) {
-  const source = payload?.groups && !Array.isArray(payload.groups)
-    ? payload.groups
-    : payload?.data && !Array.isArray(payload.data)
-      ? payload.data
-      : payload
+  const data = unwrapPayload(payload)
+  let source = data && !Array.isArray(data) ? data : payload
+
+  if (data?.groups && !Array.isArray(data.groups)) {
+    source = data.groups
+  } else if (payload?.groups && !Array.isArray(payload.groups)) {
+    source = payload.groups
+  }
 
   return {
-    current_page: Number(source?.current_page ?? source?.pageNumber ?? source?.page ?? 1),
-    last_page: Number(source?.last_page ?? source?.totalPages ?? source?.pageCount ?? 1),
-    per_page: Number(source?.per_page ?? source?.pageSize ?? fallbackPerPage ?? 100),
-    total: Number(source?.total ?? source?.totalCount ?? 0),
+    current_page: Number(source?.current_page ?? source?.currentPage ?? source?.pageNumber ?? source?.PageNumber ?? source?.page ?? 1),
+    last_page: Number(source?.last_page ?? source?.lastPage ?? source?.totalPages ?? source?.TotalPages ?? source?.pageCount ?? 1),
+    per_page: Number(source?.per_page ?? source?.perPage ?? source?.pageSize ?? source?.PageSize ?? fallbackPerPage ?? 100),
+    total: Number(source?.total ?? source?.totalCount ?? source?.TotalCount ?? extractCollection(payload).length ?? 0),
+    has_previous_page: Boolean(source?.hasPreviousPage ?? source?.HasPreviousPage ?? false),
+    has_next_page: Boolean(source?.hasNextPage ?? source?.HasNextPage ?? false),
   }
+}
+
+function extractErrors(err) {
+  return err.response?.data?.validationErrors
+    ?? err.response?.data?.ValidationErrors
+    ?? err.response?.data?.errors
+    ?? err.response?.data?.Errors
+    ?? {}
+}
+
+function extractErrorMessage(err, fallback) {
+  return err.response?.data?.message
+    ?? err.response?.data?.Message
+    ?? err.message
+    ?? fallback
 }
 
 export const useCompanyGroupStore = defineStore('companyGroup', {
@@ -66,6 +98,8 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
       last_page: 1,
       per_page: 100,
       total: 0,
+      has_previous_page: false,
+      has_next_page: false,
     },
   }),
 
@@ -96,7 +130,7 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
         this.pagination = extractPagination(res.data, this.pagination.per_page)
         return this.groups
       } catch (err) {
-        this.error = err.response?.data?.message || err.message || 'Failed to fetch company groups'
+        this.error = extractErrorMessage(err, 'Failed to fetch company groups')
         toastr.error(this.error)
         throw err
       } finally {
@@ -116,7 +150,7 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
         const res = await api.get(`${ENDPOINT}/${id}`)
         return extractEntity(res.data)
       } catch (err) {
-        this.error = err.response?.data?.message || err.message || 'Failed to load company group'
+        this.error = extractErrorMessage(err, 'Failed to load company group')
         toastr.error(this.error)
         throw err
       }
@@ -129,13 +163,15 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
       try {
         const res = await api.post(ENDPOINT, payload)
         const newGroup = extractEntity(res.data)
-        this.setGroups([newGroup, ...this.groups])
+        if (newGroup.id || newGroup.name) {
+          this.setGroups([newGroup, ...this.groups])
+        }
         this.pagination.total += 1
         toastr.success('Company Group created successfully')
         return newGroup
       } catch (err) {
-        this.errors = err.response?.data?.errors || {}
-        this.error = err.response?.data?.message || err.message || 'Failed to create company group'
+        this.errors = extractErrors(err)
+        this.error = extractErrorMessage(err, 'Failed to create company group')
         toastr.error(this.error)
         throw err
       } finally {
@@ -148,9 +184,13 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
       this.clearErrors()
 
       try {
-        const res = await api.patch(`${ENDPOINT}/${payload.id}`, payload)
-        const updatedGroup = extractEntity(res.data)
-        const index = this.groups.findIndex((group) => group.id === payload.id)
+        const { id, ...body } = payload
+        const res = await api.patch(`${ENDPOINT}/${id}`, body)
+        const responseGroup = extractEntity(res.data)
+        const updatedGroup = responseGroup.id || responseGroup.name
+          ? { ...normalizeGroup(body), ...responseGroup, id: responseGroup.id ?? id }
+          : { ...normalizeGroup(body), id }
+        const index = this.groups.findIndex((group) => group.id === id)
 
         if (index !== -1) {
           const nextGroups = [...this.groups]
@@ -163,8 +203,8 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
         toastr.success('Company Group updated successfully')
         return updatedGroup
       } catch (err) {
-        this.errors = err.response?.data?.errors || {}
-        this.error = err.response?.data?.message || err.message || 'Failed to update company group'
+        this.errors = extractErrors(err)
+        this.error = extractErrorMessage(err, 'Failed to update company group')
         toastr.error(this.error)
         throw err
       } finally {
@@ -182,8 +222,8 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
         this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0)
         toastr.success('Company Group deleted successfully')
       } catch (err) {
-        this.errors = err.response?.data?.errors || {}
-        this.error = err.response?.data?.message || err.message || 'Failed to delete company group'
+        this.errors = extractErrors(err)
+        this.error = extractErrorMessage(err, 'Failed to delete company group')
         toastr.error(this.error)
         throw err
       } finally {
