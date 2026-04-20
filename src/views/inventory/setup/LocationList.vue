@@ -5,12 +5,12 @@
 
       <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
-          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button 
-            v-can:add="'locationToolStripMenuItem'" 
-            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" 
+          <el-button
+            v-can:add="'locationToolStripMenuItem'"
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex"
             @click="openModal()"
           >
             + Add {{ title }}
@@ -19,58 +19,107 @@
       </div>
     </div>
 
-    <!-- Table -->
-    <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="location-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Location / Address / City"
+            clearable
+            class="!w-56"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Location" value="location" />
+            <el-option label="Address" value="locationAddress" />
+            <el-option label="City" value="city" />
+            <el-option label="District" value="district" />
+            <el-option label="Country" value="country" />
+            <el-option label="Status" value="status" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <!-- Table Section (Desktop) -->
+    <div v-loading="store.loading" class="location-table-shell hidden md:block mt-2">
+      <table class="location-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[70px] text-center">SL</th>
-            <th v-for="f in locationFields" :key="f.key" class="th">
+            <th class="th w-[80px] text-center border-gray-100">SL</th>
+            <th v-for="f in locationFields" :key="f.key" class="th border-gray-100">
               {{ f.label }}
             </th>
-            <th class="th w-[120px] text-center">Action</th>
+            <th class="th w-[130px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in (store.locations ?? [])" :key="row.id ?? index">
-            <td class="td text-center font-semibold">
-              {{ index + 1 }}
+          <tr v-for="(row, index) in filteredLocations" :key="row.id ?? index" class="location-table-row">
+            <td class="td text-center font-semibold text-gray-600">
+              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in locationFields" :key="f.key" class="td font-mono">
+            <td v-for="f in locationFields" :key="f.key" class="td">
               <template v-if="f.key === 'status'">
                 <span
-                  :class="String(row?.status) === '1'
-                    ? 'text-green-600 font-bold'
-                    : 'text-red-600 font-bold'"
+                  class="location-table-chip px-3 py-1 rounded-full font-semibold"
+                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                 >
-                  {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
                 </span>
               </template>
 
+              <template v-else-if="f.key === 'location'">
+                <span class="font-semibold text-slate-800">{{ getLocationName(row) }}</span>
+              </template>
+
+              <template v-else-if="f.key === 'locationAddress'">
+                {{ getLocationAddress(row) }}
+              </template>
+
               <template v-else>
-                {{ row?.[f.key] ?? '' }}
+                {{ row?.[f.key] ?? 'N/A' }}
               </template>
             </td>
 
             <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Location" placement="top">
-                  <el-button 
+                  <el-button
                     v-can:edit="'locationToolStripMenuItem'"
-                    size="small" 
+                    size="small"
                     :icon="Edit"
-                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="openModal(row)"
                   />
                 </el-tooltip>
                 <el-tooltip content="Delete Location" placement="top">
-                  <el-button 
+                  <el-button
                     v-can:delete="'locationToolStripMenuItem'"
-                    size="small" 
+                    size="small"
                     :icon="Delete"
-                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="handleDelete(row.id)"
                   />
                 </el-tooltip>
@@ -78,13 +127,59 @@
             </td>
           </tr>
 
-          <tr v-if="!store.locations || store.locations.length === 0">
+          <tr v-if="!store.loading && filteredLocations.length === 0">
             <td :colspan="locationFields.length + 2" class="td text-center text-gray-500 py-6">
               No locations found.
             </td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <!-- Mobile Card View -->
+    <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
+      <div v-for="(row, index) in filteredLocations" :key="'card-'+(row.id ?? index)"
+           class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
+        <div class="flex justify-between items-start">
+          <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
+          <span :class="isActiveStatus(row?.status) ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
+            {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+
+        <div class="flex flex-col">
+          <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ getLocationName(row) }}</h3>
+          <p v-if="getLocationAddress(row) !== 'N/A'" class="text-xs text-gray-500 line-clamp-2 mt-1">{{ getLocationAddress(row) }}</p>
+          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">
+            {{ [row?.city, row?.district, row?.country].filter(Boolean).join(', ') || 'N/A' }}
+          </p>
+        </div>
+
+        <div class="mt-2 flex justify-end gap-2 border-t pt-3">
+          <el-button
+            v-can:edit="'locationToolStripMenuItem'"
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
+            @click="openModal(row)"
+          >
+            Edit
+          </el-button>
+          <el-button
+            v-can:delete="'locationToolStripMenuItem'"
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
+            @click="handleDelete(row.id)"
+          >
+            Delete
+          </el-button>
+        </div>
+      </div>
+
+      <div v-if="!store.loading && filteredLocations.length === 0" class="text-center text-gray-500 py-6">
+        No locations found.
+      </div>
     </div>
 
     <!-- Pagination -->
@@ -99,11 +194,25 @@
       />
     </div>
 
-    <!-- MODAL (design same, fields replaced) -->
+    <!-- Mobile FAB -->
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'locationToolStripMenuItem'">
+      <button
+        @click="openModal()"
+        class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
+        style="background-color: var(--add-btn-bg) !important;"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[var(--add-btn-color)]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- MODAL -->
     <el-dialog
       :title="isEdit ? 'Edit Location' : 'Add Location'"
       v-model="isModalOpen"
-      width="760px"
+      width="95%"
+      :style="{ maxWidth: '760px' }"
       class="location-dialog"
       :close-on-click-modal="false"
       @close="handleDialogClose"
@@ -112,61 +221,20 @@
         ref="formRef"
         :model="form"
         :rules="rules"
-        label-width="120px"
+        label-width="140px"
+        label-position="top"
         class="location-form"
       >
         <div class="form-card">
           <el-row :gutter="16">
-            <el-col :xs="24" :md="24">
-              <!-- ✅ ছবির মতো fields -->
-
-              <el-form-item label="Location" prop="locationToolStripMenuItem">
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Location" prop="location">
                 <el-input v-model="form.location" placeholder="House-17" />
               </el-form-item>
+              <p v-if="store.errors?.location" class="text-xs text-red-500 mt-1">{{ store.errors.location[0] }}</p>
+            </el-col>
 
-              <el-form-item label="Address" prop="address">
-                <el-input
-                  v-model="form.address"
-                  placeholder="House-17, Sector-5, Uttara, Dhaka-1230"
-                />
-              </el-form-item>
-
-              <el-form-item label="VAT Number" prop="vat_number">
-                <el-input v-model="form.vat_number" placeholder="Enter VAT Number" />
-              </el-form-item>
-
-              <el-form-item label="TIN Number" prop="tin_number">
-                <el-input v-model="form.tin_number" placeholder="Enter TIN Number" />
-              </el-form-item>
-
-              <el-form-item label="Street" prop="street">
-                <el-input v-model="form.street" placeholder="Enter Street" />
-              </el-form-item>
-
-              <el-form-item label="Block" prop="block">
-                <el-input v-model="form.block" placeholder="Enter Block" />
-              </el-form-item>
-
-              <el-form-item label="Zip Code" prop="zip_code">
-                <el-input v-model="form.zip_code" placeholder="0" />
-              </el-form-item>
-
-              <el-form-item label="Thana" prop="thana">
-                <el-input v-model="form.thana" placeholder="Enter Thana" />
-              </el-form-item>
-
-              <el-form-item label="City" prop="city">
-                <el-input v-model="form.city" placeholder="Enter City" />
-              </el-form-item>
-
-              <el-form-item label="District" prop="district">
-                <el-input v-model="form.district" placeholder="Enter District" />
-              </el-form-item>
-
-              <el-form-item label="Division" prop="division">
-                <el-input v-model="form.division" placeholder="Enter Division" />
-              </el-form-item>
-
+            <el-col :xs="24" :md="12">
               <el-form-item label="Country" prop="country">
                 <el-select v-model="form.country" class="w-full" placeholder="Select Country" filterable>
                   <el-option label="Bangladesh" value="Bangladesh" />
@@ -176,12 +244,77 @@
                   <el-option label="Sri Lanka" value="Sri Lanka" />
                 </el-select>
               </el-form-item>
+              <p v-if="store.errors?.country" class="text-xs text-red-500 mt-1">{{ store.errors.country[0] }}</p>
+            </el-col>
 
-              <!-- Active ? (maps to status) -->
-              <el-form-item label="" prop="active">
-                <el-checkbox v-model="form.active">Active ?</el-checkbox>
+            <el-col :span="24">
+              <el-form-item label="Address" prop="address">
+                <el-input
+                  v-model="form.address"
+                  placeholder="House-17, Sector-5, Uttara, Dhaka-1230"
+                />
               </el-form-item>
+              <p v-if="store.errors?.address" class="text-xs text-red-500 mt-1">{{ store.errors.address[0] }}</p>
+            </el-col>
 
+            <el-col :xs="24" :md="12">
+              <el-form-item label="VAT Number" prop="vat_number">
+                <el-input v-model="form.vat_number" placeholder="Enter VAT Number" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="TIN Number" prop="tin_number">
+                <el-input v-model="form.tin_number" placeholder="Enter TIN Number" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Street" prop="street">
+                <el-input v-model="form.street" placeholder="Enter Street" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Block" prop="block">
+                <el-input v-model="form.block" placeholder="Enter Block" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Zip Code" prop="zip_code">
+                <el-input v-model="form.zip_code" placeholder="0" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Thana" prop="thana">
+                <el-input v-model="form.thana" placeholder="Enter Thana" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="City" prop="city">
+                <el-input v-model="form.city" placeholder="Enter City" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="District" prop="district">
+                <el-input v-model="form.district" placeholder="Enter District" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Division" prop="division">
+                <el-input v-model="form.division" placeholder="Enter Division" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Active ?" prop="active">
+                <el-checkbox v-model="form.active"></el-checkbox>
+              </el-form-item>
             </el-col>
           </el-row>
         </div>
@@ -189,10 +322,10 @@
 
       <template #footer>
         <el-tooltip content="Cancel and Close" placement="top">
-          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update Location' : 'Save Location'" placement="top">
-          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" type="primary" @click="saveLocation" :loading="saving">
+          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveLocation" :loading="saving">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </el-tooltip>
@@ -202,7 +335,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useLocationStore } from '@/stores/inventory/setup/locationStore'
@@ -214,8 +347,9 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
-/** ✅ New form (image fields) */
 const form = reactive({
   id: null,
   location: '',
@@ -230,35 +364,91 @@ const form = reactive({
   district: '',
   division: '',
   country: 'Bangladesh',
-  active: true, // UI checkbox
+  active: true,
 })
 
-/** ✅ Active checkbox → status 1/0 for backend */
-function activeToStatus(active) {
-  return active ? '1' : '0'
-}
-function statusToActive(status) {
-  return String(status ?? '1') === '1'
-}
-
-/** ✅ validation rules */
 const rules = {
   location: [{ required: true, message: 'Location is required', trigger: 'blur' }],
   address: [{ required: true, message: 'Address is required', trigger: 'blur' }],
   country: [{ required: true, message: 'Country is required', trigger: 'change' }],
 }
 
-/** ✅ table fields (আপনার backend key অনুযায়ী change করবেন) */
 const locationFields = [
-  { key: 'locationToolStripMenuItem', label: 'Location' },
-  { key: 'address', label: 'Address' },
-  { key: 'vat_number', label: 'VAT' },
-  { key: 'tin_number', label: 'TIN' },
+  { key: 'location', label: 'Location' },
+  { key: 'locationAddress', label: 'Address' },
   { key: 'city', label: 'City' },
   { key: 'district', label: 'District' },
   { key: 'country', label: 'Country' },
   { key: 'status', label: 'Status' },
 ]
+
+const filteredLocations = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+
+  let rows = [...(store.locations || [])]
+
+  if (search) {
+    rows = rows.filter((row) => {
+      return [
+        getLocationName(row),
+        getLocationAddress(row),
+        row?.city,
+        row?.district,
+        row?.country,
+        isActiveStatus(row?.status) ? 'active' : 'inactive',
+      ].some((value) => String(value ?? '').toLowerCase().includes(search))
+    })
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const aValue = sortColumn === 'status'
+        ? (isActiveStatus(a?.status) ? 'active' : 'inactive')
+        : sortColumn === 'location'
+          ? getLocationName(a)
+          : sortColumn === 'locationAddress'
+            ? getLocationAddress(a)
+          : a?.[sortColumn]
+      const bValue = sortColumn === 'status'
+        ? (isActiveStatus(b?.status) ? 'active' : 'inactive')
+        : sortColumn === 'location'
+          ? getLocationName(b)
+          : sortColumn === 'locationAddress'
+            ? getLocationAddress(b)
+          : b?.[sortColumn]
+      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
+
+function getLocationName(row) {
+  return row?.location || row?.name || row?.locationName || 'N/A'
+}
+
+function getLocationAddress(row) {
+  return row?.locationAddress || row?.address || 'N/A'
+}
+
+function isActiveStatus(status) {
+  return String(status ?? '1') === '1' || status === true
+}
+
+function activeToStatus(active) {
+  return active ? '1' : '0'
+}
+
+function statusToActive(status) {
+  return isActiveStatus(status)
+}
 
 function resetForm() {
   form.id = null
@@ -289,8 +479,8 @@ function openModal(item = null) {
   if (item) {
     isEdit.value = true
     form.id = item.id ?? null
-    form.location = item.location ?? ''
-    form.address = item.address ?? ''
+    form.location = item.location ?? item.name ?? item.locationName ?? ''
+    form.address = item.locationAddress ?? item.address ?? ''
     form.vat_number = item.vat_number ?? ''
     form.tin_number = item.tin_number ?? ''
     form.street = item.street ?? ''
@@ -313,6 +503,12 @@ function onPageChange(page) {
   store.fetchLocations(page)
 }
 
+async function resetFilters() {
+  suppressNextFilterFetch = true
+  store.resetFilters()
+  await store.fetchLocations(1)
+}
+
 async function saveLocation() {
   if (!formRef.value) return
 
@@ -325,6 +521,7 @@ async function saveLocation() {
       id: form.id,
       location: form.location,
       address: form.address,
+      locationAddress: form.address,
       vat_number: form.vat_number,
       tin_number: form.tin_number,
       street: form.street,
@@ -376,9 +573,98 @@ const handleDelete = async (id) => {
 onMounted(async () => {
   await store.fetchLocations(1)
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchLocations(1)
+    }, 350)
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>
+.location-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.location-list-table {
+  width: 100%;
+  min-width: 900px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.location-list-table .th,
+.location-list-table .td,
+.location-list-table .location-table-chip,
+.location-list-table :deep(.el-button),
+.location-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.location-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.location-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.th {
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
+}
+
+.td {
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.location-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.location-table-row:hover .td {
+  background-color: #eff6ff;
+}
+
 .location-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
 }

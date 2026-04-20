@@ -1,17 +1,16 @@
 <template>
   <div class="mob">
-    <!-- Header Section -->
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Warehouse Lists</h2>
 
       <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
-          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
-          <el-button 
-            v-can:add="'warehouseToolStripMenuItem'" 
-            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" 
+          <el-button
+            v-can:add="'warehouseToolStripMenuItem'"
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex"
             @click="openModal()"
           >
             + Add {{ title }}
@@ -20,38 +19,89 @@
       </div>
     </div>
 
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="warehouse-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Code / Name / Type / Location"
+            clearable
+            class="!w-56"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Code" value="code" />
+            <el-option label="Name" value="name" />
+            <el-option label="Warehouse Type" value="warehouseType" />
+            <el-option label="Location" value="location" />
+            <el-option label="Phone" value="phone" />
+            <el-option label="Status" value="status" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table Section (Desktop) -->
-    <div v-loading="store.loading" class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div v-loading="store.loading" class="warehouse-table-shell hidden md:block mt-2">
+      <table class="warehouse-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[70px] text-center">SL</th>
-            <th v-for="f in warehouseFields" :key="f.key" class="th">
+            <th class="th w-[80px] text-center border-gray-100">SL</th>
+            <th v-for="f in warehouseFields" :key="f.key" class="th border-gray-100">
               {{ f.label }}
             </th>
-            <th class="th w-[130px] text-center">Action</th>
+            <th class="th w-[130px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in store.warehouses" :key="row.id || index">
-            <td class="td text-center font-semibold">
+          <tr v-for="(row, index) in filteredWarehouses" :key="row.id ?? index" class="warehouse-table-row">
+            <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in warehouseFields" :key="f.key" class="td font-mono">
-              <!-- Status -->
+            <td v-for="f in warehouseFields" :key="f.key" class="td">
               <template v-if="f.key === 'status'">
                 <span
-                  :class="String(row?.status) === '1'
-                    ? 'text-green-600 font-bold'
-                    : 'text-red-600 font-bold'"
+                  class="warehouse-table-chip px-3 py-1 rounded-full font-semibold"
+                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                 >
-                  {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
                 </span>
               </template>
 
-              <!-- Other -->
+              <template v-else-if="f.key === 'name'">
+                <span class="font-semibold text-slate-800">{{ getWarehouseName(row) }}</span>
+              </template>
+
+              <template v-else-if="f.key === 'warehouseType'">
+                {{ getWarehouseTypeName(row) }}
+              </template>
+
+              <template v-else-if="f.key === 'location'">
+                {{ getLocationName(row) }}
+              </template>
+
               <template v-else>
                 {{ row?.[f.key] ?? 'N/A' }}
               </template>
@@ -60,20 +110,20 @@
             <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit Warehouse" placement="top">
-                  <el-button 
+                  <el-button
                     v-can:edit="'warehouseToolStripMenuItem'"
-                    size="small" 
+                    size="small"
                     :icon="Edit"
-                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="openModal(row)"
                   />
                 </el-tooltip>
                 <el-tooltip content="Delete Warehouse" placement="top">
-                  <el-button 
+                  <el-button
                     v-can:delete="'warehouseToolStripMenuItem'"
-                    size="small" 
+                    size="small"
                     :icon="Delete"
-                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
+                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="handleDelete(row.id)"
                   />
                 </el-tooltip>
@@ -81,7 +131,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.loading && (!store.warehouses || store.warehouses.length === 0)">
+          <tr v-if="!store.loading && filteredWarehouses.length === 0">
             <td :colspan="warehouseFields.length + 2" class="td text-center text-gray-500 py-6">
               No warehouses found.
             </td>
@@ -92,34 +142,37 @@
 
     <!-- Mobile Card View -->
     <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in store.warehouses" :key="'card-'+(row.id || index)"
+      <div v-for="(row, index) in filteredWarehouses" :key="'card-'+(row.id ?? index)"
         class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
-        
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
-          <span :class="String(row?.status) === '1' ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
-            {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+          <span :class="isActiveStatus(row?.status) ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
+            {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
           </span>
         </div>
 
         <div class="flex flex-col">
-          <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight">{{ row.name }}</h3>
-          <p class="text-xs font-bold text-blue-500 uppercase tracking-widest mt-0.5">{{ row.code }}</p>
+          <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ getWarehouseName(row) }}</h3>
+          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">{{ row?.code || 'N/A' }}</p>
         </div>
 
         <div class="grid grid-cols-2 gap-y-2 gap-x-1 border-t pt-2">
           <div class="flex flex-col">
+            <span class="text-[10px] font-bold text-gray-400 uppercase">Type</span>
+            <span class="text-xs font-semibold text-gray-700">{{ getWarehouseTypeName(row) }}</span>
+          </div>
+          <div class="flex flex-col">
             <span class="text-[10px] font-bold text-gray-400 uppercase">Location</span>
-            <span class="text-xs font-semibold text-gray-700">{{ row.location_name ?? 'N/A' }}</span>
+            <span class="text-xs font-semibold text-gray-700">{{ getLocationName(row) }}</span>
           </div>
           <div class="flex flex-col">
             <span class="text-[10px] font-bold text-gray-400 uppercase">Phone</span>
-            <span class="text-xs font-semibold text-gray-700">{{ row.phone ?? 'N/A' }}</span>
+            <span class="text-xs font-semibold text-gray-700">{{ row?.phone ?? 'N/A' }}</span>
           </div>
         </div>
 
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
-          <el-button 
+          <el-button
             v-can:edit="'warehouseToolStripMenuItem'"
             size="small"
             class="border-none font-bold shadow-sm"
@@ -128,7 +181,7 @@
           >
             Edit
           </el-button>
-          <el-button 
+          <el-button
             v-can:delete="'warehouseToolStripMenuItem'"
             size="small"
             class="border-none font-bold shadow-sm"
@@ -138,6 +191,10 @@
             Delete
           </el-button>
         </div>
+      </div>
+
+      <div v-if="!store.loading && filteredWarehouses.length === 0" class="text-center text-gray-500 py-6">
+        No warehouses found.
       </div>
     </div>
 
@@ -155,13 +212,13 @@
 
     <!-- Mobile FAB -->
     <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'warehouseToolStripMenuItem'">
-        <button
-            @click="openModal()"
-            class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
-            style="background-color: var(--add-btn-bg) !important;"
-        >
-            <el-icon class="text-xl font-black text-[var(--add-btn-color)]"><Plus /></el-icon>
-        </button>
+      <button
+        @click="openModal()"
+        class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
+        style="background-color: var(--add-btn-bg) !important;"
+      >
+        <el-icon class="text-xl font-black text-[var(--add-btn-color)]"><Plus /></el-icon>
+      </button>
     </div>
 
     <!-- MODAL -->
@@ -185,47 +242,79 @@
         <div class="form-card">
           <el-row :gutter="16">
             <el-col :xs="24" :md="12">
-              <el-form-item label="Type" prop="warehouse_type_id">
-                <el-select v-model="form.warehouse_type_id" placeholder="Select type" class="w-full" filterable>
-                  <el-option v-for="t in store.warehouseTypesForDropdown" :key="t.id" :label="t.name" :value="t.id" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :md="12">
               <el-form-item label="Code" prop="code">
                 <el-input v-model="form.code" placeholder="W-001" />
               </el-form-item>
+              <p v-if="store.errors?.code" class="text-xs text-red-500 mt-1">{{ store.errors.code[0] }}</p>
             </el-col>
-            <el-col :xs="24" :md="24">
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Phone" prop="phone">
+                <el-input v-model="form.phone" placeholder="Enter phone" />
+              </el-form-item>
+            </el-col>
+
+            <el-col :span="24">
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Warehouse Name" />
               </el-form-item>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1">{{ store.errors.name[0] }}</p>
             </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Warehouse Type" prop="warehouse_type_id">
+                <el-select
+                  v-model="form.warehouse_type_id"
+                  placeholder="Select warehouse type"
+                  class="w-full"
+                  filterable
+                  clearable
+                  :loading="store.dropdownLoading"
+                >
+                  <el-option
+                    v-for="t in store.warehouseTypesForDropdown"
+                    :key="t.id"
+                    :label="getWarehouseTypeOptionLabel(t)"
+                    :value="t.id"
+                  />
+                </el-select>
+              </el-form-item>
+              <p v-if="store.errors?.warehouse_type_id" class="text-xs text-red-500 mt-1">{{ store.errors.warehouse_type_id[0] }}</p>
+            </el-col>
+
             <el-col :xs="24" :md="12">
               <el-form-item label="Location" prop="location_id">
-                <el-select v-model="form.location_id" placeholder="Select location" class="w-full" filterable>
-                  <el-option v-for="l in store.locations" :key="l.id" :label="l.name" :value="l.id" />
+                <el-select
+                  v-model="form.location_id"
+                  placeholder="Select location"
+                  class="w-full"
+                  filterable
+                  clearable
+                  :loading="store.dropdownLoading"
+                >
+                  <el-option
+                    v-for="l in store.locations"
+                    :key="l.id"
+                    :label="getLocationOptionLabel(l)"
+                    :value="l.id"
+                  />
                 </el-select>
               </el-form-item>
+              <p v-if="store.errors?.location_id" class="text-xs text-red-500 mt-1">{{ store.errors.location_id[0] }}</p>
             </el-col>
-            <el-col :xs="24" :md="12">
-              <el-form-item label="Business" prop="business_id">
-                <el-select v-model="form.business_id" placeholder="Select business" class="w-full" filterable>
-                  <el-option v-for="b in store.businesses" :key="b.id" :label="b.name" :value="b.id" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :md="12">
-              <el-form-item label="Phone" prop="phone">
-                <el-input v-model="form.phone" />
-              </el-form-item>
-            </el-col>
-            <el-col :xs="24" :md="12">
-              <el-form-item label="Status" prop="status">
-                <el-radio-group v-model="form.status">
-                  <el-radio label="1">Active</el-radio>
-                  <el-radio label="0">Inactive</el-radio>
-                </el-radio-group>
+
+            <el-col :span="24">
+              <el-form-item label="Status" prop="active">
+                <div class="flex items-center gap-3">
+                  <el-switch
+                    v-model="form.active"
+                    inline-prompt
+                    active-text="ON"
+                    inactive-text="OFF"
+                    style="--el-switch-on-color: var(--save-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
+                  />
+                  <p class="font-semibold text-slate-800">{{ form.active ? 'Active Warehouse' : 'Inactive Warehouse' }}</p>
+                </div>
               </el-form-item>
             </el-col>
           </el-row>
@@ -247,11 +336,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
-import { issueReturnRules } from '@/validation/Rules'
 
 const store = useWarehouseStore()
 const title = 'Warehouse'
@@ -260,7 +348,8 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
-const rules = issueReturnRules
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 const form = reactive({
   id: null,
@@ -270,15 +359,118 @@ const form = reactive({
   location_id: null,
   business_id: null,
   phone: '',
-  status: '1',
+  active: true,
 })
+
+const rules = {
+  code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
+  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  warehouse_type_id: [{ required: true, message: 'Warehouse type is required', trigger: 'change' }],
+  location_id: [{ required: true, message: 'Location is required', trigger: 'change' }],
+}
 
 const warehouseFields = [
   { key: 'code', label: 'Code' },
   { key: 'name', label: 'Name' },
-  { key: 'location_name', label: 'Location' },
+  { key: 'warehouseType', label: 'Warehouse Type' },
+  { key: 'location', label: 'Location' },
+  { key: 'phone', label: 'Phone' },
   { key: 'status', label: 'Status' },
 ]
+
+const filteredWarehouses = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+
+  let rows = [...(store.warehouses || [])]
+
+  if (search) {
+    rows = rows.filter((row) => {
+      return [
+        row?.code,
+        getWarehouseName(row),
+        getWarehouseTypeName(row),
+        getLocationName(row),
+        row?.phone,
+        isActiveStatus(row?.status) ? 'active' : 'inactive',
+      ].some((value) => String(value ?? '').toLowerCase().includes(search))
+    })
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const aValue = getSortableValue(a, sortColumn)
+      const bValue = getSortableValue(b, sortColumn)
+      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
+
+function getSortableValue(row, key) {
+  if (key === 'name') return getWarehouseName(row)
+  if (key === 'warehouseType') return getWarehouseTypeName(row)
+  if (key === 'location') return getLocationName(row)
+  if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
+  return row?.[key]
+}
+
+function getWarehouseName(row) {
+  return row?.name || row?.warehouseName || row?.wareHouseName || 'N/A'
+}
+
+function getWarehouseTypeId(row) {
+  return row?.warehouse_type_id || row?.warehouseTypeId || row?.wareHouseTypeId || row?.invWareHouseTypeId || null
+}
+
+function getLocationId(row) {
+  return row?.location_id || row?.locationId || row?.cmnLocationId || null
+}
+
+function getWarehouseTypeName(row) {
+  const directName = row?.warehouse_type_name || row?.warehouseTypeName || row?.wareHouseTypeName || row?.type_name
+  if (directName) return directName
+
+  const id = getWarehouseTypeId(row)
+  const type = store.warehouseTypesForDropdown.find((item) => item.id === id)
+  return type ? getWarehouseTypeOptionLabel(type) : 'N/A'
+}
+
+function getLocationName(row) {
+  const directName = row?.location_name || row?.locationName || row?.location || row?.cmnLocationName
+  if (directName) return directName
+
+  const id = getLocationId(row)
+  const location = store.locations.find((item) => item.id === id)
+  return location ? getLocationOptionLabel(location) : 'N/A'
+}
+
+function getWarehouseTypeOptionLabel(item) {
+  return item?.name || item?.warehouseTypeName || item?.code || `Type #${item?.id}`
+}
+
+function getLocationOptionLabel(item) {
+  return item?.location || item?.locationName || item?.name || item?.locationAddress || `Location #${item?.id}`
+}
+
+function isActiveStatus(status) {
+  return String(status ?? '1') === '1' || status === true
+}
+
+function activeToStatus(active) {
+  return active ? '1' : '0'
+}
+
+function statusToActive(status) {
+  return isActiveStatus(status)
+}
 
 function resetForm() {
   form.id = null
@@ -288,7 +480,7 @@ function resetForm() {
   form.location_id = null
   form.business_id = null
   form.phone = ''
-  form.status = '1'
+  form.active = true
   formRef.value?.clearValidate?.()
 }
 
@@ -301,14 +493,14 @@ function openModal(item = null) {
   resetForm()
   if (item) {
     isEdit.value = true
-    form.id = item.id
-    form.warehouse_type_id = item.warehouse_type_id
-    form.code = item.code
-    form.name = item.name
-    form.location_id = item.location_id
-    form.business_id = item.business_id
-    form.phone = item.phone
-    form.status = String(item.status ?? '1')
+    form.id = item.id ?? null
+    form.warehouse_type_id = getWarehouseTypeId(item)
+    form.code = item.code ?? ''
+    form.name = getWarehouseName(item) === 'N/A' ? '' : getWarehouseName(item)
+    form.location_id = getLocationId(item)
+    form.business_id = item.business_id ?? item.businessId ?? null
+    form.phone = item.phone ?? ''
+    form.active = statusToActive(item.status)
   } else {
     isEdit.value = false
   }
@@ -319,6 +511,12 @@ function onPageChange(page) {
   store.fetchWarehouses(page)
 }
 
+async function resetFilters() {
+  suppressNextFilterFetch = true
+  store.resetFilters()
+  await store.fetchWarehouses(1)
+}
+
 async function saveWarehouse() {
   if (!formRef.value) return
   const valid = await formRef.value.validate().catch(() => false)
@@ -326,7 +524,19 @@ async function saveWarehouse() {
 
   saving.value = true
   try {
-    const payload = { ...form }
+    const payload = {
+      id: form.id,
+      warehouse_type_id: form.warehouse_type_id,
+      warehouseTypeId: form.warehouse_type_id,
+      code: form.code,
+      name: form.name,
+      location_id: form.location_id,
+      locationId: form.location_id,
+      business_id: form.business_id,
+      phone: form.phone,
+      status: activeToStatus(form.active),
+    }
+
     if (isEdit.value) {
       await store.updateWarehouse(payload)
       ElMessage.success('Warehouse updated successfully!')
@@ -335,6 +545,7 @@ async function saveWarehouse() {
       ElMessage.success('Warehouse added successfully!')
     }
     isModalOpen.value = false
+    resetForm()
     await store.fetchWarehouses(store.pagination?.current_page ?? 1)
   } catch (e) {
     ElMessage.error(e?.message || 'Something went wrong!')
@@ -361,28 +572,102 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  await store.fetchWarehouses(1)
-  await store.fetchLocations?.()
-  await store.fetchBusinesses?.()
-  // and other dropdown data if needed
+  await Promise.all([
+    store.fetchWarehouses(1),
+    store.fetchWarehouseTypes(),
+    store.fetchLocations(),
+  ])
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchWarehouses(1)
+    }, 350)
+  },
+  { deep: true }
+)
 </script>
 
 <style scoped>
+.warehouse-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.warehouse-list-table {
+  width: 100%;
+  min-width: 900px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.warehouse-list-table .th,
+.warehouse-list-table .td,
+.warehouse-list-table .warehouse-table-chip,
+.warehouse-list-table :deep(.el-button),
+.warehouse-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.warehouse-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.warehouse-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .th {
-    border: 1px solid #e2e8f0;
-    padding: 0.75rem 1rem;
-    background-color: var(--table-header-bg);
-    color: var(--table-header-color);
-    text-transform: uppercase;
-    font-weight: 700;
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {
-    border: 1px solid #f1f5f9;
-    padding: 0.75rem 1rem;
-    background-color: var(--table-body-bg);
-    color: var(--table-body-color);
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.warehouse-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.warehouse-table-row:hover .td {
+  background-color: #eff6ff;
 }
 
 .form-card {
