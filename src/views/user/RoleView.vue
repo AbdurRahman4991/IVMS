@@ -145,11 +145,13 @@
     <div v-if="pagination.total > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next, jumper"
         :current-page="pagination.current_page"
         :page-size="pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
         :total="pagination.total"
         @current-change="handlePageChange"
+        @size-change="handlePageSizeChange"
       />
     </div>
 
@@ -828,6 +830,10 @@ async function confirmDelete(role = {}) {
 
 function handlePageChange(page) {
   roleStore.fetchRoles(page)
+}
+
+function handlePageSizeChange(size) {
+  roleStore.filters.PageSize = size
 }
 
 function resetFilters() {

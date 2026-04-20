@@ -462,7 +462,7 @@ async function saveGroup() {
     const payload = {
       id: form.id,
       name: form.name.trim(),
-      status: String(form.status ?? '1'),
+      status: String(form.status ?? '1') === '1',
     }
 
     if (form.code?.trim()) payload.code = form.code.trim()
