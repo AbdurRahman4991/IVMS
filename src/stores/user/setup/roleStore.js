@@ -1,127 +1,346 @@
-import { defineStore } from "pinia";
-import api from "../../../plugins/axios";
-import toastr from "toastr";
-import { useAuthStore } from "../auth";
+import { defineStore } from 'pinia'
+import toastr from 'toastr'
+import roleService from '@/services/roleService'
 
-const normalizeRole = (role = {}) => ({
+const truthy = (value) => value === true || value === 1 || value === '1' || value === 'true' || value === 'True'
+
+const countActiveRolePermissions = (permissions = []) => {
+  if (!Array.isArray(permissions)) return 0
+  return permissions.filter(permission => {
+    return truthy(permission.rp_add ?? permission.rpAdd ?? permission.canAdd)
+      || truthy(permission.rp_ReadOnly ?? permission.rpReadOnly ?? permission.isReadOnly ?? permission.canRead ?? permission.readOnly)
+      || truthy(permission.rp_Edit ?? permission.rpEdit ?? permission.canEdit)
+      || truthy(permission.rp_Delete ?? permission.rpDelete ?? permission.canDelete)
+      || truthy(permission.rp_Print ?? permission.rpPrint ?? permission.canPrint)
+  }).length
+}
+
+const extractAssignedPermissionCount = (role = {}) => {
+  const count = role.assignedPermissionCount
+    ?? role.AssignedPermissionCount
+    ?? role.permissionCount
+    ?? role.PermissionCount
+    ?? role.totalPermissionCount
+    ?? role.TotalPermissionCount
+    ?? role.rolePermissionCount
+    ?? role.RolePermissionCount
+    ?? role.permissionsCount
+    ?? role.PermissionsCount
+
+  return count !== null && count !== undefined ? Number(count) || 0 : null
+}
+
+const extractData = (response) => response?.data?.data || response?.data?.Data || response?.data || {}
+
+const extractItems = (response) => {
+  const root = response?.data || {}
+  const data = root?.data || root?.Data
+
+  if (Array.isArray(data?.items)) return data.items
+  if (Array.isArray(data?.Items)) return data.Items
+  if (Array.isArray(root?.items)) return root.items
+  if (Array.isArray(root?.Items)) return root.Items
+  if (Array.isArray(data)) return data
+  if (Array.isArray(root)) return root
+
+  return []
+}
+
+const extractPagination = (response, fallbackPerPage = 100) => {
+  const root = response?.data || {}
+  const data = root?.data || root?.Data || {}
+
+  return {
+    current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+    last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+    per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+    total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+  }
+}
+
+const normalizeRolePermission = (permission = {}) => ({
+  id: permission.id ?? permission.rpId ?? permission.rolePermissionId ?? null,
+  resourceId: permission.resourceId
+    ?? permission.ResourceId
+    ?? permission.resourceID
+    ?? permission.rId
+    ?? permission.RId
+    ?? permission.rResourceId
+    ?? permission.RResourceId
+    ?? permission.resource_id
+    ?? permission.permissionId
+    ?? permission.resource?.rId
+    ?? permission.resource?.id
+    ?? permission.resource?.resourceId
+    ?? null,
+  resourceName: permission.resourceName
+    ?? permission.ResourceName
+    ?? permission.rResourceName
+    ?? permission.RResourceName
+    ?? permission.permissionName
+    ?? permission.name
+    ?? permission.Name
+    ?? permission.resource?.rResourceName
+    ?? permission.resource?.resourceName
+    ?? permission.resource?.name
+    ?? '',
+  displayName: permission.displayName
+    ?? permission.DisplayName
+    ?? permission.rDisplayName
+    ?? permission.RDisplayName
+    ?? permission.permissionName
+    ?? permission.name
+    ?? permission.Name
+    ?? permission.resource?.rDisplayName
+    ?? permission.resource?.displayName
+    ?? permission.resource?.name
+    ?? '',
+  rp_add: truthy(permission.rp_add ?? permission.rpAdd ?? permission.canAdd),
+  rp_ReadOnly: truthy(permission.rp_ReadOnly ?? permission.rpReadOnly ?? permission.isReadOnly ?? permission.canRead ?? permission.readOnly),
+  rp_Edit: truthy(permission.rp_Edit ?? permission.rpEdit ?? permission.canEdit),
+  rp_Delete: truthy(permission.rp_Delete ?? permission.rpDelete ?? permission.canDelete),
+  rp_Print: truthy(permission.rp_Print ?? permission.rpPrint ?? permission.canPrint),
+})
+
+const normalizeRole = (role = {}) => {
+  const rolePermissions = role.rolePermissions || role.RolePermissions || role.permissions || role.Permissions || []
+  const normalizedRolePermissions = Array.isArray(rolePermissions) ? rolePermissions.map(normalizeRolePermission) : []
+  const backendAssignedCount = extractAssignedPermissionCount(role)
+
+  return {
     ...role,
-    id: role.id ?? role.roleId ?? null,
-    name: role.name ?? role.roleName ?? "",
-});
+    id: role.id ?? role.roleId ?? role.RoleId ?? null,
+    name: role.name ?? role.roleName ?? role.RoleName ?? '',
+    rolePermissions: normalizedRolePermissions,
+    assignedPermissionCount: normalizedRolePermissions.length > 0
+      ? countActiveRolePermissions(normalizedRolePermissions)
+      : backendAssignedCount ?? 0,
+  }
+}
 
-export const useRoleStore = defineStore("role", {
-    state: () => ({
+const mapRolePermissionForApi = (permission = {}) => ({
+  id: permission.id ?? null,
+  resourceId: permission.resourceId ?? permission.rId ?? null,
+  resourceName: permission.resourceName ?? permission.rResourceName ?? '',
+  rp_add: !!permission.rp_add,
+  rp_ReadOnly: !!permission.rp_ReadOnly,
+  rp_Edit: !!permission.rp_Edit,
+  rp_Delete: !!permission.rp_Delete,
+  rp_Print: !!permission.rp_Print,
+})
 
-        roles: [],
-        allPermissions: [],
-        assignUsers: [],
-        allUsers: [],
-        loading: false,
-        error: null,
-        pagination: {
-            current_page: 1,
-            last_page: 1,
-            per_page: 100,
-            total: 0,
-        },
-    }),
+const buildRolePayload = (payload = {}) => ({
+  name: payload.name,
+  rolePermissions: (payload.rolePermissions || payload.permissions || [])
+    .filter(permission => permission.rp_add || permission.rp_ReadOnly || permission.rp_Edit || permission.rp_Delete || permission.rp_Print)
+    .map(mapRolePermissionForApi),
+})
 
-    actions: {
-        async fetchRoles(page = 1) {
+const defaultFilters = () => ({
+  PageSize: 10,
+  SearchTerm: '',
+  SortColumn: '',
+  SortDirection: '',
+})
 
-            this.loading = true
-            const params = {
-                PageNumber: page,
-                PageSize: this.pagination.per_page,
-            };
-            try {
-                const res = await api.get('roles', { params })
+const cleanParams = (params = {}) => {
+  return Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined)
+  )
+}
 
-                this.roles = Array.isArray(res.data.data)
-                    ? res.data.data.map(normalizeRole)
-                    : []
-                this.allPermissions = res.data.allPermissions
-                this.allUsers = res.data.allUsers
-                this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
-                };
-
-            } finally {
-                this.loading = false
-            }
-        },
-
-        goToPage(page) {
-            if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchRoles(page);
-            }
-        },
-        async fetchAssignUsers(roleId) {
-
-            this.loading = true
-
-            try {
-                const res = await api.get(`roles/${roleId}/assign-users`)
-
-                this.assignUsers = res.data.assignUsers
-
-            } finally {
-                this.loading = false
-            }
-        },
-
-        async addRole(payload) {
-            try {
-                const res = await api.post("roles", payload);
-
-                const newRole = normalizeRole(res.data.data);
-
-                this.roles.unshift(newRole);
-
-                toastr.success('Role created successfully');
-                
-                return newRole;
-            } catch (err) {
-                console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create role");
-                throw err;
-            }
-        },
-
-
-        async updateRole(payload) {
-            try {
-                const res = await api.patch(`roles/${payload.id}`, payload);
-
-                const updatedRole = normalizeRole(res.data.data);
-
-                const index = this.roles.findIndex(b => b.id === payload.id);
-                if (index !== -1) {
-                    this.roles.splice(index, 1, updatedRole);
-                }
-
-                toastr.success('Role updated successfully');
-
-            } catch (err) {
-                console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
-            }
-        },
-
-
-
-        async deleteRole(id) {
-            try {
-                await api.delete(`roles/${id}`);
-                this.roles = this.roles.filter(t => t.id !== id);
-                toastr.success('Role deleted successfully');
-            } catch (err) {
-                console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
-            }
-        },
+export const useRoleStore = defineStore('role', {
+  state: () => ({
+    roles: [],
+    selectedRole: null,
+    allPermissions: [],
+    assignUsers: [],
+    allUsers: [],
+    loading: false,
+    saving: false,
+    error: null,
+    filters: defaultFilters(),
+    pagination: {
+      current_page: 1,
+      last_page: 1,
+      per_page: 10,
+      total: 0,
     },
-});
+  }),
+
+  actions: {
+    async fetchRoles(page = 1, extraParams = {}) {
+      this.loading = true
+      this.error = null
+      try {
+        const pageSize = Number(this.filters.PageSize || this.pagination.per_page || 10)
+        this.pagination.per_page = pageSize
+
+        const params = cleanParams({
+          SearchTerm: this.filters.SearchTerm,
+          SortColumn: this.filters.SortColumn,
+          SortDirection: this.filters.SortDirection,
+          PageNumber: page,
+          PageSize: pageSize,
+          ...extraParams,
+        })
+        const res = await roleService.getRoles(params)
+        this.roles = extractItems(res).map(normalizeRole)
+        this.pagination = extractPagination(res, this.pagination.per_page)
+        this.filters.PageSize = this.pagination.per_page
+        this.allPermissions = res.data?.allPermissions || res.data?.data?.allPermissions || this.allPermissions
+        this.allUsers = res.data?.allUsers || res.data?.data?.allUsers || this.allUsers
+        await this.hydrateRolePermissionCounts()
+      } catch (err) {
+        this.error = err.response?.data?.message || 'Failed to fetch roles'
+        toastr.error(this.error)
+        throw err
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async searchRoles(search = '') {
+      this.filters.SearchTerm = search
+      return this.fetchRoles(1)
+    },
+
+    async hydrateRolePermissionCounts() {
+      const rolesToHydrate = this.roles.filter(role => role.id && (!Array.isArray(role.rolePermissions) || role.rolePermissions.length === 0))
+      if (rolesToHydrate.length === 0) return
+
+      await Promise.all(rolesToHydrate.map(async role => {
+        try {
+          const res = await roleService.getRole(role.id)
+          const details = normalizeRole(extractData(res))
+          const index = this.roles.findIndex(item => item.id === role.id)
+          if (index !== -1) {
+            this.roles.splice(index, 1, {
+              ...this.roles[index],
+              rolePermissions: details.rolePermissions,
+              assignedPermissionCount: details.assignedPermissionCount,
+            })
+          }
+        } catch {
+          const index = this.roles.findIndex(item => item.id === role.id)
+          if (index !== -1 && this.roles[index].assignedPermissionCount === undefined) {
+            this.roles.splice(index, 1, {
+              ...this.roles[index],
+              assignedPermissionCount: 0,
+            })
+          }
+        }
+      }))
+    },
+
+    async fetchRole(id) {
+      if (!id) return null
+      this.loading = true
+      this.error = null
+      try {
+        const res = await roleService.getRole(id)
+        const role = normalizeRole(extractData(res))
+        this.selectedRole = role
+        const index = this.roles.findIndex(item => item.id === role.id)
+        if (index !== -1) {
+          this.roles.splice(index, 1, { ...this.roles[index], ...role })
+        }
+        return role
+      } catch (err) {
+        this.error = err.response?.data?.message || 'Failed to fetch role details'
+        toastr.error(this.error)
+        throw err
+      } finally {
+        this.loading = false
+      }
+    },
+
+    goToPage(page) {
+      if (page >= 1 && page <= this.pagination.last_page) {
+        this.fetchRoles(page)
+      }
+    },
+
+    resetFilters() {
+      this.filters = defaultFilters()
+      this.pagination.per_page = this.filters.PageSize
+    },
+
+    async fetchAssignUsers(roleId) {
+      this.loading = true
+      try {
+        const res = await roleService.getRole(roleId)
+        const role = normalizeRole(extractData(res))
+        this.assignUsers = role.assignUsers || role.users || []
+        return this.assignUsers
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async addRole(payload) {
+      this.saving = true
+      try {
+        const res = await roleService.createRole(buildRolePayload(payload))
+        const newRole = normalizeRole(extractData(res))
+        if (newRole.id) this.roles.unshift(newRole)
+        await this.fetchRoles(this.pagination.current_page)
+        toastr.success('Role created successfully')
+        return newRole
+      } catch (err) {
+        toastr.error(err.response?.data?.message || 'Failed to create role')
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+
+    async updateRole(payload) {
+      this.saving = true
+      try {
+        const res = await roleService.updateRole(payload.id, buildRolePayload(payload))
+        const updatedRole = normalizeRole(extractData(res))
+        const index = this.roles.findIndex(role => role.id === payload.id)
+        if (index !== -1) {
+          this.roles.splice(index, 1, updatedRole.id ? updatedRole : normalizeRole(payload))
+        }
+        await this.fetchRoles(this.pagination.current_page)
+        toastr.success('Role updated successfully')
+        return updatedRole
+      } catch (err) {
+        toastr.error(err.response?.data?.message || 'Update failed')
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+
+    async deleteRole(id) {
+      this.loading = true
+      try {
+        await roleService.deleteRole(id)
+        this.roles = this.roles.filter(role => role.id !== id)
+        toastr.success('Role deleted successfully')
+      } catch (err) {
+        toastr.error(err.response?.data?.message || 'Delete failed')
+        throw err
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async syncRoleUsers(payload) {
+      this.saving = true
+      try {
+        const res = await roleService.syncRoleUsers(payload)
+        toastr.success('Role users synced successfully')
+        return res.data
+      } catch (err) {
+        toastr.error(err.response?.data?.message || 'Failed to sync role users')
+        throw err
+      } finally {
+        this.saving = false
+      }
+    },
+  },
+})
