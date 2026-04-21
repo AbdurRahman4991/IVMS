@@ -233,6 +233,7 @@ const menuGroups = [
       { name: 'User-Company Mapping', path: '/user-company-mapping', permission: 'userAccountToolStripMenuItem' },
       // { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'companyDepartmentToolStripMenuItem' },
       { name: 'Approval Setup', path: '/approval-setup/workflows', permission: 'approvalToolStripMenuItem' },
+      { name: 'Approval Test', path: '/approval-test', permission: 'approvalToolStripMenuItem' },
     ],
   },
  
@@ -253,6 +254,7 @@ const menuGroups = [
           { name: 'Rack  List', path: '/rack-lists', permission: 'rackToolStripMenuItem' },
           { name: 'Rack Type List', path: '/rack-type-lists', permission: 'rackTypeToolStripMenuItem' },
           { name: 'Financial  List', path: '/financial-lists', permission: 'financialYearToolStripMenuItem' },
+          { name: 'Item List', path: '/item-lists', permission: 'itemToolStripMenuItem' },
           { name: 'Item Group List', path: '/item-group-lists', permission: 'itemMasterToolStripMenuItem' },
           { name: 'Item Unit List', path: '/item-unit-lists', permission: 'unitOfMeasurementToolStripMenuItem' },
           { name: 'Currency List', path: '/currency-lists', permission: 'curToolStripMenuItem' },
@@ -268,7 +270,6 @@ const menuGroups = [
         ],
       },
       { name: 'Supplier  List', path: '/supplier-lists', permission: 'supplierToolStripMenuItem' },
-      { name: 'Item List', path: '/item-lists', permission: 'itemToolStripMenuItem' },
       { name: 'Cost Center List', path: '/an-fcost-center-lists', permission: 'costCenterToolStripMenuItem' },
     ],
   },
