@@ -2,7 +2,32 @@ import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
 
-const ENDPOINT = '/market/company-groups'
+const ENDPOINT = 'inv-item-groups'
+
+const getDefaultFilters = () => ({
+  SearchTerm: '',
+  SortColumn: '',
+  SortDirection: '',
+})
+
+const buildFilterParams = (filters = {}) => {
+  const params = {}
+
+  Object.entries(filters).forEach(([key, value]) => {
+    const isEmptyString = typeof value === 'string' && value.trim() === ''
+    const isNullish = value === null || value === undefined
+
+    if (!isEmptyString && !isNullish) {
+      params[key] = value
+    }
+  })
+
+  if (params.SortDirection) {
+    params.SortDirection = String(params.SortDirection).toLowerCase()
+  }
+
+  return params
+}
 
 function normalizeStatus(status) {
   if (typeof status === 'boolean') return status ? '1' : '0'
@@ -79,6 +104,7 @@ export const useItemGroupStore = defineStore('itemGroup', {
       per_page: 100,
       total: 0,
     },
+    filters: getDefaultFilters(),
   }),
 
   actions: {
@@ -100,8 +126,7 @@ export const useItemGroupStore = defineStore('itemGroup', {
       const params = {
         PageNumber: page,
         PageSize: this.pagination.per_page,
-        current_page: page,
-        per_page: this.pagination.per_page,
+        ...buildFilterParams(this.filters),
       }
 
       try {
@@ -207,6 +232,10 @@ export const useItemGroupStore = defineStore('itemGroup', {
       } finally {
         this.submitting = false
       }
+    },
+
+    resetFilters() {
+      this.filters = getDefaultFilters()
     },
   },
 })

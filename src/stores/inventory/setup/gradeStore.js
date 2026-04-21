@@ -2,6 +2,8 @@ import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
 
+const ENDPOINT = "inv-item-grades";
+
 const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
@@ -68,6 +70,7 @@ export const useGradeStore = defineStore("grade", {
     state: () => ({
         grades: [],
         loading: false,
+        submitting: false,
         error: null,
         errors: {},
         pagination: {
@@ -80,9 +83,14 @@ export const useGradeStore = defineStore("grade", {
     }),
 
     actions: {
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
+
         async fetchGrades(page = 1) {
             this.loading = true;
-            this.error = null;
+            this.clearErrors();
 
             const params = {
                 PageNumber: page,
@@ -91,7 +99,7 @@ export const useGradeStore = defineStore("grade", {
             };
 
             try {
-                const res = await api.get("inv-item-grades", { params });
+                const res = await api.get(ENDPOINT, { params });
                 this.grades = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
@@ -105,10 +113,10 @@ export const useGradeStore = defineStore("grade", {
 
         async fetchGrade(id) {
             this.loading = true;
-            this.error = null;
+            this.clearErrors();
 
             try {
-                const res = await api.get(`inv-item-grades/${id}`);
+                const res = await api.get(`${ENDPOINT}/${id}`);
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
                 this.error = "Failed to load grade";
@@ -126,9 +134,11 @@ export const useGradeStore = defineStore("grade", {
         },
 
         async addGrade(payload) {
-            this.errors = {};
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.post("inv-item-grades", cleanPayload(payload));
+                const res = await api.post(ENDPOINT, cleanPayload(payload));
                 const newGrade = res.data?.data || res.data?.Data || res.data;
 
                 this.grades.unshift(newGrade);
@@ -138,15 +148,20 @@ export const useGradeStore = defineStore("grade", {
             } catch (err) {
                 console.error("Add failed:", err);
                 this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Failed to create Grade";
                 toastr.error(err.response?.data?.message || "Failed to create Grade");
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
         async updateGrade(payload) {
-            this.errors = {};
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.patch(`inv-item-grades/${payload.id}`, cleanPayload(payload));
+                const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
                 const updatedGrade = res.data?.data || res.data?.Data || res.data;
 
                 const index = this.grades.findIndex(b => b.id === payload.id);
@@ -158,20 +173,30 @@ export const useGradeStore = defineStore("grade", {
             } catch (err) {
                 console.error("Update failed:", err);
                 this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Update failed";
                 toastr.error(err.response?.data?.message || "Update failed");
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
         async deleteGrade(id) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                await api.delete(`inv-item-grades/${id}`);
+                await api.delete(`${ENDPOINT}/${id}`);
                 this.grades = this.grades.filter(t => t.id !== id);
+                this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Grade deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
+                this.error = err.response?.data?.message || "Delete failed";
                 toastr.error(err.response?.data?.message || "Delete failed");
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 

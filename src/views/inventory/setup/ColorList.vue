@@ -199,7 +199,7 @@
           <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update Color' : 'Save Color'" placement="top">
-          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveColor" :loading="saving">
+          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveColor" :loading="saving || store.submitting">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </el-tooltip>
@@ -314,6 +314,7 @@ function resetForm() {
   form.color = ''
   form.colorCode = ''
   form.active = true
+  store.clearErrors()
   formRef.value?.clearValidate?.()
 }
 
@@ -322,15 +323,21 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function openModal(item = null) {
+async function openModal(item = null) {
   resetForm()
   if (item) {
     isEdit.value = true
-    form.id = item.id ?? null
-    form.customCode = getCustomCode(item) === 'N/A' ? '' : getCustomCode(item)
-    form.color = getColorName(item) === 'N/A' ? '' : getColorName(item)
-    form.colorCode = getColorCode(item) === 'N/A' ? '' : getColorCode(item)
-    form.active = statusToActive(item.status)
+    try {
+      const details = await store.fetchColor(item.id)
+      form.id = details.id ?? item.id ?? null
+      form.customCode = getCustomCode(details) === 'N/A' ? '' : getCustomCode(details)
+      form.color = getColorName(details) === 'N/A' ? '' : getColorName(details)
+      form.colorCode = getColorCode(details) === 'N/A' ? '' : getColorCode(details)
+      form.active = statusToActive(details.status)
+    } catch (error) {
+      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load color')
+      return
+    }
   } else {
     isEdit.value = false
   }
