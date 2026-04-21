@@ -1,6 +1,83 @@
 import { defineStore } from "pinia";
-import costCenterService from "@/services/costCenterService";
+import api from "../../../plugins/axios";
 import toastr from "toastr";
+
+const ENDPOINT = "an-fcost-centers";
+
+const getDefaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const buildFilterParams = (filters = {}) => {
+    const params = {};
+
+    Object.entries(filters).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            params[key] = value;
+        }
+    });
+
+    if (params.SortDirection) {
+        params.SortDirection = String(params.SortDirection).toLowerCase();
+    }
+
+    return params;
+};
+
+const cleanPayload = (payload = {}) => {
+    const data = {};
+
+    Object.entries(payload).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            data[key] = value;
+        }
+    });
+
+    return data;
+};
+
+const extractItems = (response) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data;
+
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.Items)) return data.Items;
+    if (Array.isArray(root?.items)) return root.items;
+    if (Array.isArray(root?.Items)) return root.Items;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(root)) return root;
+
+    return [];
+};
+
+const extractPagination = (response, fallbackPerPage = 100) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data || {};
+
+    return {
+        current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+        last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+        per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+        total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+    };
+};
+
+const normalizeCostCenter = (costCenter = {}) => ({
+    ...costCenter,
+    id: costCenter.id ?? costCenter.Id ?? costCenter.costCenterId ?? costCenter.CostCenterId ?? null,
+    code: costCenter.code ?? costCenter.Code ?? costCenter.costCode ?? costCenter.CostCode ?? costCenter.custom_code ?? "",
+    name: costCenter.name ?? costCenter.Name ?? costCenter.costCenterName ?? costCenter.CostCenterName ?? "",
+});
+
+const extractEntity = (response) => normalizeCostCenter(response?.data?.data || response?.data?.Data || response?.data || response);
 
 export const useCostCenterStore = defineStore("costCenter", {
     state: () => ({
@@ -9,12 +86,14 @@ export const useCostCenterStore = defineStore("costCenter", {
         loading: false,
         submitting: false,
         error: null,
+        errors: {},
         pagination: {
             current_page: 1,
             last_page: 1,
-            per_page: 10,
+            per_page: 100,
             total: 0,
         },
+        filters: getDefaultFilters(),
     }),
 
     getters: {
@@ -24,107 +103,128 @@ export const useCostCenterStore = defineStore("costCenter", {
     },
 
     actions: {
-        /**
-         * Fetch all cost centers with pagination.
-         */
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
+
         async fetchCostCenters(page = 1) {
             this.loading = true;
-            this.error = null;
+            this.clearErrors();
+
+            const params = {
+                PageNumber: page,
+                PageSize: this.pagination.per_page,
+                ...buildFilterParams(this.filters),
+            };
+
             try {
-                const params = {
-                    PageNumber: page,
-                    PageSize: this.pagination.per_page,
-                };
-                const res = await costCenterService.getCostCenters(params);
-                
-                // standardizing response mapping
-                this.costCenters = res.data.data?.items || res.data.data.items || [];
-                this.pagination = {
-                    current_page: res.data.data?.pageNumber || res.data.pageNumber || 1,
-                    last_page: res.data.data?.totalPages || res.data.totalPages || 1,
-                    per_page: res.data.data?.pageSize || res.data.pageSize || 10,
-                    total: res.data.data?.totalCount || res.data.totalCount || 0,
-                };
+                const res = await api.get(ENDPOINT, { params });
+                this.costCenters = extractItems(res).map(normalizeCostCenter);
+                this.pagination = extractPagination(res, this.pagination.per_page);
+                return this.costCenters;
             } catch (err) {
-                this.error = "Failed to load cost centers";
-                console.error(err);
-                toastr.error("Failed to load cost centers");
+                this.error = err.response?.data?.message || "Failed to load cost centers";
+                toastr.error(this.error);
+                throw err;
             } finally {
                 this.loading = false;
             }
         },
 
-        /**
-         * Get single cost center detail.
-         */
         async fetchCostCenterById(id) {
             this.loading = true;
+            this.clearErrors();
+
             try {
-                const res = await costCenterService.getCostCenterById(id);
-                this.selectedCostCenter = res.data.data;
-                return res.data.data;
+                const res = await api.get(`${ENDPOINT}/${id}`);
+                this.selectedCostCenter = extractEntity(res);
+                return this.selectedCostCenter;
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load cost center";
+                toastr.error(this.error);
+                throw err;
             } finally {
                 this.loading = false;
             }
         },
 
-        /**
-         * Create a new cost center.
-         */
+        goToPage(page) {
+            if (page >= 1 && page <= this.pagination.last_page) {
+                return this.fetchCostCenters(page);
+            }
+        },
+
         async addCostCenter(payload) {
             this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await costCenterService.createCostCenter(payload);
+                const res = await api.post(ENDPOINT, cleanPayload(payload));
+                const newCostCenter = extractEntity(res);
+                this.costCenters.unshift(newCostCenter);
+                this.pagination.total += 1;
                 toastr.success("Cost Center created successfully");
-                await this.fetchCostCenters(this.pagination.current_page);
-                return res.data.data;
+                return newCostCenter;
             } catch (err) {
-                const msg = err.response?.data?.message || "Failed to create cost center";
-                toastr.error(msg);
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Failed to create cost center";
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.submitting = false;
             }
         },
 
-        /**
-         * Update an existing cost center.
-         */
         async updateCostCenter(id, payload) {
             this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await costCenterService.updateCostCenter(id, payload);
+                const res = await api.patch(`${ENDPOINT}/${id}`, cleanPayload(payload));
+                const updatedCostCenter = extractEntity(res);
+                const index = this.costCenters.findIndex((item) => item.id === id);
+
+                if (index !== -1) {
+                    this.costCenters.splice(index, 1, updatedCostCenter);
+                }
+
                 toastr.success("Cost Center updated successfully");
-                await this.fetchCostCenters(this.pagination.current_page);
-                return res.data.data;
+                return updatedCostCenter;
             } catch (err) {
-                const msg = err.response?.data?.message || "Update failed";
-                toastr.error(msg);
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Update failed";
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.submitting = false;
             }
         },
 
-        /**
-         * Delete a cost center.
-         */
         async deleteCostCenter(id) {
-            this.loading = true;
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                await costCenterService.deleteCostCenter(id);
+                await api.delete(`${ENDPOINT}/${id}`);
+                this.costCenters = this.costCenters.filter((item) => item.id !== id);
+                this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Cost Center deleted successfully");
-                await this.fetchCostCenters(this.pagination.current_page);
             } catch (err) {
-                const msg = err.response?.data?.message || "Delete failed";
-                toastr.error(msg);
+                this.error = err.response?.data?.message || "Delete failed";
+                toastr.error(this.error);
+                throw err;
             } finally {
-                this.loading = false;
+                this.submitting = false;
             }
+        },
+
+        resetFilters() {
+            this.filters = getDefaultFilters();
         },
 
         resetSelectedCostCenter() {
             this.selectedCostCenter = null;
-        }
+        },
     },
 });

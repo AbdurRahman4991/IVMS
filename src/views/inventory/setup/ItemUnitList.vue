@@ -19,47 +19,95 @@
       </div>
     </div>
 
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="uom-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Name / Short Name / Base Unit"
+            clearable
+            class="!w-56"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Name" value="name" />
+            <el-option label="Short Name" value="short_name" />
+            <el-option label="Conversion Value" value="conversion_value" />
+            <el-option label="Base Unit" value="base_unit_name" />
+            <el-option label="At Actual" value="is_at_actual" />
+            <el-option label="Status" value="status" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table Section -->
-    <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div v-loading="store.loading" class="uom-table-shell hidden md:block mt-2">
+      <table class="uom-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[70px] text-center">SL</th>
-            <th v-for="f in uomFields" :key="f.key" class="th">
+            <th class="th w-[80px] text-center border-gray-100">SL</th>
+            <th v-for="f in uomFields" :key="f.key" class="th border-gray-100">
               {{ f.label }}
             </th>
-            <th class="th w-[120px] text-center">Action</th>
+            <th class="th w-[130px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in (store.uoms ?? [])" :key="row.id ?? index">
+          <tr v-for="(row, index) in filteredUoms" :key="row.id ?? index" class="uom-table-row">
             <td class="td text-center font-semibold">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in uomFields" :key="f.key" class="td font-mono">
+            <td v-for="f in uomFields" :key="f.key" class="td">
               <!-- Status -->
               <template v-if="f.key === 'status'">
                 <span
-                  :class="String(row?.status) === '1'
-                    ? 'text-green-600 font-bold'
-                    : 'text-red-600 font-bold'"
+                  class="uom-table-chip px-3 py-1 rounded-full font-semibold"
+                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                 >
-                  {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
                 </span>
               </template>
 
               <!-- Is At Actual -->
               <template v-else-if="f.key === 'is_at_actual'">
-                <span :class="row?.is_at_actual ? 'text-green-600 font-bold' : 'text-gray-600'">
+                <span
+                  class="uom-table-chip px-3 py-1 rounded-full font-semibold"
+                  :class="row?.is_at_actual ? 'bg-blue-50 text-blue-700' : 'bg-slate-100 text-slate-600'"
+                >
                   {{ row?.is_at_actual ? 'Yes' : 'No' }}
                 </span>
               </template>
 
+              <template v-else-if="f.key === 'name'">
+                <span class="font-semibold text-slate-800">{{ row?.[f.key] || 'N/A' }}</span>
+              </template>
+
               <!-- Other -->
               <template v-else>
-                {{ row?.[f.key] ?? '' }}
+                {{ row?.[f.key] || 'N/A' }}
               </template>
             </td>
 
@@ -87,13 +135,71 @@
             </td>
           </tr>
 
-          <tr v-if="!store.uoms || store.uoms.length === 0">
+          <tr v-if="!store.loading && filteredUoms.length === 0">
             <td :colspan="uomFields.length + 2" class="td text-center text-gray-500 py-6">
               No UoM found.
             </td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
+      <div
+        v-for="(row, index) in filteredUoms"
+        :key="'card-' + (row.id ?? index)"
+        class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3"
+      >
+        <div class="flex justify-between items-start">
+          <span class="text-xs font-bold text-gray-400">
+            #{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
+          </span>
+          <span
+            :class="isActiveStatus(row?.status)
+              ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700'
+              : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'"
+          >
+            {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+
+        <div class="flex flex-col">
+          <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">
+            {{ row.name || 'N/A' }}
+          </h3>
+          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">
+            {{ row.short_name || 'N/A' }} / {{ row.conversion_value || '1.00' }}
+          </p>
+          <p v-if="row.base_unit_name" class="text-xs text-gray-500 font-medium italic mt-1">
+            Base Unit: {{ row.base_unit_name }}
+          </p>
+        </div>
+
+        <div class="mt-2 flex justify-end gap-2 border-t pt-3">
+          <el-button
+            v-can:edit="'unitOfMeasurementToolStripMenuItem'"
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
+            @click="openModal(row)"
+          >
+            Edit
+          </el-button>
+          <el-button
+            v-can:delete="'unitOfMeasurementToolStripMenuItem'"
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
+            @click="handleDelete(row.id)"
+          >
+            Delete
+          </el-button>
+        </div>
+      </div>
+
+      <div v-if="!store.loading && filteredUoms.length === 0" class="text-center text-gray-500 py-6">
+        No UoM found.
+      </div>
     </div>
 
     <!-- Pagination -->
@@ -173,7 +279,7 @@
           <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update UoM' : 'Save UoM'" placement="top">
-          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" type="primary" @click="saveUom" :loading="saving">
+          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold" type="primary" @click="saveUom" :loading="saving || store.submitting">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </el-tooltip>
@@ -183,7 +289,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
@@ -195,6 +301,8 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 const form = reactive({
   id: null,
@@ -210,7 +318,7 @@ function activeToStatus(active) {
   return active ? '1' : '0'
 }
 function statusToActive(status) {
-  return String(status ?? '1') === '1'
+  return isActiveStatus(status)
 }
 
 const rules = {
@@ -227,6 +335,48 @@ const uomFields = [
   { key: 'status', label: 'Status' },
 ]
 
+const filteredUoms = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+  let rows = [...(store.uoms || [])]
+
+  if (search) {
+    rows = rows.filter((row) => [
+      row?.name,
+      row?.short_name,
+      row?.conversion_value,
+      row?.base_unit_name,
+      row?.is_at_actual ? 'yes' : 'no',
+      isActiveStatus(row?.status) ? 'active' : 'inactive',
+    ].some((value) => String(value ?? '').toLowerCase().includes(search)))
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const result = String(getSortableValue(a, sortColumn) ?? '').localeCompare(
+        String(getSortableValue(b, sortColumn) ?? ''),
+        undefined,
+        { numeric: true, sensitivity: 'base' },
+      )
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
+
+function isActiveStatus(status) {
+  return String(status ?? '1') === '1' || status === true || String(status).toLowerCase() === 'true'
+}
+
+function getSortableValue(row, key) {
+  if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
+  if (key === 'is_at_actual') return row?.is_at_actual ? 'yes' : 'no'
+  return row?.[key]
+}
+
 function resetForm() {
   form.id = null
   form.name = ''
@@ -235,6 +385,7 @@ function resetForm() {
   form.base_unit_id = null
   form.active = true
   form.is_at_actual = false
+  store.clearErrors()
   formRef.value?.clearValidate?.()
 }
 
@@ -243,18 +394,24 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function openModal(item = null) {
+async function openModal(item = null) {
   resetForm()
 
   if (item) {
     isEdit.value = true
-    form.id = item.id ?? null
-    form.name = item.name ?? ''
-    form.short_name = item.short_name ?? ''
-    form.conversion_value = String(item.conversion_value ?? '1.00')
-    form.base_unit_id = item.base_unit_id ?? null
-    form.is_at_actual = Boolean(item.is_at_actual ?? false)
-    form.active = statusToActive(item.status)
+    try {
+      const details = await store.fetchItemUnit(item.id)
+      form.id = details.id ?? item.id ?? null
+      form.name = details.name ?? ''
+      form.short_name = details.short_name ?? ''
+      form.conversion_value = String(details.conversion_value ?? '1.00')
+      form.base_unit_id = details.base_unit_id ?? null
+      form.is_at_actual = Boolean(details.is_at_actual ?? false)
+      form.active = statusToActive(details.status)
+    } catch (error) {
+      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load UoM')
+      return
+    }
   } else {
     isEdit.value = false
   }
@@ -264,6 +421,12 @@ function openModal(item = null) {
 
 function onPageChange(page) {
   store.fetchItemUnits(page)
+}
+
+async function resetFilters() {
+  suppressNextFilterFetch = true
+  store.resetFilters()
+  await store.fetchItemUnits(1)
 }
 
 async function saveUom() {
@@ -321,23 +484,96 @@ const handleDelete = async (id) => {
 onMounted(async () => {
   await store.fetchItemUnits(1)
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchItemUnits(1)
+    }, 350)
+  },
+  { deep: true },
+)
 </script>
 
 <style scoped>
+.uom-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.uom-list-table {
+  width: 100%;
+  min-width: 900px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.uom-list-table .th,
+.uom-list-table .td,
+.uom-list-table .uom-table-chip,
+.uom-list-table :deep(.el-button),
+.uom-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.uom-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.uom-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .th {
-    border: 1px solid #e2e8f0;
-    padding: 0.75rem 1rem;
-    background-color: var(--table-header-bg);
-    color: var(--table-header-color);
-    text-transform: uppercase;
-    font-weight: 700;
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
 }
 
 .td {
-    border: 1px solid #f1f5f9;
-    padding: 0.75rem 1rem;
-    background-color: var(--table-body-bg);
-    color: var(--table-body-color);
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.uom-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.uom-table-row:hover .td {
+  background-color: #eff6ff;
 }
 
 .uom-dialog :deep(.el-dialog__body) {

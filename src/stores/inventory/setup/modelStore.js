@@ -1,97 +1,224 @@
 import { defineStore } from "pinia";
-import api from "../../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
+import api from "../../../plugins/axios";
 import toastr from "toastr";
+
+const ENDPOINT = "inv-item-models";
+
+const getDefaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const buildFilterParams = (filters = {}) => {
+    const params = {};
+
+    Object.entries(filters).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            params[key] = value;
+        }
+    });
+
+    if (params.SortDirection) {
+        params.SortDirection = String(params.SortDirection).toLowerCase();
+    }
+
+    return params;
+};
+
+const cleanPayload = (payload = {}) => {
+    const data = {};
+
+    Object.entries(payload).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            data[key] = value;
+        }
+    });
+
+    return data;
+};
+
+const extractItems = (response) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data;
+
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.Items)) return data.Items;
+    if (Array.isArray(root?.items)) return root.items;
+    if (Array.isArray(root?.Items)) return root.Items;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(root)) return root;
+
+    return [];
+};
+
+const extractPagination = (response, fallbackPerPage = 100) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data || {};
+
+    return {
+        current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+        last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+        per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+        total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+    };
+};
+
+const normalizeStatus = (status) => {
+    if (typeof status === "boolean") return status ? "1" : "0";
+    return String(status ?? "1") === "1" || String(status).toLowerCase() === "true" ? "1" : "0";
+};
+
+const normalizeModel = (model = {}) => ({
+    ...model,
+    id: model.id ?? model.Id ?? null,
+    custom_code: model.custom_code ?? model.customCode ?? model.CustomCode ?? model.code ?? model.Code ?? "",
+    model: model.model ?? model.Model ?? model.name ?? model.Name ?? model.modelName ?? model.ModelName ?? "",
+    status: normalizeStatus(model.status ?? model.active ?? model.isActive),
+});
+
+const extractEntity = (response) => normalizeModel(response?.data?.data || response?.data?.Data || response?.data || response);
 
 export const useModelStore = defineStore("model", {
     state: () => ({
         models: [],
         loading: false,
+        submitting: false,
         error: null,
+        errors: {},
         pagination: {
             current_page: 1,
             last_page: 1,
             per_page: 100,
             total: 0,
         },
+        filters: getDefaultFilters(),
     }),
 
     actions: {
-        async fetchModels(page = 1) {
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
 
-            this.loading = true
+        async fetchModels(page = 1) {
+            this.loading = true;
+            this.clearErrors();
+
             const params = {
                 PageNumber: page,
                 PageSize: this.pagination.per_page,
+                ...buildFilterParams(this.filters),
             };
-            try {
-                const res = await api.get('invitemmodels', { params })
 
-                this.models = res.data.data
-                this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
-                };
+            try {
+                const res = await api.get(ENDPOINT, { params });
+                this.models = extractItems(res).map(normalizeModel);
+                this.pagination = extractPagination(res, this.pagination.per_page);
+                return this.models;
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load Models";
+                toastr.error(this.error);
+                throw err;
             } finally {
-                this.loading = false
+                this.loading = false;
             }
         },
+
+        async fetchModel(id) {
+            this.loading = true;
+            this.clearErrors();
+
+            try {
+                const res = await api.get(`${ENDPOINT}/${id}`);
+                return extractEntity(res);
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load Model";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.loading = false;
+            }
+        },
+
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchModels(page);
+                return this.fetchModels(page);
             }
         },
-       
 
         async addModel(payload) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.post("invitemmodels", payload);
-
-                const newModel = res.data.data;
-
+                const res = await api.post(ENDPOINT, cleanPayload(payload));
+                const newModel = extractEntity(res);
                 this.models.unshift(newModel);
-
-                toastr.success('Model created successfully');
-
+                this.pagination.total += 1;
+                toastr.success("Model created successfully");
                 return newModel;
             } catch (err) {
-                console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create Model");
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Failed to create Model";
+                toastr.error(this.error);
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
-
         async updateModel(payload) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.patch(`invitemmodels/${payload.id}`, payload);
+                const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
+                const updatedModel = extractEntity(res);
+                const index = this.models.findIndex((item) => item.id === payload.id);
 
-                const updatedModel = res.data.data;
-
-                const index = this.models.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
                     this.models.splice(index, 1, updatedModel);
                 }
 
-                toastr.success('Model updated successfully');
+                toastr.success("Model updated successfully");
+                return updatedModel;
             } catch (err) {
-                console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Update failed";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
-
-
         async deleteModel(id) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                await api.delete(`invitemmodels/${id}`);
-                this.models = this.models.filter(t => t.id !== id);
-                toastr.success('Model deleted successfully');
+                await api.delete(`${ENDPOINT}/${id}`);
+                this.models = this.models.filter((item) => item.id !== id);
+                this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
+                toastr.success("Model deleted successfully");
             } catch (err) {
-                console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
+                this.error = err.response?.data?.message || "Delete failed";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.submitting = false;
             }
+        },
+
+        resetFilters() {
+            this.filters = getDefaultFilters();
         },
     },
 });
