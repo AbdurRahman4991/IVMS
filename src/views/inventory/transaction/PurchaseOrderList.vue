@@ -207,13 +207,14 @@
       </table>
     </div>
 
-    <div class="mt-4 flex justify-between items-center text-xs text-gray-500">
-      <span>Total Records: {{ pagination.total }}</span>
+    <div v-if="(pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
         v-model:current-page="pagination.current_page"
         :page-size="pagination.per_page"
-        layout="prev, pager, next"
+        :page-sizes="[10, 25, 50, 100]"
+        layout="total, sizes, prev, pager, next"
         :total="pagination.total"
+        @size-change="handlePageSizeChange"
         @current-change="handlePageChange"
         background
       />
@@ -291,6 +292,10 @@ const getStatusClass = (status) => {
 }
 
 const handlePageChange = (page) => store.fetchPOs(page)
+const handlePageSizeChange = (size) => {
+  pagination.value.per_page = size
+  handlePageChange(1)
+}
 
 const resetFilters = () => {
   store.resetFilters()
@@ -375,5 +380,71 @@ const getRemarks = (row = {}) => row.remarks || row.remark || 'N/A'
 
 .list-loading-wrap :deep(.el-loading-spinner) {
   z-index: 31;
+}
+
+/* PermissionView-like compact transaction table */
+.list-loading-wrap {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.list-loading-wrap table {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 900px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.th {
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.td {
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  vertical-align: middle;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+tbody tr:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+tbody tr:hover .td {
+  background-color: #eff6ff;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
 }
 </style>

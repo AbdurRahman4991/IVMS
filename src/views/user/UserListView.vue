@@ -224,10 +224,12 @@
     <div v-if="pagination.total > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="pagination.current_page"
         :page-size="pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
         :total="pagination.total"
+        @size-change="handlePageSizeChange"
         @current-change="store.goToPage"
       />
     </div>
@@ -523,6 +525,12 @@ async function applyCurrentFilters(page = 1) {
   clearTimeout(liveSearchTimer)
   Object.assign(store.filters, buildListFilters(category, id))
   await store.fetchUsers(page)
+}
+
+
+function handlePageSizeChange(size) {
+  pagination.value.per_page = size
+  store.goToPage(1)
 }
 
 function getRoleName(user) {

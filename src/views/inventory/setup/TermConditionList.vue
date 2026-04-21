@@ -193,9 +193,11 @@
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-8 flex justify-center md:justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :total="store.pagination.total"
         @current-change="onPageChange"
         class="custom-pagination"
@@ -500,6 +502,11 @@ async function openModal(item = null) {
 
 function onPageChange(page) {
   store.fetchPoTerms(page)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
 }
 
 function applyFilters() {

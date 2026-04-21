@@ -136,9 +136,11 @@
     <div v-if="store.pagination.total > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :total="store.pagination.total"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :current-page="store.pagination.current_page"
         @current-change="store.goToPage"
       />
@@ -330,6 +332,11 @@ const resetFilters = () => {
   suppressNextFilterFetch = true
   store.resetFilters()
   store.fetchUsersWithMappingCount(1)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  store.goToPage(1)
 }
 
 watch(

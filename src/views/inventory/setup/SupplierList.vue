@@ -79,7 +79,7 @@
         <tbody>
           <tr v-for="(row, index) in filteredSuppliers" :key="row.id ?? index" class="supplier-table-row transition-colors group">
             <td class="td text-center font-bold text-gray-400">
-              {{ index + 1 }}
+              {{ rowSerial(index) }}
             </td>
 
             <td v-for="f in supplierFields" :key="f.key" class="td">
@@ -160,7 +160,7 @@
         <div class="flex justify-between items-start mb-4 relative z-1">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-200 font-bold">
-              {{ index + 1 }}
+              {{ rowSerial(index) }}
             </div>
             <div>
               <h3 class="font-bold text-gray-800 text-lg leading-tight uppercase tracking-tight italic line-clamp-1">{{ row.name }}</h3>
@@ -221,15 +221,16 @@
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-8 flex justify-center md:justify-end">
+    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :total="store.pagination.total"
         @current-change="onPageChange"
-        class="custom-pagination"
       />
     </div>
 
@@ -473,6 +474,12 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
+function rowSerial(index) {
+  const page = Number(store.pagination?.current_page || 1)
+  const perPage = Number(store.pagination?.per_page || filteredSuppliers.value.length || 10)
+  return ((page - 1) * perPage) + index + 1
+}
+
 // const rules = {
 //   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
   // name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
@@ -547,6 +554,11 @@ async function openModal(item = null) {
 
 function onPageChange(page) {
   store.fetchSuppliers(page)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
 }
 
 function applyFilters() {

@@ -221,9 +221,11 @@
     <div v-if="activeTab !== 'approval-enabled-types' && currentPagination.total > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :total="currentPagination.total"
         :page-size="currentPagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :current-page="currentPagination.current_page"
         @current-change="page => fetchTab(activeTab, page)"
       />
@@ -483,6 +485,12 @@ async function fetchTab(tab: TabName, page = 1) {
 function loadActiveTab(tab: string | number) {
   if (!isTabName(tab)) return
   fetchTab(tab, paginations[tab]?.current_page || 1)
+}
+
+function onPageSizeChange(size: number) {
+  if (activeTab.value === 'approval-enabled-types') return
+  paginations[activeTab.value].per_page = size
+  fetchTab(activeTab.value, 1)
 }
 
 function refreshCurrentTab() {

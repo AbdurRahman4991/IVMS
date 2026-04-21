@@ -109,7 +109,7 @@ export const useSupplierStore = defineStore("supplier", {
         pagination: {
             current_page: 1,
             last_page: 1,
-            per_page: 100,
+            per_page: 10,
             total: 0,
         },
         filters: getDefaultFilters(),

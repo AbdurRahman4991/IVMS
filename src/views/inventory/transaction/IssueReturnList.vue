@@ -11,19 +11,19 @@
     </div>
 
     <!-- Filters -->
-    <div class="bg-white p-3 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" :model="store.filters" size="default">
-        <el-form-item label="Search">
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="ir-return-filter-form">
+        <el-form-item label="Search" class="!mb-1">
           <el-input v-model="store.filters.search" placeholder="Return No / IR No..." clearable @keyup.enter="handleSearch" class="!w-48" />
         </el-form-item>
-        <el-form-item label="Status">
+        <el-form-item label="Status" class="!mb-1">
           <el-select v-model="store.filters.status" placeholder="All" clearable class="!w-32">
             <el-option label="Pending" value="Pending" />
             <el-option label="Completed" value="Completed" />
             <el-option label="Cancelled" value="Cancelled" />
           </el-select>
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="!mb-1">
           <el-tooltip content="Run Search" placement="top">
             <el-button class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-6" @click="handleSearch">Search</el-button>
           </el-tooltip>
@@ -35,7 +35,7 @@
     </div>
 
     <!-- Table -->
-    <div class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm">
+    <div v-loading="store.loading" class="list-loading-wrap max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
@@ -51,7 +51,9 @@
         </thead>
         <tbody>
           <tr v-for="(row, index) in store.returns" :key="row.id || index" class="hover:bg-gray-50 border-b border-gray-200">
-            <td class="td text-center">{{ index + 1 }}</td>
+            <td class="td text-center">
+              {{ ((store.pagination?.current_page || 1) - 1) * (store.pagination?.per_page || 10) + index + 1 }}
+            </td>
             <td class="td font-bold">{{ row.return_no || 'Pending' }}</td>
             <td class="td">{{ row.date }}</td>
             <td class="td font-mono">{{ row.ir_ref }}</td>
@@ -91,11 +93,24 @@
               </div>
             </td>
           </tr>
-          <tr v-if="store.returns.length === 0">
+          <tr v-if="!store.loading && store.returns.length === 0">
             <td colspan="8" class="td text-center text-gray-400 py-16 bg-gray-50 italic">No records found.</td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
+      <el-pagination
+        background
+        layout="total, sizes, prev, pager, next"
+        :current-page="store.pagination.current_page"
+        :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        :total="store.pagination.total"
+        @size-change="handlePageSizeChange"
+        @current-change="handlePageChange"
+      />
     </div>
   </div>
 </template>
@@ -121,6 +136,12 @@ const getStatusClass = (status) => {
 const handleSearch = () => store.fetchReturns(1)
 const resetFilters = () => {
   store.filters = { search: '', status: '' }
+  store.fetchReturns(1)
+}
+
+const handlePageChange = (page) => store.fetchReturns(page)
+const handlePageSizeChange = (size) => {
+  store.pagination.per_page = size
   store.fetchReturns(1)
 }
 
@@ -153,5 +174,71 @@ const handleView = (id) => {
 }
 .td { 
   border: 1px solid #e5e7eb; padding: 0.5rem 0.6rem; 
+}
+
+/* PermissionView-like compact transaction table */
+.list-loading-wrap {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.list-loading-wrap table {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 900px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.th {
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.td {
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  vertical-align: middle;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+tbody tr:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+tbody tr:hover .td {
+  background-color: #eff6ff;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
 }
 </style>

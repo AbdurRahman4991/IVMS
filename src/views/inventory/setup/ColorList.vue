@@ -146,7 +146,10 @@
 
     <!-- Pagination -->
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
-      <el-pagination background layout="prev, pager, next, total" :current-page="store.pagination.current_page" :page-size="store.pagination.per_page" :total="store.pagination.total" @current-change="onPageChange" />
+      <el-pagination background layout="total, sizes, prev, pager, next" :current-page="store.pagination.current_page" 
+        :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange" :total="store.pagination.total" @current-change="onPageChange" />
     </div>
 
     <!-- Mobile FAB -->
@@ -346,6 +349,11 @@ async function openModal(item = null) {
 
 function onPageChange(page) {
   store.fetchColors(page)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
 }
 
 async function resetFilters() {
