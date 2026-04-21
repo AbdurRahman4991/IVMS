@@ -2,6 +2,8 @@ import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
 
+const ENDPOINT = "inv-item-colors";
+
 const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
@@ -68,6 +70,7 @@ export const useColorStore = defineStore("color", {
     state: () => ({
         colors: [],
         loading: false,
+        submitting: false,
         error: null,
         errors: {},
         pagination: {
@@ -80,9 +83,14 @@ export const useColorStore = defineStore("color", {
     }),
 
     actions: {
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
+
         async fetchColors(page = 1) {
             this.loading = true;
-            this.error = null;
+            this.clearErrors();
 
             const params = {
                 PageNumber: page,
@@ -91,7 +99,7 @@ export const useColorStore = defineStore("color", {
             };
 
             try {
-                const res = await api.get("inv-item-colors", { params });
+                const res = await api.get(ENDPOINT, { params });
                 this.colors = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
@@ -105,10 +113,10 @@ export const useColorStore = defineStore("color", {
 
         async fetchColor(id) {
             this.loading = true;
-            this.error = null;
+            this.clearErrors();
 
             try {
-                const res = await api.get(`inv-item-colors/${id}`);
+                const res = await api.get(`${ENDPOINT}/${id}`);
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
                 this.error = "Failed to load color";
@@ -126,9 +134,11 @@ export const useColorStore = defineStore("color", {
         },
 
         async addColor(payload) {
-            this.errors = {};
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.post("inv-item-colors", cleanPayload(payload));
+                const res = await api.post(ENDPOINT, cleanPayload(payload));
                 const newColor = res.data?.data || res.data?.Data || res.data;
 
                 this.colors.unshift(newColor);
@@ -138,15 +148,20 @@ export const useColorStore = defineStore("color", {
             } catch (err) {
                 console.error("Add failed:", err);
                 this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Failed to create Color";
                 toastr.error(err.response?.data?.message || "Failed to create Color");
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
         async updateColor(payload) {
-            this.errors = {};
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.patch(`inv-item-colors/${payload.id}`, cleanPayload(payload));
+                const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
                 const updatedColor = res.data?.data || res.data?.Data || res.data;
 
                 const index = this.colors.findIndex(b => b.id === payload.id);
@@ -158,20 +173,30 @@ export const useColorStore = defineStore("color", {
             } catch (err) {
                 console.error("Update failed:", err);
                 this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Update failed";
                 toastr.error(err.response?.data?.message || "Update failed");
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
         async deleteColor(id) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                await api.delete(`inv-item-colors/${id}`);
+                await api.delete(`${ENDPOINT}/${id}`);
                 this.colors = this.colors.filter(t => t.id !== id);
+                this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Color deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
+                this.error = err.response?.data?.message || "Delete failed";
                 toastr.error(err.response?.data?.message || "Delete failed");
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 

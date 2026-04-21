@@ -236,12 +236,19 @@
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Country" prop="country">
-                <el-select v-model="form.country" class="w-full" placeholder="Select Country" filterable>
-                  <el-option label="Bangladesh" value="Bangladesh" />
-                  <el-option label="India" value="India" />
-                  <el-option label="Pakistan" value="Pakistan" />
-                  <el-option label="Nepal" value="Nepal" />
-                  <el-option label="Sri Lanka" value="Sri Lanka" />
+                <el-select
+                  v-model="form.country"
+                  class="w-full"
+                  placeholder="Select Country"
+                  filterable
+                  :loading="store.countriesLoading"
+                >
+                  <el-option
+                    v-for="country in countryOptions"
+                    :key="country.id ?? country.value"
+                    :label="country.label"
+                    :value="country.value"
+                  />
                 </el-select>
               </el-form-item>
               <p v-if="store.errors?.country" class="text-xs text-red-500 mt-1">{{ store.errors.country[0] }}</p>
@@ -379,6 +386,8 @@ const locationFields = [
   { key: 'country', label: 'Country' },
   { key: 'status', label: 'Status' },
 ]
+
+const countryOptions = computed(() => store.countries || [])
 
 const filteredLocations = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
@@ -569,7 +578,10 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  await store.fetchLocations(1)
+  await Promise.all([
+    store.fetchLocations(1),
+    store.fetchCountries(),
+  ])
 })
 
 onBeforeUnmount(() => {

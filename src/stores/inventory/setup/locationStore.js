@@ -51,10 +51,31 @@ const extractPagination = (response, fallbackPerPage = 100) => {
     };
 };
 
+const normalizeCountry = (country = {}) => {
+    const name = country.name
+        ?? country.Name
+        ?? country.countryName
+        ?? country.CountryName
+        ?? country.country
+        ?? country.Country
+        ?? "";
+
+    return {
+        ...country,
+        id: country.id ?? country.Id ?? country.countryId ?? country.CountryId ?? null,
+        name,
+        code: country.code ?? country.Code ?? country.countryCode ?? country.CountryCode ?? "",
+        value: name,
+        label: name,
+    };
+};
+
 export const useLocationStore = defineStore("location", {
     state: () => ({
         locations: [],
+        countries: [],
         loading: false,
+        countriesLoading: false,
         error: null,
         errors: {},
         pagination: {
@@ -103,6 +124,26 @@ export const useLocationStore = defineStore("location", {
                 throw err;
             } finally {
                 this.loading = false;
+            }
+        },
+
+        async fetchCountries() {
+            this.countriesLoading = true;
+
+            try {
+                const res = await api.get("cmn-countries", {
+                    params: { PageNumber: 1, PageSize: 1000 },
+                });
+                this.countries = extractItems(res)
+                    .map(normalizeCountry)
+                    .filter((country) => country.name);
+                return this.countries;
+            } catch (err) {
+                console.error("Fetch countries failed:", err);
+                toastr.error(err.response?.data?.message || "Failed to load Countries");
+                return [];
+            } finally {
+                this.countriesLoading = false;
             }
         },
 
