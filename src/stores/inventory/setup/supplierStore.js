@@ -44,29 +44,53 @@ const cleanPayload = (payload = {}) => {
     return data;
 };
 
+const extractPayload = (response) => {
+    const root = response?.data || {};
+    return root?.data || root?.Data || root;
+};
+
 const extractItems = (response) => {
     const root = response?.data || {};
-    const data = root?.data || root?.Data;
+    const data = extractPayload(response);
+    const nested = data?.data || data?.Data || data;
 
+    if (Array.isArray(nested?.items)) return nested.items;
+    if (Array.isArray(nested?.Items)) return nested.Items;
     if (Array.isArray(data?.items)) return data.items;
     if (Array.isArray(data?.Items)) return data.Items;
     if (Array.isArray(root?.items)) return root.items;
     if (Array.isArray(root?.Items)) return root.Items;
+    if (Array.isArray(nested)) return nested;
     if (Array.isArray(data)) return data;
     if (Array.isArray(root)) return root;
 
     return [];
 };
 
-const extractPagination = (response, fallbackPerPage = 100) => {
+const firstValue = (source = {}, keys = [], fallback = null) => {
+    const key = keys.find((item) => source?.[item] !== undefined && source?.[item] !== null && source?.[item] !== "");
+    return key ? source[key] : fallback;
+};
+
+const extractPagination = (response, fallbackPerPage = 10, fallbackPage = 1) => {
     const root = response?.data || {};
-    const data = root?.data || root?.Data || {};
+    const data = extractPayload(response);
+    const nested = data?.data || data?.Data || data || {};
+    const totalKeys = ["totalCount", "TotalCount", "total", "Total", "recordsTotal", "RecordsTotal", "totalRecords", "TotalRecords", "count", "Count"];
+    const pageSizeKeys = ["pageSize", "PageSize", "per_page", "perPage", "limit", "Limit"];
+    const pageKeys = ["pageNumber", "PageNumber", "current_page", "currentPage", "page", "Page"];
+    const totalPageKeys = ["totalPages", "TotalPages", "last_page", "lastPage", "pageCount", "PageCount"];
+    const rows = extractItems(response);
+    const total = firstValue(nested, totalKeys, firstValue(data, totalKeys, rows.length || 0));
+    const perPage = firstValue(nested, pageSizeKeys, firstValue(data, pageSizeKeys, fallbackPerPage));
+    const currentPage = firstValue(nested, pageKeys, firstValue(data, pageKeys, fallbackPage));
+    const totalPages = firstValue(nested, totalPageKeys, firstValue(data, totalPageKeys, Math.max(Math.ceil(Number(total || 0) / Number(perPage || fallbackPerPage || 1)), 1)));
 
     return {
-        current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
-        last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
-        per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
-        total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+        current_page: Number(currentPage || fallbackPage || 1),
+        last_page: Number(totalPages || 1),
+        per_page: Number(perPage || fallbackPerPage || 10),
+        total: Number(total || 0),
     };
 };
 
@@ -134,7 +158,7 @@ export const useSupplierStore = defineStore("supplier", {
             try {
                 const res = await api.get(ENDPOINT, { params });
                 this.suppliers = extractItems(res).map(normalizeSupplier);
-                this.pagination = extractPagination(res, this.pagination.per_page);
+                this.pagination = extractPagination(res, this.pagination.per_page, page);
                 return this.suppliers;
             } catch (err) {
                 this.error = err.response?.data?.message || "Failed to load Suppliers";

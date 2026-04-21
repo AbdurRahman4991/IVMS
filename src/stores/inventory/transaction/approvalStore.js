@@ -8,18 +8,31 @@ export const useApprovalStore = defineStore('approvalStore', {
     selectedDoc: null,
     loading: false,
     filters: {
-      type: 'Purchase Order',
-      date_from: '',
-      date_to: '',
-      search: ''
+      Type: 'PO',
+      RefNo: '',
+      FromDate: '',
+      ToDate: '',
+      StatusId: null,
+      ApprovalStatus: '',
+      SearchTerm: '',
+      DepartmentId: null,
+      SupplierId: null,
+      WarehouseId: null,
+      MRRId: null,
+      PageNumber: 1,
+      PageSize: 10
     }
   }),
   actions: {
     async fetchPendingDocs() {
       this.loading = true
       try {
-        const res = await api.get('/inventory/approvals/pending', { params: this.filters })
-        this.pendingDocs = res.data.data.items || []
+        const params = Object.fromEntries(
+          Object.entries(this.filters).filter(([, value]) => value !== '' && value !== null && value !== undefined)
+        )
+        const res = await api.get('/common-approval/pending', { params })
+        const data = res.data?.data || res.data?.Data || res.data || {}
+        this.pendingDocs = data.items || data.Items || (Array.isArray(data) ? data : [])
       } catch (err) {
         console.error('Fetch pending docs failed:', err)
         // Mocking for demo
@@ -35,8 +48,9 @@ export const useApprovalStore = defineStore('approvalStore', {
     async fetchDocDetails(id) {
       this.loading = true
       try {
-        const res = await api.get(`/inventory/approvals/details/${id}`)
-        this.selectedDoc = res.data.data
+        const type = this.filters.Type || 'PO'
+        const res = await api.get(`/common-approval/details/${type}/${id}`)
+        this.selectedDoc = res.data?.data || res.data?.Data || res.data
       } catch (err) {
         console.error('Fetch doc details failed:', err)
         // Mocking for demo (matching image 2)
@@ -67,7 +81,7 @@ export const useApprovalStore = defineStore('approvalStore', {
     async processApproval(payload) {
       this.loading = true
       try {
-        await api.post('/inventory/approvals/process', payload)
+        await api.post('/common-approval/action', payload)
         toastr.success('Documents processed successfully')
         this.fetchPendingDocs()
         this.selectedDoc = null

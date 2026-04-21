@@ -221,7 +221,7 @@
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
+    <div v-if="supplierPaginationTotal > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
@@ -229,8 +229,9 @@
         :page-size="store.pagination.per_page"
         :page-sizes="[10, 25, 50, 100]"
         @size-change="onPageSizeChange"
-        :total="store.pagination.total"
+        :total="supplierPaginationTotal"
         @current-change="onPageChange"
+        :disabled="store.loading"
       />
     </div>
 
@@ -433,6 +434,9 @@ const saving = ref(false)
 const formRef = ref(null)
 const rules = issueReturnRules
 const filteredSuppliers = computed(() => store.suppliers || [])
+const supplierPaginationTotal = computed(() => {
+  return Number(store.pagination?.total || 0) || filteredSuppliers.value.length || 0
+})
 
 // Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
@@ -553,12 +557,12 @@ async function openModal(item = null) {
 }
 
 function onPageChange(page) {
-  store.fetchSuppliers(page)
+  store.fetchSuppliers(Number(page) || 1)
 }
 
 function onPageSizeChange(size) {
-  store.pagination.per_page = size
-  onPageChange(1)
+  store.pagination.per_page = Number(size) || 10
+  store.fetchSuppliers(1)
 }
 
 function applyFilters() {
@@ -623,7 +627,9 @@ const handleDelete = async (id) => {
     })
     await store.deleteSupplier(id)
     ElMessage.success('Supplier deleted successfully!')
-    store.fetchSuppliers(store.pagination?.current_page ?? 1)
+    const currentPage = Number(store.pagination?.current_page || 1)
+    const shouldGoPrevious = filteredSuppliers.value.length <= 1 && currentPage > 1
+    store.fetchSuppliers(shouldGoPrevious ? currentPage - 1 : currentPage)
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || 'Delete failed')
