@@ -28,26 +28,61 @@
       </div>
     </div>
 
+    <div class="bg-white border border-gray-100 rounded-xl shadow-sm p-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="supplier-filter-form">
+        <el-form-item label="Search">
+          <el-input v-model="store.filters.SearchTerm" placeholder="Code / Name / Phone / Email" clearable class="!w-60" />
+        </el-form-item>
+        <el-form-item label="Sort By">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Code" value="code" />
+            <el-option label="Name" value="name" />
+            <el-option label="Type" value="type" />
+            <el-option label="Country" value="country" />
+            <el-option label="Status" value="status" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="Order">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Asc" value="asc" />
+            <el-option label="Desc" value="desc" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <div class="flex gap-2">
+            <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="applyFilters">
+              <el-icon class="mr-1"><Search /></el-icon>
+              Search
+            </el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">
+              <el-icon class="mr-1"><Refresh /></el-icon>
+              Reset
+            </el-button>
+          </div>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table Section (Desktop) -->
-    <div class="hidden md:block max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-100 rounded-2xl shadow-xl bg-white">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div v-loading="store.loading" class="supplier-table-shell hidden md:block max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-100 rounded-xl shadow-sm bg-white">
+      <table class="supplier-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 uppercase font-black">
           <tr>
             <th class="th w-[70px] text-center">SL</th>
-            <th v-for="f in supplierFields" :key="f.key" class="th py-4">
+            <th v-for="f in supplierFields" :key="f.key" class="th">
               {{ f.label }}
             </th>
             <th class="th w-[130px] text-center">Action</th>
           </tr>
         </thead>
 
-        <tbody class="divide-y divide-gray-50">
-          <tr v-for="(row, index) in (store.suppliers ?? [])" :key="row.id ?? index" class="hover:bg-orange-50/30 transition-colors group">
+        <tbody>
+          <tr v-for="(row, index) in filteredSuppliers" :key="row.id ?? index" class="supplier-table-row transition-colors group">
             <td class="td text-center font-bold text-gray-400">
               {{ index + 1 }}
             </td>
 
-            <td v-for="f in supplierFields" :key="f.key" class="td font-medium">
+            <td v-for="f in supplierFields" :key="f.key" class="td">
               <!-- Status -->
               <template v-if="f.key === 'status'">
                 <span
@@ -70,7 +105,7 @@
 
               <!-- Other -->
               <template v-else>
-                <div class="truncate max-w-[150px]" :title="row?.[f.key]">
+                <div class="supplier-cell-text" :title="row?.[f.key]">
                     {{ row?.[f.key] ?? 'N/A' }}
                 </div>
               </template>
@@ -102,7 +137,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.suppliers || store.suppliers.length === 0">
+          <tr v-if="!store.loading && filteredSuppliers.length === 0">
             <td :colspan="supplierFields.length + 2" class="td text-center py-20 bg-gray-50">
               <div class="flex flex-col items-center">
                 <el-icon class="text-5xl text-gray-200 mb-2"><UserFilled /></el-icon>
@@ -116,7 +151,7 @@
 
     <!-- Mobile Card View -->
     <div class="md:hidden mt-4 space-y-4 pb-20">
-      <div v-for="(row, index) in (store.suppliers ?? [])" :key="'card-'+(row.id ?? index)"
+      <div v-for="(row, index) in filteredSuppliers" :key="'card-'+(row.id ?? index)"
         class="bg-white rounded-2xl shadow-lg border border-gray-100 p-5 relative overflow-hidden active:scale-[0.98] transition-all">
         
         <!-- Background Accent -->
@@ -179,7 +214,7 @@
         </div>
       </div>
 
-      <div v-if="!store.suppliers || store.suppliers.length === 0" class="text-center py-10">
+      <div v-if="!store.loading && filteredSuppliers.length === 0" class="text-center py-10">
         <el-icon class="text-6xl text-gray-100 mb-2"><UserFilled /></el-icon>
         <p class="text-gray-400 font-bold uppercase tracking-widest text-sm">No Suppliers Found</p>
       </div>
@@ -370,7 +405,7 @@
             <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-8 !h-12 !rounded-xl shadow-lg shadow-red-100 transition-all active:scale-95" @click="isModalOpen = false">Cancel</el-button>
           </el-tooltip>
           <el-tooltip :content="isEdit ? 'Update Supplier' : 'Save Supplier'" placement="top">
-            <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-12 !h-12 !rounded-xl shadow-lg shadow-orange-100 transition-all active:scale-95" @click="saveSupplier" :loading="saving">
+            <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-12 !h-12 !rounded-xl shadow-lg shadow-orange-100 transition-all active:scale-95" @click="saveSupplier" :loading="saving || store.submitting">
               <el-icon class="mr-2"><Check /></el-icon>
               {{ isEdit ? 'Update' : 'Save' }}
             </el-button>
@@ -382,11 +417,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Search, Edit, Delete, Back, UserFilled, Close, Check } from '@element-plus/icons-vue'
+import { Plus, Search, Edit, Delete, Back, UserFilled, Close, Check, Refresh } from '@element-plus/icons-vue'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
-import { storeToRefs } from 'pinia' 
 import { issueReturnRules } from '@/validation/Rules'
 
 const store = useSupplierStore()
@@ -397,6 +431,7 @@ const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
 const rules = issueReturnRules
+const filteredSuppliers = computed(() => store.suppliers || [])
 
 // Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
@@ -481,27 +516,28 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function openModal(item = null) {
+async function openModal(item = null) {
   resetForm()
 
   if (item) {
     isEdit.value = true
-    form.id = item.id ?? null
-    form.code = item.code ?? ''
-    form.name = item.name ?? ''
-    form.type = item.type ?? 'Local'
-    form.address = item.address ?? ''
-    form.country = item.country ?? 'Bangladesh'
-    form.phone = item.phone ?? ''
-    form.fax = item.fax ?? ''
-    form.email = item.email ?? ''
-    form.web = item.web ?? ''
-    form.contact_person = item.contact_person ?? ''
-    form.contact_person_phone = item.contact_person_phone ?? ''
-    form.remarks = item.remarks ?? ''
-    form.co_particulars = item.co_particulars ?? ''
-    form.is_elisted = Boolean(item.is_elisted ?? false)
-    form.active = statusToActive(item.status)
+    const detail = item.id ? await store.fetchSupplier(item.id).catch(() => item) : item
+    form.id = detail.id ?? null
+    form.code = detail.code ?? ''
+    form.name = detail.name ?? ''
+    form.type = detail.type ?? 'Local'
+    form.address = detail.address ?? ''
+    form.country = detail.country ?? 'Bangladesh'
+    form.phone = detail.phone ?? ''
+    form.fax = detail.fax ?? ''
+    form.email = detail.email ?? ''
+    form.web = detail.web ?? ''
+    form.contact_person = detail.contact_person ?? ''
+    form.contact_person_phone = detail.contact_person_phone ?? ''
+    form.remarks = detail.remarks ?? ''
+    form.co_particulars = detail.co_particulars ?? ''
+    form.is_elisted = Boolean(detail.is_elisted ?? false)
+    form.active = statusToActive(detail.status)
   } else {
     isEdit.value = false
   }
@@ -511,6 +547,15 @@ function openModal(item = null) {
 
 function onPageChange(page) {
   store.fetchSuppliers(page)
+}
+
+function applyFilters() {
+  store.fetchSuppliers(1)
+}
+
+function resetFilters() {
+  store.resetFilters()
+  store.fetchSuppliers(1)
 }
 
 async function saveSupplier() {
@@ -582,21 +627,66 @@ onMounted(async () => {
 <style scoped lang="postcss">
 .th {
     border: 1px solid #e2e8f0;
-    padding: 1rem;
-    white-space: nowrap;
+    padding: 0.55rem 0.7rem;
+    white-space: normal;
     background-color: var(--table-header-bg);
     color: var(--table-header-color);
     text-transform: uppercase;
     font-weight: 800;
-    letter-spacing: -0.025em;
+    font-size: 12px;
+    line-height: 1.25;
+    letter-spacing: 0;
+    word-break: break-word;
 }
 
 .td {
     border: 1px solid #f8fafc;
-    padding: 1rem;
-    white-space: nowrap;
+    padding: 0.55rem 0.7rem;
+    white-space: normal;
     background-color: var(--table-body-bg);
     color: var(--table-body-color);
+    font-size: 12px;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.supplier-table-shell {
+    scrollbar-width: thin;
+}
+
+.supplier-list-table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+.supplier-list-table .th,
+.supplier-list-table .td,
+.supplier-list-table :deep(.el-button),
+.supplier-list-table :deep(.el-icon) {
+    font-size: 12px;
+}
+
+.supplier-cell-text {
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.supplier-filter-form :deep(.el-form-item) {
+    margin-bottom: 8px;
+}
+
+.supplier-filter-form :deep(.el-form-item__label) {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.supplier-table-row:nth-child(even) .td {
+    background-color: #f8fafc;
+}
+
+.supplier-table-row:hover .td {
+    background-color: #fff7ed;
 }
 
 .supplier-dialog :deep(.el-dialog) {

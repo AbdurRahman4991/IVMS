@@ -226,7 +226,7 @@ export default [
     meta: {
       title: 'Brand List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'brandToolStripMenuItem',
+      permission: 'styleDetailToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -237,7 +237,7 @@ export default [
     meta: {
       title: 'Color List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'colorToolStripMenuItem',
+      permission: 'styleDetailToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -248,7 +248,7 @@ export default [
     meta: {
       title: 'Grade List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'gradeToolStripMenuItem',
+      permission: 'styleDetailToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -259,7 +259,7 @@ export default [
     meta: {
       title: 'Model List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'modelToolStripMenuItem',
+      permission: 'styleDetailToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -270,7 +270,7 @@ export default [
     meta: {
       title: 'Origin List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'originToolStripMenuItem',
+      permission: 'styleDetailToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -281,7 +281,7 @@ export default [
     meta: {
       title: 'Size List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'sizeToolStripMenuItem',
+      permission: 'styleDetailToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -303,7 +303,7 @@ export default [
     meta: {
       title: 'Terms & Condition - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'termConditionToolStripMenuItem',
+      permission: 'styleDetailToolStripMenuItem',
     },
   },
   {
@@ -313,7 +313,7 @@ export default [
     meta: {
       title: 'S-Module List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'usersPermissionToolStripMenuItem',
+      permission: 'styleDetailToolStripMenuItem',
     },
   },
   {

@@ -1,108 +1,238 @@
 import { defineStore } from "pinia";
-import api from "../../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
+import api from "../../../plugins/axios";
 import toastr from "toastr";
+
+const ENDPOINT = "inv-suppliers";
+
+const getDefaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const buildFilterParams = (filters = {}) => {
+    const params = {};
+
+    Object.entries(filters).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            params[key] = value;
+        }
+    });
+
+    if (params.SortDirection) {
+        params.SortDirection = String(params.SortDirection).toLowerCase();
+    }
+
+    return params;
+};
+
+const cleanPayload = (payload = {}) => {
+    const data = {};
+
+    Object.entries(payload).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish && key !== "active") {
+            data[key] = value;
+        }
+    });
+
+    return data;
+};
+
+const extractItems = (response) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data;
+
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.Items)) return data.Items;
+    if (Array.isArray(root?.items)) return root.items;
+    if (Array.isArray(root?.Items)) return root.Items;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(root)) return root;
+
+    return [];
+};
+
+const extractPagination = (response, fallbackPerPage = 100) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data || {};
+
+    return {
+        current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+        last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+        per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+        total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+    };
+};
+
+const normalizeStatus = (status) => {
+    if (typeof status === "boolean") return status ? "1" : "0";
+    return String(status ?? "1") === "1" || String(status).toLowerCase() === "true" ? "1" : "0";
+};
+
+const normalizeBoolean = (value) => value === true || String(value).toLowerCase() === "true" || String(value) === "1";
 
 const normalizeSupplier = (supplier = {}) => ({
     ...supplier,
-    id: supplier.id ?? supplier.supplierId ?? supplier.invSupplierId ?? null,
-    name: supplier.name ?? supplier.supplierName ?? supplier.displayName ?? "",
+    id: supplier.id ?? supplier.Id ?? supplier.supplierId ?? supplier.SupplierId ?? supplier.invSupplierId ?? null,
+    code: supplier.code ?? supplier.Code ?? supplier.custom_code ?? supplier.customCode ?? supplier.CustomCode ?? "",
+    name: supplier.name ?? supplier.Name ?? supplier.supplierName ?? supplier.SupplierName ?? supplier.displayName ?? "",
+    type: supplier.type ?? supplier.Type ?? supplier.supplierType ?? supplier.SupplierType ?? "",
+    address: supplier.address ?? supplier.Address ?? "",
+    country: supplier.country ?? supplier.Country ?? "",
+    phone: supplier.phone ?? supplier.Phone ?? supplier.mobile ?? supplier.Mobile ?? "",
+    fax: supplier.fax ?? supplier.Fax ?? "",
+    email: supplier.email ?? supplier.Email ?? "",
+    web: supplier.web ?? supplier.Web ?? supplier.website ?? supplier.Website ?? "",
+    contact_person: supplier.contact_person ?? supplier.contactPerson ?? supplier.ContactPerson ?? "",
+    contact_person_phone: supplier.contact_person_phone ?? supplier.contactPersonPhone ?? supplier.ContactPersonPhone ?? "",
+    remarks: supplier.remarks ?? supplier.Remarks ?? "",
+    co_particulars: supplier.co_particulars ?? supplier.coParticulars ?? supplier.CoParticulars ?? "",
+    is_elisted: normalizeBoolean(supplier.is_elisted ?? supplier.isElisted ?? supplier.IsElisted),
+    status: normalizeStatus(supplier.status ?? supplier.active ?? supplier.isActive),
 });
+
+const extractEntity = (response) => normalizeSupplier(response?.data?.data || response?.data?.Data || response?.data || response);
 
 export const useSupplierStore = defineStore("supplier", {
     state: () => ({
         suppliers: [],
         loading: false,
+        submitting: false,
         error: null,
+        errors: {},
         pagination: {
             current_page: 1,
             last_page: 1,
             per_page: 100,
             total: 0,
         },
+        filters: getDefaultFilters(),
     }),
 
     actions: {
-        async fetchSuppliers(page = 1) {
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
 
-            this.loading = true
+        async fetchSuppliers(page = 1) {
+            this.loading = true;
+            this.clearErrors();
+
             const params = {
                 PageNumber: page,
                 PageSize: this.pagination.per_page,
+                ...buildFilterParams(this.filters),
             };
-            try {
-                const res = await api.get('inv-suppliers', { params })
-                const data = res.data?.data || {}
 
-                this.suppliers = Array.isArray(data.items)
-                    ? data.items.map(normalizeSupplier)
-                    : Array.isArray(data)
-                        ? data.map(normalizeSupplier)
-                        : []
-                this.pagination = {
-                    current_page: data.pageNumber || 1,
-                    last_page: data.totalPages || 1,
-                    per_page: data.pageSize || this.pagination.per_page || 10,
-                    total: data.totalCount || 0,
-                };
+            try {
+                const res = await api.get(ENDPOINT, { params });
+                this.suppliers = extractItems(res).map(normalizeSupplier);
+                this.pagination = extractPagination(res, this.pagination.per_page);
+                return this.suppliers;
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load Suppliers";
+                toastr.error(this.error);
+                throw err;
             } finally {
-                this.loading = false
+                this.loading = false;
             }
         },
+
+        async fetchSupplier(id) {
+            this.loading = true;
+            this.clearErrors();
+
+            try {
+                const res = await api.get(`${ENDPOINT}/${id}`);
+                return extractEntity(res);
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load Supplier";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.loading = false;
+            }
+        },
+
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchSuppliers(page);
+                return this.fetchSuppliers(page);
             }
         },
-       
 
         async addSupplier(payload) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.post("invsuppliers", payload);
-
-                const newSupplier = res.data.data;
-
+                const res = await api.post(ENDPOINT, cleanPayload(payload));
+                const newSupplier = extractEntity(res);
                 this.suppliers.unshift(newSupplier);
-
-                toastr.success('Supplier created successfully');
-
+                this.pagination.total += 1;
+                toastr.success("Supplier created successfully");
                 return newSupplier;
             } catch (err) {
-                console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create Supplier");
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Failed to create Supplier";
+                toastr.error(this.error);
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
-
         async updateSupplier(payload) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.patch(`invsuppliers/${payload.id}`, payload);
+                const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
+                const updatedSupplier = extractEntity(res);
+                const index = this.suppliers.findIndex((supplier) => supplier.id === payload.id);
 
-                const updatedSupplier = res.data.data;
-
-                const index = this.suppliers.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
                     this.suppliers.splice(index, 1, updatedSupplier);
                 }
 
-                toastr.success('Supplier updated successfully');
+                toastr.success("Supplier updated successfully");
+                return updatedSupplier;
             } catch (err) {
-                console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Update failed";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
-
-
         async deleteSupplier(id) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                await api.delete(`invsuppliers/${id}`);
-                this.suppliers = this.suppliers.filter(t => t.id !== id);
-                toastr.success('Supplier deleted successfully');
+                await api.delete(`${ENDPOINT}/${id}`);
+                this.suppliers = this.suppliers.filter((supplier) => supplier.id !== id);
+                this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
+                toastr.success("Supplier deleted successfully");
             } catch (err) {
-                console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
+                this.error = err.response?.data?.message || "Delete failed";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.submitting = false;
             }
+        },
+
+        resetFilters() {
+            this.filters = getDefaultFilters();
         },
     },
 });

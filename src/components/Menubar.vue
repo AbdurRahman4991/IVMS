@@ -19,27 +19,26 @@
       <!-- Group menu with dropdown -->
       <div v-for="group in filteredGroups" :key="group.name" class="relative group">
         <!-- Group header that triggers dropdown -->
-  
-          <button
-            class="py-2 px-2 font-semibold hover:text-gray-200 transition-colors flex items-center gap-1"
-            :class="{ 'text-white font-bold underline': isGroupActive(group) }"
+
+        <button
+          class="py-2 px-2 font-semibold hover:text-gray-200 transition-colors flex items-center gap-1"
+          :class="{ 'text-white font-bold underline': isGroupActive(group) }"
+        >
+          {{ group.name }}
+          <svg
+            class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
           >
-            {{ group.name }}
-            <svg
-              class="w-4 h-4 transition-transform duration-200 group-hover:rotate-180"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M5 15l7-7 7 7"
-              />
-            </svg>
-          </button>
-     
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M5 15l7-7 7 7"
+            />
+          </svg>
+        </button>
 
         <!-- Dropdown content (Level 2) -->
         <div
@@ -49,27 +48,25 @@
             <template v-for="child in group.children" :key="child.name">
               <!-- If child has sub-children (Level 3) -->
               <div v-if="child.children" class="relative group/sub">
-                
-                  <button
-                    class="w-full flex justify-between items-center px-4 py-2 text-sm hover:bg-gray-100 transition-colors text-left"
-                    :class="{ 'bg-gray-50 font-semibold text-secondary': isPathActive(child) }"
+                <button
+                  class="w-full flex justify-between items-center px-4 py-2 text-sm hover:bg-gray-100 transition-colors text-left"
+                  :class="{ 'bg-gray-50 font-semibold text-secondary': isPathActive(child) }"
+                >
+                  {{ child.name }}
+                  <svg
+                    class="w-4 h-4 -rotate-90"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
                   >
-                    {{ child.name }}
-                    <svg
-                      class="w-4 h-4 -rotate-90"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        stroke-width="2"
-                        d="M19 9l-7 7-7-7"
-                      />
-                    </svg>
-                  </button>
-           
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      stroke-width="2"
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </button>
 
                 <!-- Sub-dropdown (Level 3) -->
                 <div
@@ -117,8 +114,19 @@
       <div class="p-4 border-b flex justify-between items-center bg-gray-50">
         <h2 class="text-lg font-bold text-primary">Menu</h2>
         <button @click="isMobileMenuOpen = false" class="text-gray-500 hover:text-gray-800">
-          <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="h-6 w-6"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         </button>
       </div>
@@ -141,11 +149,7 @@
           </el-menu-item>
 
           <!-- Group Mobile Items -->
-          <el-sub-menu
-             v-for="group in filteredGroups"
-             :key="group.name"
-             :index="group.name"
-          >
+          <el-sub-menu v-for="group in filteredGroups" :key="group.name" :index="group.name">
             <template #title>
               <span class="font-semibold">{{ group.name }}</span>
             </template>
@@ -156,11 +160,7 @@
                 <template #title>
                   <span>{{ child.name }}</span>
                 </template>
-                <el-menu-item
-                  v-for="sub in child.children"
-                  :key="sub.name"
-                  :index="sub.path"
-                >
+                <el-menu-item v-for="sub in child.children" :key="sub.name" :index="sub.path">
                   {{ sub.name }}
                 </el-menu-item>
               </el-sub-menu>
@@ -203,15 +203,15 @@ const handleMobileSelect = (index) => {
 
 // Expose method to parent App.vue
 defineExpose({
-  openMobileMenu
+  openMobileMenu,
 })
 
 /* ===========================
    MENU CONFIG
 =========================== */
 const menuItems = [
-  { name: 'Dashboard', path: '/', },
-  { name: 'Settings', path: '/theme-settings', permission: 'GlobalMenu' }
+  { name: 'Dashboard', path: '/' },
+  { name: 'Settings', path: '/theme-settings', permission: 'GlobalMenu' },
 ]
 
 const menuGroups = [
@@ -219,9 +219,21 @@ const menuGroups = [
     name: 'User Setup',
     children: [
       { name: 'User List ', path: '/user-lists', permission: 'userInfoToolStripMenuItem' },
-      { name: 'Permission List', path: '/permissions', permission: 'usersPermissionToolStripMenuItem' },
-      { name: 'Module List', path: '/smodule-lists', permission: 'usersPermissionToolStripMenuItem' },
-      { name: 'Role List & Permission Assign', path: '/roles', permission: 'roleToolStripMenuItem' },
+      {
+        name: 'Permission List',
+        path: '/permissions',
+        permission: 'usersPermissionToolStripMenuItem',
+      },
+      {
+        name: 'Module List',
+        path: '/smodule-lists',
+        permission: 'usersPermissionToolStripMenuItem',
+      },
+      {
+        name: 'Role List & Permission Assign',
+        path: '/roles',
+        permission: 'roleToolStripMenuItem',
+      },
       // {
       //   name: 'User Assign By Role',
       //   path: '/assign-user-permission',
@@ -229,48 +241,100 @@ const menuGroups = [
       // },
       { name: 'Company Group', path: '/company-group-list', permission: 'groupToolStripMenuItem' },
       { name: 'Company List', path: '/company-lists', permission: 'companyToolStripMenuItem' },
-      { name: 'Department List', path: '/department-lists', permission: 'departmentToolStripMenuItem' },
-      { name: 'User-Company Mapping', path: '/user-company-mapping', permission: 'userAccountToolStripMenuItem' },
+      {
+        name: 'Department List',
+        path: '/department-lists',
+        permission: 'departmentToolStripMenuItem',
+      },
+      {
+        name: 'User-Company Mapping',
+        path: '/user-company-mapping',
+        permission: 'userAccountToolStripMenuItem',
+      },
       // { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'companyDepartmentToolStripMenuItem' },
-      { name: 'Approval Setup', path: '/approval-setup/workflows', permission: 'approvalToolStripMenuItem' },
+      {
+        name: 'Approval Setup',
+        path: '/approval-setup/workflows',
+        permission: 'approvalToolStripMenuItem',
+      },
       { name: 'Approval Test', path: '/approval-test', permission: 'approvalToolStripMenuItem' },
     ],
   },
- 
+
   {
     name: 'Inventory Setup',
     children: [
       {
         name: 'Warehouse',
         children: [
-          { name: 'Warehouse Type List', path: '/warehouse-type-lists', permission: 'warehouseTypeToolStripMenuItem' },
-          { name: 'Warehouse  List', path: '/warehouse-lists', permission: 'warehouseToolStripMenuItem' },
+          {
+            name: 'Warehouse Type List',
+            path: '/warehouse-type-lists',
+            permission: 'warehouseTypeToolStripMenuItem',
+          },
+          {
+            name: 'Warehouse  List',
+            path: '/warehouse-lists',
+            permission: 'warehouseToolStripMenuItem',
+          },
         ],
       },
       {
         name: 'Item Setup',
         children: [
-          { name: 'Location  List', path: '/location-lists', permission: 'locationToolStripMenuItem' },
+          {
+            name: 'Location  List',
+            path: '/location-lists',
+            permission: 'locationToolStripMenuItem',
+          },
           { name: 'Rack  List', path: '/rack-lists', permission: 'rackToolStripMenuItem' },
-          { name: 'Rack Type List', path: '/rack-type-lists', permission: 'rackTypeToolStripMenuItem' },
-          { name: 'Financial  List', path: '/financial-lists', permission: 'financialYearToolStripMenuItem' },
+          {
+            name: 'Rack Type List',
+            path: '/rack-type-lists',
+            permission: 'rackTypeToolStripMenuItem',
+          },
+          {
+            name: 'Financial  List',
+            path: '/financial-lists',
+            permission: 'financialYearToolStripMenuItem',
+          },
           { name: 'Item List', path: '/item-lists', permission: 'itemToolStripMenuItem' },
-          { name: 'Item Group List', path: '/item-group-lists', permission: 'itemMasterToolStripMenuItem' },
-          { name: 'Item Unit List', path: '/item-unit-lists', permission: 'unitOfMeasurementToolStripMenuItem' },
+          {
+            name: 'Item Group List',
+            path: '/item-group-lists',
+            permission: 'itemMasterToolStripMenuItem',
+          },
+          {
+            name: 'Item Unit List',
+            path: '/item-unit-lists',
+            permission: 'unitOfMeasurementToolStripMenuItem',
+          },
           { name: 'Currency List', path: '/currency-lists', permission: 'curToolStripMenuItem' },
-          { name: 'Color List', path: '/color-lists', permission: 'colorToolStripMenuItem' },
-          { name: 'Grade List', path: '/grade-lists', permission: 'gradeToolStripMenuItem' },
-          { name: 'Model List', path: '/model-lists', permission: 'modelToolStripMenuItem' },
-          { name: 'Item Category List', path: '/item-category-lists', permission: 'itemMasterToolStripMenuItem' },
-          { name: 'Brand List', path: '/brand-lists', permission: 'brandToolStripMenuItem' },
+          { name: 'Color List', path: '/color-lists', permission: 'styleDetailToolStripMenuItem' },
+          { name: 'Grade List', path: '/grade-lists', permission: 'styleDetailToolStripMenuItem' },
+          { name: 'Model List', path: '/model-lists', permission: 'styleDetailToolStripMenuItem' },
+          {
+            name: 'Item Category List',
+            path: '/item-category-lists',
+            permission: 'itemMasterToolStripMenuItem',
+          },
+          { name: 'Brand List', path: '/brand-lists', permission: 'styleDetailToolStripMenuItem' },
           { name: 'Origin List', path: '/origin-lists', permission: 'originToolStripMenuItem' },
-          { name: 'Size List', path: '/size-lists', permission: 'sizeToolStripMenuItem' },
+          { name: 'Size List', path: '/size-lists', permission: 'styleDetailToolStripMenuItem' },
           { name: 'Style List', path: '/style-lists', permission: 'styleDetailToolStripMenuItem' },
-          { name: 'Terms & Condition', path: '/term-condition-lists', permission: 'termConditionToolStripMenuItem' },
         ],
       },
       { name: 'Supplier  List', path: '/supplier-lists', permission: 'supplierToolStripMenuItem' },
-      { name: 'Cost Center List', path: '/an-fcost-center-lists', permission: 'costCenterToolStripMenuItem' },
+      {
+        name: 'Cost Center List',
+        path: '/an-fcost-center-lists',
+        permission: 'costCenterToolStripMenuItem',
+      },
+      {
+        name: 'Terms & Condition',
+        path: '/term-condition-lists',
+        permission: 'styleDetailToolStripMenuItem',
+      },
     ],
   },
   {
@@ -281,43 +345,51 @@ const menuGroups = [
         name: 'Purchase Requisition',
         path: '/purchase-requisition-lists',
         permission: 'purchaseRequisitionTSMI',
-        moduleId: 'PR'
+        moduleId: 'PR',
       },
       {
         name: 'Purchase Order',
         path: '/purchase-order-lists',
         permission: 'purchaseOrderTSMI',
-        moduleId: 'PO'
+        moduleId: 'PO',
       },
-      { 
-        name: 'Material Received(MRR)', 
-        path: '/material-received-lists', 
+      {
+        name: 'Material Received(MRR)',
+        path: '/material-received-lists',
         permission: 'materialReceiveReportTSMI',
-        moduleId: 'MMR'
+        moduleId: 'MMR',
       },
-      // { 
-      //   name: 'MRR Return', 
-      //   path: '/material-received-return-lists', 
+      // {
+      //   name: 'MRR Return',
+      //   path: '/material-received-return-lists',
       //   permission: 'toolStripMenuItemReturnToParty',
       //   moduleId: 'Return'
       // },
-      { name: 'Quality Control(QC)', path: '/quality-control-lists', permission: 'qualityControlToolStripMenuItem' },
-      // { name: 'QC Return', path: '/quality-control-return-lists', permission: 'qualityControlToolStripMenuItem', moduleId: 'Return' },
-      { 
-        name: 'Store Requisition(SR)', 
-        path: '/store-requisition-lists', 
-        permission: 'storeRequisitionToolStripMenuItem',
-        moduleId: 'SR'
+      {
+        name: 'Quality Control(QC)',
+        path: '/quality-control-lists',
+        permission: 'qualityControlToolStripMenuItem',
       },
-      { 
-        name: 'Issue Requisition(IR)', 
-        path: '/issue-requisition-lists', 
+      // { name: 'QC Return', path: '/quality-control-return-lists', permission: 'qualityControlToolStripMenuItem', moduleId: 'Return' },
+      {
+        name: 'Store Requisition(SR)',
+        path: '/store-requisition-lists',
+        permission: 'storeRequisitionToolStripMenuItem',
+        moduleId: 'SR',
+      },
+      {
+        name: 'Issue Requisition(IR)',
+        path: '/issue-requisition-lists',
         permission: 'issueToolStripMenuItem',
-        moduleId: 'IIS'
+        moduleId: 'IIS',
       },
       // { name: 'Issue Return', path: '/issue-return-lists', permission: 'returnToStoreToolStripMenuItem', moduleId: 'Return' },
       // { name: 'Adjustment', path: '/adjustment-lists', permission: 'stockAdjustmentToolStripMenuItem' },
-      { name: 'Document Approval', path: '/document-approvals', permission: 'approvalToolStripMenuItem' },
+      {
+        name: 'Document Approval',
+        path: '/document-approvals',
+        permission: 'approvalToolStripMenuItem',
+      },
     ],
   },
 ]
@@ -348,16 +420,16 @@ const filterMenu = (items) => {
 }
 
 const filteredMenuItems = computed(() => {
-  const result = menuItems.filter((item) => auth.hasPermission(item.permission));
-  console.log('[Menubar] Single Items:', result);
-  return result;
-});
+  const result = menuItems.filter((item) => auth.hasPermission(item.permission))
+  console.log('[Menubar] Single Items:', result)
+  return result
+})
 
 const filteredGroups = computed(() => {
-  const result = filterMenu(menuGroups);
-  console.log('[Menubar] Menu Groups:', result);
-  return result;
-});
+  const result = filterMenu(menuGroups)
+  console.log('[Menubar] Menu Groups:', result)
+  return result
+})
 
 /* ===========================
    Check if any child in group is active (Recursive)

@@ -1,97 +1,236 @@
 import { defineStore } from "pinia";
-import api from "../../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
+import api from "../../../plugins/axios";
 import toastr from "toastr";
+
+const ENDPOINT = "inv-item-brands";
+
+const getDefaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const buildFilterParams = (filters = {}) => {
+    const params = {};
+
+    Object.entries(filters).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            params[key] = value;
+        }
+    });
+
+    if (params.SortDirection) {
+        params.SortDirection = String(params.SortDirection).toLowerCase();
+    }
+
+    return params;
+};
+
+const cleanPayload = (payload = {}) => {
+    const preparedPayload = {
+        ...payload,
+        custom_code: payload.custom_code ?? payload.customCode ?? payload.code,
+        brand: payload.brand ?? payload.name,
+    };
+    const data = {};
+
+    Object.entries(preparedPayload).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            data[key] = value;
+        }
+    });
+
+    return data;
+};
+
+const extractItems = (response) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data;
+
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.Items)) return data.Items;
+    if (Array.isArray(root?.items)) return root.items;
+    if (Array.isArray(root?.Items)) return root.Items;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(root)) return root;
+
+    return [];
+};
+
+const extractPagination = (response, fallbackPerPage = 100) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data || {};
+
+    return {
+        current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+        last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+        per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+        total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+    };
+};
+
+const normalizeStatus = (status) => {
+    if (typeof status === "boolean") return status ? "1" : "0";
+    return String(status ?? "1") === "1" || String(status).toLowerCase() === "true" ? "1" : "0";
+};
+
+const normalizeBrand = (brand = {}) => {
+    const brandName = brand.brand ?? brand.Brand ?? brand.name ?? brand.Name ?? brand.brandName ?? brand.BrandName ?? "";
+
+    return {
+        ...brand,
+        id: brand.id ?? brand.Id ?? null,
+        custom_code: brand.custom_code ?? brand.customCode ?? brand.CustomCode ?? brand.code ?? brand.Code ?? "",
+        brand: brandName,
+        name: brandName,
+        manufacturer: brand.manufacturer ?? brand.Manufacturer ?? brand.maker ?? brand.Maker ?? "",
+        remarks: brand.remarks ?? brand.Remarks ?? brand.note ?? brand.description ?? "",
+        status: normalizeStatus(brand.status ?? brand.active ?? brand.isActive),
+    };
+};
+
+const extractEntity = (response) => normalizeBrand(response?.data?.data || response?.data?.Data || response?.data || response);
 
 export const useBrandStore = defineStore("brand", {
     state: () => ({
         brands: [],
         loading: false,
+        submitting: false,
         error: null,
+        errors: {},
         pagination: {
             current_page: 1,
             last_page: 1,
             per_page: 100,
             total: 0,
         },
+        filters: getDefaultFilters(),
     }),
 
     actions: {
-        async fetchBrands(page = 1) {
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
 
-            this.loading = true
+        async fetchBrands(page = 1) {
+            this.loading = true;
+            this.clearErrors();
+
             const params = {
                 PageNumber: page,
                 PageSize: this.pagination.per_page,
+                ...buildFilterParams(this.filters),
             };
-            try {
-                const res = await api.get('invitembrands', { params })
 
-                this.brands = res.data.data
-                this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
-                };
+            try {
+                const res = await api.get(ENDPOINT, { params });
+                this.brands = extractItems(res).map(normalizeBrand);
+                this.pagination = extractPagination(res, this.pagination.per_page);
+                return this.brands;
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load Brands";
+                toastr.error(this.error);
+                throw err;
             } finally {
-                this.loading = false
+                this.loading = false;
             }
         },
+
+        async fetchBrand(id) {
+            this.loading = true;
+            this.clearErrors();
+
+            try {
+                const res = await api.get(`${ENDPOINT}/${id}`);
+                return extractEntity(res);
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load Brand";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.loading = false;
+            }
+        },
+
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchBrands(page);
+                return this.fetchBrands(page);
             }
         },
-       
 
         async addBrand(payload) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.post("invitembrands", payload);
-
-                const newBrand = res.data.data;
-
+                const res = await api.post(ENDPOINT, cleanPayload(payload));
+                const newBrand = extractEntity(res);
                 this.brands.unshift(newBrand);
-
-                toastr.success('Brand created successfully');
-
+                this.pagination.total += 1;
+                toastr.success("Brand created successfully");
                 return newBrand;
             } catch (err) {
-                console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create Brand");
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Failed to create Brand";
+                toastr.error(this.error);
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
-
         async updateBrand(payload) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.patch(`invitembrands/${payload.id}`, payload);
+                const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
+                const updatedBrand = extractEntity(res);
+                const index = this.brands.findIndex((item) => item.id === payload.id);
 
-                const updatedBrand = res.data.data;
-
-                const index = this.brands.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
                     this.brands.splice(index, 1, updatedBrand);
                 }
 
-                toastr.success('Brand updated successfully');
+                toastr.success("Brand updated successfully");
+                return updatedBrand;
             } catch (err) {
-                console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Update failed";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
-
-
         async deleteBrand(id) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                await api.delete(`invitembrands/${id}`);
-                this.brands = this.brands.filter(t => t.id !== id);
-                toastr.success('Brand deleted successfully');
+                await api.delete(`${ENDPOINT}/${id}`);
+                this.brands = this.brands.filter((item) => item.id !== id);
+                this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
+                toastr.success("Brand deleted successfully");
             } catch (err) {
-                console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
+                this.error = err.response?.data?.message || "Delete failed";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.submitting = false;
             }
+        },
+
+        resetFilters() {
+            this.filters = getDefaultFilters();
         },
     },
 });

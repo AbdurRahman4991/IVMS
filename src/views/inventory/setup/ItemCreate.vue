@@ -31,12 +31,13 @@
                         class="flex-1"
                         placeholder="Select category"
                         filterable
+                        :loading="categoryStore.loading"
                       >
                         <el-option
-                          v-for="c in categoryStore.categories"
-                          :key="c.id"
-                          :label="c.name"
-                          :value="c.id"
+                          v-for="c in categoryOptions"
+                          :key="getOptionId(c)"
+                          :label="getOptionName(c)"
+                          :value="getOptionId(c)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Category" placement="top">
@@ -58,12 +59,13 @@
                         class="flex-1"
                         placeholder="Select group"
                         filterable
+                        :loading="groupStore.loading"
                       >
                         <el-option
-                          v-for="g in groupStore.groups"
-                          :key="g.id"
-                          :label="g.name"
-                          :value="g.id"
+                          v-for="g in groupOptions"
+                          :key="getOptionId(g)"
+                          :label="getOptionName(g)"
+                          :value="getOptionId(g)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Group" placement="top">
@@ -85,12 +87,13 @@
                         class="flex-1"
                         placeholder="Select unit"
                         filterable
+                        :loading="unitStore.loading"
                       >
                         <el-option
-                          v-for="u in unitStore.units"
-                          :key="u.id"
-                          :label="u.name"
-                          :value="u.id"
+                          v-for="u in unitOptions"
+                          :key="getOptionId(u)"
+                          :label="getOptionName(u)"
+                          :value="getOptionId(u)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Unit" placement="top">
@@ -118,12 +121,13 @@
                         class="flex-1"
                         placeholder="Select color"
                         filterable
+                        :loading="colorStore.loading"
                       >
                         <el-option
-                          v-for="c in colorStore.colors"
-                          :key="c.id"
-                          :label="c.name"
-                          :value="c.id"
+                          v-for="c in colorOptions"
+                          :key="getOptionId(c)"
+                          :label="getOptionName(c)"
+                          :value="getOptionId(c)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Color" placement="top">
@@ -145,12 +149,13 @@
                         class="flex-1"
                         placeholder="Select type/style"
                         filterable
+                        :loading="styleStore.loading"
                       >
                         <el-option
-                          v-for="t in styleStore.styles"
-                          :key="t.id"
-                          :label="t.name"
-                          :value="t.id"
+                          v-for="t in styleOptions"
+                          :key="getOptionId(t)"
+                          :label="getOptionName(t)"
+                          :value="getOptionId(t)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Type/Style" placement="top">
@@ -172,12 +177,13 @@
                         class="flex-1"
                         placeholder="Select brand"
                         filterable
+                        :loading="brandStore.loading"
                       >
                         <el-option
-                          v-for="b in brandStore.brands"
-                          :key="b.id"
-                          :label="b.name"
-                          :value="b.id"
+                          v-for="b in brandOptions"
+                          :key="getOptionId(b)"
+                          :label="getOptionName(b)"
+                          :value="getOptionId(b)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Brand" placement="top">
@@ -198,12 +204,13 @@
                         class="flex-1"
                         placeholder="Select model"
                         filterable
+                        :loading="modelStore.loading"
                       >
                         <el-option
-                          v-for="m in modelStore.models"
-                          :key="m.id"
-                          :label="m.name"
-                          :value="m.id"
+                          v-for="m in modelOptions"
+                          :key="getOptionId(m)"
+                          :label="getOptionName(m)"
+                          :value="getOptionId(m)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Model" placement="top">
@@ -228,12 +235,13 @@
                         class="flex-1"
                         placeholder="Select size"
                         filterable
+                        :loading="sizeStore.loading"
                       >
                         <el-option
-                          v-for="s in sizeStore.sizes"
-                          :key="s.id"
-                          :label="s.name"
-                          :value="s.id"
+                          v-for="s in sizeOptions"
+                          :key="getOptionId(s)"
+                          :label="getOptionName(s)"
+                          :value="getOptionId(s)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Size" placement="top">
@@ -255,12 +263,13 @@
                         class="flex-1"
                         placeholder="Select grade"
                         filterable
+                        :loading="gradeStore.loading"
                       >
                         <el-option
-                          v-for="g in gradeStore.grades"
-                          :key="g.id"
-                          :label="g.name"
-                          :value="g.id"
+                          v-for="g in gradeOptions"
+                          :key="getOptionId(g)"
+                          :label="getOptionName(g)"
+                          :value="getOptionId(g)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Grade" placement="top">
@@ -284,12 +293,13 @@
                         class="flex-1"
                         placeholder="Select origin"
                         filterable
+                        :loading="originStore.loading"
                       >
                         <el-option
-                          v-for="o in originStore.origins"
-                          :key="o.id"
-                          :label="o.name"
-                          :value="o.id"
+                          v-for="o in originOptions"
+                          :key="getOptionId(o)"
+                          :label="getOptionName(o)"
+                          :value="getOptionId(o)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Origin" placement="top">
@@ -349,7 +359,7 @@
               class="border-none hover:opacity-90 font-bold px-8" 
               style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
               @click="saveItem" 
-              :loading="saving"
+              :loading="saving || itemStore.submitting"
             >Save Item</el-button>
           </el-tooltip>
         </div>
@@ -411,7 +421,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
@@ -428,7 +438,7 @@ import { useOriginStore } from '@/stores/inventory/setup/originStore'
 
 const router = useRouter()
 const itemStore = useItemStore()
-const categoryStore = useCategoryStore()
+const categoryStore = useItemCategoryStore()
 const groupStore = useItemGroupStore()
 const unitStore = useItemUnitStore()
 const colorStore = useColorStore()
@@ -442,6 +452,42 @@ const originStore = useOriginStore()
 const saving = ref(false)
 const formRef = ref(null)
 const activeTab = ref('general')
+
+const categoryOptions = computed(() => categoryStore.categories || [])
+const groupOptions = computed(() => groupStore.groups?.length ? groupStore.groups : groupStore.items_groups || [])
+const unitOptions = computed(() => unitStore.uoms?.length ? unitStore.uoms : unitStore.items_units || [])
+const colorOptions = computed(() => colorStore.colors || [])
+const styleOptions = computed(() => styleStore.styles || [])
+const brandOptions = computed(() => brandStore.brands || [])
+const modelOptions = computed(() => modelStore.models || [])
+const sizeOptions = computed(() => sizeStore.sizes || [])
+const gradeOptions = computed(() => gradeStore.grades || [])
+const originOptions = computed(() => originStore.origins || [])
+
+const getOptionId = (item = {}) => item.id ?? item.Id
+
+const getOptionName = (item = {}) => (
+  item.name ||
+  item.Name ||
+  item.color ||
+  item.colorName ||
+  item.ColorName ||
+  item.grade ||
+  item.gradeName ||
+  item.GradeName ||
+  item.model ||
+  item.modelName ||
+  item.ModelName ||
+  item.origin ||
+  item.originName ||
+  item.OriginName ||
+  item.short_name ||
+  item.shortName ||
+  item.ShortName ||
+  item.code ||
+  item.Code ||
+  ''
+)
 
 const form = reactive({
   code: '',
@@ -497,6 +543,7 @@ function openSubModal(type) {
   subModal.form.code = ''
   subModal.form.name = ''
   subModal.form.short_name = ''
+  subModal.form.remarks = ''
   subModal.form.active = true
 }
 
@@ -579,13 +626,14 @@ async function saveItem() {
 
   saving.value = true
   try {
+    itemStore.clearErrors()
     const payload = {
       ...form,
       status: form.active ? '1' : '0',
     }
     await itemStore.addItem(payload)
     ElMessage.success('Item created successfully!')
-    router.push('/inventory/items') // Adjust route as needed
+    router.push('/item-lists')
   } catch (e) {
     ElMessage.error(e?.message || 'Something went wrong!')
   } finally {
@@ -597,7 +645,7 @@ onMounted(async () => {
   await Promise.all([
     categoryStore.fetchCategories(),
     groupStore.fetchGroups(),
-    unitStore.fetchUnits(),
+    unitStore.fetchItemUnits(),
     colorStore.fetchColors(),
     styleStore.fetchStyles(),
     brandStore.fetchBrands(),
@@ -644,4 +692,3 @@ onMounted(async () => {
   border-bottom-color: transparent;
 }
 </style>
-
