@@ -5,9 +5,7 @@
 
     <!-- Tabs -->
     <div class="flex gap-4 mb-6">
-      <button @click="tab='permissions'" :class="tabClass('permissions')">
-  Permissions
-</button>
+      <button @click="tab='permissions'" :class="tabClass('permissions')"> Permissions </button>
       <button @click="tab='settings'" :class="tabClass('settings')">Settings</button>
       <button @click="tab='approvals'" :class="tabClass('approvals')">My Approvals</button>
       
