@@ -123,9 +123,11 @@
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :total="store.pagination.total"
         @current-change="onPageChange"
       />
@@ -385,6 +387,11 @@ function onPageChange(page) {
   store.fetchPoTerms(page)
 }
 
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
+}
+
 function applyFilters() {
   store.fetchPoTerms(1)
 }
@@ -635,5 +642,102 @@ onMounted(async () => {
 .tc-html :deep(ul) {
   padding-left: 18px;
   margin: 0;
+}
+
+@media (max-width: 768px) {
+  .po-terms-dialog :deep(.el-dialog) {
+    width: 96vw !important;
+    max-width: 96vw;
+    margin: 2vh auto !important;
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__header) {
+    padding: 14px 14px 8px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 14px 12px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 14px 14px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__footer .el-button) {
+    margin-left: 0;
+  }
+
+  .po-row {
+    grid-template-columns: 1fr;
+  }
+
+  .po-label {
+    border-right: 0;
+    border-bottom: 1px solid #cfd8e3;
+    min-height: 34px;
+  }
+
+  .po-field {
+    padding: 8px;
+  }
+
+  .po-textarea :deep(.el-textarea__inner) {
+    min-height: 100px;
+  }
+
+  .quill-editor :deep(.ql-toolbar) {
+    white-space: normal;
+  }
+
+  .quill-editor :deep(.ql-container),
+  .quill-editor :deep(.ql-editor) {
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 480px) {
+  .po-terms-dialog :deep(.el-dialog) {
+    width: 98vw !important;
+    max-width: 98vw;
+    margin: 1vh auto !important;
+    max-height: 98vh;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__header) {
+    padding: 12px 12px 6px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__body) {
+    padding: 8px 10px 10px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__footer) {
+    padding: 10px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .po-field {
+    padding: 7px;
+  }
+
+  .quill-editor :deep(.ql-container),
+  .quill-editor :deep(.ql-editor) {
+    min-height: 130px;
+  }
 }
 </style>

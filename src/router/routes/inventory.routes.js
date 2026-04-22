@@ -208,6 +208,12 @@ export default [
     meta: { title: 'Document Approval - Aman Group Ltd.', requiresAuth: true, permission: 'approvalToolStripMenuItem' },
   },
   {
+    path: '/document-cancels',
+    name: 'documentCancel',
+    component: () => import('../../views/inventory/transaction/DocumentCancel.vue'),
+    meta: { title: 'Document Cancel - Aman Group Ltd.', requiresAuth: true, permission: 'approvalToolStripMenuItem' },
+  },
+  {
     path: '/theme-settings',
     name: 'themeSettings',
     component: () => import('../../views/settings/ThemeSettings.vue'),

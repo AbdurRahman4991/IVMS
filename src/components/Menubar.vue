@@ -390,6 +390,11 @@ const menuGroups = [
         path: '/document-approvals',
         permission: 'approvalToolStripMenuItem',
       },
+      {
+        name: 'Document Cancel',
+        path: '/document-cancels',
+        permission: 'approvalToolStripMenuItem',
+      },
     ],
   },
 ]

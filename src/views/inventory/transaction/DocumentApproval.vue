@@ -6,10 +6,71 @@
         <h1 class="text-lg font-black text-slate-800 uppercase tracking-tighter italic">Approval Dashboard</h1>
         <div class="h-6 w-px bg-slate-200"></div>
         <div class="flex gap-2">
-          <el-select v-model="filters.type" size="small" class="!w-48">
-            <el-option label="Purchase Order" value="Purchase Order" />
-            <el-option label="Purchase Requisition" value="Purchase Requisition" />
-            <el-option label="Issue Requisition" value="Issue Requisition" />
+          <el-select v-model="filters.Type" size="small" class="!w-28" @change="onTypeChange">
+            <el-option v-for="type in documentTypes" :key="type.value" :label="type.label" :value="type.value" />
+          </el-select>
+          <el-input v-model="filters.RefNo" placeholder="Ref No" size="small" class="!w-36" />
+          <el-select
+            v-if="showDepartmentFilter"
+            v-model="filters.DepartmentId"
+            placeholder="Department"
+            clearable
+            filterable
+            size="small"
+            class="!w-40"
+          >
+            <el-option
+              v-for="department in departmentOptions"
+              :key="department.id"
+              :label="department.name"
+              :value="department.id"
+            />
+          </el-select>
+          <el-select
+            v-if="showSupplierFilter"
+            v-model="filters.SupplierId"
+            placeholder="Supplier"
+            clearable
+            filterable
+            size="small"
+            class="!w-40"
+          >
+            <el-option
+              v-for="supplier in supplierOptions"
+              :key="supplier.id"
+              :label="supplier.name"
+              :value="supplier.id"
+            />
+          </el-select>
+          <el-select
+            v-if="showMrrFilter"
+            v-model="filters.MRRId"
+            placeholder="MRR"
+            clearable
+            filterable
+            size="small"
+            class="!w-36"
+          >
+            <el-option
+              v-for="mrr in mrrOptions"
+              :key="mrr.id"
+              :label="mrr.label"
+              :value="mrr.id"
+            />
+          </el-select>
+          <el-select v-model="filters.WarehouseId" placeholder="Warehouse" clearable filterable size="small" class="!w-40">
+            <el-option
+              v-for="warehouse in warehouseOptions"
+              :key="warehouse.id"
+              :label="warehouse.name"
+              :value="warehouse.id"
+            />
+          </el-select>
+          <el-select v-model="filters.StatusId" placeholder="Status" clearable size="small" class="!w-32">
+            <el-option v-for="status in statusOptions" :key="status.value" :label="status.label" :value="status.value" />
+          </el-select>
+          <el-select v-model="filters.ApprovalStatus" placeholder="Approval Status" clearable size="small" class="!w-40">
+            <el-option v-for="status in approvalStatusOptions" :key="status.value" :label="status.label" :value="status.value" />
           </el-select>
           <el-date-picker
             v-model="dateRange"
@@ -20,10 +81,13 @@
             size="small"
             class="!w-64"
           />
+          <el-select v-model="filters.PageSize" size="small" class="!w-24" @change="fetchDocs">
+            <el-option v-for="size in pageSizeOptions" :key="size" :label="`${size}`" :value="size" />
+          </el-select>
         </div>
       </div>
       <div class="flex items-center gap-3">
-        <el-input v-model="filters.search" placeholder="Search Trans. No or Supplier..." size="small" class="!w-64">
+        <el-input v-model="filters.SearchTerm" placeholder="Search Trans. No or Supplier..." size="small" class="!w-64">
           <template #prefix><el-icon><Search /></el-icon></template>
         </el-input>
         <el-tooltip content="Search Pending Documents" placement="top">
@@ -246,40 +310,139 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useApprovalStore } from '@/stores/inventory/transaction/approvalStore'
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
+import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
+import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 import { Search, ArrowRight, Document, Check, ArrowLeft, Paperclip, Delete } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const store = useApprovalStore()
+const departmentStore = useDepartmentStore()
+const supplierStore = useSupplierStore()
+const warehouseStore = useWarehouseStore()
+const mrrStore = useMRRStore()
 
 const activeTab = ref('items')
 const filters = reactive(store.filters)
 const dateRange = ref([])
 const allApproved = ref(true)
 
+const documentTypes = [
+  { label: 'PR', value: 'PR', resource: 'purchaseRequisitionTSMI' },
+  { label: 'PO', value: 'PO', resource: 'purchaseOrderTSMI' },
+  { label: 'MRR', value: 'MRR', resource: 'materialReceiveTSMI' },
+  { label: 'QC', value: 'QC', resource: 'qualityControlTSMI' },
+  { label: 'SR', value: 'SR', resource: 'storeRequisitionTSMI' },
+  { label: 'IS', value: 'IS', resource: 'issueToolStripMenuItem' }
+]
+
+const statusOptions = [
+  { label: 'Pending', value: 1 },
+  { label: 'In Review', value: 2 },
+  { label: 'Approved', value: 3 },
+  { label: 'Rejected', value: 4 },
+  { label: 'Sent Back', value: 5 },
+  { label: 'On Hold', value: 6 }
+]
+
+const approvalStatusOptions = [
+  { label: 'Pending', value: 'Pending' },
+  { label: 'In Review', value: 'In Review' },
+  { label: 'Partially Approved', value: 'Partially Approved' },
+  { label: 'Approved', value: 'Approved' },
+  { label: 'Rejected', value: 'Rejected' },
+  { label: 'Sent Back', value: 'Sent Back' },
+  { label: 'On Hold', value: 'On Hold' },
+  { label: 'Cancelled', value: 'Cancelled' }
+]
+
+const pageSizeOptions = [10, 20, 50, 100]
+
 const pendingDocs = computed(() => store.pendingDocs)
 const selectedDoc = computed(() => store.selectedDoc)
+const showDepartmentFilter = computed(() => ['PR', 'SR', 'IS'].includes(filters.Type))
+const showSupplierFilter = computed(() => ['PO', 'MRR', 'QC'].includes(filters.Type))
+const showMrrFilter = computed(() => filters.Type === 'QC')
+
+const departmentOptions = computed(() => {
+  return departmentStore.departments.map((department) => ({
+    id: department.id || department.Id || department.departmentId || department.DepartmentId,
+    name: department.name || department.Name || department.departmentName || department.DepartmentName || department.department_name || 'N/A'
+  })).filter((department) => department.id)
+})
+
+const supplierOptions = computed(() => {
+  return supplierStore.suppliers.map((supplier) => ({
+    id: supplier.id || supplier.Id || supplier.supplierId || supplier.SupplierId,
+    name: supplier.name || supplier.Name || supplier.supplierName || supplier.SupplierName || 'N/A'
+  })).filter((supplier) => supplier.id)
+})
+
+const warehouseOptions = computed(() => {
+  return warehouseStore.warehouses.map((warehouse) => ({
+    id: warehouse.id || warehouse.Id || warehouse.warehouseId || warehouse.WarehouseId || warehouse.invWarehouseId || warehouse.InvWarehouseId,
+    name: warehouse.name || warehouse.Name || warehouse.warehouseName || warehouse.WarehouseName || warehouse.warehouse_name || 'N/A'
+  })).filter((warehouse) => warehouse.id)
+})
+
+const mrrOptions = computed(() => {
+  return mrrStore.mrrs.map((mrr) => ({
+    id: mrr.id || mrr.Id || mrr.mrrId || mrr.MRRId || mrr.invMrrId || mrr.InvMrrId,
+    label: mrr.mrr_no || mrr.mrrNo || mrr.MRRNo || mrr.ref_no || mrr.refNo || mrr.RefNo || 'MRR'
+  })).filter((mrr) => mrr.id)
+})
 
 const calculateTotal = computed(() => {
   if (!selectedDoc.value) return 0
   return selectedDoc.value.items.reduce((sum, item) => sum + (item.quantity * item.rate), 0).toLocaleString()
 })
 const currentResource = computed(() => {
-  const map = {
-    'Purchase Order': 'purchaseOrderTSMI',
-    'Purchase Requisition': 'purchaseRequisitionTSMI',
-    'Issue Requisition': 'issueToolStripMenuItem'
-  }
-  return map[filters.type] || 'purchaseOrderTSMI'
+  return documentTypes.find((type) => type.value === filters.Type)?.resource || 'purchaseOrderTSMI'
 })
 
 onMounted(() => {
+  loadFilterData()
   store.fetchPendingDocs()
 })
 
-const fetchDocs = () => store.fetchPendingDocs()
+watch(dateRange, (range) => {
+  filters.FromDate = Array.isArray(range) && range[0] ? formatDate(range[0]) : ''
+  filters.ToDate = Array.isArray(range) && range[1] ? formatDate(range[1]) : ''
+})
+
+const formatDate = (date) => {
+  const value = new Date(date)
+  if (Number.isNaN(value.getTime())) return ''
+  return value.toISOString().slice(0, 10)
+}
+
+const loadFilterData = () => {
+  departmentStore.fetchDepartments(1)
+  supplierStore.fetchSuppliers(1)
+  warehouseStore.fetchWarehouses(1)
+  mrrStore.fetchMRRs(1)
+}
+
+const resetDependentFilters = () => {
+  filters.DepartmentId = null
+  filters.SupplierId = null
+  filters.WarehouseId = null
+  filters.MRRId = null
+}
+
+const onTypeChange = () => {
+  resetDependentFilters()
+  fetchDocs()
+}
+
+const fetchDocs = () => {
+  filters.PageNumber = 1
+  return store.fetchPendingDocs()
+}
 
 const selectDoc = (doc) => {
   store.fetchDocDetails(doc.id)
@@ -365,5 +528,112 @@ const rejectAll = () => {
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
 }
-</style>
 
+@media (max-width: 768px) {
+  .approval-system {
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .approval-system > div:first-child {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .approval-system > div:first-child > div:first-child {
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .approval-system > div:first-child > div:first-child > div:nth-child(2) {
+    display: none;
+  }
+
+  .approval-system > div:first-child > div:first-child > div:last-child {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .approval-system > div:first-child > div:last-child {
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  .approval-system :deep(.el-select),
+  .approval-system :deep(.el-input),
+  .approval-system :deep(.el-date-editor) {
+    width: 100% !important;
+  }
+
+  .approval-system :deep(.el-date-editor) {
+    grid-column: 1 / -1;
+  }
+
+  .approval-system > div:nth-child(2) {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .approval-system > div:nth-child(2) > div:first-child {
+    width: 100%;
+    min-height: 220px;
+    max-height: 36vh;
+    border-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .approval-system > div:nth-child(2) > div:last-child {
+    min-height: 60vh;
+    overflow: visible;
+  }
+
+  .approval-system > div:nth-child(2) > div:last-child > div:first-child > div:first-child > div:first-child,
+  .approval-system > div:nth-child(2) > div:last-child > div:first-child > div:first-child > div:first-child > div:first-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .approval-system > div:nth-child(2) > div:last-child > div:first-child > div:first-child > div:first-child > div:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .approval-system .grid.grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .approval-tabs :deep(.el-tabs__nav-wrap) {
+    overflow-x: auto;
+  }
+
+  .approval-tabs :deep(.el-tabs__nav-scroll) {
+    overflow: visible;
+  }
+
+  table {
+    min-width: 760px;
+  }
+}
+
+@media (max-width: 480px) {
+  .approval-system > div:first-child > div:first-child > div:last-child {
+    grid-template-columns: 1fr;
+  }
+
+  .approval-system .grid.grid-cols-4 {
+    grid-template-columns: 1fr;
+  }
+
+  .approval-system > div:nth-child(2) > div:first-child {
+    max-height: 40vh;
+  }
+}
+</style>

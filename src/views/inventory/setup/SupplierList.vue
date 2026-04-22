@@ -79,7 +79,7 @@
         <tbody>
           <tr v-for="(row, index) in filteredSuppliers" :key="row.id ?? index" class="supplier-table-row transition-colors group">
             <td class="td text-center font-bold text-gray-400">
-              {{ index + 1 }}
+              {{ rowSerial(index) }}
             </td>
 
             <td v-for="f in supplierFields" :key="f.key" class="td">
@@ -160,7 +160,7 @@
         <div class="flex justify-between items-start mb-4 relative z-1">
           <div class="flex items-center gap-3">
             <div class="w-10 h-10 rounded-xl bg-orange-600 flex items-center justify-center text-white shadow-lg shadow-orange-200 font-bold">
-              {{ index + 1 }}
+              {{ rowSerial(index) }}
             </div>
             <div>
               <h3 class="font-bold text-gray-800 text-lg leading-tight uppercase tracking-tight italic line-clamp-1">{{ row.name }}</h3>
@@ -221,15 +221,17 @@
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-8 flex justify-center md:justify-end">
+    <div v-if="supplierPaginationTotal > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
-        :total="store.pagination.total"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
+        :total="supplierPaginationTotal"
         @current-change="onPageChange"
-        class="custom-pagination"
+        :disabled="store.loading"
       />
     </div>
 
@@ -432,6 +434,9 @@ const saving = ref(false)
 const formRef = ref(null)
 const rules = issueReturnRules
 const filteredSuppliers = computed(() => store.suppliers || [])
+const supplierPaginationTotal = computed(() => {
+  return Number(store.pagination?.total || 0) || filteredSuppliers.value.length || 0
+})
 
 // Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
@@ -471,6 +476,12 @@ function activeToStatus(active) {
 }
 function statusToActive(status) {
   return String(status ?? '1') === '1'
+}
+
+function rowSerial(index) {
+  const page = Number(store.pagination?.current_page || 1)
+  const perPage = Number(store.pagination?.per_page || filteredSuppliers.value.length || 10)
+  return ((page - 1) * perPage) + index + 1
 }
 
 // const rules = {
@@ -546,7 +557,12 @@ async function openModal(item = null) {
 }
 
 function onPageChange(page) {
-  store.fetchSuppliers(page)
+  store.fetchSuppliers(Number(page) || 1)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = Number(size) || 10
+  store.fetchSuppliers(1)
 }
 
 function applyFilters() {
@@ -611,7 +627,9 @@ const handleDelete = async (id) => {
     })
     await store.deleteSupplier(id)
     ElMessage.success('Supplier deleted successfully!')
-    store.fetchSuppliers(store.pagination?.current_page ?? 1)
+    const currentPage = Number(store.pagination?.current_page || 1)
+    const shouldGoPrevious = filteredSuppliers.value.length <= 1 && currentPage > 1
+    store.fetchSuppliers(shouldGoPrevious ? currentPage - 1 : currentPage)
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || 'Delete failed')
