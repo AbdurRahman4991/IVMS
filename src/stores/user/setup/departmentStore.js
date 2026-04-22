@@ -12,7 +12,20 @@ const cleanParams = (params = {}) => Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
 );
 
-const extractData = (response) => response?.data?.data ?? response?.data ?? {};
+const extractData = (response) => response?.data?.data ?? response?.data?.Data ?? response?.data ?? {};
+const extractItems = (response) => {
+    const root = response?.data || {};
+    const data = extractData(response);
+
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.Items)) return data.Items;
+    if (Array.isArray(root?.items)) return root.items;
+    if (Array.isArray(root?.Items)) return root.Items;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(root)) return root;
+
+    return [];
+};
 
 export const useDepartmentStore = defineStore("department", {
     state: () => ({
@@ -43,12 +56,12 @@ export const useDepartmentStore = defineStore("department", {
                 const res = await api.get("hrm-departments", { params });
                 const data = extractData(res);
 
-                this.departments = Array.isArray(data.items) ? data.items : [];
+                this.departments = extractItems(res);
                 this.pagination = {
-                    current_page: data.pageNumber || 1,
-                    last_page: data.totalPages || 1,
-                    per_page: data.pageSize || this.pagination.per_page,
-                    total: data.totalCount || 0,
+                    current_page: data.pageNumber || data.PageNumber || 1,
+                    last_page: data.totalPages || data.TotalPages || 1,
+                    per_page: data.pageSize || data.PageSize || this.pagination.per_page,
+                    total: data.totalCount || data.TotalCount || this.departments.length || 0,
                 };
             } catch (err) {
                 this.error = err.response?.data?.message || "Failed to fetch departments";
