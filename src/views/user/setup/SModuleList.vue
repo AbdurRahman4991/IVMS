@@ -210,7 +210,9 @@
       <el-pagination
         v-model:current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
-        layout="prev, pager, next"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
+        layout="total, sizes, prev, pager, next"
         :total="store.pagination.total"
         @current-change="onPageChange"
         background
@@ -406,6 +408,11 @@ function openModal(item = null, mode = 'create') {
 
 function onPageChange(page) {
   store.fetchModules(page)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
 }
 
 async function resetFilters() {

@@ -141,11 +141,19 @@
             <td class="td">{{ formatDate(getDate(row)) }}</td>
             <td class="td">{{ getRemarks(row) }}</td>
             <td class="td text-center">
-              <div class="flex justify-center gap-1 flex-wrap">
-                <el-button size="small" class="action-btn approve" @click="openActionDialog('approve', row)">Approve</el-button>
-                <el-button size="small" class="action-btn reject" @click="openActionDialog('reject', row)">Reject</el-button>
-                <el-button size="small" class="action-btn send-back" @click="openActionDialog('send-back', row)">Send Back</el-button>
-                <el-button size="small" class="action-btn resubmit" @click="openActionDialog('resubmit', row)">Resubmit</el-button>
+              <div v-if="availableActions.length" class="flex justify-center gap-1 flex-wrap">
+                <el-button
+                  v-for="action in availableActions"
+                  :key="action.value"
+                  size="small"
+                  :class="['action-btn', action.value]"
+                  @click="openActionDialog(action.value, row)"
+                >
+                  {{ action.label }}
+                </el-button>
+              </div>
+              <div v-else class="text-gray-400 font-semibold">
+                N/A
               </div>
             </td>
           </tr>
@@ -196,10 +204,16 @@
             <p><strong>Requester:</strong> {{ getRequester(row) }}</p>
             <p><strong>Date:</strong> {{ formatDate(getDate(row)) }}</p>
           </div>
-          <div class="mt-2 flex justify-end gap-2 flex-wrap border-t pt-3">
-            <el-button size="small" class="action-btn approve" @click="openActionDialog('approve', row)">Approve</el-button>
-            <el-button size="small" class="action-btn reject" @click="openActionDialog('reject', row)">Reject</el-button>
-            <el-button size="small" class="action-btn send-back" @click="openActionDialog('send-back', row)">Send Back</el-button>
+          <div v-if="availableActions.length" class="mt-2 flex justify-end gap-2 flex-wrap border-t pt-3">
+            <el-button
+              v-for="action in availableActions"
+              :key="'mobile-' + action.value"
+              size="small"
+              :class="['action-btn', action.value]"
+              @click="openActionDialog(action.value, row)"
+            >
+              {{ action.label }}
+            </el-button>
           </div>
         </div>
         <div v-if="!loading && currentRows.length === 0" class="text-center text-gray-500 py-10">No approval records found.</div>
@@ -221,9 +235,11 @@
     <div v-if="activeTab !== 'approval-enabled-types' && currentPagination.total > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :total="currentPagination.total"
         :page-size="currentPagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :current-page="currentPagination.current_page"
         @current-change="page => fetchTab(activeTab, page)"
       />
@@ -264,7 +280,7 @@
       destroy-on-close
     >
       <el-form label-position="top">
-        <el-form-item label="Approval Type">
+        <el-form-item label="Approval Type" required>
           <el-select v-model="submitForm.approvalType" placeholder="Select approval type" class="w-full" filterable clearable>
             <el-option
               v-for="type in enabledTypes"
@@ -274,7 +290,7 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="Document Id">
+        <el-form-item label="Document Id" required>
           <el-input v-model="submitForm.documentId" placeholder="Enter document id" />
         </el-form-item>
         <el-form-item label="Remarks">
@@ -300,6 +316,7 @@ import api from '@/plugins/axios'
 
 type ApprovalRow = Record<string, any>
 type TabName = 'approval-pending-list' | 'pending' | 'items' | 'history' | 'approval-enabled-types'
+type ApprovalAction = 'approve' | 'reject' | 'send-back' | 'resubmit'
 
 const activeTab = ref<TabName>('approval-pending-list')
 const loading = ref(false)
@@ -308,7 +325,7 @@ const submitSaving = ref(false)
 const actionDialogVisible = ref(false)
 const submitDialogVisible = ref(false)
 const selectedRow = ref<ApprovalRow | null>(null)
-const selectedAction = ref<'approve' | 'reject' | 'send-back' | 'resubmit'>('approve')
+const selectedAction = ref<ApprovalAction>('approve')
 let liveFilterTimer: ReturnType<typeof setTimeout> | null = null
 
 const enabledTypes = ref<ApprovalRow[]>([])
@@ -356,6 +373,20 @@ const endpointMap: Record<TabName, string> = {
   'approval-enabled-types': 'approvals/approval-enabled-types',
 }
 
+const actionEndpointMap: Record<ApprovalAction, string> = {
+  approve: 'approvals/approve',
+  reject: 'approvals/reject',
+  'send-back': 'approvals/send-back',
+  resubmit: 'approvals/resubmit',
+}
+
+const actionOptions: Record<ApprovalAction, { value: ApprovalAction; label: string }> = {
+  approve: { value: 'approve', label: 'Approve' },
+  reject: { value: 'reject', label: 'Reject' },
+  'send-back': { value: 'send-back', label: 'Send Back' },
+  resubmit: { value: 'resubmit', label: 'Resubmit' },
+}
+
 const currentRows = computed(() => {
   if (activeTab.value === 'approval-pending-list') return pendingList.value
   if (activeTab.value === 'pending') return pending.value
@@ -365,6 +396,12 @@ const currentRows = computed(() => {
 })
 
 const currentPagination = computed(() => paginations[activeTab.value] || defaultPagination())
+
+const availableActions = computed(() => {
+  if (activeTab.value === 'history' || activeTab.value === 'approval-enabled-types') return []
+  if (activeTab.value === 'items') return [actionOptions.resubmit]
+  return [actionOptions.approve, actionOptions.reject, actionOptions['send-back']]
+})
 
 const actionTitle = computed(() => {
   const labels = {
@@ -399,21 +436,32 @@ watch(
 )
 
 function normalizeItems(payload: any) {
-  const data = payload?.data?.data ?? payload?.data ?? payload ?? {}
+  const root = payload?.data ?? payload ?? {}
+  const data = root?.data ?? root?.Data ?? root
+  const nested = data?.data ?? data?.Data ?? data
+
+  if (Array.isArray(nested?.items)) return nested.items
+  if (Array.isArray(nested?.Items)) return nested.Items
   if (Array.isArray(data?.items)) return data.items
   if (Array.isArray(data?.Items)) return data.Items
+  if (Array.isArray(root?.items)) return root.items
+  if (Array.isArray(root?.Items)) return root.Items
+  if (Array.isArray(nested)) return nested
   if (Array.isArray(data)) return data
+  if (Array.isArray(root)) return root
   return []
 }
 
 function normalizePagination(payload: any, fallbackPerPage = 10) {
-  const data = payload?.data?.data ?? payload?.data ?? payload ?? {}
+  const root = payload?.data ?? payload ?? {}
+  const data = root?.data ?? root?.Data ?? root
+  const nested = data?.data ?? data?.Data ?? data
   const rows = normalizeItems(payload)
   return {
-    current_page: Number(data.pageNumber ?? data.PageNumber ?? data.current_page ?? data.currentPage ?? 1),
-    last_page: Number(data.totalPages ?? data.TotalPages ?? data.last_page ?? data.lastPage ?? 1),
-    per_page: Number(data.pageSize ?? data.PageSize ?? data.per_page ?? data.perPage ?? fallbackPerPage),
-    total: Number(data.totalCount ?? data.TotalCount ?? data.total ?? rows.length ?? 0),
+    current_page: Number(nested.pageNumber ?? nested.PageNumber ?? data.pageNumber ?? data.PageNumber ?? data.current_page ?? data.currentPage ?? 1),
+    last_page: Number(nested.totalPages ?? nested.TotalPages ?? data.totalPages ?? data.TotalPages ?? data.last_page ?? data.lastPage ?? 1),
+    per_page: Number(nested.pageSize ?? nested.PageSize ?? data.pageSize ?? data.PageSize ?? data.per_page ?? data.perPage ?? fallbackPerPage),
+    total: Number(nested.totalCount ?? nested.TotalCount ?? data.totalCount ?? data.TotalCount ?? data.total ?? rows.length ?? 0),
   }
 }
 
@@ -429,6 +477,7 @@ function buildFetchParams(tab: TabName, page: number) {
     PageSize: paginations[tab]?.per_page || 10,
   }
 
+  if (tab === 'approval-enabled-types') return cleanParams({})
   if (tab !== 'approval-pending-list') return cleanParams(baseParams)
 
   return cleanParams({
@@ -485,6 +534,12 @@ function loadActiveTab(tab: string | number) {
   fetchTab(tab, paginations[tab]?.current_page || 1)
 }
 
+function onPageSizeChange(size: number) {
+  if (activeTab.value === 'approval-enabled-types') return
+  paginations[activeTab.value].per_page = size
+  fetchTab(activeTab.value, 1)
+}
+
 function refreshCurrentTab() {
   if (activeTab.value === 'approval-enabled-types') {
     fetchEnabledTypes()
@@ -501,7 +556,7 @@ function resetFilters() {
   fetchTab(activeTab.value, 1)
 }
 
-function openActionDialog(action: typeof selectedAction.value, row: ApprovalRow) {
+function openActionDialog(action: ApprovalAction, row: ApprovalRow) {
   selectedAction.value = action
   selectedRow.value = row
   actionForm.remarks = ''
@@ -521,15 +576,36 @@ async function submitAction() {
   actionSaving.value = true
   try {
     const id = getRowId(selectedRow.value)
-    await api.post(`approvals/${selectedAction.value}`, {
+    if (!id) {
+      ElMessage.warning('Approval id not found for this row')
+      return
+    }
+
+    await api.post(actionEndpointMap[selectedAction.value], cleanParams({
       approvalId: id,
+      ApprovalId: id,
+      approvalItemId: getApprovalItemId(selectedRow.value),
+      ApprovalItemId: getApprovalItemId(selectedRow.value),
+      requestId: getRequestId(selectedRow.value),
+      RequestId: getRequestId(selectedRow.value),
+      documentId: getDocumentId(selectedRow.value),
+      DocumentId: getDocumentId(selectedRow.value),
+      transactionType: getApprovalType(selectedRow.value),
+      TransactionType: getApprovalType(selectedRow.value),
       id,
       remarks: actionForm.remarks,
+      Remarks: actionForm.remarks,
       comment: actionForm.remarks,
-    })
+      Comment: actionForm.remarks,
+    }))
     ElMessage.success('Approval action completed successfully')
     actionDialogVisible.value = false
-    refreshCurrentTab()
+    await Promise.all([
+      fetchTab('approval-pending-list', paginations['approval-pending-list'].current_page || 1),
+      activeTab.value !== 'approval-pending-list' && activeTab.value !== 'approval-enabled-types'
+        ? fetchTab(activeTab.value, currentPagination.value.current_page || 1)
+        : Promise.resolve(),
+    ])
   } catch (error: any) {
     ElMessage.error(error.response?.data?.message || 'Approval action failed')
   } finally {
@@ -538,16 +614,34 @@ async function submitAction() {
 }
 
 async function submitApproval() {
+  if (!submitForm.approvalType) {
+    ElMessage.warning('Please select approval type')
+    return
+  }
+
+  if (!submitForm.documentId) {
+    ElMessage.warning('Please enter document id')
+    return
+  }
+
   submitSaving.value = true
   try {
-    await api.post('approvals/submit', {
+    const documentId = Number(submitForm.documentId) || submitForm.documentId
+    await api.post('approvals/submit', cleanParams({
       approvalType: submitForm.approvalType,
-      documentId: submitForm.documentId ? Number(submitForm.documentId) || submitForm.documentId : null,
+      ApprovalType: submitForm.approvalType,
+      transactionType: submitForm.approvalType,
+      TransactionType: submitForm.approvalType,
+      documentId,
+      DocumentId: documentId,
+      transId: documentId,
+      TransId: documentId,
       remarks: submitForm.remarks,
-    })
+      Remarks: submitForm.remarks,
+    }))
     ElMessage.success('Approval submitted successfully')
     submitDialogVisible.value = false
-    refreshCurrentTab()
+    await fetchTab('approval-pending-list', 1)
   } catch (error: any) {
     ElMessage.error(error.response?.data?.message || 'Approval submit failed')
   } finally {
@@ -562,23 +656,35 @@ function firstValue(row: ApprovalRow | null | undefined, keys: string[], fallbac
 }
 
 function getRowId(row: ApprovalRow | null | undefined) {
-  return firstValue(row, ['approvalId', 'ApprovalId', 'id', 'Id', 'requestId', 'RequestId', 'documentId', 'DocumentId'], null)
+  return firstValue(row, ['approvalId', 'ApprovalId', 'approvalItemId', 'ApprovalItemId', 'approvalRequestId', 'ApprovalRequestId', 'requestId', 'RequestId', 'id', 'Id', 'documentId', 'DocumentId'], null)
+}
+
+function getApprovalItemId(row: ApprovalRow | null | undefined) {
+  return firstValue(row, ['approvalItemId', 'ApprovalItemId', 'itemId', 'ItemId', 'approvalDetailId', 'ApprovalDetailId'], null)
+}
+
+function getRequestId(row: ApprovalRow | null | undefined) {
+  return firstValue(row, ['requestId', 'RequestId', 'approvalRequestId', 'ApprovalRequestId', 'approvalId', 'ApprovalId', 'id', 'Id'], null)
+}
+
+function getDocumentId(row: ApprovalRow | null | undefined) {
+  return firstValue(row, ['documentId', 'DocumentId', 'transId', 'TransId', 'transactionId', 'TransactionId', 'sourceId', 'SourceId'], null)
 }
 
 function getReference(row: ApprovalRow | null | undefined) {
-  return firstValue(row, ['referenceNo', 'ReferenceNo', 'refNo', 'RefNo', 'documentNo', 'DocumentNo', 'code', 'Code', 'id', 'Id'])
+  return firstValue(row, ['referenceNo', 'ReferenceNo', 'refNo', 'RefNo', 'transNo', 'TransNo', 'transactionNo', 'TransactionNo', 'documentNo', 'DocumentNo', 'code', 'Code', 'id', 'Id'])
 }
 
 function getApprovalType(row: ApprovalRow | null | undefined) {
-  return firstValue(row, ['approvalType', 'ApprovalType', 'type', 'Type', 'documentType', 'DocumentType'])
+  return firstValue(row, ['approvalType', 'ApprovalType', 'transactionType', 'TransactionType', 'type', 'Type', 'documentType', 'DocumentType'])
 }
 
 function getDocumentName(row: ApprovalRow | null | undefined) {
-  return firstValue(row, ['documentName', 'DocumentName', 'title', 'Title', 'name', 'Name', 'description', 'Description'])
+  return firstValue(row, ['documentName', 'DocumentName', 'title', 'Title', 'name', 'Name', 'description', 'Description', 'particulars', 'Particulars'])
 }
 
 function getRequester(row: ApprovalRow | null | undefined) {
-  return firstValue(row, ['requesterName', 'RequesterName', 'createdByName', 'CreatedByName', 'userName', 'UserName', 'requestedBy', 'RequestedBy'])
+  return firstValue(row, ['requesterName', 'RequesterName', 'createdByName', 'CreatedByName', 'userName', 'UserName', 'requestedBy', 'RequestedBy', 'submittedBy', 'SubmittedBy'])
 }
 
 function getStatus(row: ApprovalRow | null | undefined) {
@@ -594,11 +700,11 @@ function getRemarks(row: ApprovalRow | null | undefined) {
 }
 
 function getTypeLabel(type: ApprovalRow) {
-  return firstValue(type, ['name', 'Name', 'displayName', 'DisplayName', 'label', 'Label', 'typeName', 'TypeName', 'approvalType', 'ApprovalType'])
+  return firstValue(type, ['name', 'Name', 'displayName', 'DisplayName', 'label', 'Label', 'typeName', 'TypeName', 'approvalType', 'ApprovalType', 'transactionType', 'TransactionType'])
 }
 
 function getTypeValue(type: ApprovalRow) {
-  return firstValue(type, ['value', 'Value', 'code', 'Code', 'type', 'Type', 'id', 'Id', 'approvalType', 'ApprovalType'], '')
+  return firstValue(type, ['value', 'Value', 'code', 'Code', 'type', 'Type', 'approvalType', 'ApprovalType', 'transactionType', 'TransactionType', 'id', 'Id'], '')
 }
 
 function getSerial(index: number) {

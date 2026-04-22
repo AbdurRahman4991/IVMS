@@ -20,47 +20,92 @@
       </div>
     </div>
 
-    <!-- Table (same design) -->
-    <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="item-filter-form">
+        <el-form-item label="Search" class="!mb-1">
+          <el-input
+            v-model="store.filters.SearchTerm"
+            placeholder="Code / Name / Category / Barcode"
+            clearable
+            class="!w-64"
+          />
+        </el-form-item>
+
+        <el-form-item label="Sort By" class="!mb-1">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Code" value="code" />
+            <el-option label="Name" value="name" />
+            <el-option label="Category" value="category_name" />
+            <el-option label="Group" value="group_name" />
+            <el-option label="Unit" value="unit_name" />
+            <el-option label="Barcode" value="barcode" />
+            <el-option label="Status" value="status" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-1">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item class="!mb-1">
+          <el-tooltip content="Clear All Filters" placement="top">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-tooltip>
+        </el-form-item>
+      </el-form>
+    </div>
+
+    <!-- Table (Desktop) -->
+    <div v-loading="store.loading" class="item-table-shell hidden md:block mt-2">
+      <table class="item-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[70px] text-center">SL</th>
-            <th v-for="f in itemFields" :key="f.key" class="th">
+            <th class="th w-[80px] text-center border-gray-100">SL</th>
+            <th v-for="f in itemFields" :key="f.key" class="th border-gray-100">
               {{ f.label }}
             </th>
-            <th class="th w-[120px] text-center">Action</th>
+            <th class="th w-[130px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in (store.items ?? [])" :key="row.id ?? index">
-            <td class="td text-center font-semibold">
-              {{ index + 1 }}
+          <tr v-for="(row, index) in filteredItems" :key="row.id ?? index" class="item-table-row">
+            <td class="td text-center font-semibold text-gray-600">
+              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in itemFields" :key="f.key" class="td font-mono">
+            <td v-for="f in itemFields" :key="f.key" class="td">
               <!-- Active -->
               <template v-if="f.key === 'status'">
                 <span
-                  :class="String(row?.status) === '1'
-                    ? 'text-green-600 font-bold'
-                    : 'text-red-600 font-bold'"
+                  class="item-table-chip px-3 py-1 rounded-full font-semibold"
+                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                 >
-                  {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
                 </span>
               </template>
 
               <!-- Service -->
               <template v-else-if="f.key === 'is_service_item'">
-                <span :class="row?.is_service_item ? 'text-green-600 font-bold' : 'text-gray-600'">
-                  {{ row?.is_service_item ? 'Yes' : 'No' }}
+                <span
+                  class="item-table-chip px-3 py-1 rounded-full font-semibold"
+                  :class="isServiceItem(row?.is_service_item) ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'"
+                >
+                  {{ isServiceItem(row?.is_service_item) ? 'Yes' : 'No' }}
                 </span>
               </template>
 
               <!-- Other -->
               <template v-else>
-                {{ row?.[f.key] ?? '' }}
+                {{ row?.[f.key] ?? 'N/A' }}
               </template>
             </td>
 
@@ -88,7 +133,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.items || store.items.length === 0">
+          <tr v-if="!store.loading && filteredItems.length === 0">
             <td :colspan="itemFields.length + 2" class="td text-center text-gray-500 py-6">
               No items found.
             </td>
@@ -97,13 +142,76 @@
       </table>
     </div>
 
+    <!-- Mobile Card View -->
+    <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
+      <div
+        v-for="(row, index) in filteredItems"
+        :key="'card-' + (row.id ?? index)"
+        class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3"
+      >
+        <div class="flex justify-between items-start gap-3">
+          <span class="text-xs font-bold text-gray-400">
+            #{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
+          </span>
+          <div class="flex flex-wrap justify-end gap-1">
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
+              :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+            >
+              {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
+            </span>
+            <span
+              class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
+              :class="isServiceItem(row?.is_service_item) ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-600'"
+            >
+              {{ isServiceItem(row?.is_service_item) ? 'Service' : 'Stock' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <h3 class="font-bold text-gray-800 text-lg leading-tight break-words">{{ row.name || 'N/A' }}</h3>
+          <p class="text-xs font-semibold text-blue-600 break-words">{{ row.code || 'N/A' }}</p>
+          <p class="text-xs text-gray-500 break-words">{{ row.category_name || 'N/A' }} / {{ row.group_name || 'N/A' }}</p>
+          <p v-if="row.barcode" class="text-xs text-gray-600 break-words">{{ row.barcode }}</p>
+        </div>
+
+        <div class="mt-2 flex justify-end gap-2 border-t pt-3">
+          <el-button
+            v-can:edit="'itemToolStripMenuItem'"
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
+            @click="openModal(row)"
+          >
+            Edit
+          </el-button>
+          <el-button
+            v-can:delete="'itemToolStripMenuItem'"
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
+            @click="handleDelete(row.id)"
+          >
+            Delete
+          </el-button>
+        </div>
+      </div>
+
+      <div v-if="!store.loading && filteredItems.length === 0" class="text-center text-gray-500 py-6">
+        No items found.
+      </div>
+    </div>
+
     <!-- Pagination -->
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :total="store.pagination.total"
         @current-change="onPageChange"
       />
@@ -292,7 +400,7 @@
             class="border-none hover:opacity-90 font-bold px-8" 
             style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" 
             @click="saveItem" 
-            :loading="saving"
+            :loading="saving || store.submitting"
           >
             Update
           </el-button>
@@ -302,7 +410,7 @@
             class="border-none hover:opacity-90 font-bold px-8" 
             style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" 
             @click="saveItem" 
-            :loading="saving"
+            :loading="saving || store.submitting"
           >
             Save
           </el-button>
@@ -313,7 +421,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
@@ -327,6 +435,8 @@ const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
 const rules = issueReturnRules
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 const activeTab = ref('general')
 
@@ -362,7 +472,15 @@ function activeToStatus(active) {
   return active ? '1' : '0'
 }
 function statusToActive(status) {
-  return String(status ?? '1') === '1'
+  return isActiveStatus(status)
+}
+
+function isActiveStatus(status) {
+  return String(status ?? '1') === '1' || status === true || String(status).toLowerCase() === 'true'
+}
+
+function isServiceItem(value) {
+  return value === true || String(value).toLowerCase() === 'true' || String(value) === '1'
 }
 
 // const rules = {
@@ -384,7 +502,48 @@ const itemFields = [
   { key: 'is_service_item', label: 'Service?' },
 ]
 
+const filteredItems = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+  let rows = [...(store.items || [])]
+
+  if (search) {
+    rows = rows.filter((row) => [
+      row?.code,
+      row?.name,
+      row?.category_name,
+      row?.group_name,
+      row?.unit_name,
+      row?.barcode,
+      isActiveStatus(row?.status) ? 'active' : 'inactive',
+      isServiceItem(row?.is_service_item) ? 'service' : 'stock',
+    ].some((value) => String(value ?? '').toLowerCase().includes(search)))
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const result = String(getSortableValue(a, sortColumn) ?? '').localeCompare(
+        String(getSortableValue(b, sortColumn) ?? ''),
+        undefined,
+        { numeric: true, sensitivity: 'base' },
+      )
+
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
+
+function getSortableValue(row, key) {
+  if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
+  if (key === 'is_service_item') return isServiceItem(row?.is_service_item) ? 'service' : 'stock'
+  return row?.[key]
+}
+
 function resetForm() {
+  store.clearErrors()
   form.id = null
   form.code = ''
   form.name = ''
@@ -415,31 +574,40 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function openModal(item = null) {
+async function openModal(item = null) {
   resetForm()
 
   if (item) {
     isEdit.value = true
-    form.id = item.id ?? null
-    form.code = item.code ?? ''
-    form.name = item.name ?? ''
-    form.category_id = item.category_id ?? null
-    form.group_id = item.group_id ?? null
-    form.unit_id = item.unit_id ?? null
+    let detail = item
 
-    form.specification = item.specification ?? ''
-    form.color = item.color ?? ''
-    form.type_style = item.type_style ?? null
-    form.brand_id = item.brand_id ?? null
-    form.model = item.model ?? null
+    try {
+      detail = await store.fetchItem(item.id)
+    } catch (error) {
+      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load item')
+      return
+    }
 
-    form.size = item.size ?? null
-    form.grade = item.grade ?? null
-    form.origin = item.origin ?? null
-    form.barcode = item.barcode ?? ''
+    form.id = detail.id ?? null
+    form.code = detail.code ?? ''
+    form.name = detail.name ?? ''
+    form.category_id = detail.category_id ?? null
+    form.group_id = detail.group_id ?? null
+    form.unit_id = detail.unit_id ?? null
 
-    form.active = statusToActive(item.status)
-    form.is_service_item = Boolean(item.is_service_item ?? false)
+    form.specification = detail.specification ?? ''
+    form.color = detail.color ?? detail.color_id ?? ''
+    form.type_style = detail.type_style ?? detail.style_id ?? null
+    form.brand_id = detail.brand_id ?? null
+    form.model = detail.model ?? detail.model_id ?? null
+
+    form.size = detail.size ?? detail.size_id ?? null
+    form.grade = detail.grade ?? detail.grade_id ?? null
+    form.origin = detail.origin ?? detail.origin_id ?? null
+    form.barcode = detail.barcode ?? ''
+
+    form.active = statusToActive(detail.status)
+    form.is_service_item = isServiceItem(detail.is_service_item)
   } else {
     isEdit.value = false
   }
@@ -449,6 +617,17 @@ function openModal(item = null) {
 
 function onPageChange(page) {
   store.fetchItems(page)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
+}
+
+async function resetFilters() {
+  suppressNextFilterFetch = true
+  store.resetFilters()
+  await store.fetchItems(1)
 }
 
 async function saveItem() {
@@ -515,9 +694,99 @@ onMounted(async () => {
   await store.fetchOrigins?.()
   await store.fetchModels?.()
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => ({ ...store.filters }),
+  () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      store.fetchItems(1)
+    }, 350)
+  },
+  { deep: true },
+)
 </script>
 
 <style scoped>
+.item-table-shell {
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.item-list-table {
+  width: 100%;
+  min-width: 1100px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.item-list-table .th,
+.item-list-table .td,
+.item-list-table .item-table-chip,
+.item-list-table :deep(.el-button),
+.item-list-table :deep(.el-icon) {
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.item-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+}
+
+.item-filter-form :deep(.el-form-item__label) {
+  padding-right: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.th {
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  white-space: nowrap;
+}
+
+.td {
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  font-weight: 400;
+  vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.item-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.item-table-row:hover .td {
+  background-color: #eff6ff;
+}
+
 .item-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
 }

@@ -20,10 +20,42 @@
       </div>
     </div>
 
+    <div class="bg-white border border-gray-100 rounded-xl shadow-sm p-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="cost-center-filter-form">
+        <el-form-item label="Search">
+          <el-input v-model="store.filters.SearchTerm" placeholder="Code / Cost center name" clearable class="!w-60" />
+        </el-form-item>
+        <el-form-item label="Sort By">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Code" value="code" />
+            <el-option label="Name" value="name" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="Order">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Asc" value="asc" />
+            <el-option label="Desc" value="desc" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <div class="flex gap-2">
+            <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="applyFilters">
+              <el-icon class="mr-1"><Search /></el-icon>
+              Search
+            </el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">
+              <el-icon class="mr-1"><Refresh /></el-icon>
+              Reset
+            </el-button>
+          </div>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table Section (Desktop) -->
-    <div v-loading="store.loading" class="hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6 bg-white text-gray-700">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 text-[11px] uppercase font-black">
+    <div v-loading="store.loading" class="cost-center-table-shell hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border border-gray-100 rounded-xl shadow-sm mt-2 bg-white text-gray-700">
+      <table class="cost-center-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 uppercase font-black">
           <tr>
             <th class="th w-[80px] text-center border-gray-100">SL</th>
             <th v-for="f in fields" :key="f.key" class="th border-gray-100">
@@ -34,19 +66,21 @@
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in store.costCenters" :key="row.id" class="hover:bg-blue-50/20 transition-colors">
+          <tr v-for="(row, index) in filteredCostCenters" :key="row.id ?? index" class="cost-center-table-row transition-colors">
             <td class="td text-center font-semibold text-gray-600 bg-gray-50/10">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in fields" :key="f.key" class="td font-mono">
+            <td v-for="f in fields" :key="f.key" class="td">
               <template v-if="f.key === 'code'">
                   <span class="text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
                     {{ row?.[f.key] || 'N/A' }}
                   </span>
               </template>
               <template v-else>
-                {{ row?.[f.key] ?? 'N/A' }}
+                <div class="cost-center-cell-text" :title="row?.[f.key]">
+                  {{ row?.[f.key] ?? 'N/A' }}
+                </div>
               </template>
             </td>
 
@@ -74,7 +108,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.loading && (!store.costCenters || store.costCenters.length === 0)">
+          <tr v-if="!store.loading && filteredCostCenters.length === 0">
             <td :colspan="fields.length + 2" class="td text-center text-gray-500 py-6">
               No cost centers found.
             </td>
@@ -85,7 +119,7 @@
 
     <!-- Mobile Card View -->
     <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in store.costCenters" :key="'card-'+row.id"
+      <div v-for="(row, index) in filteredCostCenters" :key="'card-'+(row.id ?? index)"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         
         <div class="flex justify-between items-start">
@@ -127,9 +161,11 @@
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :total="store.pagination.total"
         @current-change="onPageChange"
       />
@@ -174,8 +210,8 @@
               </el-col>
               <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3"> {{ store.errors.name[0] }} </p>
               <el-col :span="24">
-                <el-form-item label="Reference Code" prop="cost-code">
-                  <el-input v-model="form.costCode" placeholder="Enter cost code" class="font-mono" />
+                <el-form-item label="Reference Code" prop="code">
+                  <el-input v-model="form.code" placeholder="Enter cost code" class="font-mono" />
                 </el-form-item>
               </el-col>
            </el-row>
@@ -202,7 +238,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
-import { Plus, Edit, Delete } from '@element-plus/icons-vue'
+import { Plus, Edit, Delete, Search, Refresh } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 import { issueReturnRules } from '@/validation/Rules'
 
@@ -214,6 +250,7 @@ const isEdit = ref(false)
 const isViewOnly = ref(false)
 const formRef = ref()
 const rules = issueReturnRules
+const filteredCostCenters = computed(() => store.costCenters || [])
 
 const form = reactive({
   id: null,
@@ -239,14 +276,15 @@ function resetForm() {
   formRef.value?.clearValidate?.()
 }
 
-function openModal(item = null, mode = 'create') {
+async function openModal(item = null, mode = 'create') {
   resetForm()
   if (item) {
     isEdit.value = mode === 'edit'
     isViewOnly.value = mode === 'view'
-    form.id = item.id
-    form.name = item.name
-    form.code = item.code
+    const detail = item.id ? await store.fetchCostCenterById(item.id).catch(() => item) : item
+    form.id = detail.id
+    form.name = detail.name
+    form.code = detail.code
   } else {
     isEdit.value = false
     isViewOnly.value = false
@@ -256,6 +294,20 @@ function openModal(item = null, mode = 'create') {
 
 function onPageChange(page) {
   store.fetchCostCenters(page)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
+}
+
+function applyFilters() {
+  store.fetchCostCenters(1)
+}
+
+function resetFilters() {
+  store.resetFilters()
+  store.fetchCostCenters(1)
 }
 
 function confirmDelete(id) {
@@ -296,18 +348,66 @@ onMounted(() => {
 <style scoped>
 .th {
     border: 1px solid #e2e8f0;
-    padding: 0.75rem 1rem;
+    padding: 0.55rem 0.7rem;
+    white-space: normal;
     background-color: var(--table-header-bg);
     color: var(--table-header-color);
     text-transform: uppercase;
-    font-weight: 700;
+    font-weight: 800;
+    font-size: 12px;
+    line-height: 1.25;
+    letter-spacing: 0;
+    word-break: break-word;
 }
 
 .td {
     border: 1px solid #f1f5f9;
-    padding: 0.75rem 1rem;
+    padding: 0.55rem 0.7rem;
+    white-space: normal;
     background-color: var(--table-body-bg);
     color: var(--table-body-color);
+    font-size: 12px;
+    line-height: 1.35;
+    word-break: break-word;
+}
+
+.cost-center-table-shell {
+  scrollbar-width: thin;
+}
+
+.cost-center-list-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.cost-center-list-table .th,
+.cost-center-list-table .td,
+.cost-center-list-table :deep(.el-button),
+.cost-center-list-table :deep(.el-icon) {
+  font-size: 12px;
+}
+
+.cost-center-cell-text {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cost-center-filter-form :deep(.el-form-item) {
+  margin-bottom: 8px;
+}
+
+.cost-center-filter-form :deep(.el-form-item__label) {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.cost-center-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.cost-center-table-row:hover .td {
+  background-color: #eff6ff;
 }
 
 .form-card {

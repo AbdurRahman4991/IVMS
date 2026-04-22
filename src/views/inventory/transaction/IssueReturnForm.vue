@@ -314,4 +314,34 @@ const handleSave = async (status) => {
   border: 1px solid #cbd5e1 !important;
   border-radius: 0 !important;
 }
+
+@media (max-width: 768px) {
+  .ir-return-form {
+    max-height: 100vh;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ir-return-form > .flex.justify-between {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: calc(100vw - 1rem);
+    min-width: 0 !important;
+    z-index: 50;
+  }
+
+  .ir-return-form > .bg-\[var\(--form-header-bg\)\],
+  .ir-return-form > fieldset,
+  .ir-return-form > .bg-white,
+  .ir-return-form > .overflow-x-auto {
+    min-width: 1100px;
+  }
+
+  .ir-return-form > .bg-white table,
+  .ir-return-form > .overflow-x-auto table {
+    min-width: 1100px;
+  }
+}
 </style>

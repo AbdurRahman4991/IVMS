@@ -221,9 +221,11 @@
     <div v-if="store.pagination.total > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :total="store.pagination.total"
         @current-change="store.goToPage"
       />
@@ -503,6 +505,11 @@ function resetForm() {
 function handleDialogClose() {
   resetForm()
   isEdit.value = false
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  store.goToPage(1)
 }
 
 async function resetFilters() {

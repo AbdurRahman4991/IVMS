@@ -8,17 +8,50 @@
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip content="Add New PO Terms" placement="top">
-          <el-button v-can="'userInfoToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button v-can:add="'termConditionToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
             + Add PO Terms
           </el-button>
         </el-tooltip>
       </div>
     </div>
 
+    <div class="bg-white border border-gray-100 rounded-xl shadow-sm p-4 mb-4">
+      <el-form :inline="true" :model="store.filters" size="small" class="po-filter-form">
+        <el-form-item label="Search">
+          <el-input v-model="store.filters.SearchTerm" placeholder="Subject / Terms" clearable class="!w-60" />
+        </el-form-item>
+        <el-form-item label="Sort By">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Subject" value="subject" />
+            <el-option label="Company" value="company_id" />
+            <el-option label="Status" value="status" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="Order">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Asc" value="asc" />
+            <el-option label="Desc" value="desc" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <div class="flex gap-2">
+            <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="applyFilters">
+              <el-icon class="mr-1"><Search /></el-icon>
+              Search
+            </el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">
+              <el-icon class="mr-1"><Refresh /></el-icon>
+              Reset
+            </el-button>
+          </div>
+        </el-form-item>
+      </el-form>
+    </div>
+
     <!-- Table (same design) -->
-    <div class="max-h-[550px] overflow-y-auto overflow-x-auto border rounded shadow mt-6">
-      <table class="min-w-full table-fixed border-collapse text-sm">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10">
+    <div v-loading="store.loading" class="po-table-shell max-h-[550px] overflow-y-auto overflow-x-auto border border-gray-100 rounded-xl shadow-sm mt-2">
+      <table class="po-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 uppercase font-black">
           <tr>
             <th class="th w-[70px] text-center">SL</th>
             <th class="th">Company</th>
@@ -29,13 +62,13 @@
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in (store.poTerms ?? [])" :key="row.id ?? index">
+          <tr v-for="(row, index) in poTermsRows" :key="row.id ?? index" class="po-table-row">
             <td class="td text-center font-semibold">
               {{ index + 1 }}
             </td>
 
             <td class="td font-mono">
-              {{ row?.company_id ?? '' }}
+              {{ row?.company_name || row?.company_id || 'N/A' }}
             </td>
 
             <!-- HTML render from editor -->
@@ -53,10 +86,11 @@
               </span>
             </td>
 
-            <td class="td text-center" v-can="'user-edit'">
+            <td class="td text-center">
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit PO Terms" placement="top">
                   <el-button 
+                    v-can:edit="'termConditionToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -65,6 +99,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete PO Terms" placement="top">
                   <el-button 
+                    v-can:delete="'termConditionToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -75,7 +110,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.poTerms || store.poTerms.length === 0">
+          <tr v-if="!store.loading && poTermsRows.length === 0">
             <td colspan="5" class="td text-center text-gray-500 py-6">
               No PO terms found.
             </td>
@@ -88,9 +123,11 @@
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
-        layout="prev, pager, next, total"
+        layout="total, sizes, prev, pager, next"
         :current-page="store.pagination.current_page"
         :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange"
         :total="store.pagination.total"
         @current-change="onPageChange"
       />
@@ -251,7 +288,7 @@
           <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90" @click="isModalOpen = false">Cancel</el-button>
         </el-tooltip>
         <el-tooltip :content="isEdit ? 'Update PO Terms' : 'Save PO Terms'" placement="top">
-          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveTerms" :loading="saving">
+          <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" @click="saveTerms" :loading="saving || store.submitting">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </el-tooltip>
@@ -261,10 +298,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Edit, Delete } from '@element-plus/icons-vue'
-import { usePoTermStore } from '@/stores/inventory/setup/poTermStore'
+import { Edit, Delete, Search, Refresh } from '@element-plus/icons-vue'
+import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
 
 /** Quill */
 import { QuillEditor } from '@vueup/vue-quill'
@@ -276,6 +313,7 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const poTermsRows = computed(() => store.poTerms || [])
 
 const toolbar = [
   ['bold', 'italic', 'underline'],
@@ -323,20 +361,21 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function openModal(item = null) {
+async function openModal(item = null) {
   resetForm()
 
   if (item) {
     isEdit.value = true
-    form.id = item.id ?? null
-    form.company_id = item.company_id ?? null
-    form.subject = item.subject ?? ''
-    form.top_content = item.top_content ?? ''
-    form.terms_condition = item.terms_condition ?? ''
-    form.bottom_text = item.bottom_text ?? ''
-    form.signature = item.signature ?? ''
-    form.enclosure = item.enclosure ?? ''
-    form.status = String(item.status ?? '1')
+    const detail = item.id ? await store.fetchPoTerm(item.id).catch(() => item) : item
+    form.id = detail.id ?? null
+    form.company_id = detail.company_id ?? null
+    form.subject = detail.subject ?? ''
+    form.top_content = detail.top_content ?? ''
+    form.terms_condition = detail.terms_condition ?? ''
+    form.bottom_text = detail.bottom_text ?? ''
+    form.signature = detail.signature ?? ''
+    form.enclosure = detail.enclosure ?? ''
+    form.status = String(detail.status ?? '1')
   } else {
     isEdit.value = false
   }
@@ -346,6 +385,20 @@ function openModal(item = null) {
 
 function onPageChange(page) {
   store.fetchPoTerms(page)
+}
+
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
+}
+
+function applyFilters() {
+  store.fetchPoTerms(1)
+}
+
+function resetFilters() {
+  store.resetFilters()
+  store.fetchPoTerms(1)
 }
 
 async function saveTerms() {
@@ -385,6 +438,23 @@ async function saveTerms() {
   }
 }
 
+const handleDelete = async (id) => {
+  try {
+    await ElMessageBox.confirm('Are you sure to delete this PO terms?', 'Warning', {
+      confirmButtonText: 'OK',
+      cancelButtonText: 'Cancel',
+      type: 'warning',
+    })
+    await store.deletePoTerms(id)
+    ElMessage.success('PO terms deleted successfully!')
+    await store.fetchPoTerms(store.pagination?.current_page ?? 1)
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error(error.message || 'Delete failed')
+    }
+  }
+}
+
 onMounted(async () => {
   await store.fetchPoTerms(1)
   await store.fetchCompanies?.()
@@ -394,6 +464,73 @@ onMounted(async () => {
 <style scoped>
 .po-terms-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
+}
+
+.th {
+  border: 1px solid #e2e8f0;
+  padding: 0.55rem 0.7rem;
+  white-space: nowrap;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-weight: 800;
+  font-size: 12px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  word-break: break-word;
+}
+
+.td {
+  border: 1px solid #f1f5f9;
+  padding: 0.55rem 0.7rem;
+  white-space: normal;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  font-size: 12px;
+  line-height: 1.35;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.po-table-shell {
+  scrollbar-width: thin;
+}
+
+.po-list-table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 12px;
+}
+
+.po-list-table .th,
+.po-list-table .td,
+.po-list-table :deep(.el-button),
+.po-list-table :deep(.el-icon) {
+  font-size: 12px;
+}
+
+.po-filter-form :deep(.el-form-item) {
+  margin-bottom: 8px;
+}
+
+.po-filter-form :deep(.el-form-item__label) {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.po-table-row:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+.po-table-row:hover .td {
+  background-color: #eff6ff;
+}
+
+.tc-html {
+  font-size: 12px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 /* Paper layout */
@@ -505,5 +642,102 @@ onMounted(async () => {
 .tc-html :deep(ul) {
   padding-left: 18px;
   margin: 0;
+}
+
+@media (max-width: 768px) {
+  .po-terms-dialog :deep(.el-dialog) {
+    width: 96vw !important;
+    max-width: 96vw;
+    margin: 2vh auto !important;
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__header) {
+    padding: 14px 14px 8px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 14px 12px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 14px 14px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__footer .el-button) {
+    margin-left: 0;
+  }
+
+  .po-row {
+    grid-template-columns: 1fr;
+  }
+
+  .po-label {
+    border-right: 0;
+    border-bottom: 1px solid #cfd8e3;
+    min-height: 34px;
+  }
+
+  .po-field {
+    padding: 8px;
+  }
+
+  .po-textarea :deep(.el-textarea__inner) {
+    min-height: 100px;
+  }
+
+  .quill-editor :deep(.ql-toolbar) {
+    white-space: normal;
+  }
+
+  .quill-editor :deep(.ql-container),
+  .quill-editor :deep(.ql-editor) {
+    min-height: 150px;
+  }
+}
+
+@media (max-width: 480px) {
+  .po-terms-dialog :deep(.el-dialog) {
+    width: 98vw !important;
+    max-width: 98vw;
+    margin: 1vh auto !important;
+    max-height: 98vh;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__header) {
+    padding: 12px 12px 6px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__body) {
+    padding: 8px 10px 10px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__footer) {
+    padding: 10px;
+  }
+
+  .po-terms-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .po-field {
+    padding: 7px;
+  }
+
+  .quill-editor :deep(.ql-container),
+  .quill-editor :deep(.ql-editor) {
+    min-height: 130px;
+  }
 }
 </style>

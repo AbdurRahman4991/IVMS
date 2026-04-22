@@ -293,5 +293,35 @@ const handleSave = async (status) => {
   border: 1px solid #cbd5e1 !important;
   border-radius: 0 !important;
 }
+
+@media (max-width: 768px) {
+  .mrr-form {
+    max-height: 100vh;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mrr-form > .flex.justify-between {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: calc(100vw - 1rem);
+    min-width: 0 !important;
+    z-index: 50;
+  }
+
+  .mrr-form > .bg-\[var\(--form-header-bg\)\],
+  .mrr-form > fieldset,
+  .mrr-form > .bg-white,
+  .mrr-form > .overflow-x-auto {
+    min-width: 1100px;
+  }
+
+  .mrr-form > .bg-white table,
+  .mrr-form > .overflow-x-auto table {
+    min-width: 1100px;
+  }
+}
 </style>
 

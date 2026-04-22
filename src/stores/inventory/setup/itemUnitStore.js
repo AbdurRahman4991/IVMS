@@ -1,97 +1,249 @@
 import { defineStore } from "pinia";
-import api from "../../../plugins/axios"; // তোমার axios instance (baseURL, headers সহ)
+import api from "../../../plugins/axios";
 import toastr from "toastr";
+
+const ENDPOINT = "inv-units";
+
+const getDefaultFilters = () => ({
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: "",
+});
+
+const buildFilterParams = (filters = {}) => {
+    const params = {};
+
+    Object.entries(filters).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            params[key] = value;
+        }
+    });
+
+    if (params.SortDirection) {
+        params.SortDirection = String(params.SortDirection).toLowerCase();
+    }
+
+    return params;
+};
+
+const cleanPayload = (payload = {}) => {
+    const data = {};
+
+    Object.entries(payload).forEach(([key, value]) => {
+        const isEmptyString = typeof value === "string" && value.trim() === "";
+        const isNullish = value === null || value === undefined;
+
+        if (!isEmptyString && !isNullish) {
+            data[key] = value;
+        }
+    });
+
+    return data;
+};
+
+const extractItems = (response) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data;
+
+    if (Array.isArray(data?.items)) return data.items;
+    if (Array.isArray(data?.Items)) return data.Items;
+    if (Array.isArray(root?.items)) return root.items;
+    if (Array.isArray(root?.Items)) return root.Items;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(root)) return root;
+
+    return [];
+};
+
+const extractPagination = (response, fallbackPerPage = 100) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data || {};
+
+    return {
+        current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+        last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+        per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+        total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+    };
+};
+
+const normalizeStatus = (status) => {
+    if (typeof status === "boolean") return status ? "1" : "0";
+    return String(status ?? "1") === "1" || String(status).toLowerCase() === "true" ? "1" : "0";
+};
+
+const normalizeUnit = (unit = {}) => ({
+    ...unit,
+    id: unit.id ?? unit.Id ?? null,
+    name: unit.name ?? unit.Name ?? unit.unitName ?? unit.UnitName ?? "",
+    short_name: unit.short_name ?? unit.shortName ?? unit.ShortName ?? unit.code ?? unit.Code ?? "",
+    conversion_value: unit.conversion_value ?? unit.conversionValue ?? unit.ConversionValue ?? "1.00",
+    base_unit_id: unit.base_unit_id ?? unit.baseUnitId ?? unit.BaseUnitId ?? null,
+    base_unit_name: unit.base_unit_name ?? unit.baseUnitName ?? unit.BaseUnitName ?? unit.baseUnit?.name ?? "",
+    is_at_actual: Boolean(unit.is_at_actual ?? unit.isAtActual ?? unit.IsAtActual ?? false),
+    status: normalizeStatus(unit.status ?? unit.active ?? unit.isActive),
+});
+
+const extractEntity = (response) => normalizeUnit(response?.data?.data || response?.data?.Data || response?.data || response);
 
 export const useItemUnitStore = defineStore("itemUnit", {
     state: () => ({
+        uoms: [],
         items_units: [],
         loading: false,
+        submitting: false,
         error: null,
+        errors: {},
         pagination: {
             current_page: 1,
             last_page: 1,
             per_page: 100,
             total: 0,
         },
+        filters: getDefaultFilters(),
     }),
 
     actions: {
-        async fetchItemUnits(page = 1) {
+        setUnits(units = []) {
+            const normalized = units.map(normalizeUnit);
+            this.uoms = normalized;
+            this.items_units = normalized;
+        },
 
-            this.loading = true
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
+
+        async fetchItemUnits(page = 1) {
+            this.loading = true;
+            this.clearErrors();
+
             const params = {
                 PageNumber: page,
                 PageSize: this.pagination.per_page,
+                ...buildFilterParams(this.filters),
             };
-            try {
-                const res = await api.get('invunits', { params })
 
-                this.items_units = res.data.data
-                this.pagination = {
-                    current_page: res.data.pageNumber || 1,
-                    last_page: res.data.totalPages || 1,
-                    per_page: res.data.pageSize || 10,
-                    total: res.data.totalCount || 0,
-                };
+            try {
+                const res = await api.get(ENDPOINT, { params });
+                this.setUnits(extractItems(res));
+                this.pagination = extractPagination(res, this.pagination.per_page);
+                return this.uoms;
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load Item Units";
+                toastr.error(this.error);
+                throw err;
             } finally {
-                this.loading = false
+                this.loading = false;
             }
         },
+
+        async fetchItemUnit(id) {
+            this.loading = true;
+            this.clearErrors();
+
+            try {
+                const res = await api.get(`${ENDPOINT}/${id}`);
+                return extractEntity(res);
+            } catch (err) {
+                this.error = err.response?.data?.message || "Failed to load Item Unit";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.loading = false;
+            }
+        },
+
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
-                this.fetchItemUnits(page);
+                return this.fetchItemUnits(page);
             }
         },
-       
 
         async addItemUnit(payload) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.post("invunits", payload);
-
-                const newItemUnit = res.data.data;
-
-                this.items_units.unshift(newItemUnit);
-
-                toastr.success('Item Unit created successfully');
-
+                const res = await api.post(ENDPOINT, cleanPayload(payload));
+                const newItemUnit = extractEntity(res);
+                this.setUnits([newItemUnit, ...this.uoms]);
+                this.pagination.total += 1;
+                toastr.success("Item Unit created successfully");
                 return newItemUnit;
             } catch (err) {
-                console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create Item Unit");
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Failed to create Item Unit";
+                toastr.error(this.error);
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
-
 
         async updateItemUnit(payload) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                const res = await api.patch(`invunits/${payload.id}`, payload);
+                const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
+                const updatedItemUnit = extractEntity(res);
+                const index = this.uoms.findIndex((unit) => unit.id === payload.id);
 
-                const updatedItemUnit = res.data.data;
-
-                const index = this.items_units.findIndex(b => b.id === payload.id);
                 if (index !== -1) {
-                    this.items_units.splice(index, 1, updatedItemUnit);
+                    const nextUnits = [...this.uoms];
+                    nextUnits.splice(index, 1, updatedItemUnit);
+                    this.setUnits(nextUnits);
                 }
 
-                toastr.success('Item Unit updated successfully');
+                toastr.success("Item Unit updated successfully");
+                return updatedItemUnit;
             } catch (err) {
-                console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
+                this.errors = err.response?.data?.errors || {};
+                this.error = err.response?.data?.message || "Update failed";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
-
-
         async deleteItemUnit(id) {
+            this.submitting = true;
+            this.clearErrors();
+
             try {
-                await api.delete(`invunits/${id}`);
-                this.items_units = this.items_units.filter(t => t.id !== id);
-                toastr.success('Item Unit deleted successfully');
+                await api.delete(`${ENDPOINT}/${id}`);
+                this.setUnits(this.uoms.filter((unit) => unit.id !== id));
+                this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
+                toastr.success("Item Unit deleted successfully");
             } catch (err) {
-                console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
+                this.error = err.response?.data?.message || "Delete failed";
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.submitting = false;
             }
+        },
+
+        addItemUom(payload) {
+            return this.addItemUnit(payload);
+        },
+
+        updateItemUom(payload) {
+            return this.updateItemUnit(payload);
+        },
+
+        deleteItemUom(id) {
+            return this.deleteItemUnit(id);
+        },
+
+        resetFilters() {
+            this.filters = getDefaultFilters();
         },
     },
 });

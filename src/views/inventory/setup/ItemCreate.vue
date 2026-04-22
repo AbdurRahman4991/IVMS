@@ -31,12 +31,13 @@
                         class="flex-1"
                         placeholder="Select category"
                         filterable
+                        :loading="categoryStore.loading"
                       >
                         <el-option
-                          v-for="c in categoryStore.categories"
-                          :key="c.id"
-                          :label="c.name"
-                          :value="c.id"
+                          v-for="c in categoryOptions"
+                          :key="getOptionId(c)"
+                          :label="getOptionName(c)"
+                          :value="getOptionId(c)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Category" placement="top">
@@ -58,12 +59,13 @@
                         class="flex-1"
                         placeholder="Select group"
                         filterable
+                        :loading="groupStore.loading"
                       >
                         <el-option
-                          v-for="g in groupStore.groups"
-                          :key="g.id"
-                          :label="g.name"
-                          :value="g.id"
+                          v-for="g in groupOptions"
+                          :key="getOptionId(g)"
+                          :label="getOptionName(g)"
+                          :value="getOptionId(g)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Group" placement="top">
@@ -85,12 +87,13 @@
                         class="flex-1"
                         placeholder="Select unit"
                         filterable
+                        :loading="unitStore.loading"
                       >
                         <el-option
-                          v-for="u in unitStore.units"
-                          :key="u.id"
-                          :label="u.name"
-                          :value="u.id"
+                          v-for="u in unitOptions"
+                          :key="getOptionId(u)"
+                          :label="getOptionName(u)"
+                          :value="getOptionId(u)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Unit" placement="top">
@@ -118,12 +121,13 @@
                         class="flex-1"
                         placeholder="Select color"
                         filterable
+                        :loading="colorStore.loading"
                       >
                         <el-option
-                          v-for="c in colorStore.colors"
-                          :key="c.id"
-                          :label="c.name"
-                          :value="c.id"
+                          v-for="c in colorOptions"
+                          :key="getOptionId(c)"
+                          :label="getOptionName(c)"
+                          :value="getOptionId(c)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Color" placement="top">
@@ -145,12 +149,13 @@
                         class="flex-1"
                         placeholder="Select type/style"
                         filterable
+                        :loading="styleStore.loading"
                       >
                         <el-option
-                          v-for="t in styleStore.styles"
-                          :key="t.id"
-                          :label="t.name"
-                          :value="t.id"
+                          v-for="t in styleOptions"
+                          :key="getOptionId(t)"
+                          :label="getOptionName(t)"
+                          :value="getOptionId(t)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Type/Style" placement="top">
@@ -172,12 +177,13 @@
                         class="flex-1"
                         placeholder="Select brand"
                         filterable
+                        :loading="brandStore.loading"
                       >
                         <el-option
-                          v-for="b in brandStore.brands"
-                          :key="b.id"
-                          :label="b.name"
-                          :value="b.id"
+                          v-for="b in brandOptions"
+                          :key="getOptionId(b)"
+                          :label="getOptionName(b)"
+                          :value="getOptionId(b)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Brand" placement="top">
@@ -198,12 +204,13 @@
                         class="flex-1"
                         placeholder="Select model"
                         filterable
+                        :loading="modelStore.loading"
                       >
                         <el-option
-                          v-for="m in modelStore.models"
-                          :key="m.id"
-                          :label="m.name"
-                          :value="m.id"
+                          v-for="m in modelOptions"
+                          :key="getOptionId(m)"
+                          :label="getOptionName(m)"
+                          :value="getOptionId(m)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Model" placement="top">
@@ -228,12 +235,13 @@
                         class="flex-1"
                         placeholder="Select size"
                         filterable
+                        :loading="sizeStore.loading"
                       >
                         <el-option
-                          v-for="s in sizeStore.sizes"
-                          :key="s.id"
-                          :label="s.name"
-                          :value="s.id"
+                          v-for="s in sizeOptions"
+                          :key="getOptionId(s)"
+                          :label="getOptionName(s)"
+                          :value="getOptionId(s)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Size" placement="top">
@@ -255,12 +263,13 @@
                         class="flex-1"
                         placeholder="Select grade"
                         filterable
+                        :loading="gradeStore.loading"
                       >
                         <el-option
-                          v-for="g in gradeStore.grades"
-                          :key="g.id"
-                          :label="g.name"
-                          :value="g.id"
+                          v-for="g in gradeOptions"
+                          :key="getOptionId(g)"
+                          :label="getOptionName(g)"
+                          :value="getOptionId(g)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Grade" placement="top">
@@ -284,12 +293,13 @@
                         class="flex-1"
                         placeholder="Select origin"
                         filterable
+                        :loading="originStore.loading"
                       >
                         <el-option
-                          v-for="o in originStore.origins"
-                          :key="o.id"
-                          :label="o.name"
-                          :value="o.id"
+                          v-for="o in originOptions"
+                          :key="getOptionId(o)"
+                          :label="getOptionName(o)"
+                          :value="getOptionId(o)"
                         />
                       </el-select>
                       <el-tooltip content="Add New Origin" placement="top">
@@ -349,7 +359,7 @@
               class="border-none hover:opacity-90 font-bold px-8" 
               style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
               @click="saveItem" 
-              :loading="saving"
+              :loading="saving || itemStore.submitting"
             >Save Item</el-button>
           </el-tooltip>
         </div>
@@ -369,12 +379,35 @@
           <el-form-item label="Code" prop="code">
             <el-input v-model="subModal.form.code" placeholder="Enter code" />
           </el-form-item>
-          <el-form-item label="Name" prop="name">
-            <el-input v-model="subModal.form.name" placeholder="Enter name" />
+          <el-form-item :label="subModal.nameLabel" prop="name">
+            <el-input v-model="subModal.form.name" :placeholder="'Enter ' + subModal.nameLabel.toLowerCase()" />
           </el-form-item>
-          <template v-if="subModal.type === 'category'">
+          <template v-if="subModal.showShortName">
             <el-form-item label="Short Name" prop="short_name">
               <el-input v-model="subModal.form.short_name" placeholder="Enter short name" />
+            </el-form-item>
+          </template>
+          <template v-if="subModal.showColorCode">
+            <el-form-item label="Color Code" prop="color_code">
+              <el-input v-model="subModal.form.color_code" placeholder="#FF0000 or red" />
+            </el-form-item>
+          </template>
+          <template v-if="subModal.showConversionValue">
+            <el-form-item label="Conversion Value" prop="conversion_value">
+              <el-input v-model="subModal.form.conversion_value" placeholder="1.00" />
+            </el-form-item>
+          </template>
+          <template v-if="subModal.showCountry">
+            <el-form-item label="Country" prop="country">
+              <el-select v-model="subModal.form.country" placeholder="Select country" filterable clearable class="w-full">
+                <el-option label="Bangladesh" value="Bangladesh" />
+                <el-option label="India" value="India" />
+                <el-option label="China" value="China" />
+                <el-option label="Japan" value="Japan" />
+                <el-option label="Pakistan" value="Pakistan" />
+                <el-option label="USA" value="USA" />
+                <el-option label="UK" value="UK" />
+              </el-select>
             </el-form-item>
           </template>
           <el-form-item label="Remarks" prop="remarks">
@@ -411,7 +444,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { useRouter } from 'vue-router'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
@@ -428,7 +461,7 @@ import { useOriginStore } from '@/stores/inventory/setup/originStore'
 
 const router = useRouter()
 const itemStore = useItemStore()
-const categoryStore = useCategoryStore()
+const categoryStore = useItemCategoryStore()
 const groupStore = useItemGroupStore()
 const unitStore = useItemUnitStore()
 const colorStore = useColorStore()
@@ -442,6 +475,43 @@ const originStore = useOriginStore()
 const saving = ref(false)
 const formRef = ref(null)
 const activeTab = ref('general')
+const lastAutoBarcode = ref('')
+
+const categoryOptions = computed(() => categoryStore.categories || [])
+const groupOptions = computed(() => groupStore.groups?.length ? groupStore.groups : groupStore.items_groups || [])
+const unitOptions = computed(() => unitStore.uoms?.length ? unitStore.uoms : unitStore.items_units || [])
+const colorOptions = computed(() => colorStore.colors || [])
+const styleOptions = computed(() => styleStore.styles || [])
+const brandOptions = computed(() => brandStore.brands || [])
+const modelOptions = computed(() => modelStore.models || [])
+const sizeOptions = computed(() => sizeStore.sizes || [])
+const gradeOptions = computed(() => gradeStore.grades || [])
+const originOptions = computed(() => originStore.origins || [])
+
+const getOptionId = (item = {}) => item.id ?? item.Id
+
+const getOptionName = (item = {}) => (
+  item.name ||
+  item.Name ||
+  item.color ||
+  item.colorName ||
+  item.ColorName ||
+  item.grade ||
+  item.gradeName ||
+  item.GradeName ||
+  item.model ||
+  item.modelName ||
+  item.ModelName ||
+  item.origin ||
+  item.originName ||
+  item.OriginName ||
+  item.short_name ||
+  item.shortName ||
+  item.ShortName ||
+  item.code ||
+  item.Code ||
+  ''
+)
 
 const form = reactive({
   code: '',
@@ -462,6 +532,54 @@ const form = reactive({
   is_service_item: false,
 })
 
+const subEntityConfigs = {
+  category: {
+    title: 'Category',
+    nameLabel: 'Name',
+    showShortName: true,
+  },
+  group: {
+    title: 'Group',
+    nameLabel: 'Name',
+  },
+  unit: {
+    title: 'Unit',
+    nameLabel: 'Name',
+    showShortName: true,
+    showConversionValue: true,
+  },
+  colorToolStripMenuItem: {
+    title: 'Color',
+    nameLabel: 'Color Name',
+    showColorCode: true,
+  },
+  styleDetailToolStripMenuItem: {
+    title: 'Type/Style',
+    nameLabel: 'Style Name',
+  },
+  brandToolStripMenuItem: {
+    title: 'Brand',
+    nameLabel: 'Brand Name',
+  },
+  modelToolStripMenuItem: {
+    title: 'Model',
+    nameLabel: 'Model Name',
+  },
+  sizeToolStripMenuItem: {
+    title: 'Size',
+    nameLabel: 'Size Name',
+  },
+  gradeToolStripMenuItem: {
+    title: 'Grade',
+    nameLabel: 'Grade Name',
+  },
+  originToolStripMenuItem: {
+    title: 'Origin',
+    nameLabel: 'Origin Name',
+    showCountry: true,
+  },
+}
+
 const rules = {
   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
@@ -476,33 +594,147 @@ const subModal = reactive({
   isOpen: false,
   type: '',
   title: '',
+  nameLabel: 'Name',
+  showShortName: false,
+  showColorCode: false,
+  showConversionValue: false,
+  showCountry: false,
   saving: false,
   form: {
     code: '',
     name: '',
     short_name: '',
+    color_code: '',
+    conversion_value: '1.00',
+    country: '',
     remarks: '',
     active: true,
   },
   rules: {
     code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
     name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+    short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
   },
 })
 
 function openSubModal(type) {
+  const config = subEntityConfigs[type] || {
+    title: type.charAt(0).toUpperCase() + type.slice(1),
+    nameLabel: 'Name',
+  }
+
   subModal.type = type
-  subModal.title = type.charAt(0).toUpperCase() + type.slice(1)
+  subModal.title = config.title
+  subModal.nameLabel = config.nameLabel
+  subModal.showShortName = Boolean(config.showShortName)
+  subModal.showColorCode = Boolean(config.showColorCode)
+  subModal.showConversionValue = Boolean(config.showConversionValue)
+  subModal.showCountry = Boolean(config.showCountry)
   subModal.isOpen = true
   subModal.form.code = ''
   subModal.form.name = ''
   subModal.form.short_name = ''
+  subModal.form.color_code = ''
+  subModal.form.conversion_value = '1.00'
+  subModal.form.country = ''
+  subModal.form.remarks = ''
   subModal.form.active = true
 }
 
 function closeSubModal() {
   subModal.isOpen = false
   subFormRef.value?.clearValidate()
+}
+
+function getCreatedId(res, collection = []) {
+  return res?.id ?? res?.Id ?? collection?.[0]?.id ?? collection?.[0]?.Id ?? null
+}
+
+function getSubEntityPayload() {
+  const activeStatus = subModal.form.active ? '1' : '0'
+  const basePayload = {
+    code: subModal.form.code,
+    custom_code: subModal.form.code,
+    customCode: subModal.form.code,
+    name: subModal.form.name,
+    remarks: subModal.form.remarks,
+    status: activeStatus,
+  }
+
+  if (subModal.type === 'category') {
+    return {
+      code: subModal.form.code,
+      name: subModal.form.name,
+      short_name: subModal.form.short_name,
+      remarks: subModal.form.remarks,
+      status: activeStatus,
+    }
+  }
+
+  if (subModal.type === 'group') {
+    return {
+      code: subModal.form.code,
+      name: subModal.form.name,
+      remarks: subModal.form.remarks,
+      status: activeStatus,
+    }
+  }
+
+  if (subModal.type === 'unit') {
+    return {
+      name: subModal.form.name,
+      short_name: subModal.form.short_name,
+      conversion_value: subModal.form.conversion_value,
+      status: activeStatus,
+    }
+  }
+
+  if (subModal.type === 'colorToolStripMenuItem') {
+    return {
+      ...basePayload,
+      color: subModal.form.name,
+      colorCode: subModal.form.color_code,
+      color_code: subModal.form.color_code,
+    }
+  }
+
+  if (subModal.type === 'styleDetailToolStripMenuItem') {
+    return {
+      ...basePayload,
+      style: subModal.form.name,
+    }
+  }
+
+  if (subModal.type === 'brandToolStripMenuItem') {
+    return {
+      ...basePayload,
+      brand: subModal.form.name,
+    }
+  }
+
+  if (subModal.type === 'modelToolStripMenuItem') {
+    return {
+      ...basePayload,
+      model: subModal.form.name,
+    }
+  }
+
+  if (subModal.type === 'gradeToolStripMenuItem') {
+    return {
+      ...basePayload,
+      grade: subModal.form.name,
+    }
+  }
+
+  if (subModal.type === 'originToolStripMenuItem') {
+    return {
+      ...basePayload,
+      origin: subModal.form.name,
+      country: subModal.form.country,
+    }
+  }
+
+  return basePayload
 }
 
 async function saveSubEntity() {
@@ -512,55 +744,49 @@ async function saveSubEntity() {
 
   subModal.saving = true
   try {
-    const payload = {
-      code: subModal.form.code,
-      name: subModal.form.name,
-      remarks: subModal.form.remarks,
-      status: subModal.form.active ? '1' : '0',
-    }
+    const payload = getSubEntityPayload()
 
     let res
     if (subModal.type === 'category') {
-      payload.short_name = subModal.form.short_name
       res = await categoryStore.addCategory(payload)
       await categoryStore.fetchCategories()
-      form.category_id = res?.id || categoryStore.categories[0]?.id
+      form.category_id = getCreatedId(res, categoryStore.categories)
     } else if (subModal.type === 'group') {
       res = await groupStore.addItemGroup(payload)
       await groupStore.fetchItemGroups()
-      form.group_id = res?.id || groupStore.items_groups[0]?.id
+      form.group_id = getCreatedId(res, groupStore.items_groups)
     } else if (subModal.type === 'unit') {
       res = await unitStore.addItemUom(payload)
       await unitStore.fetchItemUnits()
-      form.unit_id = res?.id || unitStore.items_units[0]?.id
+      form.unit_id = getCreatedId(res, unitStore.items_units)
     } else if (subModal.type === 'colorToolStripMenuItem') {
       res = await colorStore.addColor(payload)
       await colorStore.fetchColors()
-      form.color_id = res?.id || colorStore.colors[0]?.id
+      form.color_id = getCreatedId(res, colorStore.colors)
     } else if (subModal.type === 'styleDetailToolStripMenuItem') {
       res = await styleStore.addStyle(payload)
       await styleStore.fetchStyles()
-      form.style_id = res?.id || styleStore.styles[0]?.id
+      form.style_id = getCreatedId(res, styleStore.styles)
     } else if (subModal.type === 'brandToolStripMenuItem') {
       res = await brandStore.addBrand(payload)
       await brandStore.fetchBrands()
-      form.brand_id = res?.id || brandStore.brands[0]?.id
+      form.brand_id = getCreatedId(res, brandStore.brands)
     } else if (subModal.type === 'modelToolStripMenuItem') {
       res = await modelStore.addModel(payload)
       await modelStore.fetchModels()
-      form.model_id = res?.id || modelStore.models[0]?.id
+      form.model_id = getCreatedId(res, modelStore.models)
     } else if (subModal.type === 'sizeToolStripMenuItem') {
       res = await sizeStore.addSize(payload)
       await sizeStore.fetchSizes()
-      form.size_id = res?.id || sizeStore.sizes[0]?.id
+      form.size_id = getCreatedId(res, sizeStore.sizes)
     } else if (subModal.type === 'gradeToolStripMenuItem') {
       res = await gradeStore.addGrade(payload)
       await gradeStore.fetchGrades()
-      form.grade_id = res?.id || gradeStore.grades[0]?.id
+      form.grade_id = getCreatedId(res, gradeStore.grades)
     } else if (subModal.type === 'originToolStripMenuItem') {
       res = await originStore.addOrigin(payload)
       await originStore.fetchOrigins()
-      form.origin_id = res?.id || originStore.origins[0]?.id
+      form.origin_id = getCreatedId(res, originStore.origins)
     }
 
     ElMessage.success(`${subModal.title} added successfully!`)
@@ -572,20 +798,39 @@ async function saveSubEntity() {
   }
 }
 
+function generateBarcode() {
+  const source = String(form.code || form.name || 'ITEM')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '')
+    .slice(0, 12) || 'ITEM'
+  return `${source}-${Date.now().toString().slice(-8)}`
+}
+
+function ensureBarcode() {
+  if (!form.barcode || form.barcode === lastAutoBarcode.value) {
+    const barcode = generateBarcode()
+    form.barcode = barcode
+    lastAutoBarcode.value = barcode
+  }
+}
+
 async function saveItem() {
   if (!formRef.value) return
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
+  ensureBarcode()
 
   saving.value = true
   try {
+    itemStore.clearErrors()
     const payload = {
       ...form,
       status: form.active ? '1' : '0',
     }
     await itemStore.addItem(payload)
     ElMessage.success('Item created successfully!')
-    router.push('/inventory/items') // Adjust route as needed
+    router.push('/item-lists')
   } catch (e) {
     ElMessage.error(e?.message || 'Something went wrong!')
   } finally {
@@ -594,10 +839,11 @@ async function saveItem() {
 }
 
 onMounted(async () => {
+  ensureBarcode()
   await Promise.all([
     categoryStore.fetchCategories(),
     groupStore.fetchGroups(),
-    unitStore.fetchUnits(),
+    unitStore.fetchItemUnits(),
     colorStore.fetchColors(),
     styleStore.fetchStyles(),
     brandStore.fetchBrands(),
@@ -607,6 +853,15 @@ onMounted(async () => {
     originStore.fetchOrigins(),
   ])
 })
+
+watch(
+  () => [form.code, form.name],
+  () => {
+    if (!form.barcode || form.barcode === lastAutoBarcode.value) {
+      ensureBarcode()
+    }
+  },
+)
 </script>
 
 <style scoped>
@@ -643,5 +898,102 @@ onMounted(async () => {
   background-color: #fff;
   border-bottom-color: transparent;
 }
-</style>
 
+@media (max-width: 768px) {
+  .sub-entity-dialog :deep(.el-dialog) {
+    width: 96vw !important;
+    max-width: 96vw;
+    margin: 2vh auto !important;
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sub-entity-dialog :deep(.el-dialog__header) {
+    padding: 14px 14px 8px;
+  }
+
+  .sub-entity-dialog :deep(.el-dialog__body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 14px 12px;
+  }
+
+  .sub-entity-dialog :deep(.el-dialog__footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 14px 14px;
+  }
+
+  .sub-entity-dialog :deep(.el-dialog__footer .el-button) {
+    margin-left: 0;
+  }
+
+  .sub-entity-dialog .form-card {
+    padding: 12px;
+  }
+
+  .sub-entity-form :deep(.el-form-item) {
+    display: block;
+    margin-bottom: 14px;
+  }
+
+  .sub-entity-form :deep(.el-form-item__label) {
+    width: 100% !important;
+    justify-content: flex-start;
+    text-align: left;
+    line-height: 20px;
+    margin-bottom: 5px;
+  }
+
+  .sub-entity-form :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  .sub-entity-form :deep(.el-input),
+  .sub-entity-form :deep(.el-select),
+  .sub-entity-form :deep(.el-textarea) {
+    width: 100%;
+  }
+
+  .sub-entity-form :deep(.el-form-item__content > .flex) {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .sub-entity-dialog :deep(.el-dialog) {
+    width: 98vw !important;
+    max-width: 98vw;
+    margin: 1vh auto !important;
+    max-height: 98vh;
+  }
+
+  .sub-entity-dialog :deep(.el-dialog__header) {
+    padding: 12px 12px 6px;
+  }
+
+  .sub-entity-dialog :deep(.el-dialog__body) {
+    padding: 8px 10px 10px;
+  }
+
+  .sub-entity-dialog :deep(.el-dialog__footer) {
+    padding: 10px;
+  }
+
+  .sub-entity-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .sub-entity-dialog .form-card {
+    padding: 10px;
+    border-radius: 8px;
+  }
+}
+</style>

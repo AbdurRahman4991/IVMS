@@ -9,7 +9,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button
-            v-can:add="'colorToolStripMenuItem'"
+            v-can:add="'styleDetailToolStripMenuItem'"
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex"
             @click="openModal()"
           >
@@ -146,7 +146,10 @@
 
     <!-- Pagination -->
     <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
-      <el-pagination background layout="prev, pager, next, total" :current-page="store.pagination.current_page" :page-size="store.pagination.per_page" :total="store.pagination.total" @current-change="onPageChange" />
+      <el-pagination background layout="total, sizes, prev, pager, next" :current-page="store.pagination.current_page" 
+        :page-size="store.pagination.per_page"
+        :page-sizes="[10, 25, 50, 100]"
+        @size-change="onPageSizeChange" :total="store.pagination.total" @current-change="onPageChange" />
     </div>
 
     <!-- Mobile FAB -->
@@ -348,6 +351,11 @@ function onPageChange(page) {
   store.fetchColors(page)
 }
 
+function onPageSizeChange(size) {
+  store.pagination.per_page = size
+  onPageChange(1)
+}
+
 async function resetFilters() {
   suppressNextFilterFetch = true
   store.resetFilters()
@@ -516,5 +524,99 @@ watch(
 
 .color-form :deep(.el-form-item__label) {
   font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .color-dialog :deep(.el-dialog) {
+    width: 96vw !important;
+    max-width: 96vw !important;
+    margin: 2vh auto !important;
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .color-dialog :deep(.el-dialog__header) {
+    padding: 14px 14px 8px;
+  }
+
+  .color-dialog :deep(.el-dialog__body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 14px 12px;
+  }
+
+  .color-dialog :deep(.el-dialog__footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 14px 14px;
+  }
+
+  .color-dialog :deep(.el-dialog__footer .el-button) {
+    margin-left: 0;
+  }
+
+  .form-card {
+    padding: 12px;
+  }
+
+  .color-form :deep(.el-form-item) {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .color-form :deep(.el-form-item__label) {
+    width: 100% !important;
+    justify-content: flex-start;
+    text-align: left;
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .color-form :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  .color-form :deep(.el-input),
+  .color-form :deep(.el-textarea),
+  .color-form :deep(.el-select) {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .color-dialog :deep(.el-dialog) {
+    width: 98vw !important;
+    max-width: 98vw !important;
+    margin: 1vh auto !important;
+    max-height: 98vh;
+  }
+
+  .color-dialog :deep(.el-dialog__header) {
+    padding: 12px 12px 6px;
+  }
+
+  .color-dialog :deep(.el-dialog__body) {
+    padding: 8px 10px 10px;
+  }
+
+  .color-dialog :deep(.el-dialog__footer) {
+    padding: 10px;
+  }
+
+  .color-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .form-card {
+    padding: 10px;
+    border-radius: 8px;
+  }
 }
 </style>
