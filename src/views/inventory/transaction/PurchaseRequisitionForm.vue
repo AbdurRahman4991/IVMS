@@ -111,7 +111,19 @@
 
     <!-- Item List Inline Input (Screenshot Grid) -->
     <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
-      <legend class="text-xs font-bold text-blue-800 px-2 uppercase bg-white border border-blue-400 rounded">Item List</legend>
+      <legend class="px-1">
+        <span class="item-list-header">
+          <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">
+            Item List
+          </span>
+          <span class="reference-type-box bg-white border border-blue-400 rounded">
+            <span class="legend-reference-label">Ref Type</span>
+            <el-select v-model="itemForm.reference_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onReferenceTypeChange">
+              <el-option label="Purchase Requisition" value="Purchase Requisition" />
+            </el-select>
+          </span>
+        </span>
+      </legend>
       <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
         <el-row :gutter="5">
           <el-col :span="6">
@@ -169,7 +181,7 @@
               <el-input v-model="itemForm.specification" />
             </el-form-item>
           </el-col>
-          <el-col :span="3">
+          <el-col :span="2">
             <el-form-item label="Remarks">
               <el-input v-model="itemForm.item_remarks" />
             </el-form-item>
@@ -211,7 +223,7 @@
               </div>
             </el-form-item>
           </el-col>
-          <el-col :span="5">
+          <el-col :span="2">
             <el-form-item label="&nbsp;">
               <div class="flex gap-2">
                 <el-tooltip content="Add Item to List" placement="top">
@@ -243,6 +255,7 @@
             <th class="th w-[100px]">Ware House</th>
             <th class="th w-[30px] text-center"></th>
             <th class="th w-[100px]">Rack</th>
+            <th class="th w-[120px]">Reference Type</th>
             <th class="th w-[120px]">Remarks</th>
           </tr>
         </thead>
@@ -270,6 +283,7 @@
               </el-tooltip>
             </td>
             <td class="td">{{ item.rack_name }}</td>
+            <td class="td">{{ item.reference_type }}</td>
             <td class="td text-gray-500 italic">{{ item.item_remarks }}</td>
           </tr>
         </tbody>
@@ -402,6 +416,7 @@ const itemForm = reactive({
   unit_name: 'Pcs',
   current_stock: '0.0000',
   priority: null,
+  reference_type: null,
   required_date: dayjs().format('YYYY-MM-DD'),
   has_date: true
 })
@@ -420,7 +435,9 @@ onMounted(async () => {
   }
 
   await loadDropdowns()
-  await fetchItems('')
+  if (itemForm.reference_type) {
+    await fetchItems('')
+  }
 })
 
 const loadDropdowns = async () => {
@@ -454,6 +471,10 @@ const generateRefNo = async () => {
 
 const fetchItems = async (query = '') => {
   lastItemQuery.value = query
+  if (!itemForm.reference_type) {
+    items.value = []
+    return
+  }
   items.value = await store.fetchItemLookup(query, {
     WarehouseId: itemForm.warehouse_id,
     RackId: itemForm.rack_id,
@@ -505,6 +526,18 @@ const onItemChange = async (val) => {
     itemForm.unit_name = firstValue(selected, ['unit_name', 'unitName', 'UnitName'], 'Pcs')
   }
   await refreshItemMetadata()
+}
+
+const onReferenceTypeChange = async () => {
+  itemForm.item_id = null
+  itemForm.item_name = ''
+  itemForm.code = ''
+  itemForm.category_name = ''
+  itemForm.group_name = ''
+  itemForm.unit_name = 'Pcs'
+  itemForm.current_stock = '0.0000'
+  itemForm.last_purchase_price = '0.00'
+  await fetchItems('')
 }
 
 const onWarehouseChange = async () => {
@@ -577,6 +610,7 @@ const resetItemForm = () => {
     unit_name: 'Pcs',
     current_stock: '0.0000',
     priority: null,
+    reference_type: null,
     required_date: dayjs().format('YYYY-MM-DD'),
     has_date: true
   })
@@ -660,7 +694,10 @@ const buildPayload = () => ({
     unit_name: item.unit_name,
     current_stock: Number(item.current_stock || 0),
     priority: item.priority,
+    reference_type: item.reference_type,
+    ReferenceType: item.reference_type,
     required_date: normalizeDate(item.required_date),
+    RequiredDate: normalizeDate(item.required_date),
   })),
 })
 
@@ -723,6 +760,7 @@ const loadPRToForm = (data = {}) => {
       unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName'], 'Pcs'),
       current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
       priority: firstValue(item, ['priority', 'Priority'], 'Low'),
+      reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Purchase Requisition'),
       required_date: normalizeDate(firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'])),
       has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
@@ -780,6 +818,69 @@ const handleSave = async () => {
   font-weight: 700 !important;
   padding-bottom: 0 !important;
   margin-bottom: -4px !important;
+}
+
+.item-list-header {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  max-width: 100%;
+}
+
+.item-list-title-box {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.85rem;
+  padding: 0 0.7rem;
+  border-right: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  white-space: nowrap;
+}
+
+.reference-type-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.85rem;
+  margin-bottom: -1px;
+  padding: 0.18rem 0.5rem 0.18rem 0.42rem;
+  border-bottom-color: #fff !important;
+  border-left-color: #93c5fd !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: 0 -1px 0 rgba(37, 99, 235, 0.12) inset;
+}
+
+.legend-reference-label {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 0 0.45rem;
+  border-radius: 4px;
+  background: #dbeafe;
+  white-space: nowrap;
+}
+
+.reference-type-box .reference-type-select {
+  width: 10.75rem;
+}
+
+.reference-type-select :deep(.el-select__wrapper) {
+  min-height: 1.35rem;
+  border-color: #2563eb !important;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.75) inset !important;
+  background-color: #f8fbff !important;
+}
+
+.reference-type-select :deep(.el-select__placeholder) {
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
 }
 
 .th {
