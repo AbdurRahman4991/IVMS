@@ -600,7 +600,36 @@ export default {
   font-weight: 700 !important;
   text-transform: uppercase !important;
 }
-</style>
 
+@media (max-width: 768px) {
+  .po-form {
+    max-height: 100vh;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .po-form > .flex.justify-between {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: calc(100vw - 1rem);
+    min-width: 0 !important;
+    z-index: 50;
+  }
+
+  .po-form > .bg-\[var\(--form-header-bg\)\],
+  .po-form > fieldset,
+  .po-form > .bg-white,
+  .po-form > .overflow-x-auto {
+    min-width: 1100px;
+  }
+
+  .po-form > .bg-white table,
+  .po-form > .overflow-x-auto table {
+    min-width: 1100px;
+  }
+}
+</style>
 
 
