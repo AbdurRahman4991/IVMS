@@ -67,7 +67,17 @@
           <!-- Column 2: Pending QC List (Smarter Searchable Table) -->
           <el-col :span="12">
             <fieldset class="border border-blue-400 p-1 rounded bg-white/60 h-full shadow-sm">
-              <legend class="text-[10px] font-black text-blue-800 px-2 py-0.5 uppercase bg-white border border-blue-400 rounded-full tracking-tighter">Pending QC List</legend>
+              <legend class="px-1">
+                <span class="item-list-header">
+                  <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Pending QC List</span>
+                  <span class="reference-type-box bg-white border border-blue-400 rounded">
+                    <span class="legend-reference-label">Ref Type</span>
+                    <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small">
+                      <el-option label="Material Received" value="Material Received" />
+                    </el-select>
+                  </span>
+                </span>
+              </legend>
               <div class="flex flex-col h-full mt-1">
                 <el-input v-model="pendingSearch" placeholder="Search by MRR No or Challan..." size="mini" class="mb-1 !h-5 text-[10px]">
                   <template #prefix><el-icon class="!text-[10px]"><Search /></el-icon></template>
@@ -213,6 +223,7 @@ const form = reactive({
   date: dayjs().format('YYYY-MM-DD'),
   qc_no: 'QC-953/25',
   mrr_id: null,
+  ref_type: 'Material Received',
   status: 'Open',
   remarks: '',
   items: []
@@ -335,6 +346,71 @@ const handleSave = async (status) => {
 :deep(.el-input-number.is-controls-right .el-input__wrapper) {
   padding-left: 0 !important;
   padding-right: 0 !important;
+}
+
+.item-list-header {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  max-width: 100%;
+}
+
+.item-list-title-box {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.85rem;
+  padding: 0 0.7rem;
+  border-right: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  white-space: nowrap;
+}
+
+.reference-type-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.85rem;
+  margin-bottom: -1px;
+  padding: 0.18rem 0.5rem 0.18rem 0.42rem;
+  border-bottom-color: #fff !important;
+  border-left-color: #93c5fd !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: 0 -1px 0 rgba(37, 99, 235, 0.12) inset;
+}
+
+.legend-reference-label {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 0 0.45rem;
+  border-radius: 4px;
+  background: #dbeafe;
+  white-space: nowrap;
+}
+
+.reference-type-box .reference-type-select {
+  width: 10.75rem;
+}
+
+.reference-type-select :deep(.el-select__wrapper) {
+  min-height: 1.35rem;
+  border-color: #2563eb !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.75) inset !important;
+  background-color: #f8fbff !important;
+}
+
+.reference-type-select :deep(.el-select__placeholder),
+.reference-type-select :deep(.el-select__selected-item) {
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
 }
 
 @media (max-width: 768px) {

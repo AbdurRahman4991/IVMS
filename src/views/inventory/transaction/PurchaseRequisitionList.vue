@@ -154,6 +154,15 @@
                     @click="$router.push(`/purchase-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
+                <el-tooltip content="Edit Requisition" placement="top">
+                  <el-button
+                    v-can:edit="'purchaseRequisitionTSMI'"
+                    size="small"
+                    :icon="Edit"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="$router.push(`/purchase-requisition-edit/${getRowId(row)}`)"
+                  />
+                </el-tooltip>
                 <el-tooltip content="Delete Requisition" placement="top">
                   <el-button
                     v-can:delete="'purchaseRequisitionTSMI'"
@@ -193,7 +202,7 @@ import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
-import { Plus, View, Delete } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = usePRStore()
@@ -248,8 +257,8 @@ const formatDate = (value) => {
   return date.toLocaleDateString()
 }
 
-const getRowId = (row = {}) => row.id || row.prId || row.pr_id || row.requisitionId || null
-const getRefNo = (row = {}) => row.refNo || row.ref_no || row.prNo || row.pr_no || 'N/A'
+const getRowId = (row = {}) => row.id || row.Id || row.prId || row.PrId || row.pr_id || row.requisitionId || row.RequisitionId || null
+const getRefNo = (row = {}) => row.refNo || row.RefNo || row.ref_no || row.prNo || row.PrNo || row.pr_no || 'N/A'
 const getReqDate = (row = {}) => row.requisitionDate || row.requisition_date || row.date || ''
 const getDepartmentName = (row = {}) => row.departmentName || row.department_name || row.department?.name || 'N/A'
 const getStatusValue = (row = {}) => row.status ?? row.prStatus ?? row.pr_status ?? null

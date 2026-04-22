@@ -96,6 +96,15 @@
         </el-form-item>
 
         <el-form-item class="!mb-1">
+          <el-tooltip content="Search Users" placement="top">
+            <el-button
+              class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+              @click="searchUsers"
+              :loading="store.loading"
+            >
+              Search
+            </el-button>
+          </el-tooltip>
           <el-tooltip content="Clear All Filters" placement="top">
             <el-button
               class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
@@ -217,7 +226,19 @@
           >
             Companies
           </el-button>
+          <el-button
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
+            @click="confirmDelete(user)"
+          >
+            Delete
+          </el-button>
         </div>
+      </div>
+
+      <div v-if="!store.loading && (!users || users.length === 0)" class="bg-white p-6 rounded-xl shadow border border-gray-100 text-center text-gray-500">
+        No users found.
       </div>
     </div>
 
@@ -520,17 +541,30 @@ function buildListFilters(category = null, id = null) {
   return filters
 }
 
-async function applyCurrentFilters(page = 1) {
+function syncListFiltersToStore() {
   const { category, id } = selectedFilter.value
+  const listFilters = buildListFilters(category, id)
+  const hasChanged = Object.entries(listFilters).some(([key, value]) => store.filters[key] !== value)
+
+  if (hasChanged) {
+    suppressNextFilterFetch = true
+    Object.assign(store.filters, listFilters)
+  }
+}
+
+async function applyCurrentFilters(page = 1) {
   clearTimeout(liveSearchTimer)
-  Object.assign(store.filters, buildListFilters(category, id))
+  syncListFiltersToStore()
   await store.fetchUsers(page)
 }
 
+async function searchUsers() {
+  await applyCurrentFilters(1)
+}
 
 function handlePageSizeChange(size) {
   pagination.value.per_page = size
-  store.goToPage(1)
+  applyCurrentFilters(1)
 }
 
 function getRoleName(user) {
@@ -609,6 +643,8 @@ function openUserModal(row) {
 }
 
 async function fetchAllData() {
+  roleStore.pagination.per_page = 1000
+  companyStore.pagination.per_page = 1000
   await Promise.all([
     roleStore.fetchRoles(1),
     companyStore.fetchCompanies(1),

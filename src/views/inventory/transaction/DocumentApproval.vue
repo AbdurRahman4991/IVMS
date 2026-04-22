@@ -9,7 +9,6 @@
           <el-select v-model="filters.Type" size="small" class="!w-28" @change="onTypeChange">
             <el-option v-for="type in documentTypes" :key="type.value" :label="type.label" :value="type.value" />
           </el-select>
-          <el-input v-model="filters.RefNo" placeholder="Ref No" size="small" class="!w-36" />
           <el-select
             v-if="showDepartmentFilter"
             v-model="filters.DepartmentId"
@@ -81,9 +80,6 @@
             size="small"
             class="!w-64"
           />
-          <el-select v-model="filters.PageSize" size="small" class="!w-24" @change="fetchDocs">
-            <el-option v-for="size in pageSizeOptions" :key="size" :label="`${size}`" :value="size" />
-          </el-select>
         </div>
       </div>
       <div class="flex items-center gap-3">
@@ -100,9 +96,17 @@
     <div class="flex-1 flex overflow-hidden">
       <!-- Master: Pending List (Left Sidebar) -->
       <div class="w-80 border-r border-slate-200 bg-white flex flex-col shadow-inner">
-        <div class="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center">
-          <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Pending Documents: {{ pendingDocs.length }}</span>
-          <el-tag size="small" type="warning" effect="dark" round class="!text-[9px] !font-bold">Needs Review</el-tag>
+        <div class="p-3 bg-slate-50 border-b border-slate-200">
+          <div class="flex justify-between items-center">
+            <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Pending Documents: {{ pendingDocs.length }}</span>
+            <el-tag size="small" type="warning" effect="dark" round class="!text-[9px] !font-bold">Needs Review</el-tag>
+          </div>
+          <div class="ref-filter-row mt-2 flex gap-2">
+            <el-input v-model="filters.RefNo" placeholder="Ref No" size="small" class="ref-filter-input flex-1" />
+            <el-select v-model="filters.PageSize" size="small" class="page-size-select !w-16" @change="fetchDocs">
+              <el-option v-for="size in pageSizeOptions" :key="size" :label="`${size}`" :value="size" />
+            </el-select>
+          </div>
         </div>
         <div class="flex-1 overflow-auto p-2 space-y-2 custom-scroll">
           <div
@@ -574,6 +578,20 @@ const rejectAll = () => {
 
   .approval-system :deep(.el-date-editor) {
     grid-column: 1 / -1;
+  }
+
+  .approval-system .ref-filter-row {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .approval-system .ref-filter-input {
+    min-width: 0;
+  }
+
+  .approval-system .page-size-select {
+    flex: 0 0 4rem;
+    width: 4rem !important;
   }
 
   .approval-system > div:nth-child(2) {

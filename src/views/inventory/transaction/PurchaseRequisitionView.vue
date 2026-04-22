@@ -28,10 +28,10 @@
             <el-icon class="mr-2"><Printer /></el-icon> <span class="hidden sm:inline">Print PR</span>
           </el-button>
         </el-tooltip>
-        <el-tooltip v-if="pr?.status === 'Draft' || pr?.status === 'Open'" content="Edit Requisition Details" placement="top">
+        <el-tooltip v-if="canEditPR" content="Edit Requisition Details" placement="top">
           <el-button 
             v-can:edit="'purchaseRequisitionTSMI'"
-            @click="$router.push(`/purchase-requisition-edit/${pr?.id}`)"
+            @click="$router.push(`/purchase-requisition-edit/${getPrId(pr)}`)"
             class="!h-11 !px-8 !rounded-xl font-black !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none shadow-lg shadow-blue-100 hover:opacity-90 transition-all font-bold"
           >
             <el-icon class="mr-2"><Edit /></el-icon> <span class="hidden sm:inline text-xs uppercase">Edit</span>
@@ -240,6 +240,9 @@ onMounted(async () => {
 
 const totalQty = computed(() => pr.value?.items?.reduce((sum, item) => sum + item.quantity, 0) || 0)
 const totalAmount = computed(() => pr.value?.items?.reduce((sum, item) => sum + (item.quantity * item.proposed_rate), 0) || 0)
+const canEditPR = computed(() => [1, '1', 'Draft', 'Open'].includes(pr.value?.status))
+
+const getPrId = (row = {}) => row?.id || row?.Id || row?.prId || row?.PrId || row?.purchaseRequisitionId || row?.PurchaseRequisitionId || route.params.id
 
 const getStatusClass = (status) => {
   const base = 'flex items-center text-[9px] font-black uppercase tracking-widest px-4 py-1.5 rounded-full border shadow-sm transition-all '

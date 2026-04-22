@@ -51,12 +51,88 @@ const buildFilterParams = (filters = {}) => {
   return params
 }
 
+const normalizeValidationErrors = (backendErrors) => {
+  if (!backendErrors || typeof backendErrors !== 'object') return {}
+
+  return Object.entries(backendErrors).reduce((acc, [key, value]) => {
+    acc[key] = Array.isArray(value) ? value : [value]
+    return acc
+  }, {})
+}
+
+const extractData = (response) => response?.data?.data
+  || response?.data?.Data
+  || response?.data?.result
+  || response?.data?.Result
+  || response?.data
+  || {}
+
+const extractRecord = (response) => {
+  const data = extractData(response)
+  const details = data?.details
+    || data?.Details
+    || data?.items
+    || data?.Items
+    || data?.purchaseRequisitionDetails
+    || data?.PurchaseRequisitionDetails
+    || []
+
+  if (data?.purchaseRequisition || data?.PurchaseRequisition) {
+    const header = data.purchaseRequisition || data.PurchaseRequisition
+    return {
+      ...header,
+      details: header?.details || header?.Details || header?.items || header?.Items || details,
+      items: header?.items || header?.Items || header?.details || header?.Details || details,
+    }
+  }
+
+  return data?.item
+    || data?.Item
+    || data?.record
+    || data?.Record
+    || data
+}
+
+const findRefNo = (payload) => {
+  if (!payload) return null
+  if (typeof payload === 'string') return payload
+  if (typeof payload !== 'object') return null
+
+  const directValue = payload.refNo
+    ?? payload.RefNo
+    ?? payload.refno
+    ?? payload.RefNO
+    ?? payload.prNo
+    ?? payload.PrNo
+    ?? payload.PRNo
+    ?? payload.pr_no
+    ?? payload.referenceNo
+    ?? payload.ReferenceNo
+
+  if (directValue) return directValue
+
+  return findRefNo(payload.data)
+    || findRefNo(payload.Data)
+    || findRefNo(payload.result)
+    || findRefNo(payload.Result)
+}
+
+const extractItems = (response) => {
+  const data = extractData(response)
+  if (Array.isArray(data?.items)) return data.items
+  if (Array.isArray(data?.Items)) return data.Items
+  if (Array.isArray(data)) return data
+  return []
+}
+
 export const usePRStore = defineStore('prStore', {
   state: () => ({
     prs: [],
     currentPR: null,
     loading: false,
     submitting: false,
+    errors: {},
+    error: null,
     pagination: {
       current_page: 1,
       last_page: 1,
@@ -67,6 +143,11 @@ export const usePRStore = defineStore('prStore', {
   }),
 
   actions: {
+    clearErrors() {
+      this.errors = {}
+      this.error = null
+    },
+
     async fetchPRs(page = 1) {
       this.loading = true
       try {
@@ -107,8 +188,9 @@ export const usePRStore = defineStore('prStore', {
       this.loading = true
       try {
         const res = await api.get(`inv-purchase-requisitions/${id}`)
-        this.currentPR = res.data.data
-        return res.data.data
+        const record = extractRecord(res)
+        this.currentPR = record
+        return record
       } catch (err) {
         console.error('Fetch PR failed:', err)
         toastr.error('Failed to fetch PR details')
@@ -121,17 +203,24 @@ export const usePRStore = defineStore('prStore', {
     async generatePRNo() {
         try {
             const res = await api.get('inv-purchase-requisitions/refno-generate')
-            return res.data // Expected to be the string or object with refno
+            return findRefNo(res?.data) || findRefNo(extractData(res))
         } catch (err) {
             console.error('Failed to generate PR No:', err)
             return null
         }
     },
 
-    async fetchItemLookup(query) {
+    async fetchItemLookup(query = '', filters = {}) {
         try {
-            const res = await api.get('inv-purchase-requisitions/item-lookup', { params: { search: query } })
-            return res.data.data.items || []
+            const res = await api.get('inv-purchase-requisitions/item-lookup', {
+              params: buildFilterParams({
+                SearchTerm: query,
+                search: query,
+                WarehouseId: filters.WarehouseId,
+                RackId: filters.RackId,
+              }),
+            })
+            return extractItems(res)
         } catch (err) {
             console.error('Item lookup failed:', err)
             return []
@@ -150,10 +239,16 @@ export const usePRStore = defineStore('prStore', {
         }
     },
 
-    async fetchItemMetadata(itemId) {
+    async fetchItemMetadata(itemId, filters = {}) {
         try {
-            const res = await api.get(`inv-purchase-requisitions/item-metadata/${itemId}`)
-            return res.data.data
+            const res = await api.get(`inv-purchase-requisitions/item-metadata/${itemId}`, {
+              params: buildFilterParams({
+                warehouseId: filters.warehouseId,
+                companyId: filters.companyId,
+                rackId: filters.rackId,
+              }),
+            })
+            return extractData(res)
         } catch (err) {
             console.error('Metadata fetch failed:', err)
             return null
@@ -162,6 +257,7 @@ export const usePRStore = defineStore('prStore', {
 
     async savePR(payload) {
       this.submitting = true
+      this.clearErrors()
       try {
         let res
         if (payload.id) {
@@ -173,7 +269,11 @@ export const usePRStore = defineStore('prStore', {
         }
         return res.data.data
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to save PR')
+        this.errors = normalizeValidationErrors(
+          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
+        )
+        this.error = err.response?.data?.message || 'Failed to save PR'
+        toastr.error(this.error)
         throw err
       } finally {
         this.submitting = false
