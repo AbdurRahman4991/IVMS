@@ -462,5 +462,32 @@ const handleSave = async (status) => {
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
 }
-</style>
 
+@media (max-width: 768px) {
+  .pr-form {
+    max-height: 100vh;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pr-form > .flex.justify-between {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: calc(100vw - 1rem);
+    min-width: 0 !important;
+    z-index: 50;
+  }
+
+  .pr-form > .bg-\[var\(--form-header-bg\)\],
+  .pr-form > fieldset,
+  .pr-form > .overflow-x-auto {
+    min-width: 1100px;
+  }
+
+  .pr-form > .overflow-x-auto table {
+    min-width: 1100px;
+  }
+}
+</style>

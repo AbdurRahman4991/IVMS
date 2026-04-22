@@ -336,5 +336,34 @@ const handleSave = async (status) => {
   padding-left: 0 !important;
   padding-right: 0 !important;
 }
-</style>
 
+@media (max-width: 768px) {
+  .qc-form {
+    max-height: 100vh;
+    overflow-x: auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .qc-form > .flex.justify-between {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: calc(100vw - 1rem);
+    min-width: 0 !important;
+    z-index: 50;
+  }
+
+  .qc-form > .bg-\[var\(--form-header-bg\)\],
+  .qc-form > fieldset,
+  .qc-form > .bg-white,
+  .qc-form > .overflow-x-auto {
+    min-width: 1100px;
+  }
+
+  .qc-form > .bg-white table,
+  .qc-form > .overflow-x-auto table {
+    min-width: 1100px;
+  }
+}
+</style>
