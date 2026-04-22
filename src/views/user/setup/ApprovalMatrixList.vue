@@ -478,6 +478,7 @@ function buildFetchParams(tab: TabName, page: number) {
   }
 
   if (tab === 'approval-enabled-types') return cleanParams({})
+  if (tab !== 'approval-pending-list') return cleanParams(baseParams)
 
   return cleanParams({
     ...baseParams,

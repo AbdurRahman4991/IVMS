@@ -601,4 +601,168 @@ watch(
 .uom-form :deep(.el-form-item__label) {
   font-weight: 600;
 }
+
+@media (max-width: 768px) {
+  .mob > .flex.justify-between {
+    align-items: flex-start;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .mob > .flex.justify-between h2 {
+    width: 100%;
+    font-size: 18px;
+    line-height: 1.3;
+  }
+
+  .mob > .flex.justify-between > .flex {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .uom-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .uom-filter-form :deep(.el-form-item) {
+    width: 100%;
+    margin-right: 0;
+    margin-bottom: 4px;
+  }
+
+  .uom-filter-form :deep(.el-form-item__label) {
+    width: 100%;
+    justify-content: flex-start;
+    padding-right: 0;
+    margin-bottom: 4px;
+    line-height: 18px;
+  }
+
+  .uom-filter-form :deep(.el-form-item__content) {
+    width: 100%;
+  }
+
+  .uom-filter-form :deep(.el-input),
+  .uom-filter-form :deep(.el-select) {
+    width: 100% !important;
+  }
+
+  .mob :deep(.el-pagination) {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .uom-dialog :deep(.el-dialog) {
+    width: 96vw !important;
+    max-width: 96vw;
+    margin: 2vh auto !important;
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .uom-dialog :deep(.el-dialog__header) {
+    padding: 14px 14px 8px;
+  }
+
+  .uom-dialog :deep(.el-dialog__body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 14px 12px;
+  }
+
+  .uom-dialog :deep(.el-dialog__footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 14px 14px;
+  }
+
+  .uom-dialog :deep(.el-dialog__footer .el-button) {
+    margin-left: 0;
+  }
+
+  .form-card {
+    padding: 12px;
+  }
+
+  .uom-form :deep(.el-form-item) {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .uom-form :deep(.el-form-item__label) {
+    width: 100% !important;
+    justify-content: flex-start;
+    text-align: left;
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .uom-form :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  .uom-form :deep(.el-input),
+  .uom-form :deep(.el-textarea),
+  .uom-form :deep(.el-select) {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .mob > .flex.justify-between > .flex :deep(.el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .mob :deep(.el-pagination) {
+    justify-content: center;
+  }
+
+  .mob :deep(.el-pagination .el-pagination__total),
+  .mob :deep(.el-pagination .el-pagination__sizes) {
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
+  .uom-dialog :deep(.el-dialog) {
+    width: 98vw !important;
+    max-width: 98vw;
+    margin: 1vh auto !important;
+    max-height: 98vh;
+  }
+
+  .uom-dialog :deep(.el-dialog__header) {
+    padding: 12px 12px 6px;
+  }
+
+  .uom-dialog :deep(.el-dialog__body) {
+    padding: 8px 10px 10px;
+  }
+
+  .uom-dialog :deep(.el-dialog__footer) {
+    padding: 10px;
+  }
+
+  .uom-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .form-card {
+    padding: 10px;
+    border-radius: 8px;
+  }
+}
 </style>

@@ -560,4 +560,98 @@ watch(
 .currency-form :deep(.el-form-item__label) {
   font-weight: 600;
 }
+
+@media (max-width: 768px) {
+  .currency-dialog :deep(.el-dialog) {
+    width: 96vw !important;
+    max-width: 96vw;
+    margin: 2vh auto !important;
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .currency-dialog :deep(.el-dialog__header) {
+    padding: 14px 14px 8px;
+  }
+
+  .currency-dialog :deep(.el-dialog__body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 14px 12px;
+  }
+
+  .currency-dialog :deep(.el-dialog__footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 14px 14px;
+  }
+
+  .currency-dialog :deep(.el-dialog__footer .el-button) {
+    margin-left: 0;
+  }
+
+  .form-card {
+    padding: 12px;
+  }
+
+  .currency-form :deep(.el-form-item) {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  .currency-form :deep(.el-form-item__label) {
+    width: 100% !important;
+    justify-content: flex-start;
+    text-align: left;
+    line-height: 20px;
+    margin-bottom: 4px;
+  }
+
+  .currency-form :deep(.el-form-item__content) {
+    margin-left: 0 !important;
+    width: 100%;
+  }
+
+  .currency-form :deep(.el-input),
+  .currency-form :deep(.el-textarea),
+  .currency-form :deep(.el-select) {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .currency-dialog :deep(.el-dialog) {
+    width: 98vw !important;
+    max-width: 98vw;
+    margin: 1vh auto !important;
+    max-height: 98vh;
+  }
+
+  .currency-dialog :deep(.el-dialog__header) {
+    padding: 12px 12px 6px;
+  }
+
+  .currency-dialog :deep(.el-dialog__body) {
+    padding: 8px 10px 10px;
+  }
+
+  .currency-dialog :deep(.el-dialog__footer) {
+    padding: 10px;
+  }
+
+  .currency-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .form-card {
+    padding: 10px;
+    border-radius: 8px;
+  }
+}
 </style>

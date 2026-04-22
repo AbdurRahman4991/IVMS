@@ -528,4 +528,112 @@ const rejectAll = () => {
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
 }
+
+@media (max-width: 768px) {
+  .approval-system {
+    height: auto;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .approval-system > div:first-child {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .approval-system > div:first-child > div:first-child {
+    width: 100%;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .approval-system > div:first-child > div:first-child > div:nth-child(2) {
+    display: none;
+  }
+
+  .approval-system > div:first-child > div:first-child > div:last-child {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .approval-system > div:first-child > div:last-child {
+    width: 100%;
+    gap: 0.5rem;
+  }
+
+  .approval-system :deep(.el-select),
+  .approval-system :deep(.el-input),
+  .approval-system :deep(.el-date-editor) {
+    width: 100% !important;
+  }
+
+  .approval-system :deep(.el-date-editor) {
+    grid-column: 1 / -1;
+  }
+
+  .approval-system > div:nth-child(2) {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .approval-system > div:nth-child(2) > div:first-child {
+    width: 100%;
+    min-height: 220px;
+    max-height: 36vh;
+    border-right: 0;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .approval-system > div:nth-child(2) > div:last-child {
+    min-height: 60vh;
+    overflow: visible;
+  }
+
+  .approval-system > div:nth-child(2) > div:last-child > div:first-child > div:first-child > div:first-child,
+  .approval-system > div:nth-child(2) > div:last-child > div:first-child > div:first-child > div:first-child > div:first-child {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .approval-system > div:nth-child(2) > div:last-child > div:first-child > div:first-child > div:first-child > div:last-child {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .approval-system .grid.grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .approval-tabs :deep(.el-tabs__nav-wrap) {
+    overflow-x: auto;
+  }
+
+  .approval-tabs :deep(.el-tabs__nav-scroll) {
+    overflow: visible;
+  }
+
+  table {
+    min-width: 760px;
+  }
+}
+
+@media (max-width: 480px) {
+  .approval-system > div:first-child > div:first-child > div:last-child {
+    grid-template-columns: 1fr;
+  }
+
+  .approval-system .grid.grid-cols-4 {
+    grid-template-columns: 1fr;
+  }
+
+  .approval-system > div:nth-child(2) > div:first-child {
+    max-height: 40vh;
+  }
+}
 </style>

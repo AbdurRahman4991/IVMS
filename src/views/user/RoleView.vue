@@ -973,9 +973,85 @@ watch(
 }
 
 @media (max-width: 768px) {
+  .role-dialog :deep(.el-dialog) {
+    width: 96vw !important;
+    max-width: 96vw !important;
+    margin: 2vh auto !important;
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .role-dialog :deep(.el-dialog__body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0.75rem;
+  }
+
+  .role-dialog :deep(.el-dialog__footer) {
+    padding: 0.75rem;
+  }
+
+  .dialog-header {
+    padding: 0.75rem;
+    align-items: flex-start;
+  }
+
+  .dialog-header h3 {
+    font-size: 0.95rem;
+    line-height: 1.25rem;
+  }
+
+  .permission-mapper {
+    min-height: auto;
+  }
+
   .mapping-toolbar {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .mapping-toolbar :deep(.el-input) {
+    width: 100% !important;
+  }
+
+  .permission-table-wrap {
+    max-height: 56vh;
+    overflow: auto;
+  }
+
+  .permission-table {
+    min-width: 860px;
+  }
+}
+
+@media (max-width: 480px) {
+  .role-dialog :deep(.el-dialog) {
+    width: 98vw !important;
+    max-width: 98vw !important;
+    margin: 1vh auto !important;
+    max-height: 98vh;
+  }
+
+  .role-dialog :deep(.el-dialog__body),
+  .role-dialog :deep(.el-dialog__footer),
+  .dialog-header {
+    padding: 0.65rem;
+  }
+
+  .role-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .permission-table-wrap {
+    max-height: 58vh;
+  }
+
+  .permission-table {
+    min-width: 820px;
   }
 }
 </style>
