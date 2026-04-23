@@ -75,14 +75,34 @@ const extractRecord = (response) => {
     || data?.Items
     || data?.purchaseRequisitionDetails
     || data?.PurchaseRequisitionDetails
+    || data?.invPurchaseRequisitionDetails
+    || data?.InvPurchaseRequisitionDetails
+    || data?.purchaseRequisitionItems
+    || data?.PurchaseRequisitionItems
     || []
 
-  if (data?.purchaseRequisition || data?.PurchaseRequisition) {
-    const header = data.purchaseRequisition || data.PurchaseRequisition
+  if (data?.purchaseRequisition || data?.PurchaseRequisition || data?.header || data?.Header || data?.master || data?.Master) {
+    const header = data.purchaseRequisition || data.PurchaseRequisition || data.header || data.Header || data.master || data.Master
     return {
       ...header,
-      details: header?.details || header?.Details || header?.items || header?.Items || details,
-      items: header?.items || header?.Items || header?.details || header?.Details || details,
+      details: header?.details
+        || header?.Details
+        || header?.items
+        || header?.Items
+        || header?.purchaseRequisitionDetails
+        || header?.PurchaseRequisitionDetails
+        || header?.invPurchaseRequisitionDetails
+        || header?.InvPurchaseRequisitionDetails
+        || details,
+      items: header?.items
+        || header?.Items
+        || header?.details
+        || header?.Details
+        || header?.purchaseRequisitionDetails
+        || header?.PurchaseRequisitionDetails
+        || header?.invPurchaseRequisitionDetails
+        || header?.InvPurchaseRequisitionDetails
+        || details,
     }
   }
 
@@ -261,7 +281,7 @@ export const usePRStore = defineStore('prStore', {
       try {
         let res
         if (payload.id) {
-          res = await api.patch(`inv-purchase-requisitions/${payload.id}`, payload)
+          res = await api.patch(`inv-purchase-requisitions/${payload.id}`, { patchDto: payload })
           toastr.success('PR updated successfully')
         } else {
           res = await api.post('inv-purchase-requisitions', payload)
