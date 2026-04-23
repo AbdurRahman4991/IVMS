@@ -20,16 +20,16 @@
             v-can:edit="'purchaseOrderTSMI'"
             size="small" 
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
-            @click="handleSave('Post')" 
-            :loading="saving"
+            @click="handleSave" 
+            :loading="store.submitting"
           >Update</el-button>
           <el-button 
             v-else
             v-can:add="'purchaseOrderTSMI'"
             size="small" 
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
-            @click="handleSave('Post')" 
-            :loading="saving"
+            @click="handleSave" 
+            :loading="store.submitting"
           >Save</el-button>
         </el-tooltip>
         <el-tooltip content="Cancel and Go Back" placement="top">
@@ -45,16 +45,16 @@
           <!-- Column 1 -->
           <el-col :span="8">
             <el-form-item label="PO Reference No:" prop="po_no">
-              <el-input v-model="form.po_no" placeholder="PO-1062/25" class="compact-input" />
+              <el-input v-model="form.po_no" placeholder="PO-1062/25" class="compact-input" readonly />
             </el-form-item>
             <p v-if="store.errors?.po_no" class="text-xs text-red-500 mt-1"> {{ store.errors.po_no[0] }} </p>
             <el-form-item label="Supplier:">
               <el-select v-model="form.supplier_id" class="w-full" filterable placeholder="--Select--">
-                <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="s.id" />
+                <el-option v-for="s in supplierStore.suppliers" :key="s.id" :label="s.name" :value="s.id" />
               </el-select>
             </el-form-item>
             <el-form-item label="Remarks:">
-              <el-input v-model="form.remarks" type="textarea" :rows="3" placeholder="PR-1243/25" />
+              <el-input v-model="form.remarks" type="textarea" :rows="3" placeholder="Remarks" />
             </el-form-item>
           </el-col>
 
@@ -88,11 +88,12 @@
             <el-form-item label="Document Status:" prop="doc_status">
               <el-select v-model="form.doc_status" class="w-full">
                 <el-option label="Open" value="Open" />
+                <el-option label="Closed" value="Closed" />
               </el-select>
             </el-form-item>
             <p v-if="store.errors?.doc_status" class="text-xs text-red-500 mt-1"> {{ store.errors.doc_status[0] }} </p>
             <el-form-item label="Approval Status :">
-              <el-input v-model="form.approval_status" readonly class="compact-input" />
+              <el-input v-model="form.approval_status" readonly class="compact-input" placeholder="Pending" />
             </el-form-item>
             <el-form-item label="Purchase Type:">
               <el-radio-group v-model="form.purchase_type">
@@ -115,8 +116,10 @@
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
           <span class="reference-type-box bg-white border border-blue-400 rounded">
             <span class="legend-reference-label">Ref Type</span>
-            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small">
+            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
+              <el-option label="--Select--" :value="null" />
               <el-option label="Purchase Requisition" value="Purchase Requisition" />
+              <el-option label="Direct Order" value="Direct Order" />
             </el-select>
           </span>
         </span>
@@ -131,21 +134,29 @@
                   <el-radio label="Service">Service</el-radio>
                </el-radio-group>
             </div>
-            <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" @change="onItemChange">
-              <el-option v-for="i in items" :key="i.id" :label="i.name" :value="i.id" />
+            <el-select 
+              v-model="itemForm.item_id" 
+              filterable 
+              remote 
+              :remote-method="fetchItems" 
+              class="w-full" 
+              @change="onItemChange"
+              :loading="itemStore.loading"
+            >
+              <el-option v-for="i in itemStore.items" :key="i.id" :label="i.name" :value="i.id" />
             </el-select>
           </el-col>
           <el-col :span="4">
             <el-form-item label="Category">
               <el-select v-model="itemForm.category_id" class="w-full">
-                <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+                <el-option v-for="c in categoryStore.categories" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="4">
             <el-form-item label="Group">
               <el-select v-model="itemForm.group_id" class="w-full">
-                <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="g.id" />
+                <el-option v-for="g in groupStore.groups" :key="g.id" :label="g.name" :value="g.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -180,7 +191,7 @@
           <el-col :span="4">
             <el-form-item label="Location">
               <el-select v-model="itemForm.warehouse_id" class="w-full">
-                <el-option v-for="w in warehouses" :key="w.id" :label="w.name" :value="w.id" />
+                <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -196,7 +207,7 @@
                   <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="addItem">Add</el-button>
                 </el-tooltip>
                 <el-tooltip content="Clear Entry Form" placement="top">
-                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="resetForm">Clear</el-button>
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="resetItemForm">Clear</el-button>
                 </el-tooltip>
               </div>
             </el-form-item>
@@ -223,30 +234,70 @@
                   <th class="th w-[80px] text-right">Unit Price</th>
                   <th class="th w-[70px] text-right">Discount</th>
                   <th class="th w-[100px] text-right">Total Amount</th>
-                  <th class="th w-[80px]">Open Qty</th>
-                  <th class="th w-[100px]">Location</th>
+                  <th class="th w-[150px]">Location</th>
+                  <th class="th w-[150px]">Remarks</th>
                   <th class="th w-[30px] text-center">X</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50">
-                  <td class="td text-center"><el-icon><CaretRight /></el-icon></td>
-                  <td class="td font-mono">{{ item.code }}</td>
-                  <td class="td text-blue-700 font-bold bg-blue-50/30">{{ item.item_name }}</td>
-                  <td class="td">{{ item.unit_name }}</td>
-                  <td class="td text-right">{{ Number(item.quantity).toFixed(2) }}</td>
+                <tr v-for="(item, idx) in form.items" :key="idx" 
+                    @click="handleRowClick(item, idx)"
+                    class="hover:bg-blue-50 cursor-pointer transition-colors"
+                    :class="{ 'bg-blue-100/50': editingIndex === idx }"
+                >
+                  <td class="td text-center">
+                    <el-icon v-if="editingIndex === idx"><CaretRight /></el-icon>
+                    <span v-else>{{ idx + 1 }}</span>
+                  </td>
+                  <td class="td font-mono">{{ item.code || item.itemCode }}</td>
+                  <td class="td text-blue-700 font-bold bg-blue-50/30">
+                    {{ item.item_name || item.itemName }}
+                    <div v-if="item.referenceNo" class="text-[9px] text-orange-600 font-black tracking-widest uppercase">REF: {{ item.referenceNo }}</div>
+                  </td>
+                  <td class="td text-center">{{ item.unit_name || item.unitName }}</td>
+                  <td class="td text-right font-bold">{{ Number(item.quantity).toFixed(2) }}</td>
                   <td class="td text-right">{{ Number(item.pending_qty || 0).toFixed(2) }}</td>
-                  <td class="td">BDT</td>
-                  <td class="td text-right">{{ Number(item.unit_price).toFixed(3) }}</td>
+                  <td class="td text-center">{{ form.currency }}</td>
+                  <td class="td text-right text-blue-600 font-bold italic tracking-tighter">{{ Number(item.unit_price || item.rate).toFixed(3) }}</td>
                   <td class="td text-right">0.00</td>
-                  <td class="td text-right font-bold">{{ (item.quantity * item.unit_price).toFixed(2) }}</td>
-                  <td class="td"></td>
-                  <td class="td">{{ item.location_name }}</td>
-                  <td class="td text-center p-0">
+                  <td class="td text-right font-black text-emerald-700">{{ ((item.quantity) * (item.unit_price || item.rate || 0)).toFixed(2) }}</td>
+                  
+                  <!-- Click to Edit Location -->
+                  <td class="td" @click.stop>
+                    <el-popover placement="top" :width="200" trigger="click">
+                      <template #reference>
+                        <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted flex items-center justify-between">
+                          <span>{{ item.location_name || item.locationName || 'Select...' }}</span>
+                          <el-icon class="ml-1"><Edit /></el-icon>
+                        </div>
+                      </template>
+                      <el-select v-model="item.warehouse_id" size="small" placeholder="Select Location" @change="(val) => updateRowLocation(item, val)">
+                        <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
+                      </el-select>
+                    </el-popover>
+                  </td>
+
+                  <!-- Click to Edit Remarks -->
+                  <td class="td" @click.stop>
+                    <el-popover placement="top" :width="250" trigger="click">
+                      <template #reference>
+                        <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted truncate max-w-[140px] flex items-center justify-between">
+                          <span>{{ item.item_remarks || item.remarks || 'No remarks' }}</span>
+                          <el-icon class="ml-1"><Edit /></el-icon>
+                        </div>
+                      </template>
+                      <el-input v-model="item.item_remarks" type="textarea" :rows="2" size="small" placeholder="Enter remarks" />
+                    </el-popover>
+                  </td>
+
+                  <td class="td text-center p-0" @click.stop>
                     <el-tooltip content="Remove Item" placement="top">
                       <button @click="removeItem(idx)" class="bg-[var(--delete-btn-bg)] text-[var(--delete-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
                     </el-tooltip>
                   </td>
+                </tr>
+                <tr v-if="!form.items.length">
+                  <td colspan="13" class="td text-center py-20 text-gray-400 italic font-black uppercase tracking-widest bg-gray-50/50">No items added to this order.</td>
                 </tr>
               </tbody>
             </table>
@@ -254,6 +305,107 @@
         </el-tab-pane>
         <el-tab-pane label="Attachment">Attachment content here</el-tab-pane>
       </el-tabs>
+    </div>
+
+    <!-- Item Detail Box / Editor Panel (Premium Design) -->
+    <div v-if="editingIndex !== null" class="mt-4 bg-white rounded-2xl border-2 border-blue-500 shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-4 duration-300">
+      <div class="bg-blue-500 p-3 flex justify-between items-center">
+        <div class="flex items-center gap-2">
+          <el-icon class="text-white text-xl"><Edit /></el-icon>
+          <h3 class="text-white font-black uppercase tracking-widest text-xs">Item Detail Editor</h3>
+        </div>
+        <el-button circle size="small" class="!bg-white/20 !text-white border-none hover:!bg-white/40" @click="closeEditor">
+          <el-icon><Close /></el-icon>
+        </el-button>
+      </div>
+      
+      <div class="p-6">
+        <div class="grid grid-cols-12 gap-8">
+          <!-- Readonly Info -->
+          <div class="col-span-4 bg-slate-50 p-5 rounded-xl border border-slate-200">
+            <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">Core Information</h4>
+            <div class="space-y-4">
+              <div class="flex flex-col">
+                <span class="text-[9px] font-black text-slate-500 uppercase">Item Name</span>
+                <span class="text-sm font-black text-slate-800 uppercase leading-tight">{{ itemEditor.item_name }}</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="text-[9px] font-black text-slate-500 uppercase">Item Code</span>
+                <span class="text-xs font-mono font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-100 self-start mt-1">{{ itemEditor.code }}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-4 mt-2">
+                <div class="flex flex-col">
+                  <span class="text-[9px] font-black text-slate-500 uppercase">Category</span>
+                  <span class="text-[11px] font-bold text-slate-700 uppercase tracking-tighter">{{ itemEditor.category_name || 'N/A' }}</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="text-[9px] font-black text-slate-500 uppercase">Group</span>
+                  <span class="text-[11px] font-bold text-slate-700 uppercase tracking-tighter">{{ itemEditor.group_name || 'N/A' }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Editable Fields -->
+          <div class="col-span-8">
+            <el-form :model="itemEditor" label-position="top" size="default">
+              <el-row :gutter="20">
+                <el-col :span="6">
+                  <el-form-item label="Brand/Origin">
+                    <el-input v-model="itemEditor.brand" placeholder="e.g. Samsung/Korea" />
+                  </el-form-item>
+                </el-col>
+                <el-col :span="6">
+                  <el-form-item label="Specification">
+                    <el-input v-model="itemEditor.specification" placeholder="Technical specs" />
+                  </el-form-item>
+                </el-col>
+                <el-col :span="6">
+                  <el-form-item label="Rate (Price)">
+                    <el-input-number v-model="itemEditor.unit_price" :precision="3" :step="1" class="!w-full" controls-position="right" />
+                  </el-form-item>
+                </el-col>
+                <el-col :span="6">
+                  <el-form-item label="Quantity">
+                    <el-input-number v-model="itemEditor.quantity" :min="0.01" :step="1" class="!w-full" controls-position="right" />
+                  </el-form-item>
+                </el-col>
+              </el-row>
+              <el-row :gutter="20" class="mt-2">
+                <el-col :span="8">
+                  <el-form-item label="Location (Warehouse)">
+                    <el-select v-model="itemEditor.warehouse_id" class="w-full" @change="onEditorLocationChange">
+                      <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
+                    </el-select>
+                  </el-form-item>
+                </el-col>
+                <el-col :span="16">
+                  <el-form-item label="Remarks">
+                    <el-input v-model="itemEditor.item_remarks" placeholder="Notes about this item..." />
+                  </el-form-item>
+                </el-col>
+              </el-row>
+            </el-form>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 flex justify-between items-center">
+              <div class="flex items-center gap-6">
+                <div class="flex flex-col">
+                   <span class="text-[10px] font-black text-slate-400 uppercase">Calculation</span>
+                   <span class="text-xl font-black text-emerald-600 tracking-tighter italic">Net: {{ (itemEditor.quantity * itemEditor.unit_price).toFixed(2) }} {{ form.currency }}</span>
+                </div>
+                <div v-if="itemEditor.referenceNo" class="bg-orange-50 px-3 py-1 rounded-lg border border-orange-200">
+                   <span class="text-[9px] font-black text-orange-500 uppercase block">Source Ref</span>
+                   <span class="text-[11px] font-black text-orange-700 tracking-tight">{{ itemEditor.referenceNo }}</span>
+                </div>
+              </div>
+              <div class="flex gap-3">
+                <el-button @click="closeEditor" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6">Cancel</el-button>
+                <el-button type="primary" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-10 shadow-lg shadow-blue-200" @click="updateItem">Update Row</el-button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Footer & Bottom Actions -->
@@ -308,8 +460,10 @@
           <div class="ml-auto flex items-center gap-4">
              <div class="flex items-center gap-2">
                 <span class="text-[11px] font-bold">Reference Type:</span>
-                <el-select v-model="form.ref_type" class="!w-48" size="small">
+                <el-select v-model="form.ref_type" class="!w-48" size="small" @change="onRefTypeChange">
+                   <el-option label="--Select--" :value="null" />
                    <el-option label="Purchase Requisition" value="Purchase Requisition" />
+                   <el-option label="Direct Order" value="Direct Order" />
                 </el-select>
              </div>
              <span class="text-[11px] font-bold text-slate-800">Total Record: {{ form.items.length }}</span>
@@ -347,6 +501,9 @@
         </table>
       </div>
     </el-dialog>
+
+    <!-- PR Selection Modal -->
+    <PRSelectionModal v-model="isPRModalOpen" @selected="handlePRSelected" />
   </div>
 </template>
 
@@ -355,53 +512,56 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
 import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
-import { ArrowLeft, Plus, RefreshRight, CaretRight } from '@element-plus/icons-vue'
-import dayjs from 'dayjs'
-import api from '@/plugins/axios'
+import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
+import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
+import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
+import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
+import { useItemStore } from '@/stores/inventory/setup/itemStore'
+import { ArrowLeft, CaretRight, Edit, Close } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
+import { ElMessage } from 'element-plus'
+import PRSelectionModal from './PRSelectionModal.vue'
 
 const router = useRouter()
 const route = useRoute()
 const store = usePOStore()
 const poTermsStore = usePoTermsStore()
+const supplierStore = useSupplierStore()
+const warehouseStore = useWarehouseStore()
+const categoryStore = useItemCategoryStore()
+const groupStore = useItemGroupStore()
+const itemStore = useItemStore()
 
 const isEdit = ref(false)
-const saving = ref(false)
 const isTCModalOpen = ref(false)
+const isPRModalOpen = ref(false)
+const editingIndex = ref(null)
 const rules = issueReturnRules
-
-const items = ref([])
-const suppliers = ref([{ id: 1, name: 'ACI Limited' }, { id: 2, name: 'Standard Suppliers' }])
-const warehouses = ref([{ id: 1, name: 'House Store' }, { id: 2, name: 'Main Store' }])
-const categories = ref([{ id: 1, name: 'Raw Material' }, { id: 17, name: 'Packaging' }])
-const groups = ref([{ id: 1, name: 'Chemicals' }, { id: 2, name: 'Stationary' }])
+const formRef = ref(null)
 
 const form = reactive({
   id: null,
-  po_no: 'PO-1062/25',
-  supplier_id: 1,
-  date: '2025-11-20',
-  delivery_date: '2025-11-20',
-  remarks: 'PR-1243/25',
+  po_no: '',
+  supplier_id: null,
+  date: new Date().toISOString().split('T')[0],
+  delivery_date: new Date().toISOString().split('T')[0],
+  remarks: '',
   payment_mode: 'Cheque',
   doc_status: 'Open',
-  approval_status: '',
+  approval_status: 'Pending',
   purchase_type: 'Local',
   currency: 'BDT',
   exchange_rate: '1.000',
   attention_name: '',
-  subject: 'Purchase Order for Supply',
-  terms_condition: '1. Payment Mode: 100% payment will be made by cheque before delivery as current dated.\n2. Place of Delivery: Aman Group Ltd, 2 Ishakha Avenue, Sector-6, Uttara, Dhaka-1230',
-  discount_percent: 23.076,
-  discount_amount: 900,
+  subject: '',
+  terms_condition: '',
+  discount_percent: 0,
+  discount_amount: 0,
   vat_amount: 0,
   delivery_charge: 0,
   cancel_reason: '',
-  ref_type: 'Purchase Requisition',
-  items: [
-    { code: 'GI-1001', item_name: 'Ball Pen (Black)', unit_name: 'Pcs', quantity: 100, unit_price: 4.50, pending_qty: 100, location_name: 'House Store' },
-    { code: 'GI-229', item_name: 'Ball Pen (Blue)', unit_name: 'Pcs', quantity: 200, unit_price: 4.50, pending_qty: 200, location_name: 'House Store' },
-  ]
+  ref_type: null,
+  items: []
 })
 
 const itemForm = reactive({
@@ -411,25 +571,73 @@ const itemForm = reactive({
   code: '',
   category_id: null,
   group_id: null,
-  warehouse_id: 1,
-  unit_name: 'Pcs',
+  warehouse_id: null,
+  unit_name: '',
   quantity: 1,
   unit_price: 0,
   brand: '',
   specification: '',
-  item_remarks: ''
+  item_remarks: '',
+  referenceTypeId: null,
+  referenceId: null,
+  referenceDetailId: null,
+  locationId: null,
+  departmentId: null
+})
+
+const itemEditor = reactive({
+  item_id: null,
+  item_name: '',
+  code: '',
+  category_name: '',
+  group_name: '',
+  warehouse_id: null,
+  unit_name: '',
+  quantity: 1,
+  unit_price: 0,
+  brand: '',
+  specification: '',
+  item_remarks: '',
+  referenceNo: '',
+  referenceTypeId: null,
+  referenceId: null,
+  referenceDetailId: null,
+  locationId: null,
+  departmentId: null
 })
 
 onMounted(async () => {
+  // Fetch initial lookups
+  supplierStore.fetchSuppliers(1)
+  warehouseStore.fetchWarehouses(1)
+  categoryStore.fetchCategories(1)
+  groupStore.fetchGroups(1)
+
   if (route.params.id) {
     isEdit.value = true
-    const data = await store.fetchPO(route.params.id)
-    if (data) Object.assign(form, data)
+    try {
+      const data = await store.fetchPO(route.params.id)
+      if (data) {
+        Object.assign(form, data)
+        // Normalize fields if backend sends them in different case
+        form.id = data.id || data.purchaseOrderId
+        form.po_no = data.poNo || data.po_no || data.refNo
+        form.supplier_id = data.supplierId || data.supplier_id
+        form.items = data.items || data.details || []
+      }
+    } catch (e) {
+      ElMessage.error('Failed to load Purchase Order')
+      router.push('/purchase-order-lists')
+    }
+  } else {
+    // Generate next PO No
+    const nextNo = await store.generatePoNo()
+    if (nextNo) form.po_no = nextNo
   }
 })
 
 const grossTotalLineItems = computed(() => {
-  return form.items.reduce((sum, i) => sum + (i.quantity * i.unit_price), 0)
+  return (form.items || []).reduce((sum, i) => sum + (Number(i.quantity || 0) * Number(i.unit_price || 0)), 0)
 })
 
 const grossTotalDisplay = computed(() => grossTotalLineItems.value.toFixed(2))
@@ -444,26 +652,36 @@ const netAmount = computed(() => {
 
 const fetchItems = async (query) => {
   if (!query) return
-  try {
-    const res = await api.get('/inventory/items', { params: { search: query } })
-    items.value = res.data.data
-  } catch (e) { console.error(e) }
+  itemStore.filters.SearchTerm = query
+  await itemStore.fetchItems(1)
 }
 
 const onItemChange = (val) => {
-  const selected = items.value.find(i => i.id === val)
+  const selected = itemStore.items.find(i => i.id === val)
   if (selected) {
     itemForm.item_name = selected.name
     itemForm.code = selected.code
     itemForm.unit_name = selected.unit_name || 'Pcs'
     itemForm.unit_price = selected.last_purchase_price || 0
+    itemForm.category_id = selected.category_id
+    itemForm.group_id = selected.group_id
   }
 }
 
 const addItem = () => {
-  if (!itemForm.item_id) return
-  const warehouse = warehouses.value.find(w => w.id === itemForm.warehouse_id)
-  form.items.push({ ...itemForm, location_name: warehouse?.name || '' })
+  if (!itemForm.item_id) {
+    ElMessage.warning('Please select an item')
+    return
+  }
+  if (!itemForm.warehouse_id) {
+    ElMessage.warning('Please select a location')
+    return
+  }
+  const warehouse = warehouseStore.warehouses.find(w => w.id === itemForm.warehouse_id)
+  form.items.push({ 
+    ...JSON.parse(JSON.stringify(itemForm)), 
+    location_name: warehouse?.name || '' 
+  })
   resetItemForm()
 }
 
@@ -471,22 +689,140 @@ const removeItem = (idx) => form.items.splice(idx, 1)
 
 const resetItemForm = () => {
   Object.assign(itemForm, {
-    item_id: null, item_name: '', code: '', warehouse_id: 1, unit_name: 'Pcs', quantity: 1, unit_price: 0,
-    brand: '', specification: '', item_remarks: ''
+    item_id: null, item_name: '', code: '', warehouse_id: null, unit_name: '', quantity: 1, unit_price: 0,
+    brand: '', specification: '', item_remarks: '', referenceTypeId: null, referenceId: null, referenceDetailId: null,
+    locationId: null, departmentId: null
   })
 }
 
-const resetForm = () => {
-   // Logic for new form
+const onRefTypeChange = (val) => {
+  if (val === 'Purchase Requisition') {
+    isPRModalOpen.value = true
+  } else if (val === null) {
+    // Handled by el-option label="--Select--" :value="null"
+  }
 }
 
-const handleSave = async (status) => {
-  saving.value = true
+const handlePRSelected = (items) => {
+  items.forEach(item => {
+    // Prevent duplicate based on referenceDetailId (PR Item ID)
+    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.prDetailId))
+    if (!exists) {
+      form.items.push({
+        invItemId: item.invItemId,
+        item_name: item.itemName,
+        code: item.itemCode,
+        quantity: item.quantity,
+        rate: item.rate || 0,
+        unit_price: item.rate || 0,
+        unit_name: item.unitName,
+        invUnitId: item.invUnitId,
+        specification: item.specification,
+        remarks: item.remarks,
+        item_remarks: item.remarks,
+        brandOrigin: item.brandOrigin,
+        brand: item.brandOrigin,
+        referenceTypeId: 1, // PR Type
+        referenceId: item.prId || item.invPurchaseRequisitionId,
+        referenceNo: item.refNo || item.prNo,
+        referenceDetailId: item.id || item.prDetailId,
+        warehouse_id: item.warehouseId,
+        locationId: item.warehouseId,
+        location_name: item.warehouseName,
+        departmentId: item.departmentId,
+        category_name: item.categoryName,
+        group_name: item.groupName,
+        pending_qty: item.quantity
+      })
+    }
+  })
+  ElMessage.success(`Integrated ${items.length} items from PR`)
+}
+
+const handleRowClick = (item, idx) => {
+  editingIndex.value = idx
+  Object.assign(itemEditor, {
+    ...item,
+    unit_price: item.unit_price || item.rate || 0,
+    item_remarks: item.item_remarks || item.remarks || ''
+  })
+}
+
+const closeEditor = () => {
+  editingIndex.value = null
+}
+
+const updateItem = () => {
+  if (editingIndex.value !== null) {
+    const item = form.items[editingIndex.value]
+    Object.assign(item, {
+      ...itemEditor,
+      rate: itemEditor.unit_price,
+      remarks: itemEditor.item_remarks,
+      brandOrigin: itemEditor.brand,
+      locationId: itemEditor.warehouse_id
+    })
+    closeEditor()
+    ElMessage.success('Item updated')
+  }
+}
+
+const updateRowLocation = (item, warehouseId) => {
+  const warehouse = warehouseStore.warehouses.find(w => w.id === warehouseId)
+  item.warehouse_id = warehouseId
+  item.locationId = warehouseId
+  item.location_name = warehouse?.name || ''
+}
+
+const onEditorLocationChange = (val) => {
+  const warehouse = warehouseStore.warehouses.find(w => w.id === val)
+  itemEditor.location_name = warehouse?.name || ''
+}
+
+const handleSave = async () => {
+  if (!form.items.length) {
+    ElMessage.warning('Please add at least one item')
+    return
+  }
+
   try {
-    await store.savePO(form)
+    await formRef.value.validate()
+    
+    // Map final payload for API (camelCase + proper structure)
+    const payload = {
+      ...form,
+      invSupplierId: form.supplier_id,
+      orderDate: form.date,
+      deliveryDate: form.delivery_date,
+      paymentMode: form.payment_mode,
+      termsAndConditions: form.terms_condition,
+      attentionName: form.attention_name,
+      noOfDelivery: 1,
+      isLocal: form.purchase_type === 'Local',
+      vat: form.vat_amount,
+      deliveryCharge: form.delivery_charge,
+      discount: form.discount_amount,
+      details: form.items.map(i => ({
+        invItemId: i.invItemId || i.item_id,
+        quantity: i.quantity,
+        rate: i.unit_price || i.rate,
+        netAmount: (i.quantity * (i.unit_price || i.rate || 0)),
+        invUnitId: i.invUnitId || i.unit_id,
+        specification: i.specification,
+        remarks: i.item_remarks || i.remarks,
+        brandOrigin: i.brand || i.brandOrigin,
+        referenceTypeId: i.referenceTypeId,
+        referenceId: i.referenceId,
+        referenceDetailId: i.referenceDetailId,
+        locationId: i.warehouse_id || i.locationId,
+        departmentId: i.departmentId
+      }))
+    }
+
+    await store.savePO(payload)
     router.push('/purchase-order-lists')
-  } finally {
-    saving.value = false
+  } catch (error) {
+    console.error('Validation or Save failed', error)
   }
 }
 
@@ -498,10 +834,6 @@ const openTCModal = async () => {
 }
 
 const applyTC = (tc) => {
-  // Convert HTML to text or keep as is depending on PR Style requirement. 
-  // The user requested "oy model dekhabe" which usually means applying the content.
-  // We'll strip HTML tags if needed or keep them if the textarea supports it.
-  // Since it's a textarea, we should probably strip tags or just use the text.
   const div = document.createElement('div')
   div.innerHTML = tc.terms_condition
   const plainText = div.innerText || div.textContent
@@ -509,12 +841,6 @@ const applyTC = (tc) => {
   form.subject = tc.subject || form.subject
   form.terms_condition = plainText
   isTCModalOpen.value = false
-}
-</script>
-
-<script>
-export default {
-  name: 'PurchaseOrderForm'
 }
 </script>
 
@@ -559,20 +885,6 @@ export default {
 .td { 
   border: 1px solid #eee; padding: 4px; 
   background-color: var(--table-body-bg); color: var(--table-body-color);
-}
-
-.legacy-btn {
-  border-radius: 0 !important;
-  border: 1px solid var(--save-btn-bg) !important;
-  color: var(--save-btn-bg) !important;
-  font-weight: 700 !important;
-  transition: color 0.2s, background-color 0.2s;
-  min-width: 80px;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-}
-.legacy-btn:hover {
-  background-color: var(--save-btn-bg) !important;
-  color: #fff !important;
 }
 
 .calc-row {

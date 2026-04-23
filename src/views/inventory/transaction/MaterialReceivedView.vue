@@ -10,10 +10,10 @@
           <div class="flex items-center gap-3">
             <h2 class="text-3xl font-black text-slate-800 tracking-tighter uppercase italic">MRR Details</h2>
             <span :class="getStatusClass(form.status)" class="px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border">
-              {{ form.status }}
+              {{ form.status || 'N/A' }}
             </span>
           </div>
-          <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mt-1">Receipt Ref: {{ form.mrr_no || 'Pending' }}</p>
+          <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mt-1">Receipt Ref: {{ form.mrr_no || form.mrrNo || form.refNo || 'Pending' }}</p>
         </div>
       </div>
       <div class="flex gap-3">
@@ -34,15 +34,15 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
       <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-1">
         <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Linked Purchase Order</span>
-        <span class="text-lg font-black text-blue-600 uppercase tracking-tight">{{ form.po_no || 'Direct Entry' }}</span>
+        <span class="text-lg font-black text-blue-600 uppercase tracking-tight">{{ form.po_no || form.poNo || form.refNo || 'Direct Entry' }}</span>
       </div>
       <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-1">
         <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Supplier / Vendor</span>
-        <span class="text-lg font-black text-slate-700 uppercase tracking-tight">{{ form.supplier_name || 'N/A' }}</span>
+        <span class="text-lg font-black text-slate-700 uppercase tracking-tight">{{ form.supplier_name || form.supplierName || 'N/A' }}</span>
       </div>
       <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-1">
         <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Received Date</span>
-        <span class="text-lg font-black text-slate-700 tracking-tight">{{ form.date }}</span>
+        <span class="text-lg font-black text-slate-700 tracking-tight">{{ formatDate(form.date || form.mrrDate) }}</span>
       </div>
     </div>
 
@@ -54,7 +54,7 @@
             <h3 class="font-black text-slate-700 uppercase tracking-widest text-xs">Goods Receipt Specification</h3>
          </div>
          <span class="px-4 py-1 bg-slate-100 rounded-full text-[10px] font-black text-slate-500 uppercase tracking-widest">
-           SKU Count: {{ form.items?.length || 0 }}
+            SKU Count: {{ itemsList?.length || 0 }}
          </span>
       </div>
       
@@ -70,23 +70,26 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(item, index) in form.items" :key="index" class="border-b border-gray-50 last:border-0 hover:bg-slate-50/50 transition-colors">
+          <tr v-for="(item, index) in itemsList" :key="index" class="border-b border-gray-50 last:border-0 hover:bg-slate-50/50 transition-colors">
             <td class="td-ve text-center font-bold text-gray-300">{{ index + 1 }}</td>
             <td class="td-ve font-black text-slate-700 uppercase tracking-tight">
               <div class="flex flex-col">
-                <span>{{ item.item_name }}</span>
-                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">CODE: {{ item.code }}</span>
+                <span>{{ item.item_name || item.itemName }}</span>
+                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-widest">CODE: {{ item.code || item.itemCode }}</span>
               </div>
             </td>
-            <td class="td-ve text-center font-bold text-slate-500 uppercase">{{ item.unit_name || 'Pcs' }}</td>
-            <td class="td-ve text-right font-black text-slate-800 text-sm tracking-tighter">{{ item.received_qty }}</td>
-            <td class="td-ve text-right font-black text-rose-500 text-sm tracking-tighter">{{ item.rejected_qty }}</td>
+            <td class="td-ve text-center font-bold text-slate-500 uppercase">{{ item.unit_name || item.unitName || 'Pcs' }}</td>
+            <td class="td-ve text-right font-black text-slate-800 text-sm tracking-tighter">{{ item.received_qty || item.quantity || 0 }}</td>
+            <td class="td-ve text-right font-black text-rose-500 text-sm tracking-tighter">{{ item.rejected_qty || 0 }}</td>
             <td class="td-ve text-right font-black text-emerald-600 text-sm tracking-tighter">
-               {{ item.received_qty - item.rejected_qty }}
+               {{ (item.received_qty || item.quantity || 0) - (item.rejected_qty || 0) }}
             </td>
           </tr>
+          <tr v-if="!itemsList?.length">
+            <td colspan="6" class="td-ve text-center text-slate-400 font-black uppercase tracking-widest py-12">No items found</td>
+          </tr>
         </tbody>
-        <tfoot class="bg-slate-800 text-white">
+        <tfoot class="bg-slate-800 text-white" v-if="itemsList?.length">
            <tr>
              <td colspan="5" class="px-6 py-4 text-right font-black uppercase tracking-widest text-[9px]">Total Accepted Quantity</td>
              <td class="px-6 py-4 text-right font-black text-xl tracking-tighter">{{ totalQty }}</td>
@@ -112,7 +115,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
-import { Box, Document, Printer } from '@element-plus/icons-vue'
+import { Box, Document } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -120,32 +123,47 @@ const store = useMRRStore()
 
 const form = ref({
   id: route.params.id,
-  mrr_no: 'MRR-2025/112',
-  date: '2025-03-05',
-  po_no: 'PO-2025/089',
-  supplier_name: 'Standard Chemical Suppliers',
-  status: 'Received',
-  remarks: 'All items verified against PO. Partial rejection on line #2 due to leakage.',
-  items: [
-    { code: 'CH-882', item_name: 'Caustic Soda Flakes', received_qty: 1000, rejected_qty: 0, unit_name: 'Kgs' },
-    { code: 'CH-412', item_name: 'Hydrogen Peroxide 50%', received_qty: 500, rejected_qty: 25, unit_name: 'Ltr' }
-  ]
+  mrr_no: '',
+  date: '',
+  po_no: '',
+  supplier_name: '',
+  status: '',
+  remarks: '',
+  items: []
 })
+
+const itemsList = computed(() => form.value.items || form.value.details || [])
 
 onMounted(async () => {
   if (route.params.id) {
     const data = await store.fetchMRR(route.params.id)
-    if (data) form.value = data
+    if (data) {
+      form.value = data
+      // Handle ID normalization
+      form.value.id = data.id || data.mrrId || data.invMrrId
+    }
   }
 })
 
-const totalQty = computed(() => form.value.items?.reduce((sum, item) => sum + (item.received_qty - item.rejected_qty), 0) || 0)
+const totalQty = computed(() => itemsList.value?.reduce((sum, item) => {
+  const rcv = item.received_qty || item.quantity || 0
+  const rej = item.rejected_qty || 0
+  return sum + (rcv - rej)
+}, 0) || 0)
 
 const getStatusClass = (status) => {
   const base = 'px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border '
-  if (status === 'Received') return base + 'bg-green-50 text-green-700 border-green-200 shadow-sm shadow-green-100'
-  if (status === 'Pending') return base + 'bg-orange-50 text-orange-600 border-orange-200 shadow-sm shadow-orange-100'
+  if (status === 'Received' || status === 'Approved') return base + 'bg-green-50 text-green-700 border-green-200 shadow-sm shadow-green-100'
+  if (status === 'Pending' || status === 'Open') return base + 'bg-orange-50 text-orange-600 border-orange-200 shadow-sm shadow-orange-100'
+  if (status === 'Cancelled' || status === 'Rejected') return base + 'bg-rose-50 text-rose-600 border-rose-200 shadow-sm shadow-rose-100'
   return base + 'bg-blue-50 text-blue-600 border-blue-200 shadow-sm shadow-blue-100'
+}
+
+const formatDate = (val) => {
+  if (!val) return 'N/A'
+  const d = new Date(val)
+  if (isNaN(d.getTime())) return val
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
 }
 </script>
 

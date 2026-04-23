@@ -160,7 +160,32 @@ export const usePRStore = defineStore('prStore', {
       per_page: 10,
       total: 0,
     },
+    modalPRs: [],
+    modalPagination: {
+      current_page: 1,
+      last_page: 1,
+      per_page: 10,
+      total: 0,
+    },
     filters: getDefaultFilters(),
+    modalFilters: {
+      TransactionType: null,
+      RefId: null,
+      RefNo: '',
+      FromDate: '',
+      ToDate: '',
+      StatusId: null,
+      ApprovalStatus: null,
+      DepartmentId: null,
+      SupplierId: null,
+      WarehouseId: null,
+      RequestedBy: null,
+      SearchTerm: '',
+      PageNumber: 1,
+      PageSize: 10,
+      SortColumn: '',
+      SortDirection: '',
+    },
   }),
 
   actions: {
@@ -334,11 +359,28 @@ export const usePRStore = defineStore('prStore', {
         }
     },
 
-    async fetchApprovalPRs() {
+    async fetchApprovalPRs(page = 1) {
         this.loading = true
         try {
-            const res = await api.get('inv-purchase-requisitions/approval-pr')
-            return res.data.data.items || []
+            const params = {
+                PageNumber: page,
+                PageSize: this.modalPagination.per_page,
+                ...buildFilterParams(this.modalFilters),
+            }
+            const res = await api.get('inv-purchase-requisitions/approval-pr', { params })
+            const data = res.data?.data || {}
+            this.modalPRs = data.items || []
+            this.modalPagination = {
+                current_page: data.pageNumber || 1,
+                last_page: data.totalPages || 1,
+                per_page: data.pageSize || this.modalPagination.per_page || 10,
+                total: data.totalCount || 0,
+            }
+            return this.modalPRs
+        } catch (err) {
+            console.error('Fetch approval PRs failed:', err)
+            toastr.error('Failed to fetch Approval Purchase Requisitions')
+            return []
         } finally {
             this.loading = false
         }

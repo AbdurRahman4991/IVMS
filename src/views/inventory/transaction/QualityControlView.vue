@@ -3,30 +3,34 @@
     <!-- Header Card -->
     <div class="flex justify-between items-center mb-8 bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
       <div class="flex items-center gap-4">
-        <div class="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center border border-emerald-100 text-emerald-600 shadow-sm">
-          <el-icon class="text-3xl"><Monitor /></el-icon>
+        <div class="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center border border-indigo-100 text-indigo-600 shadow-sm">
+          <el-icon class="text-3xl"><Checked /></el-icon>
         </div>
         <div>
           <div class="flex items-center gap-3">
-            <h2 class="text-3xl font-black text-slate-800 tracking-tighter uppercase italic">QC Inspection Details</h2>
-            <span :class="getStatusClass(form.status)" class="px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border">
-              {{ form.status }}
+            <h2 class="text-3xl font-black text-slate-800 tracking-tighter uppercase italic">Inspection Details</h2>
+            <span :class="getStatusClass(form.approvalStatus || form.status)" class="px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border">
+              {{ form.approvalStatus || form.status || 'Pending' }}
             </span>
           </div>
-          <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mt-1">Inspection Ref: {{ form.qc_no || 'TBD' }}</p>
+          <p class="text-[10px] font-black text-gray-400 uppercase tracking-[0.3em] mt-1">Ref No: {{ form.transNo || form.qc_no || 'TBD' }}</p>
         </div>
       </div>
       <div class="flex gap-3">
         <el-tooltip content="Return to QC List" placement="top">
-          <el-button @click="$router.push('/quality-control-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 !bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none hover:opacity-90">
+          <el-button @click="$router.push('/quality-control-lists')" class="!rounded-xl font-bold uppercase tracking-widest text-[10px] px-6 !bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none hover:opacity-90 transition-all">
             <el-icon class="mr-2"><ArrowLeft /></el-icon> Back to List
           </el-button>
         </el-tooltip>
-        <div class="flex gap-3">
-          <el-button size="large" @click="$router.push(`/quality-control-edit/${form.id}`)" class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-primary/20 !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90">
-            Re-Inspect
-          </el-button>
-        </div>
+        <el-button 
+            v-if="!isApproved"
+            v-can:edit="'qualityControlToolStripMenuItem'"
+            size="large" 
+            @click="$router.push(`/quality-control-edit/${form.id}`)" 
+            class="!rounded-xl font-black uppercase tracking-widest text-[10px] px-8 shadow-lg shadow-indigo-100 !bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 active:scale-95 transition-all"
+        >
+            Modify Inspection
+        </el-button>
       </div>
     </div>
 
@@ -34,15 +38,15 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
       <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-1">
         <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Source MRR</span>
-        <span class="text-lg font-black text-emerald-600 uppercase tracking-tight">{{ form.mrr_no || 'Manual' }}</span>
+        <span class="text-lg font-black text-indigo-600 uppercase tracking-tight">{{ form.mrrNo || 'N/A' }}</span>
       </div>
       <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-1">
-        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Lead Inspector</span>
-        <span class="text-lg font-black text-slate-700 uppercase tracking-tight">{{ form.inspector_name || 'N/A' }}</span>
+        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Department</span>
+        <span class="text-lg font-black text-slate-700 uppercase tracking-tight">{{ form.departmentName || 'N/A' }}</span>
       </div>
       <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col gap-1">
-        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Verification Date</span>
-        <span class="text-lg font-black text-slate-700 tracking-tight">{{ form.date }}</span>
+        <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Inspection Date</span>
+        <span class="text-lg font-black text-slate-700 tracking-tight">{{ formatDate(form.transDate || form.date) }}</span>
       </div>
     </div>
 
@@ -50,36 +54,39 @@
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden mb-8">
       <div class="p-6 border-b border-gray-50 flex items-center justify-between">
          <div class="flex items-center gap-2">
-            <span class="w-1.5 h-6 bg-emerald-500 rounded-full"></span>
-            <h3 class="font-black text-slate-700 uppercase tracking-widest text-xs">Test Metric Logs</h3>
+            <span class="w-1.5 h-6 bg-indigo-500 rounded-full"></span>
+            <h3 class="font-black text-slate-700 uppercase tracking-widest text-xs">Inspected Items</h3>
          </div>
          <span class="px-4 py-1 bg-slate-100 rounded-full text-[10px] font-black text-slate-500 uppercase tracking-widest">
-           Metrics Logged: {{ form.items?.length || 0 }}
+           Total Items: {{ form.items?.length || 0 }}
          </span>
       </div>
       
       <table class="min-w-full border-collapse text-xs">
-        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase tracking-widest font-black text-[9px]">
+        <thead class="bg-slate-900 text-white uppercase tracking-widest font-black text-[9px]">
           <tr>
-            <th class="th-ve w-[60px] text-center">SL</th>
-            <th class="th-ve text-left">MATERIAL / COMPONENT</th>
-            <th class="th-ve w-[150px]">PARAMETER</th>
-            <th class="th-ve w-[120px] text-center">STANDARD</th>
-            <th class="th-ve w-[120px] text-center">ACTUAL</th>
-            <th class="th-ve w-[120px] text-center">RESULT</th>
+            <th class="ph-th w-[60px] text-center">SL</th>
+            <th class="ph-th text-left">ITEM DESCRIPTION</th>
+            <th class="ph-th w-[100px] text-right">MRR QTY</th>
+            <th class="ph-th w-[100px] text-right text-emerald-400">ACCEPTED</th>
+            <th class="ph-th w-[100px] text-right text-rose-400">REJECTED</th>
+            <th class="ph-th">REASON/REMARKS</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="(item, index) in form.items" :key="index" class="border-b border-gray-50 last:border-0 hover:bg-slate-50/50 transition-colors">
-            <td class="td-ve text-center font-bold text-gray-300">{{ index + 1 }}</td>
-            <td class="td-ve font-black text-slate-700 uppercase tracking-tight">{{ item.item_name }}</td>
-            <td class="td-ve font-bold text-blue-600 italic uppercase letter-spacing-widest text-[10px]">{{ item.parameter }}</td>
-            <td class="td-ve text-center font-mono font-bold text-slate-400">{{ item.standard_val }}</td>
-            <td class="td-ve text-center font-mono font-black text-slate-800">{{ item.actual_val }}</td>
-            <td class="td-ve text-center">
-               <span :class="item.status === 'Passed' ? 'text-emerald-600' : 'text-rose-600'" class="font-black text-[10px] uppercase">
-                 {{ item.status }}
-               </span>
+            <td class="ph-td text-center font-bold text-gray-300">{{ index + 1 }}</td>
+            <td class="ph-td">
+                <div class="flex flex-col">
+                    <span class="font-black text-slate-700 uppercase tracking-tight">{{ item.itemName || item.item_name }}</span>
+                    <span class="text-[9px] text-gray-400 font-bold tracking-widest uppercase">{{ item.itemCode || item.code }}</span>
+                </div>
+            </td>
+            <td class="ph-td text-right font-black text-slate-400">{{ Number(item.receivedQuantity || item.mrr_qty || 0).toFixed(2) }}</td>
+            <td class="ph-td text-right font-black text-emerald-600 italic">{{ Number(item.acceptedQuantity || item.accept_qty || 0).toFixed(2) }}</td>
+            <td class="ph-td text-right font-black text-rose-600 italic">{{ Number(item.rejectedQuantity || item.reject_qty || 0).toFixed(2) }}</td>
+            <td class="ph-td">
+                <span class="text-[10px] font-bold text-gray-500 uppercase italic tracking-tighter">{{ item.reasons || item.reason || '---' }}</span>
             </td>
           </tr>
         </tbody>
@@ -89,10 +96,10 @@
     <!-- Overall Remarks -->
     <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm">
        <div class="flex items-center gap-2 mb-4">
-          <el-icon class="text-emerald-500"><Document /></el-icon>
-          <h3 class="font-black text-slate-700 uppercase tracking-widest text-xs">Evaluation Summary</h3>
+          <el-icon class="text-indigo-500 font-black"><Document /></el-icon>
+          <h3 class="font-black text-slate-700 uppercase tracking-widest text-xs">Inspector Findings</h3>
        </div>
-       <p class="text-slate-500 text-sm leading-relaxed italic border-l-4 border-emerald-100 pl-6 py-2">
+       <p class="text-slate-500 text-sm leading-relaxed italic border-l-4 border-indigo-100 pl-6 py-2">
          {{ form.remarks || 'No overall remarks provided for this inspection.' }}
        </p>
     </div>
@@ -100,10 +107,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useQCStore } from '@/stores/inventory/transaction/qcStore'
-import { Monitor, Document } from '@element-plus/icons-vue'
+import { ArrowLeft, Document, Checked } from '@element-plus/icons-vue'
+import dayjs from 'dayjs'
 
 const route = useRoute()
 const router = useRouter()
@@ -111,47 +119,52 @@ const store = useQCStore()
 
 const form = ref({
   id: route.params.id,
-  qc_no: 'QC-2025/112',
-  date: '2025-03-05',
-  mrr_no: 'MRR-2025/089',
-  inspector_name: 'Dr. Lab Assistant',
-  status: 'Passed',
-  remarks: 'All parameters within acceptable deviation range. Batch released for storage.',
-  items: [
-    { item_name: 'Raw Cotton Fibre', parameter: 'Moisture Content', standard_val: '8%', actual_val: '7.8%', status: 'Passed' },
-    { item_name: 'Raw Cotton Fibre', parameter: 'Staple Length', standard_val: '28mm', actual_val: '28.2mm', status: 'Passed' }
-  ]
+  transNo: '',
+  date: '',
+  mrrNo: '',
+  departmentName: '',
+  status: '',
+  approvalStatus: '',
+  remarks: '',
+  items: []
+})
+
+const isApproved = computed(() => {
+    const s = form.value.approvalStatus || form.value.status
+    return s === 'Approved' || s === 'Verified'
 })
 
 onMounted(async () => {
   if (route.params.id) {
     const data = await store.fetchQC(route.params.id)
-    if (data) form.value = data
+    if (data) {
+        form.value = {
+            ...data,
+            items: data.items || data.details || []
+        }
+    }
   }
 })
 
 const getStatusClass = (status) => {
   const base = 'px-4 py-1 rounded-full text-[9px] font-black uppercase tracking-widest border '
-  if (status === 'Passed') return base + 'bg-green-50 text-green-700 border-green-200 shadow-sm shadow-green-100'
-  if (status === 'Failed') return base + 'bg-red-50 text-red-600 border-red-200 shadow-sm shadow-red-100'
-  return base + 'bg-blue-50 text-blue-700 border-blue-200'
+  if (status === 'Approved' || status === 'Verified' || status === 'Passed') return base + 'bg-emerald-50 text-emerald-700 border-emerald-200 shadow-sm shadow-emerald-100'
+  if (status === 'Rejected' || status === 'Failed') return base + 'bg-rose-50 text-rose-600 border-rose-200 shadow-sm shadow-rose-100'
+  return base + 'bg-indigo-50 text-indigo-700 border-indigo-200'
+}
+
+const formatDate = (val) => {
+    if (!val) return 'N/A'
+    return dayjs(val).format('DD-MMM-YYYY')
 }
 </script>
 
 <style scoped>
 .qc-view {
-  background-color: rgba(248, 250, 252, 0.5);
+  background-color: #f9fafb;
   min-height: 100vh;
   color: #334155;
 }
-.th-ve {
-  padding: 1rem 1.5rem !important;
-  background-color: var(--table-header-bg);
-  color: var(--table-header-color);
-}
-.td-ve {
-  padding: 1.5rem 1.5rem !important;
-  background-color: var(--table-body-bg);
-  color: var(--table-body-color);
-}
+.ph-th { @apply !py-4 !px-6 !text-[9px] !font-black !text-gray-400 !uppercase !tracking-[0.2em] !bg-slate-900; }
+.ph-td { @apply !py-6 !px-6 !text-[11px]; }
 </style>

@@ -6,7 +6,7 @@ const getDefaultFilters = () => ({
   FromDate: '',
   ToDate: '',
   Status: null,
-  Approval: null,
+  ApprovalStatus: null,
   DepartmentId: null,
   CostCenterId: null,
   SearchTerm: '',
@@ -16,54 +16,63 @@ const getDefaultFilters = () => ({
 
 const buildFilterParams = (filters = {}) => {
   const params = {}
-
   Object.entries(filters).forEach(([key, value]) => {
     const isEmptyArray = Array.isArray(value) && value.length === 0
     const isEmptyString = typeof value === 'string' && value.trim() === ''
     const isNullish = value === null || value === undefined
-
     if (!isEmptyArray && !isEmptyString && !isNullish) {
       params[key] = value
     }
   })
-
   if (params.SortDirection) {
     params.SortDirection = String(params.SortDirection).toLowerCase()
   }
-
   return params
 }
 
-const extractItems = (response) => {
-  const root = response?.data || {}
-  const data = root?.data || root?.Data
-
-  if (Array.isArray(data?.items)) return data.items
-  if (Array.isArray(data?.Items)) return data.Items
-  if (Array.isArray(root?.items)) return root.items
-  if (Array.isArray(root?.Items)) return root.Items
-  if (Array.isArray(data)) return data
-  if (Array.isArray(root)) return root
-
-  return []
+const normalizeValidationErrors = (backendErrors) => {
+  if (!backendErrors || typeof backendErrors !== 'object') return {}
+  return Object.entries(backendErrors).reduce((acc, [key, value]) => {
+    acc[key] = Array.isArray(value) ? value : [value]
+    return acc
+  }, {})
 }
 
-const extractPagination = (response, fallbackPerPage = 10) => {
-  const root = response?.data || {}
-  const data = root?.data || root?.Data || {}
+const extractData = (response) => response?.data?.data
+  || response?.data?.Data
+  || response?.data?.result
+  || response?.data?.Result
+  || response?.data
+  || {}
 
-  return {
-    current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
-    last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
-    per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
-    total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+const extractRecord = (response) => {
+  const data = extractData(response)
+  if (data?.storeRequisition || data?.header || data?.master) {
+    const header = data.storeRequisition || data.header || data.master
+    return {
+      ...header,
+      items: header?.details || header?.items || data?.details || data?.items || []
+    }
   }
+  return data?.item || data?.record || data
+}
+
+const findRefNo = (payload) => {
+  if (!payload) return null
+  if (typeof payload === 'string') return payload
+  const val = payload.refNo ?? payload.RefNo ?? payload.srNo ?? payload.SrNo ?? payload.refno
+  if (val) return val
+  return findRefNo(payload.data) || findRefNo(payload.Data) || findRefNo(payload.result) || findRefNo(payload.Result)
 }
 
 export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
   state: () => ({
     storeRequisitions: [],
+    currentSR: null,
     loading: false,
+    submitting: false,
+    errors: {},
+    error: null,
     pagination: {
       current_page: 1,
       last_page: 1,
@@ -72,21 +81,13 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
     },
     filters: getDefaultFilters(),
   }),
+
   actions: {
-    async fetchStoreRequisition(id) {
-      if (!id) return null
-      this.loading = true
-      try {
-        const res = await api.get(`inv-store-requisitions/${id}`)
-        return res.data?.data || res.data?.Data || res.data
-      } catch (err) {
-        console.error('Fetch Store Requisition failed:', err)
-        toastr.error('Failed to fetch Store Requisition details')
-        return null
-      } finally {
-        this.loading = false
-      }
+    clearErrors() {
+      this.errors = {}
+      this.error = null
     },
+
     async fetchStoreRequisitions(page = 1) {
       this.loading = true
       try {
@@ -96,44 +97,83 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
           ...buildFilterParams(this.filters),
         }
         const res = await api.get('inv-store-requisitions', { params })
-        this.storeRequisitions = extractItems(res)
-        this.pagination = extractPagination(res, this.pagination.per_page)
+        const data = res.data?.data || {}
+        this.storeRequisitions = data.items || []
+        this.pagination = {
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || this.pagination.per_page || 10,
+          total: data.totalCount || 0,
+        }
       } catch (err) {
-        console.error('Fetch Store Requisitions failed:', err)
+        console.error('Fetch SRs failed:', err)
         toastr.error('Failed to fetch Store Requisitions')
       } finally {
         this.loading = false
       }
     },
-    async saveStoreRequisition(payload) {
+
+    async fetchStoreRequisition(id) {
       this.loading = true
       try {
-        if (payload.id) {
-          await api.patch(`inv-store-requisitions/${payload.id}`, payload)
-          toastr.success('Store Requisition updated')
-        } else {
-          await api.post('inv-store-requisitions', payload)
-          toastr.success('Store Requisition created')
-        }
+        const res = await api.get(`inv-store-requisitions/${id}`)
+        const record = extractRecord(res)
+        this.currentSR = record
+        return record
       } catch (err) {
-        console.error('Save Store Requisition failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to save Store Requisition')
+        console.error('Fetch SR failed:', err)
+        toastr.error('Failed to load Store Requisition details')
         throw err
       } finally {
         this.loading = false
       }
     },
+
+    async generateSrNo() {
+        try {
+            const res = await api.get('inv-store-requisitions/refno-generate')
+            return findRefNo(res?.data) || findRefNo(extractData(res))
+        } catch (err) {
+            console.error('Failed to generate SR No:', err)
+            return null
+        }
+    },
+
+    async saveStoreRequisition(payload) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        let res
+        if (payload.id) {
+          res = await api.patch(`inv-store-requisitions/${payload.id}`, { patchDto: payload })
+          toastr.success('Store Requisition updated successfully')
+        } else {
+          res = await api.post('inv-store-requisitions', payload)
+          toastr.success('Store Requisition created successfully')
+        }
+        return extractData(res)
+      } catch (err) {
+        this.errors = normalizeValidationErrors(
+          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
+        )
+        this.error = err.response?.data?.message || 'Failed to save Store Requisition'
+        toastr.error(this.error)
+        throw err
+      } finally {
+        this.submitting = false
+      }
+    },
+
     async deleteStoreRequisition(id) {
       try {
         await api.delete(`inv-store-requisitions/${id}`)
         toastr.success('Store Requisition deleted successfully')
         await this.fetchStoreRequisitions(this.pagination.current_page)
       } catch (err) {
-        console.error('Delete Store Requisition failed:', err)
         toastr.error(err.response?.data?.message || 'Failed to delete Store Requisition')
-        throw err
       }
     },
+
     resetFilters() {
       this.filters = getDefaultFilters()
     }

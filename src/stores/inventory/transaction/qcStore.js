@@ -5,9 +5,10 @@ import toastr from 'toastr'
 const getDefaultFilters = () => ({
   FromDate: '',
   ToDate: '',
-  InvMrrId: null,
-  QcStatus: null,
-  Approval: null,
+  RefNo: '',
+  MrrNo: '',
+  Status: null,
+  ApprovalStatus: null,
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',
@@ -29,36 +30,49 @@ const buildFilterParams = (filters = {}) => {
   return params
 }
 
-const extractItems = (response) => {
-  const root = response?.data || {}
-  const data = root?.data || root?.Data
-
-  if (Array.isArray(data?.items)) return data.items
-  if (Array.isArray(data?.Items)) return data.Items
-  if (Array.isArray(root?.items)) return root.items
-  if (Array.isArray(root?.Items)) return root.Items
-  if (Array.isArray(data)) return data
-  if (Array.isArray(root)) return root
-
-  return []
+const normalizeValidationErrors = (backendErrors) => {
+  if (!backendErrors || typeof backendErrors !== 'object') return {}
+  return Object.entries(backendErrors).reduce((acc, [key, value]) => {
+    acc[key] = Array.isArray(value) ? value : [value]
+    return acc
+  }, {})
 }
 
-const extractPagination = (response, fallbackPerPage = 10) => {
-  const root = response?.data || {}
-  const data = root?.data || root?.Data || {}
+const extractData = (response) => response?.data?.data
+  || response?.data?.Data
+  || response?.data?.result
+  || response?.data?.Result
+  || response?.data
+  || {}
 
-  return {
-    current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
-    last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
-    per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
-    total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
+const extractRecord = (response) => {
+  const data = extractData(response)
+  if (data?.qualityControl || data?.header || data?.master) {
+    const header = data.qualityControl || data.header || data.master
+    return {
+      ...header,
+      items: header?.details || header?.items || data?.details || data?.items || []
+    }
   }
+  return data?.item || data?.record || data
+}
+
+const findRefNo = (payload) => {
+  if (!payload) return null
+  if (typeof payload === 'string') return payload
+  const val = payload.refNo ?? payload.RefNo ?? payload.qcNo ?? payload.QcNo ?? payload.refno
+  if (val) return val
+  return findRefNo(payload.data) || findRefNo(payload.Data) || findRefNo(payload.result) || findRefNo(payload.Result)
 }
 
 export const useQCStore = defineStore('qcStore', {
   state: () => ({
     qcs: [],
+    currentQC: null,
     loading: false,
+    submitting: false,
+    errors: {},
+    error: null,
     pagination: {
       current_page: 1,
       last_page: 1,
@@ -67,7 +81,13 @@ export const useQCStore = defineStore('qcStore', {
     },
     filters: getDefaultFilters(),
   }),
+
   actions: {
+    clearErrors() {
+      this.errors = {}
+      this.error = null
+    },
+
     async fetchQCs(page = 1) {
       this.loading = true
       try {
@@ -77,8 +97,14 @@ export const useQCStore = defineStore('qcStore', {
           ...buildFilterParams(this.filters),
         }
         const res = await api.get('inv-quality-controls', { params })
-        this.qcs = extractItems(res)
-        this.pagination = extractPagination(res, this.pagination.per_page)
+        const data = res.data?.data || {}
+        this.qcs = data.items || []
+        this.pagination = {
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || this.pagination.per_page || 10,
+          total: data.totalCount || 0,
+        }
       } catch (err) {
         console.error('Fetch QCs failed:', err)
         toastr.error('Failed to fetch Quality Controls')
@@ -86,47 +112,91 @@ export const useQCStore = defineStore('qcStore', {
         this.loading = false
       }
     },
+
     async fetchQC(id) {
       this.loading = true
       try {
         const res = await api.get(`inv-quality-controls/${id}`)
-        return res.data?.data || res.data?.Data || res.data
+        const record = extractRecord(res)
+        this.currentQC = record
+        return record
       } catch (err) {
         console.error('Fetch QC failed:', err)
-        toastr.error('Failed to fetch QC details')
+        toastr.error('Failed to load QC details')
+        throw err
       } finally {
         this.loading = false
       }
     },
-    async saveQC(payload) {
-      this.loading = true
-      try {
-        if (payload.id) {
-          await api.patch(`inv-quality-controls/${payload.id}`, payload)
-          toastr.success('QC updated')
-        } else {
-          await api.post('inv-quality-controls', payload)
-          toastr.success('QC created')
+
+    async generateQcNo() {
+        try {
+            const res = await api.get('inv-quality-controls/refno-generate')
+            return findRefNo(res?.data) || findRefNo(extractData(res))
+        } catch (err) {
+            console.error('Failed to generate QC No:', err)
+            return null
         }
+    },
+
+    async saveQC(payload) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        let res
+        if (payload.id) {
+          res = await api.patch(`inv-quality-controls/${payload.id}`, { patchDto: payload })
+          toastr.success('Quality Control updated successfully')
+        } else {
+          res = await api.post('inv-quality-controls', payload)
+          toastr.success('Quality Control created successfully')
+        }
+        return extractData(res)
       } catch (err) {
-        console.error('Save QC failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to save QC')
+        this.errors = normalizeValidationErrors(
+          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
+        )
+        this.error = err.response?.data?.message || 'Failed to save QC'
+        toastr.error(this.error)
         throw err
       } finally {
-        this.loading = false
+        this.submitting = false
       }
     },
-    async deleteQC(id) {
-      try {
-        await api.delete(`inv-quality-controls/${id}`)
-        toastr.success('QC deleted successfully')
-        await this.fetchQCs(this.pagination.current_page)
-      } catch (err) {
-        console.error('Delete QC failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to delete QC')
-        throw err
-      }
+
+    async fetchApprovedMRRs(filters = {}) {
+        this.loading = true
+        try {
+            const params = {
+                PageNumber: 1,
+                PageSize: 100,
+                ...buildFilterParams(filters)
+            }
+            const res = await api.get('inv-quality-controls/approved-mrr', { params })
+            return res.data?.data?.items || res.data?.Data?.Items || []
+        } catch (err) {
+            console.error('Fetch approved MRRs failed:', err)
+            return []
+        } finally {
+            this.loading = false
+        }
     },
+
+    async fetchApprovedMRRItems(mrrId) {
+        this.loading = true
+        try {
+            const res = await api.get('inv-quality-controls/approved-mrr-items', {
+                params: { mrrIds: mrrId }
+            })
+            return res.data?.data || res.data?.Data || []
+        } catch (err) {
+            console.error('Fetch approved MRR items failed:', err)
+            return []
+        } finally {
+            this.loading = false
+        }
+    },
+
     resetFilters() {
       this.filters = getDefaultFilters()
     }
