@@ -70,11 +70,24 @@
               <legend class="px-1">
                 <span class="item-list-header">
                   <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Pending QC List</span>
-                  <span class="reference-type-box bg-white border border-blue-400 rounded">
+                  <span class="reference-type-box bg-white border border-blue-400 rounded flex items-center px-1">
                     <span class="legend-reference-label">Ref Type</span>
-                    <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small">
+                    <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
+                      <el-option label="--Select--" :value="null" />
                       <el-option label="Material Received" value="Material Received" />
+                      <el-option label="Direct" value="Direct" />
                     </el-select>
+                    <el-tooltip content="Open MRR Selection" placement="top" v-if="form.ref_type === 'Material Received'">
+                       <el-button 
+                         size="small" 
+                         type="primary" 
+                         circle 
+                         class="!w-[18px] !h-[18px] !p-0 flex items-center justify-center animate-pulse shadow-sm shadow-blue-200"
+                         @click="isMRRModalOpen = true"
+                       >
+                         <el-icon :size="10"><CaretRight /></el-icon>
+                       </el-button>
+                    </el-tooltip>
                   </span>
                 </span>
               </legend>
@@ -178,6 +191,9 @@
         </table>
       </div>
     </div>
+    
+    <!-- Modals -->
+    <MRRSelectionModal v-model="isMRRModalOpen" @selected="handleMRRSelected" />
   </div>
 </template>
 
@@ -185,16 +201,20 @@
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQCStore } from '@/stores/inventory/transaction/qcStore'
-import { ArrowLeft, Search } from '@element-plus/icons-vue'
+import { ArrowLeft, CaretRight, Search, Loading } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
 import { issueReturnRules } from '@/validation/Rules'
+import MRRSelectionModal from './MRRSelectionModal.vue'
+import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 
 const router = useRouter()
 const route = useRoute()
 const store = useQCStore()
+const mrrStore = useMRRStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
+const isMRRModalOpen = ref(false)
 const rules = issueReturnRules
 
 const pendingSearch = ref('')
@@ -223,9 +243,10 @@ const form = reactive({
   date: dayjs().format('YYYY-MM-DD'),
   qc_no: 'QC-953/25',
   mrr_id: null,
-  ref_type: 'Material Received',
   status: 'Open',
   remarks: '',
+  cancel_reason: '',
+  ref_type: null,
   items: []
 })
 
@@ -236,40 +257,55 @@ onMounted(async () => {
   }
 })
 
-const toggleMRRSelection = (id) => {
-  if (form.mrr_id === id) {
-    form.mrr_id = null
-    form.items = []
-  } else {
-    form.mrr_id = id
-    onMRRChange(id)
-  }
-}
-
-const onMRRChange = (val) => {
-  if (val === 6) {
-    form.items = [
-      { code: 'GI-1001', item_name: 'Ball Pen (Black)', unit_name: 'Pcs', warehouse_name: 'Admin Store', rack_name: '', batch: '', mrr_qty: 100, prev_qc_qty: 10, pending_qty: 90, accept_qty: 90, reject_qty: 0, reason: '' },
-      { code: 'GI-229', item_name: 'Ball Pen (Blue)', unit_name: 'Pcs', warehouse_name: 'Admin Store', rack_name: '', batch: '', mrr_qty: 200, prev_qc_qty: 0, pending_qty: 200, accept_qty: 200, reject_qty: 0, reason: '' },
-      { code: 'GI-730', item_name: 'Ball Pen (Red)', unit_name: 'Pcs', warehouse_name: 'Admin Store', rack_name: '', batch: '', mrr_qty: 250, prev_qc_qty: 0, pending_qty: 250, accept_qty: 250, reject_qty: 0, reason: '' },
-      { code: 'GI-1878', item_name: 'Ball Pen White', unit_name: 'Pcs', warehouse_name: 'Admin Store', rack_name: '', batch: '', mrr_qty: 120, prev_qc_qty: 0, pending_qty: 120, accept_qty: 120, reject_qty: 0, reason: '' },
-    ]
-  } else if (val) {
-     form.items = [
-       { code: 'ITM-99', item_name: 'Dynamic Item ' + val, unit_name: 'Kg', warehouse_name: 'Main Store', rack_name: 'R-10', batch: 'BT-X', mrr_qty: 50.00, prev_qc_qty: 0, pending_qty: 50.00, accept_qty: 50.00, reject_qty: 0, reason: '' }
-     ]
-  } else {
-     form.items = []
-  }
-}
-
 const formRef = ref(null)
+
+const onRefTypeChange = (val) => {
+  if (val === 'Material Received') {
+    isMRRModalOpen.value = true
+  }
+}
+
+const handleMRRSelected = (items) => {
+  items.forEach(item => {
+    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.mrrDetailId))
+    if (!exists) {
+      form.items.push({
+        item_id: item.invItemId || item.itemId,
+        item_name: item.itemName,
+        code: item.itemCode || item.code,
+        unit_name: item.unitName,
+        invUnitId: item.invUnitId || item.unitId,
+        warehouse_id: item.warehouseId || item.locationId,
+        warehouse_name: item.warehouseName || item.locationName,
+        rack_id: item.rackId,
+        rack_name: item.rackName,
+        batch: item.batch,
+        mrr_qty: item.quantity,
+        prev_qc_qty: item.qcQty || 0,
+        pending_qty: item.quantity - (item.qcQty || 0),
+        accept_qty: item.quantity - (item.qcQty || 0),
+        reject_qty: 0,
+        reason: '',
+        referenceTypeId: 3, // MRR Type
+        referenceId: item.mrrId || item.invMrrId,
+        referenceNo: item.refNo || item.mrrNo,
+        referenceDetailId: item.id || item.mrrDetailId,
+      })
+    }
+  })
+  ElMessage.success(`Integrated ${items.length} items from MRR`)
+}
+
+// Watch for modal close to unselect Ref Type
+watch(isMRRModalOpen, (newVal) => {
+  if (!newVal) form.ref_type = null
+})
 
 const handleSave = async (status) => {
   if (!formRef.value) return
 
   await formRef.value.validate(async (valid) => {
-    if (!valid) return   // ❌ validation fail হলে stop
+    if (!valid) return
 
     saving.value = true
     try {
@@ -283,18 +319,6 @@ const handleSave = async (status) => {
     }
   })
 }
-
-// const handleSave = async (status) => {
-//   saving.value = true
-//   try {
-//     await store.saveQC(form)
-//     router.push('/quality-certificate-lists')
-//   } catch (err) {
-//     console.error('Save QC failed:', err)
-//   } finally {
-//     saving.value = false
-//   }
-// }
 </script>
 
 <style scoped>

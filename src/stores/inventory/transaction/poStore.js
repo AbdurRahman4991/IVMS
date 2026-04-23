@@ -34,21 +34,104 @@ const buildFilterParams = (filters = {}) => {
   return params
 }
 
+const normalizeValidationErrors = (backendErrors) => {
+  if (!backendErrors || typeof backendErrors !== 'object') return {}
+
+  return Object.entries(backendErrors).reduce((acc, [key, value]) => {
+    acc[key] = Array.isArray(value) ? value : [value]
+    return acc
+  }, {})
+}
+
+const extractData = (response) => response?.data?.data
+  || response?.data?.Data
+  || response?.data?.result
+  || response?.data?.Result
+  || response?.data
+  || {}
+
+const extractRecord = (response) => {
+  const data = extractData(response)
+  const details = data?.details
+    || data?.Details
+    || data?.items
+    || data?.Items
+    || data?.purchaseOrderDetails
+    || data?.PurchaseOrderDetails
+    || data?.prcPurchaseOrderDetails
+    || data?.PrcPurchaseOrderDetails
+    || []
+
+  if (data?.purchaseOrder || data?.PurchaseOrder || data?.header || data?.Header || data?.master || data?.Master) {
+    const header = data.purchaseOrder || data.PurchaseOrder || data.header || data.Header || data.master || data.Master
+    return {
+      ...header,
+      details: header?.details || header?.Details || header?.items || header?.Items || details,
+      items: header?.items || header?.Items || header?.details || header?.Details || details,
+    }
+  }
+
+  return data?.item || data?.Item || data?.record || data?.Record || data
+}
+
+const findRefNo = (payload) => {
+  if (!payload) return null
+  if (typeof payload === 'string') return payload
+  if (typeof payload !== 'object') return null
+
+  return payload.refNo
+    ?? payload.RefNo
+    ?? payload.refno
+    ?? payload.RefNO
+    ?? payload.poNo
+    ?? payload.PoNo
+    ?? payload.PONo
+    ?? payload.po_no
+    ?? payload.referenceNo
+    ?? payload.ReferenceNo
+}
+
 export const usePOStore = defineStore('poStore', {
   state: () => ({
     pos: [],
     currentPO: null,
     loading: false,
+    submitting: false,
+    errors: {},
+    error: null,
     pagination: {
       current_page: 1,
       last_page: 1,
       per_page: 10,
       total: 0,
     },
+    modalPOs: [],
+    modalPagination: {
+      current_page: 1,
+      last_page: 1,
+      per_page: 10,
+      total: 0,
+    },
     filters: getDefaultFilters(),
+    modalFilters: {
+      PoNo: '',
+      FromDate: '',
+      ToDate: '',
+      SupplierId: null,
+      Status: null,
+      ApprovalStatus: null,
+      SearchTerm: '',
+      SortColumn: '',
+      SortDirection: '',
+    },
   }),
 
   actions: {
+    clearErrors() {
+      this.errors = {}
+      this.error = null
+    },
+
     async fetchPOs(page = 1) {
       this.loading = true
       try {
@@ -58,7 +141,7 @@ export const usePOStore = defineStore('poStore', {
           ...buildFilterParams(this.filters),
         }
         const res = await api.get('prc-purchase-orders', { params })
-        const data = res.data?.data || {}
+        const data = extractData(res)
         this.pos = data.items || []
         this.pagination = {
           current_page: data.pageNumber || 1,
@@ -74,23 +157,23 @@ export const usePOStore = defineStore('poStore', {
       }
     },
 
-    goToPage(page) {
-      if (page >= 1 && page <= this.pagination.last_page) {
-        return this.fetchPOs(page)
+    async generatePoNo() {
+      try {
+        const res = await api.get('prc-purchase-orders/refno-generate')
+        return findRefNo(res?.data) || findRefNo(extractData(res))
+      } catch (err) {
+        console.error('Failed to generate PO No:', err)
+        return null
       }
-      return Promise.resolve()
-    },
-
-    resetFilters() {
-      this.filters = getDefaultFilters()
     },
 
     async fetchPO(id) {
       this.loading = true
       try {
         const res = await api.get(`prc-purchase-orders/${id}`)
-        this.currentPO = res.data.data
-        return res.data.data
+        const record = extractRecord(res)
+        this.currentPO = record
+        return record
       } catch (err) {
         console.error('Fetch PO failed:', err)
         toastr.error('Failed to fetch PO details')
@@ -101,7 +184,8 @@ export const usePOStore = defineStore('poStore', {
     },
 
     async savePO(payload) {
-      this.loading = true
+      this.submitting = true
+      this.clearErrors()
       try {
         let res
         if (payload.id) {
@@ -111,22 +195,16 @@ export const usePOStore = defineStore('poStore', {
           res = await api.post('prc-purchase-orders', payload)
           toastr.success('PO created successfully')
         }
-        return res.data.data
+        return extractData(res)
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to save PO')
+        this.errors = normalizeValidationErrors(
+          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
+        )
+        this.error = err.response?.data?.message || 'Failed to save PO'
+        toastr.error(this.error)
         throw err
       } finally {
-        this.loading = false
-      }
-    },
-
-    async cancelPO(id) {
-      try {
-        await api.post(`prc-purchase-orders/${id}/cancel`)
-        toastr.success('PO cancelled successfully')
-        await this.fetchPOs(this.pagination.current_page)
-      } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to cancel PO')
+        this.submitting = false
       }
     },
 
@@ -140,5 +218,53 @@ export const usePOStore = defineStore('poStore', {
         throw err
       }
     },
+
+    resetFilters() {
+      this.filters = getDefaultFilters()
+    },
+
+    async fetchApprovalPOs(page = 1) {
+      this.loading = true
+      try {
+        const params = {
+          PageNumber: page,
+          PageSize: this.modalPagination.per_page,
+          ...buildFilterParams(this.modalFilters),
+        }
+        
+        // Remove any PageNumber/PageSize from filters to avoid conflicts
+        delete params.PageNumber
+        delete params.PageSize
+        params.PageNumber = page
+        params.PageSize = this.modalPagination.per_page
+
+        const res = await api.get('prc-purchase-orders/approval-po', { params })
+        const data = extractData(res)
+        this.modalPOs = data.items || []
+        this.modalPagination = {
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || this.modalPagination.per_page || 10,
+          total: data.totalCount || 0,
+        }
+        return this.modalPOs
+      } catch (err) {
+        console.error('Fetch approval POs failed:', err)
+        toastr.error('Failed to fetch Approval Purchase Orders')
+        return []
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async fetchApprovalPOItems(id) {
+      try {
+        const res = await api.get(`prc-purchase-orders/approval-po-items/${id}`)
+        return extractData(res)?.items || extractData(res) || []
+      } catch (err) {
+        console.error('Fetch approval PO items failed:', err)
+        return []
+      }
+    }
   }
 })

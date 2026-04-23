@@ -20,16 +20,16 @@
             v-can:edit="'materialReceiveReportTSMI'"
             size="small" 
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
-            @click="handleSave('Received')" 
-            :loading="saving"
+            @click="handleSave" 
+            :loading="store.submitting"
           >Update</el-button>
           <el-button 
             v-else
             v-can:add="'materialReceiveReportTSMI'"
             size="small" 
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
-            @click="handleSave('Received')" 
-            :loading="saving"
+            @click="handleSave" 
+            :loading="store.submitting"
           >Save</el-button>
         </el-tooltip>
         <el-tooltip content="Cancel and Go Back" placement="top">
@@ -52,7 +52,8 @@
             <el-form-item label="MRR Date:" prop="date">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
-              <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1"> {{ store.errors.date[0] }} </p>
+            <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1"> {{ store.errors.date[0] }} </p>
+            
             <el-form-item label="Challan No:">
               <el-input v-model="form.challan_no" class="compact-input" />
             </el-form-item>
@@ -67,11 +68,12 @@
           <!-- Column 2 -->
           <el-col :span="8">
             <el-form-item label="Supplier:" prop="supplier_id">
-              <el-select v-model="form.supplier_id" class="w-full" filterable placeholder="ACI Limited">
-                <el-option v-for="s in suppliers" :key="s.id" :label="s.name" :value="s.id" />
+              <el-select v-model="form.supplier_id" class="w-full" filterable placeholder="--Select--">
+                <el-option v-for="s in supplierStore.suppliers" :key="s.id" :label="s.name" :value="s.id" />
               </el-select>
             </el-form-item>
-              <p v-if="store.errors?.supplier_id" class="text-xs text-red-500 mt-1"> {{ store.errors.supplier_id[0] }} </p>
+            <p v-if="store.errors?.supplier_id" class="text-xs text-red-500 mt-1"> {{ store.errors.supplier_id[0] }} </p>
+            
             <el-form-item label="Contact Person:">
               <el-input v-model="form.contact_person" class="compact-input" />
             </el-form-item>
@@ -96,6 +98,7 @@
                 <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Status:</span>
                 <el-select v-model="form.status" class="!w-24" size="small">
                    <el-option label="Open" value="Open" />
+                   <el-option label="Received" value="Received" />
                 </el-select>
               </div>
             </el-form-item>
@@ -107,7 +110,7 @@
             </el-form-item>
             <el-form-item label="Inv. Cost Center:">
               <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--">
-                <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
+                <el-option v-for="c in costCenterStore.costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -120,11 +123,25 @@
       <legend class="px-1">
         <span class="item-list-header">
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
-          <span class="reference-type-box bg-white border border-blue-400 rounded">
+          <span class="reference-type-box bg-white border border-blue-400 rounded flex items-center px-1">
             <span class="legend-reference-label">Ref Type</span>
-            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small">
+            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
+              <el-option label="--Select--" :value="null" />
+              <el-option label="Purchase Requisition" value="Purchase Requisition" />
               <el-option label="Purchase Order" value="Purchase Order" />
+              <el-option label="Direct" value="Direct" />
             </el-select>
+            <el-tooltip :content="form.ref_type === 'Purchase Requisition' ? 'Open PR Selection' : 'Open PO Selection'" placement="top" v-if="form.ref_type === 'Purchase Requisition' || form.ref_type === 'Purchase Order'">
+               <el-button 
+                 size="small" 
+                 type="primary" 
+                 circle 
+                 class="!w-[18px] !h-[18px] !p-0 flex items-center justify-center animate-pulse shadow-sm shadow-blue-200"
+                 @click="form.ref_type === 'Purchase Requisition' ? isPRModalOpen = true : isPOModalOpen = true"
+               >
+                 <el-icon :size="10"><CaretRight /></el-icon>
+               </el-button>
+            </el-tooltip>
           </span>
         </span>
       </legend>
@@ -132,8 +149,17 @@
         <el-row :gutter="5">
           <el-col :span="6">
             <el-form-item label="Item Name">
-              <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" @change="onItemChange" placeholder="-Select-">
-                <el-option v-for="i in items" :key="i.id" :label="i.name" :value="i.id" />
+              <el-select 
+                v-model="itemForm.item_id" 
+                filterable 
+                remote 
+                :remote-method="fetchItems" 
+                class="w-full" 
+                @change="onItemChange" 
+                placeholder="-Select-"
+                :loading="itemStore.loading"
+              >
+                <el-option v-for="i in itemStore.items" :key="i.id" :label="i.name" :value="i.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -145,28 +171,28 @@
           <el-col :span="3">
             <el-form-item label="Category">
               <el-select v-model="itemForm.category_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+                <el-option v-for="c in categoryStore.categories" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="3">
             <el-form-item label="Group">
               <el-select v-model="itemForm.group_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="g.id" />
+                <el-option v-for="g in groupStore.groups" :key="g.id" :label="g.name" :value="g.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="3">
             <el-form-item label="Ware House">
               <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="w in warehouses" :key="w.id" :label="w.name" :value="w.id" />
+                <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="3">
             <el-form-item label="Rack">
               <el-select v-model="itemForm.rack_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="r in racks" :key="r.id" :label="r.name" :value="r.id" />
+                <el-option v-for="r in rackStore.racks" :key="r.id" :label="r.name" :value="r.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -180,7 +206,6 @@
               <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
             </el-form-item>
           </el-col>
-          <p v-if="store.errors?.quantity" class="text-xs text-red-500 mt-1"> {{ store.errors.quantity[0] }} </p>
         </el-row>
         
         <el-row :gutter="5" class="mt-2 items-end">
@@ -212,7 +237,7 @@
           <el-col :span="3">
             <el-form-item label="Department">
               <el-select v-model="itemForm.department_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
+                <el-option v-for="d in departmentStore.departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -301,53 +326,72 @@
           </div>
        </div>
     </div>
+    
+    <!-- Modals -->
+    <PRSelectionModal v-model="isPRModalOpen" @selected="handlePRSelected" />
+    <POSelectionModal v-model="isPOModalOpen" @selected="handlePOSelected" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
-import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
-import api from '@/plugins/axios'
-import { storeToRefs } from 'pinia' 
+import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
+import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
+import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { useItemStore } from '@/stores/inventory/setup/itemStore'
+import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
+import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
+import { useRackStore } from '@/stores/inventory/setup/rackStore'
+import { ArrowLeft, CaretRight, Loading } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
+import { ElMessage } from 'element-plus'
+import PRSelectionModal from './PRSelectionModal.vue'
+import POSelectionModal from './POSelectionModal.vue'
+import { usePOStore } from '@/stores/inventory/transaction/poStore'
+import { usePRStore } from '@/stores/inventory/transaction/prStore'
 
 const router = useRouter()
 const route = useRoute()
 const store = useMRRStore()
-const saving = ref(false)
-const isEdit = computed(() => !!route.params.id)
+const supplierStore = useSupplierStore()
+const warehouseStore = useWarehouseStore()
+const costCenterStore = useCostCenterStore()
+const departmentStore = useDepartmentStore()
+const itemStore = useItemStore()
+const categoryStore = useItemCategoryStore()
+const groupStore = useItemGroupStore()
+const rackStore = useRackStore()
+const poStore = usePOStore()
+const prStore = usePRStore()
 
-const items = ref([])
-const suppliers = ref([{ id: 1, name: 'ACI Limited' }, { id: 2, name: 'Standard Suppliers' }])
-const warehouses = ref([{ id: 1, name: 'Admin Store' }, { id: 2, name: 'Main Store' }])
-const racks = ref([{ id: 1, name: 'A1-01' }])
-const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
-const costCenters = ref([])
-const categories = ref([])
-const groups = ref([])
+const isEdit = computed(() => !!route.params.id)
+const isPRModalOpen = ref(false)
+const isPOModalOpen = ref(false)
+const formRef = ref(null)
 const rules = issueReturnRules
 
 const form = reactive({
   id: null,
-  mrr_no: 'MR-1043/25',
-  date: '2025-11-20',
-  challan_no: '123456',
-  challan_date: '2025-11-20',
-  has_challan_date: true,
-  supplier_id: 1,
+  mrr_no: '',
+  date: new Date().toISOString().split('T')[0],
+  challan_no: '',
+  challan_date: new Date().toISOString().split('T')[0],
+  has_challan_date: false,
+  supplier_id: null,
   contact_person: '',
-  gate_pass_no: '3214',
-  gate_pass_date: '2025-11-20',
-  has_gate_pass_date: true,
+  gate_pass_no: '',
+  gate_pass_date: new Date().toISOString().split('T')[0],
+  has_gate_pass_date: false,
   contact_no: '',
   status: 'Open',
   address: '',
   remarks: '',
   cost_center_id: null,
   cancel_reason: '',
-  ref_type: 'Purchase Order',
+  ref_type: null,
   items: []
 })
 
@@ -359,55 +403,82 @@ const itemForm = reactive({
   group_id: null,
   warehouse_id: null,
   rack_id: null,
-  unit_name: 'Pcs',
+  unit_name: '',
   quantity: 1,
   unit_price: 0,
   brand_origin: '',
   item_remarks: '',
-  last_pur_price: '0.0',
-  proposed_rate: '0.0',
-  current_stock: '0.0',
+  last_pur_price: 0,
+  proposed_rate: 0,
+  current_stock: 0,
   department_id: null
 })
 
 onMounted(async () => {
+  // Fetch initial lookups
+  supplierStore.fetchSuppliers(1)
+  warehouseStore.fetchWarehouses(1)
+  costCenterStore.fetchCostCenters(1)
+  departmentStore.fetchDepartments(1)
+  categoryStore.fetchCategories(1)
+  groupStore.fetchGroups(1)
+  rackStore.fetchRacks(1)
+
   if (isEdit.value) {
-    const data = await store.fetchMRR(route.params.id)
-    if (data) {
-      Object.assign(form, data)
+    try {
+      const data = await store.fetchMRR(route.params.id)
+      if (data) {
+        Object.assign(form, data)
+        form.id = data.id || data.mrrId || data.invMrrId
+        form.mrr_no = data.mrrNo || data.refNo || data.mrr_no
+        form.items = data.items || data.details || []
+      }
+    } catch (e) {
+      ElMessage.error('Failed to load MRR')
+      router.push('/material-received-lists')
     }
+  } else {
+    const nextNo = await store.generateMrrNo()
+    if (nextNo) form.mrr_no = nextNo
   }
 })
 
 const fetchItems = async (query) => {
   if (!query) return
-  try {
-    const res = await api.get('/inventory/items', { params: { search: query } })
-    items.value = res.data.data
-  } catch (e) {
-    console.error(e)
-  }
+  itemStore.filters.SearchTerm = query
+  await itemStore.fetchItems(1)
 }
 
 const onItemChange = (val) => {
-  const s = items.value.find(i => i.id === val)
+  const s = itemStore.items.find(i => i.id === val)
   if (s) { 
     itemForm.item_name = s.name 
     itemForm.code = s.code 
     itemForm.unit_name = s.unit_name || 'Pcs'
+    itemForm.unit_price = s.last_purchase_price || 0
     itemForm.last_pur_price = s.last_purchase_price || 0
     itemForm.current_stock = s.current_stock || 0
+    itemForm.category_id = s.category_id
+    itemForm.group_id = s.group_id
   }
 }
 
 const addItem = () => {
-  if (!itemForm.item_id) return
-  const warehouse = warehouses.value.find(w => w.id === itemForm.warehouse_id)
-  const rack = racks.value.find(r => r.id === itemForm.rack_id)
-  const department = departments.value.find(d => d.id === itemForm.department_id)
+  if (!itemForm.item_id) {
+    ElMessage.warning('Please select an item')
+    return
+  }
+  if (!itemForm.warehouse_id) {
+    ElMessage.warning('Please select a warehouse')
+    return
+  }
+  
+  const warehouse = warehouseStore.warehouses.find(w => w.id === itemForm.warehouse_id)
+  const rack = rackStore.racks.find(r => r.id === itemForm.rack_id)
+  const department = departmentStore.departments.find(d => d.id === itemForm.department_id)
   
   form.items.push({
-    ...itemForm,
+    ...JSON.parse(JSON.stringify(itemForm)),
     warehouse_name: warehouse?.name || '',
     rack_name: rack?.name || '',
     department_name: department?.name || '',
@@ -421,47 +492,101 @@ const removeItem = (idx) => form.items.splice(idx, 1)
 const resetItemForm = () => {
   Object.assign(itemForm, {
     item_id: null, item_name: '', code: '', category_id: null, group_id: null,
-    warehouse_id: null, rack_id: null, unit_name: 'Pcs', quantity: 1, unit_price: 0,
-    brand_origin: '', item_remarks: '', last_pur_price: '0.0', proposed_rate: '0.0',
-    current_stock: '0.0', department_id: null
+    warehouse_id: null, rack_id: null, unit_name: '', quantity: 1, unit_price: 0,
+    brand_origin: '', item_remarks: '', last_pur_price: 0, proposed_rate: 0,
+    current_stock: 0, department_id: null
   })
 }
 
-const formRef = ref(null)
+const onRefTypeChange = (val) => {
+  if (val === 'Purchase Requisition') {
+    isPRModalOpen.value = true
+  } else if (val === 'Purchase Order') {
+    isPOModalOpen.value = true
+  }
+}
 
-const handleSave = async (status) => {
-  if (!formRef.value) return
-
-  await formRef.value.validate(async (valid) => {
-    if (!valid) {
-      console.log('Validation failed')
-      return
-    }
-
-    saving.value = true
-    try {
-      form.status = status || form.status
-      await store.saveMRR(form)
-      router.push('/material-received-lists')
-    } catch (err) {
-      console.error('Save MRR failed:', err)
-    } finally {
-      saving.value = false
+const handlePRSelected = (items) => {
+  items.forEach(item => {
+    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.prDetailId))
+    if (!exists) {
+      form.items.push({
+        item_id: item.invItemId,
+        item_name: item.itemName,
+        code: item.itemCode,
+        quantity: item.quantity,
+        unit_price: item.rate || 0,
+        unit_name: item.unitName,
+        invUnitId: item.invUnitId,
+        brand_origin: item.brandOrigin,
+        item_remarks: item.remarks,
+        referenceTypeId: 1, // PR Type
+        referenceId: item.prId || item.invPurchaseRequisitionId,
+        referenceNo: item.refNo || item.prNo,
+        referenceDetailId: item.id || item.prDetailId,
+        warehouse_id: item.warehouseId,
+        warehouse_name: item.warehouseName,
+        department_id: item.departmentId,
+        department_name: item.departmentName,
+        open_qty: item.quantity
+      })
     }
   })
+  ElMessage.success(`Integrated ${items.length} items from PR`)
 }
-// const handleSave = async (status) => { 
-//   saving.value = true
-//   try {
-//     form.status = status || form.status
-//     await store.saveMRR(form)
-//     router.push('/material-received-lists')
-//   } catch (err) {
-//     console.error('Save MRR failed:', err)
-//   } finally {
-//     saving.value = false
-//   }
-// }
+
+const handlePOSelected = (items) => {
+  items.forEach(item => {
+    // Assuming PO item structure similar to PR or main PO list details
+    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.poDetailId))
+    if (!exists) {
+      form.items.push({
+        item_id: item.invItemId || item.itemId,
+        item_name: item.itemName,
+        code: item.itemCode || item.code,
+        quantity: item.quantity,
+        unit_price: item.rate || item.unitPrice || 0,
+        unit_name: item.unitName,
+        invUnitId: item.invUnitId || item.unitId,
+        brand_origin: item.brandOrigin || item.brand,
+        item_remarks: item.remarks,
+        referenceTypeId: 2, // PO Type
+        referenceId: item.poId || item.invPurchaseOrderId,
+        referenceNo: item.refNo || item.poNo,
+        referenceDetailId: item.id || item.poDetailId,
+        warehouse_id: item.warehouseId || item.locationId,
+        warehouse_name: item.warehouseName || item.locationName,
+        department_id: item.departmentId,
+        department_name: item.departmentName,
+        open_qty: item.quantity
+      })
+    }
+  })
+  ElMessage.success(`Integrated ${items.length} items from PO`)
+}
+
+// Watch for modal close to unselect Ref Type
+watch(isPRModalOpen, (newVal) => {
+  if (!newVal) form.ref_type = null
+})
+watch(isPOModalOpen, (newVal) => {
+  if (!newVal) form.ref_type = null
+})
+
+const handleSave = async () => {
+  if (!form.items.length) {
+    ElMessage.warning('Please add at least one item')
+    return
+  }
+
+  try {
+    await formRef.value.validate()
+    await store.saveMRR(form)
+    router.push('/material-received-lists')
+  } catch (err) {
+    console.error('Validation or Save failed', err)
+  }
+}
 </script>
 
 <style scoped>
@@ -503,20 +628,6 @@ const handleSave = async (status) => {
   background-color: var(--table-header-bg); color: var(--table-header-color); font-weight: 800; text-transform: uppercase;
 }
 .td { border: 1px solid #eee; padding: 4px 6px; }
-
-.legacy-btn {
-  border-radius: 0 !important;
-  border: 1px solid var(--save-btn-bg) !important;
-  color: var(--save-btn-bg) !important;
-  font-weight: 700 !important;
-  transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out;
-  min-width: 80px;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-}
-.legacy-btn:hover {
-  background-color: var(--save-btn-bg) !important;
-  color: #fff !important;
-}
 
 :deep(.el-input__wrapper) {
   box-shadow: none !important;
