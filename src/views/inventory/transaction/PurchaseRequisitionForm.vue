@@ -56,11 +56,11 @@
             </el-form-item>
             <p v-if="getError('department_id')" class="text-xs text-red-500 mt-1"> {{ getError('department_id') }} </p>
             <el-form-item label="Date:" prop="date">
-              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" />
+              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMMM-YYYY" />
             </el-form-item>
             <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1"> {{ store.errors.date[0] }} </p>
             <el-form-item label="Delivery Date:" prop="delivery_date">
-              <el-date-picker v-model="form.delivery_date" type="date" class="!w-full" format="DD-MMM-YYYY" />
+              <el-date-picker v-model="form.delivery_date" type="date" class="!w-full" format="DD-MMMM-YYYY" />
             </el-form-item>
             <p v-if="getError('delivery_date')" class="text-xs text-red-500 mt-1"> {{ getError('delivery_date') }} </p>
           </el-col>
@@ -129,7 +129,7 @@
           <el-col :span="6">
             <el-form-item label="Item Name">
               <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" placeholder="--Select--" @change="onItemChange">
-                <el-option v-for="i in items" :key="getItemId(i)" :label="getItemName(i)" :value="getItemId(i)" />
+                <el-option v-for="i in items" :key="getItemId(i)" :label="getItemLabel(i)" :value="getItemId(i)" />
               </el-select>
             </el-form-item>
             <p v-if="itemErrors.item_id" class="text-xs text-red-500 mt-1">{{ itemErrors.item_id }}</p>
@@ -219,7 +219,7 @@
             <el-form-item label="Required Date">
               <div class="flex items-center gap-1">
                 <el-checkbox v-model="itemForm.has_date" />
-                <el-date-picker v-model="itemForm.required_date" type="date" size="small" class="!w-full" format="DD-MMM-YYYY" />
+                <el-date-picker v-model="itemForm.required_date" type="date" size="small" class="!w-full" format="DD-MMMM-YYYY" />
               </div>
             </el-form-item>
           </el-col>
@@ -262,7 +262,7 @@
         <tbody>
           <tr v-for="(item, idx) in form.items" :key="idx" class="bg-white cursor-pointer hover:bg-blue-50/30" @click="editItem(idx)">
             <td class="td font-mono text-blue-600 bg-blue-50/30">{{ item.code }}</td>
-            <td class="td">{{ item.item_name }}</td>
+            <td class="td">{{ getItemDisplayName(item) }}</td>
             <td class="td text-right font-mono">{{ Number(item.proposed_rate || 0).toFixed(10) }}</td>
             <td class="td text-center font-bold">{{ item.quantity }}</td>
             <td class="td text-center">{{ item.quantity }}</td>
@@ -348,6 +348,8 @@ const getCurrentUserId = () => {
   return normalizeId(firstValue(user, ['id', 'Id', 'userId', 'UserId', 'user_id', 'UserID', 'employeeId', 'EmployeeId'], 0)) || 0
 }
 
+const getCurrentCompanyId = () => normalizeId(localStorage.getItem('companyId')) || normalizeId(firstValue(getStoredUser(), ['companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'], 0)) || 0
+
 const departments = computed(() => {
   const source = Array.isArray(departmentStore.departments)
     ? departmentStore.departments
@@ -395,17 +397,23 @@ const itemUnits = computed(() => (itemUnitStore.uoms || itemUnitStore.items_unit
 const form = reactive({
   id: null,
   pr_no: '',
+  company_id: getCurrentCompanyId(),
   department_id: null,
   date: dayjs().format('YYYY-MM-DD'),
   delivery_date: dayjs().format('YYYY-MM-DD'),
   vehicle_no: '',
   is_direct: true,
+  is_local: true,
   remarks: '',
   status: 'Open',
   approval_status: 'Pending',
   requisitor: getCurrentUserId(),
   project_id: null,
+  project_segment_id: null,
   cost_center_id: null,
+  use_transaction_type_id: null,
+  equipment_item_id: null,
+  inv_vehicle_id: null,
   isCancelled: false,
   cancelReason: '',
   isClose: false,
@@ -450,6 +458,7 @@ onMounted(async () => {
   }
 
   await loadDropdowns()
+  hydrateItemUnitIds()
   if (itemForm.reference_type) {
     await fetchItems('')
   }
@@ -516,7 +525,18 @@ const getItemId = (item = {}) => normalizeId(firstValue(item, [
   'InvItemId',
   'InvItemID',
 ]))
-const getItemName = (item = {}) => firstValue(item, ['name', 'Name', 'itemName', 'ItemName', 'item_name'], 'N/A')
+const getItemName = (item = {}) => firstValue(item, ['name', 'Name', 'itemName', 'ItemName', 'item_name', 'invItemName', 'InvItemName', 'description', 'Description'], 'N/A')
+const getItemCode = (item = {}) => firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code', 'barcode', 'Barcode', 'barCode', 'BarCode'])
+const getItemLabel = (item = {}) => {
+  const name = getItemName(item)
+  const code = getItemCode(item)
+  return code ? `${name} (${code})` : name
+}
+const getItemDisplayName = (item = {}) => {
+  const name = firstValue(item, ['item_name', 'itemName', 'ItemName', 'name', 'Name'], 'N/A')
+  const code = getItemCode(item)
+  return code && !String(name).includes(`(${code})`) ? `${name} (${code})` : name
+}
 const getUnitId = (item = {}) => normalizeId(firstValue(item, [
   'unit_id',
   'unitId',
@@ -541,9 +561,16 @@ const resolveUnitId = (item = {}) => {
   })?.id || null
 }
 
+const hydrateItemUnitIds = () => {
+  form.items = form.items.map((item) => ({
+    ...item,
+    unit_id: item.unit_id || resolveUnitId(item),
+  }))
+}
+
 const applyMetadata = (metadata = {}) => {
-  itemForm.item_name = firstValue(metadata, ['item_name', 'itemName', 'ItemName', 'name', 'Name'], itemForm.item_name)
-  itemForm.code = firstValue(metadata, ['code', 'Code', 'itemCode', 'ItemCode'], itemForm.code)
+  itemForm.item_name = firstValue(metadata, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name'], itemForm.item_name)
+  itemForm.code = getItemCode(metadata) || itemForm.code
   itemForm.category_name = firstValue(metadata, ['category_name', 'categoryName', 'CategoryName', 'category'], itemForm.category_name || 'General')
   itemForm.group_name = firstValue(metadata, ['group_name', 'groupName', 'GroupName', 'itemGroupName'], itemForm.group_name || 'Standard')
   itemForm.unit_id = resolveUnitId(metadata) || itemForm.unit_id
@@ -578,7 +605,7 @@ const onItemChange = async (val) => {
   const selected = items.value.find(i => getItemId(i) === val)
   if (selected) {
     itemForm.item_name = getItemName(selected)
-    itemForm.code = firstValue(selected, ['code', 'Code', 'itemCode', 'ItemCode'])
+    itemForm.code = getItemCode(selected)
     itemForm.category_name = firstValue(selected, ['category_name', 'categoryName', 'CategoryName'], 'General')
     itemForm.group_name = firstValue(selected, ['group_name', 'groupName', 'GroupName'], 'Standard')
     itemForm.unit_name = firstValue(selected, ['unit_name', 'unitName', 'UnitName'], 'Pcs')
@@ -613,6 +640,35 @@ const onRackChange = async () => {
   await refreshItemMetadata()
 }
 
+const normalizeCompareValue = (value) => String(value ?? '').trim().toLowerCase()
+
+const isSameItemLine = (left = {}, right = {}) => (
+  normalizeId(firstValue(left, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID'])) === normalizeId(firstValue(right, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
+  && normalizeId(firstValue(left, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])) === normalizeId(firstValue(right, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId']))
+  && normalizeId(firstValue(left, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])) === normalizeId(firstValue(right, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
+  && normalizeCompareValue(firstValue(left, ['category_name', 'categoryName', 'CategoryName'])) === normalizeCompareValue(firstValue(right, ['category_name', 'categoryName', 'CategoryName']))
+  && normalizeCompareValue(firstValue(left, ['group_name', 'groupName', 'GroupName'])) === normalizeCompareValue(firstValue(right, ['group_name', 'groupName', 'GroupName']))
+)
+
+const mergeItemLine = (target, source) => {
+  target.quantity = Number(target.quantity || 0) + Number(source.quantity || 0)
+  target.brand_origin = source.brand_origin
+  target.specification = source.specification
+  target.item_remarks = source.item_remarks
+}
+
+const mergeDuplicateItemLines = (rows = []) => rows.reduce((mergedRows, row) => {
+  const duplicate = mergedRows.find((item) => isSameItemLine(item, row))
+
+  if (duplicate) {
+    mergeItemLine(duplicate, row)
+  } else {
+    mergedRows.push(row)
+  }
+
+  return mergedRows
+}, [])
+
 const addItem = () => {
   itemErrors.item_id = ''
   if (!itemForm.item_id) {
@@ -630,8 +686,19 @@ const addItem = () => {
     required_date: itemForm.has_date ? dayjs(itemForm.required_date).format('YYYY-MM-DD') : ''
   }
 
+  const duplicateIndex = form.items.findIndex((item, index) => (
+    index !== editingItemIndex.value && isSameItemLine(item, row)
+  ))
+
   if (editingItemIndex.value !== null) {
-    form.items.splice(editingItemIndex.value, 1, row)
+    if (duplicateIndex !== -1) {
+      mergeItemLine(form.items[duplicateIndex], row)
+      form.items.splice(editingItemIndex.value, 1)
+    } else {
+      form.items.splice(editingItemIndex.value, 1, row)
+    }
+  } else if (duplicateIndex !== -1) {
+    mergeItemLine(form.items[duplicateIndex], row)
   } else {
     form.items.push(row)
   }
@@ -697,7 +764,20 @@ const getError = (field) => {
   return ''
 }
 
-const normalizeDate = (date) => date ? dayjs(date).format('YYYY-MM-DD') : null
+const normalizeDate = (date) => date && dayjs(date).isValid() ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : null
+const normalizeStatusValue = (status) => {
+  if ([1, '1', 'Open', 'open'].includes(status)) return 1
+  if ([2, '2', 'Close', 'Closed', 'close', 'closed'].includes(status)) return 2
+  if ([3, '3', 'Cancel', 'Cancelled', 'Canceled', 'cancel', 'cancelled', 'canceled'].includes(status)) return 3
+  return normalizeId(status) || 1
+}
+
+const getStatusText = (status) => {
+  if ([1, '1', 'Open', 'open'].includes(status)) return 'Open'
+  if ([2, '2', 'Close', 'Closed', 'close', 'closed'].includes(status)) return 'Closed'
+  if ([3, '3', 'Cancel', 'Cancelled', 'Canceled', 'cancel', 'cancelled', 'canceled'].includes(status)) return 'Cancelled'
+  return status || 'Open'
+}
 
 const firstArray = (row = {}, keys = []) => {
   for (const key of keys) {
@@ -708,7 +788,7 @@ const firstArray = (row = {}, keys = []) => {
 }
 
 const buildDetailPayload = (item) => {
-  const invItemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId']))
+  const invItemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
   const invUnitId = resolveUnitId(item)
   const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId']))
   const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
@@ -721,12 +801,17 @@ const buildDetailPayload = (item) => {
     item_id: invItemId,
     itemId: invItemId,
     ItemId: invItemId,
+    inv_item_id: invItemId,
     invItemId,
     InvItemId: invItemId,
+    InvItemID: invItemId,
     item_name: item.item_name,
     ItemName: item.item_name,
     code: item.code,
     ItemCode: item.code,
+    item_code: item.code,
+    invItemCode: item.code,
+    InvItemCode: item.code,
     category_name: item.category_name,
     CategoryName: item.category_name,
     group_name: item.group_name,
@@ -760,8 +845,10 @@ const buildDetailPayload = (item) => {
     unit_id: invUnitId,
     unitId: invUnitId,
     UnitId: invUnitId,
+    inv_unit_id: invUnitId,
     invUnitId: invUnitId,
     InvUnitId: invUnitId,
+    InvUnitID: invUnitId,
     unit_name: item.unit_name,
     UnitName: item.unit_name,
     current_stock: Number(item.current_stock || 0),
@@ -776,37 +863,35 @@ const buildDetailPayload = (item) => {
 }
 
 const buildPayload = () => ({
-  id: form.id,
-  pr_no: form.pr_no,
-  PrNo: form.pr_no,
-  department_id: normalizeId(form.department_id),
-  departmentId: normalizeId(form.department_id),
-  DepartmentId: normalizeId(form.department_id),
-  date: normalizeDate(form.date),
-  RequisitionDate: normalizeDate(form.date),
-  delivery_date: normalizeDate(form.delivery_date),
-  DeliveryDate: normalizeDate(form.delivery_date),
-  vehicle_no: form.vehicle_no,
-  VehicleNo: form.vehicle_no,
-  is_direct: !!form.is_direct,
-  IsDirect: !!form.is_direct,
-  remarks: form.remarks,
-  Remarks: form.remarks,
-  status: 1,
-  Status: 1,
-  approval_status: 0,
-  ApprovalStatus: 0,
-  requisitor: form.requisitor || getCurrentUserId(),
-  Requisitor: form.requisitor || getCurrentUserId(),
-  project_id: form.project_id,
-  ProjectId: form.project_id,
-  cost_center_id: form.cost_center_id,
-  CostCenterId: form.cost_center_id,
+  id: normalizeId(form.id) || 0,
+  refNo: form.pr_no || '',
+
+  cmnCompanyId: normalizeId(form.company_id) || getCurrentCompanyId() || 0,
+  anfCostCenterId: normalizeId(form.cost_center_id) || 0,
+  hrmCompanyDepartmentId: normalizeId(form.department_id) || 0,
+  cmnProjectSegmentId: normalizeId(form.project_segment_id || form.project_id || form.cost_center_id) || 0,
+
+  requisitor: normalizeId(form.requisitor) || getCurrentUserId() || 0,
+
+  requisitionDate: normalizeDate(form.date),
+  prefferedDate: normalizeDate(form.delivery_date || form.date),
+
+  status: normalizeStatusValue(form.status),
+  remarks: form.remarks || '',
+
+  isDirect: !!form.is_direct,
+  isLocal: form.is_local ?? true,
+
+  useTransactionTypeId: normalizeId(form.use_transaction_type_id) || 0,
+  equipmentItemId: normalizeId(form.equipment_item_id) || 0,
+  invVehicalId: normalizeId(form.inv_vehicle_id) || normalizeId(form.vehicle_no) || 0,
+
   isCancelled: !!form.isCancelled,
-  cancelReason: form.cancelReason,
+  cancelReason: form.cancelReason || '',
   isClose: !!form.isClose,
-  closeReason: form.closeReason,
-  details: form.items.map(buildDetailPayload),
+  closeReason: form.closeReason || '',
+
+  details: (form.items || []).map(buildDetailPayload),
 })
 
 const loadPRToForm = (data = {}) => {
@@ -833,28 +918,34 @@ const loadPRToForm = (data = {}) => {
   ])
   const prDetails = details.length ? details : recordDetails
   Object.assign(form, {
-    id: record.id ?? record.Id ?? record.prId ?? record.PrId ?? record.purchaseRequisitionId ?? record.PurchaseRequisitionId ?? route.params.id,
+    id: record.id ?? record.Id ?? record.prId ?? record.PrId ?? record.purchaseRequisitionId ?? record.PurchaseRequisitionId ?? record.invPurchaseRequisitionId ?? record.InvPurchaseRequisitionId ?? route.params.id,
     pr_no: firstValue(record, ['pr_no', 'prNo', 'PrNo', 'PRNo', 'refNo', 'RefNo', 'referenceNo', 'ReferenceNo']),
+    company_id: normalizeId(firstValue(record, ['company_id', 'companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'], getCurrentCompanyId())),
     department_id: normalizeId(firstValue(record, ['department_id', 'departmentId', 'DepartmentId', 'deptId', 'DeptId'])),
     date: normalizeDate(firstValue(record, ['date', 'Date', 'requisitionDate', 'RequisitionDate', 'prDate', 'PrDate'])) || dayjs().format('YYYY-MM-DD'),
     delivery_date: normalizeDate(firstValue(record, ['delivery_date', 'deliveryDate', 'DeliveryDate', 'requiredDeliveryDate', 'RequiredDeliveryDate'])) || dayjs().format('YYYY-MM-DD'),
     vehicle_no: firstValue(record, ['vehicle_no', 'vehicleNo', 'VehicleNo', 'vehNo', 'VehNo']),
     is_direct: !!firstValue(record, ['is_direct', 'isDirect', 'IsDirect'], true),
     remarks: firstValue(record, ['remarks', 'Remarks', 'remark', 'Remark']),
-    status: 'Open',
+    status: getStatusText(firstValue(record, ['status', 'Status'], 1)),
     approval_status: 'Pending',
     requisitor: normalizeId(firstValue(record, ['requisitor', 'Requisitor', 'requisitorId', 'RequisitorId', 'userId', 'UserId'], getCurrentUserId())) || getCurrentUserId(),
     project_id: normalizeId(firstValue(record, ['project_id', 'projectId', 'ProjectId', 'projectSegmentId', 'ProjectSegmentId'])),
+    project_segment_id: normalizeId(firstValue(record, ['project_segment_id', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
     cost_center_id: normalizeId(firstValue(record, ['cost_center_id', 'costCenterId', 'CostCenterId'])),
+    is_local: firstValue(record, ['is_local', 'isLocal', 'IsLocal'], true),
+    use_transaction_type_id: normalizeId(firstValue(record, ['use_transaction_type_id', 'useTransactionTypeId', 'UseTransactionTypeId'])),
+    equipment_item_id: normalizeId(firstValue(record, ['equipment_item_id', 'equipmentItemId', 'EquipmentItemId'])),
+    inv_vehicle_id: normalizeId(firstValue(record, ['inv_vehicle_id', 'invVehicalId', 'InvVehicalId', 'invVehicleId', 'InvVehicleId'])),
     isCancelled: !!firstValue(record, ['isCancelled', 'IsCancelled', 'is_cancelled'], false),
     cancelReason: firstValue(record, ['cancelReason', 'CancelReason', 'cancel_reason']),
     isClose: !!firstValue(record, ['isClose', 'IsClose', 'is_close'], false),
     closeReason: firstValue(record, ['closeReason', 'CloseReason', 'close_reason']),
-    items: prDetails.map((item) => ({
+    items: mergeDuplicateItemLines(prDetails.map((item) => ({
       id: item.id ?? item.Id ?? item.detailId ?? item.DetailId ?? null,
-      item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId'])),
-      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'name', 'Name', 'description', 'Description']),
-      code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode']),
+      item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID'])),
+      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']),
+      code: getItemCode(item),
       category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName']),
       group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName']),
       warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
@@ -866,7 +957,7 @@ const loadPRToForm = (data = {}) => {
       last_purchase_price: Number(firstValue(item, ['last_purchase_price', 'lastPurchasePrice', 'LastPurchasePrice', 'lastPurPrice', 'LastPurPrice', 'lastPrice', 'LastPrice'], 0)).toFixed(2),
       proposed_rate: Number(firstValue(item, ['proposed_rate', 'proposedRate', 'ProposedRate', 'unitPrice', 'UnitPrice', 'rate', 'Rate'], 0)) || 0,
       unit_id: resolveUnitId(item),
-      unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName'], 'Pcs'),
+      unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName', 'uomName', 'UomName', 'unit'], 'Pcs'),
       current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
       priority: firstValue(item, ['priority', 'Priority'], 'Low'),
       reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Purchase Requisition'),
@@ -874,7 +965,7 @@ const loadPRToForm = (data = {}) => {
       has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
       rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
-    })),
+    }))),
   })
 }
 
