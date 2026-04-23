@@ -181,8 +181,6 @@ export const usePRStore = defineStore('prStore', {
       WarehouseId: null,
       RequestedBy: null,
       SearchTerm: '',
-      PageNumber: 1,
-      PageSize: 10,
       SortColumn: '',
       SortDirection: '',
     },
@@ -367,6 +365,12 @@ export const usePRStore = defineStore('prStore', {
                 PageSize: this.modalPagination.per_page,
                 ...buildFilterParams(this.modalFilters),
             }
+            // Remove any PageNumber/PageSize from filters to avoid conflicts if they were added dynamically
+            delete params.PageNumber
+            delete params.PageSize
+            params.PageNumber = page
+            params.PageSize = this.modalPagination.per_page
+
             const res = await api.get('inv-purchase-requisitions/approval-pr', { params })
             const data = res.data?.data || {}
             this.modalPRs = data.items || []

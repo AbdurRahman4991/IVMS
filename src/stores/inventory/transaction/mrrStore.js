@@ -82,7 +82,25 @@ export const useMRRStore = defineStore('mrrStore', {
       per_page: 10,
       total: 0,
     },
+    modalMRRs: [],
+    modalPagination: {
+      current_page: 1,
+      last_page: 1,
+      per_page: 10,
+      total: 0,
+    },
     filters: getDefaultFilters(),
+    modalFilters: {
+      MrrNo: '',
+      FromDate: '',
+      ToDate: '',
+      SupplierId: null,
+      Status: null,
+      ApprovalStatus: null,
+      SearchTerm: '',
+      SortColumn: '',
+      SortDirection: '',
+    },
   }),
 
   actions: {
@@ -183,5 +201,49 @@ export const useMRRStore = defineStore('mrrStore', {
     resetFilters() {
       this.filters = getDefaultFilters()
     },
+
+    async fetchApprovalMRRs(page = 1) {
+      this.loading = true
+      try {
+        const params = {
+          PageNumber: page,
+          PageSize: this.modalPagination.per_page,
+          ...buildFilterParams(this.modalFilters),
+        }
+        
+        // Remove any PageNumber/PageSize from filters to avoid conflicts
+        delete params.PageNumber
+        delete params.PageSize
+        params.PageNumber = page
+        params.PageSize = this.modalPagination.per_page
+
+        const res = await api.get(`${ENDPOINT}/approval-mrr`, { params })
+        const data = extractData(res)
+        this.modalMRRs = data.items || []
+        this.modalPagination = {
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || this.modalPagination.per_page || 10,
+          total: data.totalCount || 0,
+        }
+        return this.modalMRRs
+      } catch (err) {
+        console.error('Fetch approval MRRs failed:', err)
+        toastr.error('Failed to fetch Approval MRRs')
+        return []
+      } finally {
+        this.loading = false
+      }
+    },
+
+    async fetchApprovalMRRItems(id) {
+      try {
+        const res = await api.get(`${ENDPOINT}/approval-mrr-items/${id}`)
+        return extractData(res)?.items || extractData(res) || []
+      } catch (err) {
+        console.error('Fetch approval MRR items failed:', err)
+        return []
+      }
+    }
   }
 })

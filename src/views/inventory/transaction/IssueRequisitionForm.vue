@@ -82,11 +82,24 @@
       <legend class="px-1">
         <span class="item-list-header">
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
-          <span class="reference-type-box bg-white border border-blue-400 rounded">
+          <span class="reference-type-box bg-white border border-blue-400 rounded flex items-center px-1">
             <span class="legend-reference-label">Ref Type</span>
-            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small">
+            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
+              <el-option label="--Select--" :value="null" />
               <el-option label="Store Requisition" value="Store Requisition" />
+              <el-option label="Direct" value="Direct" />
             </el-select>
+            <el-tooltip content="Open SR Selection" placement="top" v-if="form.ref_type === 'Store Requisition'">
+               <el-button 
+                 size="small" 
+                 type="primary" 
+                 circle 
+                 class="!w-[18px] !h-[18px] !p-0 flex items-center justify-center animate-pulse shadow-sm shadow-blue-200"
+                 @click="isSRModalOpen = true"
+               >
+                 <el-icon :size="10"><CaretRight /></el-icon>
+               </el-button>
+            </el-tooltip>
           </span>
         </span>
       </legend>
@@ -260,6 +273,9 @@
           </div>
        </div>
     </div>
+    
+    <!-- Modals -->
+    <SRSelectionModal v-model="isSRModalOpen" @selected="handleSRSelected" />
   </div>
 </template>
 
@@ -267,15 +283,18 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
-import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
+import { ArrowLeft, CaretRight, Loading } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
+import SRSelectionModal from './SRSelectionModal.vue'
+import { watch } from 'vue'
 
 const router = useRouter()
 const route = useRoute()
 const store = useIRStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
+const isSRModalOpen = ref(false)
 
 const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
 const categories = ref([])
@@ -290,9 +309,9 @@ const form = reactive({
   date: '2025-11-20',
   department_id: 1,
   reason: 'For Admin Dept.',
-  status: 'Close',
+  status: 'Open',
   cancel_reason: '',
-  ref_type: 'Store Requisition',
+  ref_type: null,
   items: []
 })
 
@@ -364,6 +383,48 @@ const resetItemForm = () => {
     quantity: 1, brand_origin: '', specification: '', item_remarks: '', batch: null, current_stock: '0.0'
   })
 }
+
+const onRefTypeChange = (val) => {
+  if (val === 'Store Requisition') {
+    isSRModalOpen.value = true
+  }
+}
+
+const handleSRSelected = (items) => {
+  items.forEach(item => {
+    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.srDetailId))
+    if (!exists) {
+      form.items.push({
+        item_id: item.invItemId,
+        item_name: item.itemName,
+        code: item.itemCode,
+        quantity: item.quantity,
+        unit_name: item.unitName,
+        invUnitId: item.invUnitId,
+        brand_origin: item.brandOrigin,
+        specification: item.specification,
+        item_remarks: item.remarks,
+        referenceTypeId: 1, // SR Type
+        referenceId: item.srId || item.invStoreRequisitionId,
+        referenceNo: item.refNo || item.srNo,
+        referenceDetailId: item.id || item.srDetailId,
+        warehouse_id: item.warehouseId,
+        warehouse_name: item.warehouseName,
+        rack_id: item.rackId,
+        rack_name: item.rackName,
+        category_id: item.categoryId,
+        group_id: item.groupId,
+        open_qty: item.quantity
+      })
+    }
+  })
+  ElMessage.success(`Integrated ${items.length} items from SR`)
+}
+
+// Watch for modal close to unselect Ref Type
+watch(isSRModalOpen, (newVal) => {
+  if (!newVal) form.ref_type = null
+})
 
 const handleSave = async (status) => {
   saving.value = true

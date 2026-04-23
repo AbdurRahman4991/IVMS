@@ -114,13 +114,24 @@
       <legend class="px-1">
         <span class="item-list-header">
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
-          <span class="reference-type-box bg-white border border-blue-400 rounded">
+          <span class="reference-type-box bg-white border border-blue-400 rounded flex items-center px-1">
             <span class="legend-reference-label">Ref Type</span>
             <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
               <el-option label="--Select--" :value="null" />
               <el-option label="Purchase Requisition" value="Purchase Requisition" />
               <el-option label="Direct Order" value="Direct Order" />
             </el-select>
+            <el-tooltip content="Open PR Selection" placement="top" v-if="form.ref_type === 'Purchase Requisition'">
+               <el-button 
+                 size="small" 
+                 type="primary" 
+                 circle 
+                 class="!w-5 !h-5 !p-0 ml-1 shadow-sm animate-pulse" 
+                 @click="isPRModalOpen = true"
+               >
+                 <el-icon :size="10"><CaretRight /></el-icon>
+               </el-button>
+            </el-tooltip>
           </span>
         </span>
       </legend>
@@ -508,7 +519,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
 import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
@@ -517,7 +528,7 @@ import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
-import { ArrowLeft, CaretRight, Edit, Close } from '@element-plus/icons-vue'
+import { ArrowLeft, CaretRight, Edit, Close, CaretBottom } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import PRSelectionModal from './PRSelectionModal.vue'
@@ -739,6 +750,13 @@ const handlePRSelected = (items) => {
   ElMessage.success(`Integrated ${items.length} items from PR`)
 }
 
+// Watch for modal close to unselect Ref Type
+watch(isPRModalOpen, (newVal) => {
+  if (!newVal) {
+    form.ref_type = null
+  }
+})
+
 const handleRowClick = (item, idx) => {
   editingIndex.value = idx
   Object.assign(itemEditor, {
@@ -879,12 +897,27 @@ const applyTC = (tc) => {
 }
 
 .th { 
-  border: 1px solid #ccc; padding: 4px; text-align: left; 
-  background-color: var(--table-header-bg); color: var(--table-header-color); font-weight: 800; text-transform: uppercase;
+  border: 1px solid #e2e8f0;
+  padding: 5px 3px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  text-align: left;
 }
 .td { 
-  border: 1px solid #eee; padding: 4px; 
-  background-color: var(--table-body-bg); color: var(--table-body-color);
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  vertical-align: middle;
+  font-size: 11px;
+  line-height: 1.45;
 }
 
 .calc-row {

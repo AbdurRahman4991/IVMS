@@ -123,11 +123,25 @@
       <legend class="px-1">
         <span class="item-list-header">
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
-          <span class="reference-type-box bg-white border border-blue-400 rounded">
+          <span class="reference-type-box bg-white border border-blue-400 rounded flex items-center px-1">
             <span class="legend-reference-label">Ref Type</span>
-            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small">
+            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
+              <el-option label="--Select--" :value="null" />
+              <el-option label="Purchase Requisition" value="Purchase Requisition" />
               <el-option label="Purchase Order" value="Purchase Order" />
+              <el-option label="Direct" value="Direct" />
             </el-select>
+            <el-tooltip :content="form.ref_type === 'Purchase Requisition' ? 'Open PR Selection' : 'Open PO Selection'" placement="top" v-if="form.ref_type === 'Purchase Requisition' || form.ref_type === 'Purchase Order'">
+               <el-button 
+                 size="small" 
+                 type="primary" 
+                 circle 
+                 class="!w-[18px] !h-[18px] !p-0 flex items-center justify-center animate-pulse shadow-sm shadow-blue-200"
+                 @click="form.ref_type === 'Purchase Requisition' ? isPRModalOpen = true : isPOModalOpen = true"
+               >
+                 <el-icon :size="10"><CaretRight /></el-icon>
+               </el-button>
+            </el-tooltip>
           </span>
         </span>
       </legend>
@@ -312,11 +326,15 @@
           </div>
        </div>
     </div>
+    
+    <!-- Modals -->
+    <PRSelectionModal v-model="isPRModalOpen" @selected="handlePRSelected" />
+    <POSelectionModal v-model="isPOModalOpen" @selected="handlePOSelected" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
@@ -327,9 +345,13 @@ import { useItemStore } from '@/stores/inventory/setup/itemStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
-import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
+import { ArrowLeft, CaretRight, Loading } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
+import PRSelectionModal from './PRSelectionModal.vue'
+import POSelectionModal from './POSelectionModal.vue'
+import { usePOStore } from '@/stores/inventory/transaction/poStore'
+import { usePRStore } from '@/stores/inventory/transaction/prStore'
 
 const router = useRouter()
 const route = useRoute()
@@ -342,8 +364,12 @@ const itemStore = useItemStore()
 const categoryStore = useItemCategoryStore()
 const groupStore = useItemGroupStore()
 const rackStore = useRackStore()
+const poStore = usePOStore()
+const prStore = usePRStore()
 
 const isEdit = computed(() => !!route.params.id)
+const isPRModalOpen = ref(false)
+const isPOModalOpen = ref(false)
 const formRef = ref(null)
 const rules = issueReturnRules
 
@@ -365,7 +391,7 @@ const form = reactive({
   remarks: '',
   cost_center_id: null,
   cancel_reason: '',
-  ref_type: 'Purchase Order',
+  ref_type: null,
   items: []
 })
 
@@ -471,6 +497,81 @@ const resetItemForm = () => {
     current_stock: 0, department_id: null
   })
 }
+
+const onRefTypeChange = (val) => {
+  if (val === 'Purchase Requisition') {
+    isPRModalOpen.value = true
+  } else if (val === 'Purchase Order') {
+    isPOModalOpen.value = true
+  }
+}
+
+const handlePRSelected = (items) => {
+  items.forEach(item => {
+    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.prDetailId))
+    if (!exists) {
+      form.items.push({
+        item_id: item.invItemId,
+        item_name: item.itemName,
+        code: item.itemCode,
+        quantity: item.quantity,
+        unit_price: item.rate || 0,
+        unit_name: item.unitName,
+        invUnitId: item.invUnitId,
+        brand_origin: item.brandOrigin,
+        item_remarks: item.remarks,
+        referenceTypeId: 1, // PR Type
+        referenceId: item.prId || item.invPurchaseRequisitionId,
+        referenceNo: item.refNo || item.prNo,
+        referenceDetailId: item.id || item.prDetailId,
+        warehouse_id: item.warehouseId,
+        warehouse_name: item.warehouseName,
+        department_id: item.departmentId,
+        department_name: item.departmentName,
+        open_qty: item.quantity
+      })
+    }
+  })
+  ElMessage.success(`Integrated ${items.length} items from PR`)
+}
+
+const handlePOSelected = (items) => {
+  items.forEach(item => {
+    // Assuming PO item structure similar to PR or main PO list details
+    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.poDetailId))
+    if (!exists) {
+      form.items.push({
+        item_id: item.invItemId || item.itemId,
+        item_name: item.itemName,
+        code: item.itemCode || item.code,
+        quantity: item.quantity,
+        unit_price: item.rate || item.unitPrice || 0,
+        unit_name: item.unitName,
+        invUnitId: item.invUnitId || item.unitId,
+        brand_origin: item.brandOrigin || item.brand,
+        item_remarks: item.remarks,
+        referenceTypeId: 2, // PO Type
+        referenceId: item.poId || item.invPurchaseOrderId,
+        referenceNo: item.refNo || item.poNo,
+        referenceDetailId: item.id || item.poDetailId,
+        warehouse_id: item.warehouseId || item.locationId,
+        warehouse_name: item.warehouseName || item.locationName,
+        department_id: item.departmentId,
+        department_name: item.departmentName,
+        open_qty: item.quantity
+      })
+    }
+  })
+  ElMessage.success(`Integrated ${items.length} items from PO`)
+}
+
+// Watch for modal close to unselect Ref Type
+watch(isPRModalOpen, (newVal) => {
+  if (!newVal) form.ref_type = null
+})
+watch(isPOModalOpen, (newVal) => {
+  if (!newVal) form.ref_type = null
+})
 
 const handleSave = async () => {
   if (!form.items.length) {

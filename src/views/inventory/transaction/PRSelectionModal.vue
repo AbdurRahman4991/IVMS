@@ -51,27 +51,27 @@
 
       <!-- Table Section -->
       <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-        <div class="max-h-[50vh] overflow-y-auto">
+        <div class="max-h-[50vh] overflow-y-auto overflow-x-auto modal-table-container custom-scrollbar">
           <table class="min-w-full border-collapse">
             <thead>
               <tr class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold sticky top-0 z-20">
                 <th class="th w-[50px] text-center border-none">
                   <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAll" />
                 </th>
-                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('refNo')">
-                  REF NUMBER
-                  <el-icon v-if="store.modalFilters.SortColumn === 'refNo'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
+                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('transactionNo')">
+                  PR NUMBER
+                  <el-icon v-if="store.modalFilters.SortColumn === 'transactionNo'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
                 </th>
-                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('requisitionDate')">
+                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('transactionDate')">
                   DATE
-                  <el-icon v-if="store.modalFilters.SortColumn === 'requisitionDate'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
+                  <el-icon v-if="store.modalFilters.SortColumn === 'transactionDate'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
                 </th>
                 <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('departmentName')">
                   DEPARTMENT
                   <el-icon v-if="store.modalFilters.SortColumn === 'departmentName'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
                 </th>
                 <th class="th">SUPPLIER</th>
-                <th class="th">WAREHOUSE</th>
+                <th class="th">REMARKS</th>
                 <th class="th w-[100px] text-center">STATUS</th>
               </tr>
             </thead>
@@ -80,11 +80,11 @@
                 <td class="td text-center border-none">
                   <el-checkbox v-model="selectedIds" :label="row.id" @change="handleRowSelect(row)">{{ '' }}</el-checkbox>
                 </td>
-                <td class="td font-bold text-blue-700">{{ row.refNo || row.prNo }}</td>
-                <td class="td font-bold text-gray-600">{{ formatDate(row.requisitionDate) }}</td>
-                <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName }}</td>
+                <td class="td font-bold text-blue-700">{{ row.transactionNo }}</td>
+                <td class="td font-bold text-gray-600">{{ formatDate(row.transactionDate) }}</td>
+                <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName || 'N/A' }}</td>
                 <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.supplierName || 'N/A' }}</td>
-                <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.warehouseName || 'N/A' }}</td>
+                <td class="td text-slate-500 italic text-[10px]">{{ row.remarks || '---' }}</td>
                 <td class="td text-center">
                   <span :class="getStatusClass(row.approvalStatus)" class="status-pill">{{ row.approvalStatus }}</span>
                 </td>
@@ -96,15 +96,17 @@
           </table>
         </div>
         
-        <!-- Pagination -->
-        <div class="p-4 border-t border-gray-100 flex justify-between items-center bg-gray-50">
-          <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Showing {{ store.modalPRs.length }} of {{ store.modalPagination.total }} Results</span>
+        <!-- Pagination Section (Matching PR List Style) -->
+        <div v-if="(store.modalPagination?.total ?? 0) > 0" class="p-3 border-t border-gray-200 bg-gray-50 flex justify-end">
           <el-pagination
             v-model:current-page="store.modalPagination.current_page"
             :page-size="store.modalPagination.per_page"
-            layout="prev, pager, next"
+            :page-sizes="[10, 25, 50, 100]"
+            layout="total, sizes, prev, pager, next"
             :total="store.modalPagination.total"
+            @size-change="handlePageSizeChange"
             @current-change="handlePageChange"
+            background
             small
           />
         </div>
@@ -112,7 +114,7 @@
     </div>
     
     <template #footer>
-      <div class="flex justify-between items-center w-full">
+      <div class="flex justify-between items-center w-full modal-footer-content">
         <span class="text-xs font-bold text-blue-700">Selected: {{ selectedIds.length }} Requisitions</span>
         <div class="flex gap-2">
           <el-button @click="visible = false">Cancel</el-button>
@@ -151,15 +153,24 @@ const selectedIds = ref([])
 const selectedPRs = ref([])
 const processing = ref(false)
 
-const isAllSelected = ref(false)
+const isAllSelected = computed({
+  get: () => {
+    if (!store.modalPRs.length) return false
+    return store.modalPRs.every(row => selectedIds.value.includes(row.id))
+  },
+  set: (val) => handleSelectAll(val)
+})
+
 const isIndeterminate = computed(() => {
-  return selectedIds.value.length > 0 && selectedIds.value.length < store.modalPRs.length
+  const pageIds = store.modalPRs.map(row => row.id)
+  const selectedOnPage = pageIds.filter(id => selectedIds.value.includes(id))
+  return selectedOnPage.length > 0 && selectedOnPage.length < pageIds.length
 })
 
 const onOpen = () => {
+  resetFilters()
   selectedIds.value = []
   selectedPRs.value = []
-  handleSearch()
   
   if (!departmentStore.departments.length) departmentStore.fetchDepartments(1)
   if (!warehouseStore.warehouses.length) warehouseStore.fetchWarehouses(1)
@@ -184,8 +195,6 @@ const resetFilters = () => {
     WarehouseId: null,
     RequestedBy: null,
     SearchTerm: '',
-    PageNumber: 1,
-    PageSize: 10,
     SortColumn: '',
     SortDirection: '',
   }
@@ -194,6 +203,11 @@ const resetFilters = () => {
 
 const handlePageChange = (val) => {
   store.fetchApprovalPRs(val)
+}
+
+const handlePageSizeChange = (size) => {
+  store.modalPagination.per_page = size
+  handlePageChange(1)
 }
 
 const handleSort = (column) => {
@@ -207,21 +221,31 @@ const handleSort = (column) => {
 }
 
 const handleSelectAll = (val) => {
+  const pageIds = store.modalPRs.map(r => r.id)
   if (val) {
-    selectedIds.value = store.modalPRs.map(r => r.id)
-    selectedPRs.value = [...store.modalPRs]
+    // Add only missing IDs from current page
+    pageIds.forEach(id => {
+      if (!selectedIds.value.includes(id)) {
+        selectedIds.value.push(id)
+        const row = store.modalPRs.find(r => r.id === id)
+        if (row) selectedPRs.value.push(row)
+      }
+    })
   } else {
-    selectedIds.value = []
-    selectedPRs.value = []
+    // Remove only IDs from current page
+    selectedIds.value = selectedIds.value.filter(id => !pageIds.includes(id))
+    selectedPRs.value = selectedPRs.value.filter(p => !pageIds.includes(p.id))
   }
 }
 
 const handleRowSelect = (row) => {
-  const index = selectedPRs.value.findIndex(p => p.id === row.id)
-  if (index === -1) {
-    selectedPRs.value.push(row)
-  } else if (!selectedIds.value.includes(row.id)) {
-    selectedPRs.value.splice(index, 1)
+  const isSelected = selectedIds.value.includes(row.id)
+  if (isSelected) {
+    if (!selectedPRs.value.some(p => p.id === row.id)) {
+      selectedPRs.value.push(row)
+    }
+  } else {
+    selectedPRs.value = selectedPRs.value.filter(p => p.id !== row.id)
   }
 }
 
@@ -255,17 +279,25 @@ const getStatusClass = (status) => {
 
 <style scoped>
 .th { 
-  border: 1px solid #ccc; padding: 6px 8px; text-align: left; 
+  border: 1px solid #ccc; padding: 4px 6px; text-align: left; 
   background-color: var(--table-header-bg); color: var(--table-header-color); 
   font-weight: 800; text-transform: uppercase;
   font-size: 11px;
   position: sticky; top: 0; z-index: 20;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
 }
 .td { 
-  border: 1px solid #eee; padding: 6px 8px; 
+  border: 1px solid #eee; padding: 3px 6px; 
   background-color: var(--table-body-bg); color: var(--table-body-color);
   font-size: 11px;
   vertical-align: middle;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
 }
 .status-pill {
   display: inline-flex;
@@ -326,5 +358,41 @@ const getStatusClass = (status) => {
   padding: 10px 15px !important;
   border-top: 1px solid #e2e8f0;
   background: #f8fafc;
+}
+
+@media (max-width: 768px) {
+  :deep(.el-dialog) {
+    width: 96% !important;
+    margin-top: 2vh !important;
+  }
+  :deep(.el-dialog__body) {
+    padding: 10px !important;
+  }
+  .po-filter-form :deep(.el-form-item) {
+    margin-right: 0 !important;
+    margin-bottom: 10px !important;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .po-filter-form :deep(.el-form-item__label) {
+    margin-bottom: 4px;
+    padding-right: 0;
+  }
+  .po-filter-form :deep(.el-input),
+  .po-filter-form :deep(.el-select),
+  .po-filter-form :deep(.el-date-editor) {
+    width: 100% !important;
+  }
+  
+  .modal-footer-content {
+    flex-direction: column;
+    gap: 10px;
+    align-items: flex-start !important;
+  }
+
+  .modal-table-container {
+    max-height: 40vh !important;
+  }
 }
 </style>
