@@ -189,6 +189,9 @@ import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { ArrowLeft, Printer, Edit } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
+
+dayjs.extend(customParseFormat)
 
 const route = useRoute()
 const router = useRouter()
@@ -217,8 +220,15 @@ const firstArray = (row = {}, keys = []) => {
   return []
 }
 
-const normalizeDate = (date) => date ? dayjs(date).format('YYYY-MM-DD') : ''
-const formatDate = (date) => date ? dayjs(date).format('DD-MMM-YYYY') : 'N/A'
+const parseDate = (date) => {
+  if (!date) return null
+  const parsed = typeof date === 'string'
+    ? dayjs(date, ['YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss', 'YYYY-MM-DDTHH:mm:ssZ', 'DD/MM/YYYY', 'DD-MM-YYYY', 'MM/DD/YYYY'], true)
+    : dayjs(date)
+  return parsed.isValid() ? parsed : null
+}
+const normalizeDate = (date) => parseDate(date)?.format('YYYY-MM-DD') || ''
+const formatDate = (date) => parseDate(date)?.format('DD-MMM-YYYY') || 'N/A'
 const formatNumber = (value, digits = 2) => Number(value || 0).toFixed(digits)
 const getItemCode = (item = {}) => firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code', 'barcode', 'Barcode', 'barCode', 'BarCode'])
 const getItemDisplayName = (item = {}) => {
@@ -235,6 +245,8 @@ const getStatusText = (value) => {
 }
 
 const getApprovalStatusText = (value) => {
+  if ([true, 'true', 'True', 'Approved', 'approved'].includes(value)) return 'Approved'
+  if ([false, 'false', 'False'].includes(value)) return 'Pending'
   if ([0, '0', 'Pending', 'pending'].includes(value)) return 'Pending'
   if ([1, '1', 'Approved', 'approved'].includes(value)) return 'Approved'
   if ([2, '2', 'Rejected', 'rejected'].includes(value)) return 'Rejected'
@@ -248,10 +260,10 @@ const normalizeItem = (item = {}) => ({
   code: getItemCode(item),
   category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName']),
   group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName']),
-  warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'invWarehouseName', 'InvWarehouseName']),
+  warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName', 'invWarehouseName', 'InvWarehouseName']),
   rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName', 'invRackName', 'InvRackName']),
   quantity: Number(firstValue(item, ['quantity', 'Quantity', 'reqQuantity', 'ReqQuantity'], 0)) || 0,
-  open_quantity: Number(firstValue(item, ['open_quantity', 'openQuantity', 'OpenQuantity'], 0)) || 0,
+  open_quantity: Number(firstValue(item, ['open_quantity', 'openQuantity', 'OpenQuantity', 'openQty', 'OpenQty'], 0)) || 0,
   brand_origin: firstValue(item, ['brand_origin', 'brandOrigin', 'BrandOrigin', 'originName', 'OriginName']),
   specification: firstValue(item, ['specification', 'Specification']),
   item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'ItemRemarks', 'remarks', 'Remarks']),
@@ -265,7 +277,8 @@ const normalizeItem = (item = {}) => ({
 })
 
 const normalizePR = (data = {}) => {
-  const record = firstValue(data, ['purchaseRequisition', 'PurchaseRequisition', 'header', 'Header', 'master', 'Master'], data)
+  const payload = firstValue(data, ['data', 'Data', 'result', 'Result', 'record', 'Record'], data)
+  const record = firstValue(payload, ['purchaseRequisition', 'PurchaseRequisition', 'header', 'Header', 'master', 'Master'], payload)
   const details = firstArray(data, [
     'details',
     'Details',
@@ -297,10 +310,10 @@ const normalizePR = (data = {}) => {
   return {
     id: record.id ?? record.Id ?? record.prId ?? record.PrId ?? record.purchaseRequisitionId ?? record.PurchaseRequisitionId ?? record.invPurchaseRequisitionId ?? record.InvPurchaseRequisitionId ?? route.params.id,
     pr_no: firstValue(record, ['pr_no', 'prNo', 'PrNo', 'PRNo', 'refNo', 'RefNo', 'referenceNo', 'ReferenceNo']),
-    department_id: normalizeId(firstValue(record, ['department_id', 'departmentId', 'DepartmentId', 'deptId', 'DeptId'])),
+    department_id: normalizeId(firstValue(record, ['department_id', 'departmentId', 'DepartmentId', 'deptId', 'DeptId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])),
     department_name: firstValue(record, ['department_name', 'departmentName', 'DepartmentName', 'deptName', 'DeptName']),
     date: normalizeDate(firstValue(record, ['date', 'Date', 'requisitionDate', 'RequisitionDate', 'prDate', 'PrDate'])),
-    delivery_date: normalizeDate(firstValue(record, ['delivery_date', 'deliveryDate', 'DeliveryDate', 'requiredDeliveryDate', 'RequiredDeliveryDate'])),
+    delivery_date: normalizeDate(firstValue(record, ['delivery_date', 'deliveryDate', 'DeliveryDate', 'requiredDeliveryDate', 'RequiredDeliveryDate', 'prefferedDate', 'PrefferedDate', 'preferredDate', 'PreferredDate'])),
     created_at: firstValue(record, ['created_at', 'createdAt', 'CreatedAt', 'entryDate', 'EntryDate']),
     updated_at: firstValue(record, ['updated_at', 'updatedAt', 'UpdatedAt', 'modifiedAt', 'ModifiedAt']),
     vehicle_no: firstValue(record, ['vehicle_no', 'vehicleNo', 'VehicleNo', 'vehNo', 'VehNo']),
@@ -311,10 +324,10 @@ const normalizePR = (data = {}) => {
     approval_status: approvalStatus,
     approval_status_text: getApprovalStatusText(approvalStatus),
     requisitor: firstValue(record, ['requisitorName', 'RequisitorName', 'requisitor', 'Requisitor', 'requisitorId', 'RequisitorId']),
-    project_id: normalizeId(firstValue(record, ['project_id', 'projectId', 'ProjectId', 'projectSegmentId', 'ProjectSegmentId'])),
-    project_name: firstValue(record, ['project_name', 'projectName', 'ProjectName', 'projectSegmentName', 'ProjectSegmentName']),
-    cost_center_id: normalizeId(firstValue(record, ['cost_center_id', 'costCenterId', 'CostCenterId'])),
-    cost_center_name: firstValue(record, ['cost_center_name', 'costCenterName', 'CostCenterName']),
+    project_id: normalizeId(firstValue(record, ['project_id', 'projectId', 'ProjectId', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
+    project_name: firstValue(record, ['project_name', 'projectName', 'ProjectName', 'projectSegmentName', 'ProjectSegmentName', 'cmnProjectSegmentName', 'CmnProjectSegmentName']),
+    cost_center_id: normalizeId(firstValue(record, ['cost_center_id', 'costCenterId', 'CostCenterId', 'anfCostCenterId', 'AnfCostCenterId'])),
+    cost_center_name: firstValue(record, ['cost_center_name', 'costCenterName', 'CostCenterName', 'anfCostCenterName', 'AnfCostCenterName']),
     items: prDetails.map(normalizeItem),
   }
 }
@@ -326,7 +339,7 @@ const primaryReferenceType = computed(() => items.value.find((item) => item.refe
 const canEditPR = computed(() => [1, '1', 'Open', 'open'].includes(pr.value.status))
 const rightDateTime = computed(() => {
   const dateTime = firstValue(pr.value, ['updated_at', 'updatedAt', 'UpdatedAt', 'created_at', 'createdAt', 'CreatedAt', 'date', 'requisitionDate', 'RequisitionDate'])
-  return dateTime ? dayjs(dateTime).format('DD-MMM-YYYY hh:mm A') : dayjs().format('DD-MMM-YYYY hh:mm A')
+  return parseDate(dateTime)?.format('DD-MMM-YYYY hh:mm A') || dayjs().format('DD-MMM-YYYY hh:mm A')
 })
 
 const getPrId = (row = {}) => row?.id || row?.Id || row?.prId || row?.PrId || row?.purchaseRequisitionId || row?.PurchaseRequisitionId || route.params.id

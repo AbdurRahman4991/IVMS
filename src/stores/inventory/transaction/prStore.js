@@ -12,6 +12,7 @@ const getDefaultFilters = () => ({
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',
+  IsActive: null,
 })
 
 const SORT_COLUMN_MAP = {

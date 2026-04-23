@@ -50,21 +50,36 @@
           <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-28">
             <el-option label="Open" :value="1" />
             <el-option label="Closed" :value="2" />
+            <el-option label="Cancelled" :value="3" />
           </el-select>
         </el-form-item>
 
         <el-form-item label="Approved" class="!mb-1">
           <el-select v-model="store.filters.IsApproved" placeholder="All" clearable class="!w-28">
-            <el-option label="Yes" :value="true" />
-            <el-option label="No" :value="false" />
+            <el-option label="Pending" :value="0" />
+            <el-option label="Approved" :value="1" />
           </el-select>
         </el-form-item>
 
         <el-form-item label="Department" class="!mb-1">
-          <el-select v-model="store.filters.DepartmentId" placeholder="Department" clearable filterable class="!w-40">
+          <el-select
+            v-model="store.filters.DepartmentId"
+            :loading="departmentStore.loading"
+            placeholder="Department"
+            clearable
+            filterable
+            class="!w-40"
+          >
             <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
           </el-select>
         </el-form-item>
+
+        <!-- <el-form-item label="Active" class="!mb-1">
+          <el-select v-model="store.filters.IsActive" placeholder="All" clearable class="!w-28">
+            <el-option label="Active" :value="true" />
+            <el-option label="Inactive" :value="false" />
+          </el-select>
+        </el-form-item> -->
 
         <el-form-item label="Search" class="!mb-1">
           <el-input
@@ -198,21 +213,51 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import dayjs from 'dayjs'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
+
+dayjs.extend(customParseFormat)
 
 const store = usePRStore()
+const departmentStore = useDepartmentStore()
 const { prs, pagination } = storeToRefs(store)
 const router = useRouter()
-const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
 let liveSearchTimer = null
 
-onMounted(() => {
-  store.fetchPRs(1)
+const firstValue = (row = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    const value = row?.[key]
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return fallback
+}
+
+const normalizeId = (value) => value === null || value === undefined || value === '' ? null : Number(value)
+
+const departments = computed(() => {
+  const source = Array.isArray(departmentStore.departments)
+    ? departmentStore.departments
+    : departmentStore.departments?.items || departmentStore.departments?.Items || []
+
+  return source.map((department) => ({
+    id: normalizeId(firstValue(department, ['id', 'Id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])),
+    name: firstValue(department, ['name', 'Name', 'departmentName', 'DepartmentName', 'deptName', 'DeptName'], 'N/A'),
+  })).filter((department) => department.id)
+})
+
+onMounted(async () => {
+  departmentStore.pagination.per_page = 1000
+  await Promise.allSettled([
+    departmentStore.fetchDepartments(1),
+    store.fetchPRs(1),
+  ])
 })
 
 onBeforeUnmount(() => {
@@ -222,12 +267,14 @@ onBeforeUnmount(() => {
 const getReqStatusText = (status) => {
   if (status === 1 || status === 'Open') return 'Open'
   if (status === 2 || status === 'Closed') return 'Closed'
+  if (status === 3 || status === 'Cancelled' || status === 'Canceled') return 'Cancelled'
   return String(status ?? 'N/A')
 }
 
 const getReqStatusClass = (status) => {
   if (status === 1 || status === 'Open') return 'bg-blue-100 text-blue-700'
   if (status === 2 || status === 'Closed') return 'bg-slate-100 text-slate-700'
+  if (status === 3 || status === 'Cancelled' || status === 'Canceled') return 'bg-red-100 text-red-600'
   return 'bg-gray-100 text-gray-600'
 }
 
@@ -252,9 +299,11 @@ const getShortRemarks = (text) => {
 
 const formatDate = (value) => {
   if (!value) return 'N/A'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleDateString()
+  const parsed = typeof value === 'string'
+    ? dayjs(value, ['YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss', 'YYYY-MM-DDTHH:mm:ssZ', 'DD/MM/YYYY', 'DD-MM-YYYY', 'MM/DD/YYYY'], true)
+    : dayjs(value)
+
+  return parsed.isValid() ? parsed.format('DD-MMM-YYYY') : value
 }
 
 const getRowId = (row = {}) => row.id || row.Id || row.prId || row.PrId || row.pr_id || row.requisitionId || row.RequisitionId || null

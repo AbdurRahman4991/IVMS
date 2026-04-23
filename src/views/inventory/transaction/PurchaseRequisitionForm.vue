@@ -640,6 +640,35 @@ const onRackChange = async () => {
   await refreshItemMetadata()
 }
 
+const normalizeCompareValue = (value) => String(value ?? '').trim().toLowerCase()
+
+const isSameItemLine = (left = {}, right = {}) => (
+  normalizeId(firstValue(left, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID'])) === normalizeId(firstValue(right, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
+  && normalizeId(firstValue(left, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])) === normalizeId(firstValue(right, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId']))
+  && normalizeId(firstValue(left, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])) === normalizeId(firstValue(right, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
+  && normalizeCompareValue(firstValue(left, ['category_name', 'categoryName', 'CategoryName'])) === normalizeCompareValue(firstValue(right, ['category_name', 'categoryName', 'CategoryName']))
+  && normalizeCompareValue(firstValue(left, ['group_name', 'groupName', 'GroupName'])) === normalizeCompareValue(firstValue(right, ['group_name', 'groupName', 'GroupName']))
+)
+
+const mergeItemLine = (target, source) => {
+  target.quantity = Number(target.quantity || 0) + Number(source.quantity || 0)
+  target.brand_origin = source.brand_origin
+  target.specification = source.specification
+  target.item_remarks = source.item_remarks
+}
+
+const mergeDuplicateItemLines = (rows = []) => rows.reduce((mergedRows, row) => {
+  const duplicate = mergedRows.find((item) => isSameItemLine(item, row))
+
+  if (duplicate) {
+    mergeItemLine(duplicate, row)
+  } else {
+    mergedRows.push(row)
+  }
+
+  return mergedRows
+}, [])
+
 const addItem = () => {
   itemErrors.item_id = ''
   if (!itemForm.item_id) {
@@ -657,8 +686,19 @@ const addItem = () => {
     required_date: itemForm.has_date ? dayjs(itemForm.required_date).format('YYYY-MM-DD') : ''
   }
 
+  const duplicateIndex = form.items.findIndex((item, index) => (
+    index !== editingItemIndex.value && isSameItemLine(item, row)
+  ))
+
   if (editingItemIndex.value !== null) {
-    form.items.splice(editingItemIndex.value, 1, row)
+    if (duplicateIndex !== -1) {
+      mergeItemLine(form.items[duplicateIndex], row)
+      form.items.splice(editingItemIndex.value, 1)
+    } else {
+      form.items.splice(editingItemIndex.value, 1, row)
+    }
+  } else if (duplicateIndex !== -1) {
+    mergeItemLine(form.items[duplicateIndex], row)
   } else {
     form.items.push(row)
   }
@@ -901,7 +941,7 @@ const loadPRToForm = (data = {}) => {
     cancelReason: firstValue(record, ['cancelReason', 'CancelReason', 'cancel_reason']),
     isClose: !!firstValue(record, ['isClose', 'IsClose', 'is_close'], false),
     closeReason: firstValue(record, ['closeReason', 'CloseReason', 'close_reason']),
-    items: prDetails.map((item) => ({
+    items: mergeDuplicateItemLines(prDetails.map((item) => ({
       id: item.id ?? item.Id ?? item.detailId ?? item.DetailId ?? null,
       item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID'])),
       item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']),
@@ -925,7 +965,7 @@ const loadPRToForm = (data = {}) => {
       has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
       rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
-    })),
+    }))),
   })
 }
 
