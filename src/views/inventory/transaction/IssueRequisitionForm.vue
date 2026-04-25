@@ -79,7 +79,30 @@
 
     <!-- Item List Inline Input (Fieldset Style) -->
     <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
-      <legend class="text-xs font-bold text-blue-800 px-2 uppercase bg-white border border-blue-400 rounded">Item List</legend>
+      <legend class="px-1">
+        <span class="item-list-header">
+          <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
+          <span class="reference-type-box bg-white border border-blue-400 rounded flex items-center px-1">
+            <span class="legend-reference-label">Ref Type</span>
+            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
+              <el-option label="--Select--" :value="null" />
+              <el-option label="Store Requisition" value="Store Requisition" />
+              <el-option label="Direct" value="Direct" />
+            </el-select>
+            <el-tooltip content="Open SR Selection" placement="top" v-if="form.ref_type === 'Store Requisition'">
+               <el-button 
+                 size="small" 
+                 type="primary" 
+                 circle 
+                 class="!w-[18px] !h-[18px] !p-0 flex items-center justify-center animate-pulse shadow-sm shadow-blue-200"
+                 @click="isSRModalOpen = true"
+               >
+                 <el-icon :size="10"><CaretRight /></el-icon>
+               </el-button>
+            </el-tooltip>
+          </span>
+        </span>
+      </legend>
       <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
         <el-row :gutter="5">
           <el-col :span="6">
@@ -250,6 +273,9 @@
           </div>
        </div>
     </div>
+    
+    <!-- Modals -->
+    <SRSelectionModal v-model="isSRModalOpen" @selected="handleSRSelected" />
   </div>
 </template>
 
@@ -257,15 +283,18 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
-import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
+import { ArrowLeft, CaretRight, Loading } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
+import SRSelectionModal from './SRSelectionModal.vue'
+import { watch } from 'vue'
 
 const router = useRouter()
 const route = useRoute()
 const store = useIRStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
+const isSRModalOpen = ref(false)
 
 const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
 const categories = ref([])
@@ -280,7 +309,7 @@ const form = reactive({
   date: '2025-11-20',
   department_id: 1,
   reason: 'For Admin Dept.',
-  status: 'Close',
+  status: 'Open',
   cancel_reason: '',
   ref_type: null,
   items: []
@@ -354,6 +383,48 @@ const resetItemForm = () => {
     quantity: 1, brand_origin: '', specification: '', item_remarks: '', batch: null, current_stock: '0.0'
   })
 }
+
+const onRefTypeChange = (val) => {
+  if (val === 'Store Requisition') {
+    isSRModalOpen.value = true
+  }
+}
+
+const handleSRSelected = (items) => {
+  items.forEach(item => {
+    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.srDetailId))
+    if (!exists) {
+      form.items.push({
+        item_id: item.invItemId,
+        item_name: item.itemName,
+        code: item.itemCode,
+        quantity: item.quantity,
+        unit_name: item.unitName,
+        invUnitId: item.invUnitId,
+        brand_origin: item.brandOrigin,
+        specification: item.specification,
+        item_remarks: item.remarks,
+        referenceTypeId: 1, // SR Type
+        referenceId: item.srId || item.invStoreRequisitionId,
+        referenceNo: item.refNo || item.srNo,
+        referenceDetailId: item.id || item.srDetailId,
+        warehouse_id: item.warehouseId,
+        warehouse_name: item.warehouseName,
+        rack_id: item.rackId,
+        rack_name: item.rackName,
+        category_id: item.categoryId,
+        group_id: item.groupId,
+        open_qty: item.quantity
+      })
+    }
+  })
+  ElMessage.success(`Integrated ${items.length} items from SR`)
+}
+
+// Watch for modal close to unselect Ref Type
+watch(isSRModalOpen, (newVal) => {
+  if (!newVal) form.ref_type = null
+})
 
 const handleSave = async (status) => {
   saving.value = true
@@ -429,6 +500,71 @@ const handleSave = async (status) => {
   box-shadow: none !important;
   border: 1px solid #cbd5e1 !important;
   border-radius: 0 !important;
+}
+
+.item-list-header {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0;
+  max-width: 100%;
+}
+
+.item-list-title-box {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.85rem;
+  padding: 0 0.7rem;
+  border-right: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  white-space: nowrap;
+}
+
+.reference-type-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.85rem;
+  margin-bottom: -1px;
+  padding: 0.18rem 0.5rem 0.18rem 0.42rem;
+  border-bottom-color: #fff !important;
+  border-left-color: #93c5fd !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  box-shadow: 0 -1px 0 rgba(37, 99, 235, 0.12) inset;
+}
+
+.legend-reference-label {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 0 0.45rem;
+  border-radius: 4px;
+  background: #dbeafe;
+  white-space: nowrap;
+}
+
+.reference-type-box .reference-type-select {
+  width: 10.75rem;
+}
+
+.reference-type-select :deep(.el-select__wrapper) {
+  min-height: 1.35rem;
+  border-color: #2563eb !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.75) inset !important;
+  background-color: #f8fbff !important;
+}
+
+.reference-type-select :deep(.el-select__placeholder),
+.reference-type-select :deep(.el-select__selected-item) {
+  color: #1d4ed8 !important;
+  font-weight: 700 !important;
 }
 
 @media (max-width: 768px) {

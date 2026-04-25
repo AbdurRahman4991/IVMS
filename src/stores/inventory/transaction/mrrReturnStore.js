@@ -2,30 +2,106 @@ import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
 
-export const useMRRReturnStore = defineStore('mrrReturn', {
+const getDefaultFilters = () => ({
+  FromDate: '',
+  ToDate: '',
+  Status: null,
+  ApprovalStatus: null,
+  SearchTerm: '',
+  SortColumn: '',
+  SortDirection: '',
+})
+
+const buildFilterParams = (filters = {}) => {
+  const params = {}
+  Object.entries(filters).forEach(([key, value]) => {
+    const isEmptyArray = Array.isArray(value) && value.length === 0
+    const isEmptyString = typeof value === 'string' && value.trim() === ''
+    const isNullish = value === null || value === undefined
+    if (!isEmptyArray && !isEmptyString && !isNullish) {
+      params[key] = value
+    }
+  })
+  if (params.SortDirection) {
+    params.SortDirection = String(params.SortDirection).toLowerCase()
+  }
+  return params
+}
+
+const normalizeValidationErrors = (backendErrors) => {
+  if (!backendErrors || typeof backendErrors !== 'object') return {}
+  return Object.entries(backendErrors).reduce((acc, [key, value]) => {
+    acc[key] = Array.isArray(value) ? value : [value]
+    return acc
+  }, {})
+}
+
+const extractData = (response) => response?.data?.data
+  || response?.data?.Data
+  || response?.data?.result
+  || response?.data?.Result
+  || response?.data
+  || {}
+
+const extractRecord = (response) => {
+  const data = extractData(response)
+  if (data?.return || data?.header || data?.master) {
+    const header = data.return || data.header || data.master
+    return {
+      ...header,
+      items: header?.details || header?.items || data?.details || data?.items || []
+    }
+  }
+  return data?.item || data?.record || data
+}
+
+const findRefNo = (payload) => {
+  if (!payload) return null
+  if (typeof payload === 'string') return payload
+  const val = payload.refNo ?? payload.RefNo ?? payload.returnNo ?? payload.ReturnNo ?? payload.refno
+  if (val) return val
+  return findRefNo(payload.data) || findRefNo(payload.Data) || findRefNo(payload.result) || findRefNo(payload.Result)
+}
+
+export const useMRRReturnStore = defineStore('mrrReturnStore', {
   state: () => ({
     returns: [],
+    currentReturn: null,
     loading: false,
+    submitting: false,
+    errors: {},
+    error: null,
     pagination: {
       current_page: 1,
       last_page: 1,
-      per_page: 10,
+      per_page: 15,
       total: 0,
     },
-    filters: { search: '', status: '' }
+    filters: getDefaultFilters(),
   }),
+
   actions: {
+    clearErrors() {
+      this.errors = {}
+      this.error = null
+    },
+
     async fetchReturns(page = 1) {
-       this.loading = true
+      this.loading = true
       try {
-        const params = { PageNumber: page, PageSize: this.pagination.per_page, ...this.filters }
-        const res = await api.get('invmaterialreceivedreturnedreceipts', { params })
-        this.returns = res.data.data.items || []
+        const params = {
+          PageNumber: page,
+          PageSize: this.pagination.per_page,
+          ...buildFilterParams(this.filters),
+        }
+        const res = await api.get('inv-material-received-returned-receipts', { params })
+        const data = res.data?.data || {}
+        this.returns = data.items || []
         this.pagination = {
-          current_page: res.data.pageNumber || 1,
-          last_page: res.data.totalPages || 1,
-          per_page: res.data.pageSize || 10,
-          total: res.data.totalCount || 0,
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || this.pagination.per_page || 15,
+          total: data.totalCount || 0,
         }
       } catch (err) {
         console.error('Fetch Returns failed:', err)
@@ -34,35 +110,70 @@ export const useMRRReturnStore = defineStore('mrrReturn', {
         this.loading = false
       }
     },
+
     async fetchReturn(id) {
-       this.loading = true
+      this.loading = true
       try {
-        const res = await api.get(`invmaterialreceivedreturnedreceipts/${id}`)
-        return res.data.data
+        const res = await api.get(`inv-material-received-returned-receipts/${id}`)
+        const record = extractRecord(res)
+        this.currentReturn = record
+        return record
       } catch (err) {
         console.error('Fetch Return failed:', err)
-        toastr.error('Failed to fetch Return details')
-      } finally {
-        this.loading = false
-      }
-    },
-    async saveReturn(payload) {
-       this.loading = true
-      try {
-        if (payload.id) {
-          await api.patch(`invmaterialreceivedreturnedreceipts/${payload.id}`, payload)
-          toastr.success('Return updated')
-        } else {
-          await api.post('invmaterialreceivedreturnedreceipts', payload)
-          toastr.success('Return created')
-        }
-      } catch (err) {
-        console.error('Save Return failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to save Return')
+        toastr.error('Failed to load Return details')
         throw err
       } finally {
         this.loading = false
       }
+    },
+
+    async generateReturnNo() {
+        try {
+            const res = await api.get('inv-material-received-returned-receipts/refno-generate')
+            return findRefNo(res?.data) || findRefNo(extractData(res))
+        } catch (err) {
+            console.error('Failed to generate Return No:', err)
+            return null
+        }
+    },
+
+    async saveReturn(payload) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        let res
+        if (payload.id) {
+          res = await api.patch(`inv-material-received-returned-receipts/${payload.id}`, { patchDto: payload })
+          toastr.success('Return updated successfully')
+        } else {
+          res = await api.post('inv-material-received-returned-receipts', payload)
+          toastr.success('Return created successfully')
+        }
+        return extractData(res)
+      } catch (err) {
+        this.errors = normalizeValidationErrors(
+          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
+        )
+        this.error = err.response?.data?.message || 'Failed to save Return'
+        toastr.error(this.error)
+        throw err
+      } finally {
+        this.submitting = false
+      }
+    },
+
+    async deleteReturn(id) {
+      try {
+        await api.delete(`inv-material-received-returned-receipts/${id}`)
+        toastr.success('Return deleted successfully')
+        await this.fetchReturns(this.pagination.current_page)
+      } catch (err) {
+        toastr.error(err.response?.data?.message || 'Failed to delete Return')
+      }
+    },
+
+    resetFilters() {
+      this.filters = getDefaultFilters()
     }
   }
 })

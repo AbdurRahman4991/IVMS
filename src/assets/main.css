@@ -64,6 +64,16 @@
   line-height: 1.4;
 }
 
+table th,
+table td,
+.th,
+.td,
+.el-table th,
+.el-table td,
+.el-table .cell {
+  font-family: var(--table-font-family) !important;
+}
+
 [class*="-list-table"] .th,
 [class*="-list-table"] .td,
 [class*="-list-table"] [class*="-table-chip"],
@@ -170,5 +180,4 @@
     justify-content: center;
   }
 }
-
 
