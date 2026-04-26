@@ -272,6 +272,11 @@ const menuGroups = [
         path: '/setup/approval/unified-setup',
         permission: 'approvalToolStripMenuItem',
       },
+      {
+        name: 'Approval Processes',
+        path: '/setup/approval/approval-processes',
+        permission: 'approvalToolStripMenuItem',
+      },
       { name: 'Approval Test', path: '/approval-test', permission: 'approvalToolStripMenuItem' },
     ],
   },
