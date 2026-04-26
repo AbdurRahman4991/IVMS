@@ -257,6 +257,11 @@ const menuGroups = [
         path: '/approval-setup/workflows',
         permission: 'approvalToolStripMenuItem',
       },
+      {
+        name: 'Approval Process Levels',
+        path: '/setup/approval/process-levels',
+        permission: 'approvalToolStripMenuItem',
+      },
       { name: 'Approval Test', path: '/approval-test', permission: 'approvalToolStripMenuItem' },
     ],
   },

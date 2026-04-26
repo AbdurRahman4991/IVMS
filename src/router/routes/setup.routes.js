@@ -326,4 +326,14 @@ export default [
       permission: 'costCenterToolStripMenuItem',
     },
   },
+  {
+    path: '/setup/approval/process-levels',
+    name: 'ApprovalProcessLevelList',
+    component: () => import('../../views/setup/approval/ApprovalProcessLevelList.vue'),
+    meta: {
+      title: 'Approval Process Levels - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'approvalToolStripMenuItem',
+    },
+  },
 ]
