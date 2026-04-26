@@ -16,10 +16,10 @@
             @change="loadSetup"
           >
             <el-option
-              v-for="s in store.settings"
-              :key="s.transactionTypeId"
-              :label="s.transactionTypeName"
-              :value="s.transactionTypeId"
+              v-for="s in processStore.items"
+              :key="s.id"
+              :label="`${s.processName} (${s.shortName})`"
+              :value="s.id"
             />
           </el-select>
         </el-form-item>
@@ -100,11 +100,14 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useApprovalSetupStore } from '@/stores/approvalSetupStore'
+import { useApprovalProcessStore } from '@/stores/setup/approvalProcessStore'
 import { useUserStore } from '@/stores/user/userStore'
+import { useApprovalSetupStore as useLevelStore } from '@/stores/approvalSetupStore'
 import { Top, Bottom, Delete, InfoFilled } from '@element-plus/icons-vue'
 import toastr from 'toastr'
 
 const store = useApprovalSetupStore()
+const processStore = useApprovalProcessStore()
 const userStore = useUserStore()
 const selectedTransactionTypeId = ref(null)
 
@@ -184,7 +187,8 @@ const saveSetup = async () => {
 }
 
 onMounted(() => {
-  store.fetchSettings()
+  processStore.filters.PageSize = 1000
+  processStore.fetchItems(1)
   store.fetchProcessLevels()
   userStore.pagination.per_page = 1000 // Ensure we get enough users for the dropdown
   userStore.fetchUsers()
