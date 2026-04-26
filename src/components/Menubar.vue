@@ -262,6 +262,16 @@ const menuGroups = [
         path: '/setup/approval/process-levels',
         permission: 'approvalToolStripMenuItem',
       },
+      {
+        name: 'Approval Stages',
+        path: '/setup/approval/stages',
+        permission: 'approvalToolStripMenuItem',
+      },
+      {
+        name: 'Approval Unified Setup',
+        path: '/setup/approval/unified-setup',
+        permission: 'approvalToolStripMenuItem',
+      },
       { name: 'Approval Test', path: '/approval-test', permission: 'approvalToolStripMenuItem' },
     ],
   },
@@ -400,6 +410,13 @@ const menuGroups = [
         path: '/document-cancels',
         permission: 'approvalToolStripMenuItem',
       },
+    ],
+  },
+  {
+    name: 'Approval Management',
+    children: [
+      { name: 'Dashboard', path: '/common-approval/dashboard', permission: 'approvalToolStripMenuItem' },
+      { name: 'Pending Approvals', path: '/document-approvals', permission: 'approvalToolStripMenuItem' },
     ],
   },
 ]

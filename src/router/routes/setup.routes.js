@@ -336,4 +336,24 @@ export default [
       permission: 'approvalToolStripMenuItem',
     },
   },
+  {
+    path: '/setup/approval/stages',
+    name: 'ApprovalStageList',
+    component: () => import('../../views/setup/approval/ApprovalStageList.vue'),
+    meta: {
+      title: 'Approval Stages - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'approvalToolStripMenuItem',
+    },
+  },
+  {
+    path: '/setup/approval/unified-setup',
+    name: 'ApprovalUnifiedSetup',
+    component: () => import('../../views/setup/approval/ApprovalUnifiedSetup.vue'),
+    meta: {
+      title: 'Approval Unified Setup - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'approvalToolStripMenuItem',
+    },
+  },
 ]
