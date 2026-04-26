@@ -10,6 +10,17 @@ export default [
       action: 'readOnly'
     },
   },
+  {
+    path: '/setup/approval/approval-processes',
+    name: 'ApprovalProcessList',
+    component: () => import('../../views/setup/approval/ApprovalProcessList.vue'),
+    meta: {
+      title: 'Approval Processes - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'approvalToolStripMenuItem',
+      action: 'readOnly'
+    },
+  },
    {
     path: '/approval-test',
     name: 'approvalTest',
