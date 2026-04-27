@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import hrmCompanyDepartmentService from "@/services/hrmCompanyDepartmentService";
+import departmentService from "@/services/departmentService";
 import toastr from "toastr";
 
 const defaultFilters = () => ({
@@ -55,7 +56,7 @@ export const useDepartmentStore = defineStore("department", {
             });
 
             try {
-                const res = await api.get("hrm-departments", { params });
+                const res = await departmentService.getDepartments(params);
                 const data = extractData(res);
 
                 this.departments = extractItems(res);
@@ -102,13 +103,27 @@ export const useDepartmentStore = defineStore("department", {
             }
         },
 
+        async getDepartmentById(id) {
+            this.loading = true;
+            try {
+                const res = await departmentService.getDepartmentById(id);
+                return extractData(res);
+            } catch (err) {
+                console.error("Fetch department failed:", err);
+                toastr.error(err.response?.data?.message || "Failed to fetch department");
+                return null;
+            } finally {
+                this.loading = false;
+            }
+        },
+
         resetFilters() {
             Object.assign(this.filters, defaultFilters());
         },
 
         async addDepartment(payload) {
             try {
-                const res = await api.post("hrm-departments", payload);
+                const res = await departmentService.createDepartment(payload);
                 const newDepartment = extractData(res);
 
                 this.departments.unshift(newDepartment);
@@ -122,12 +137,12 @@ export const useDepartmentStore = defineStore("department", {
             }
         },
 
-        async updateDepartment(payload) {
+        async updateDepartment(id, payload) {
             try {
-                const res = await api.patch(`hrm-departments/${payload.id}`, payload);
+                const res = await departmentService.updateDepartment(id, payload);
                 const updatedDepartment = extractData(res);
 
-                const index = this.departments.findIndex((department) => department.id === payload.id);
+                const index = this.departments.findIndex((department) => department.id === id);
                 if (index !== -1) {
                     this.departments.splice(index, 1, updatedDepartment);
                 }
