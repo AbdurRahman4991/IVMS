@@ -1,0 +1,36 @@
+import api from '@/plugins/axios';
+
+/**
+ * Service for handling Common Approval endpoints.
+ */
+export const commonApprovalService = {
+  getApprovalTypes() {
+    return api.get('common-approval/types');
+  },
+
+  getPendingApprovals(params) {
+    return api.get('common-approval/pending', { params });
+  },
+
+  getApprovalDetails(type, id) {
+    return api.get(`common-approval/details/${type}/${id}`);
+  },
+
+  getApprovalHistory(type, id) {
+    return api.get(`common-approval/history/${type}/${id}`);
+  },
+
+  submitApprovalAction(payload) {
+    return api.post('common-approval/action', payload);
+  },
+
+  getApprovalConfiguration() {
+    return api.get('common-approval/configuration');
+  },
+
+  getApprovalSummary() {
+    return api.get('common-approval/summary');
+  }
+};
+
+export default commonApprovalService;

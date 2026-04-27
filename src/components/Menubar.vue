@@ -257,6 +257,26 @@ const menuGroups = [
         path: '/approval-setup/workflows',
         permission: 'approvalToolStripMenuItem',
       },
+      {
+        name: 'Approval Process Levels',
+        path: '/setup/approval/process-levels',
+        permission: 'approvalToolStripMenuItem',
+      },
+      {
+        name: 'Approval Stages',
+        path: '/setup/approval/stages',
+        permission: 'approvalToolStripMenuItem',
+      },
+      {
+        name: 'Approval Unified Setup',
+        path: '/setup/approval/unified-setup',
+        permission: 'approvalToolStripMenuItem',
+      },
+      {
+        name: 'Approval Processes',
+        path: '/setup/approval/approval-processes',
+        permission: 'approvalToolStripMenuItem',
+      },
       { name: 'Approval Test', path: '/approval-test', permission: 'approvalToolStripMenuItem' },
     ],
   },
@@ -414,7 +434,14 @@ const menuGroups = [
       { name: 'Item Current Stock With Price Reports', path: '/item-current-stock-with-price-reports', permission: 'tsProcurement' },
       { name: 'Party Wise Statement Reports', path: '/party-wise-statement-reports', permission: 'tsProcurement' },
     ],
-  }
+  },
+  {
+    name: 'Approval Management',
+    children: [
+      { name: 'Dashboard', path: '/common-approval/dashboard', permission: 'approvalToolStripMenuItem' },
+      { name: 'Pending Approvals', path: '/document-approvals', permission: 'approvalToolStripMenuItem' },
+    ],
+  },
 ]
 
 /* ===========================

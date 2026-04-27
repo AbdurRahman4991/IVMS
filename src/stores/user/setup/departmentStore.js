@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
+import hrmCompanyDepartmentService from "@/services/hrmCompanyDepartmentService";
 import toastr from "toastr";
 
 const defaultFilters = () => ({
@@ -39,6 +40,7 @@ export const useDepartmentStore = defineStore("department", {
             per_page: 100,
             total: 0,
         },
+        submitting: false
     }),
 
     actions: {
@@ -72,12 +74,32 @@ export const useDepartmentStore = defineStore("department", {
             }
         },
 
-        goToPage(page) {
-            if (page >= 1 && page <= this.pagination.last_page) {
-                return this.fetchDepartments(page);
+        async syncDepartmentCompanies(payload) {
+            this.submitting = true;
+            try {
+                await hrmCompanyDepartmentService.syncDepartmentCompanies(payload);
+                toastr.success("Companies assigned to department successfully");
+                await this.fetchDepartments(this.pagination.current_page);
+                return true;
+            } catch (err) {
+                console.error("Sync failed:", err);
+                toastr.error(err.response?.data?.message || "Failed to assign companies");
+                return false;
+            } finally {
+                this.submitting = false;
             }
+        },
 
-            return Promise.resolve();
+        async getAssignedCompanyIds(departmentId) {
+            try {
+                const res = await hrmCompanyDepartmentService.getAssignedCompanies(departmentId);
+                const data = extractData(res);
+                const companies = data.assignedCompanies || data.companies || data.items || (Array.isArray(data) ? data : []);
+                return companies.map(c => c.companyId || c.id || c.CompanyId).filter(Boolean);
+            } catch (err) {
+                console.error("Fetch assigned companies failed:", err);
+                return [];
+            }
         },
 
         resetFilters() {

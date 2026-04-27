@@ -1,21 +1,23 @@
 import { defineStore } from 'pinia'
-import api from '../../../plugins/axios'
+import commonCancelService from '@/services/commonCancelService'
 import toastr from 'toastr'
 
 const defaultFilters = () => ({
-  Type: 'PR',
-  RefNo: '',
+  ModuleType: 'PR',
   FromDate: '',
   ToDate: '',
-  StatusId: null,
-  CancelStatus: '',
-  SearchTerm: '',
+  Status: null,
+  IsApproved: null,
+  SearchText: '',
   DepartmentId: null,
   SupplierId: null,
-  WarehouseId: null,
-  MRRId: null,
+  CompanyId: null,
+  IsActive: true,
   PageNumber: 1,
   PageSize: 10,
+  SearchTerm: '',
+  SortColumn: '',
+  SortDirection: ''
 })
 
 const cleanParams = (params = {}) => {
@@ -24,43 +26,28 @@ const cleanParams = (params = {}) => {
   )
 }
 
-const extractData = (response) => response?.data?.data || response?.data?.Data || response?.data || {}
-
-const extractItems = (response) => {
-  const data = extractData(response)
-  if (Array.isArray(data?.items)) return data.items
-  if (Array.isArray(data?.Items)) return data.Items
-  if (Array.isArray(data)) return data
-  return []
-}
-
-const extractPagination = (response, fallbackPageSize = 10) => {
-  const root = response?.data || {}
-  const data = extractData(response)
-
-  return {
-    current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
-    last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
-    per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPageSize,
-    total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || extractItems(response).length || 0,
-  }
-}
+const unwrapData = (res) => res?.data?.data ?? res?.data ?? res
 
 export const useDocumentCancelStore = defineStore('documentCancelStore', {
   state: () => ({
     documents: [],
     selectedDoc: null,
+    selectedDocItems: [],
+    selectedDocDependencies: [],
     cancelHistory: [],
     loading: false,
     detailsLoading: false,
+    itemsLoading: false,
+    historyLoading: false,
     submitting: false,
-    dependencyMessage: '',
     filters: defaultFilters(),
     pagination: {
       current_page: 1,
       last_page: 1,
       per_page: 10,
       total: 0,
+      hasPreviousPage: false,
+      hasNextPage: false
     },
   }),
 
@@ -70,12 +57,20 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
       this.filters.PageNumber = page
 
       try {
-        const res = await api.get('common-cancel/pending', { params: cleanParams(this.filters) })
-        this.documents = extractItems(res)
-        this.pagination = extractPagination(res, this.filters.PageSize)
+        const res = await commonCancelService.searchDocuments(cleanParams(this.filters))
+        const data = unwrapData(res)
+        this.documents = data.items || []
+        this.pagination = {
+          current_page: data.pageNumber || 1,
+          last_page: data.totalPages || 1,
+          per_page: data.pageSize || 10,
+          total: data.totalCount || 0,
+          hasPreviousPage: data.hasPreviousPage || false,
+          hasNextPage: data.hasNextPage || false
+        }
       } catch (err) {
-        console.error('Fetch cancellable documents failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to load cancellable documents')
+        console.error('Search documents failed:', err)
+        toastr.error(err.response?.data?.message || 'Failed to search documents')
         this.documents = []
       } finally {
         this.loading = false
@@ -84,17 +79,14 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
 
     async fetchDetails(id) {
       this.detailsLoading = true
-      this.dependencyMessage = ''
-
       try {
-        const type = this.filters.Type || 'PR'
-        const res = await api.get(`common-cancel/details/${type}/${id}`)
-        this.selectedDoc = extractData(res)
-        await this.fetchHistory(id)
+        const module = this.filters.ModuleType || 'PR'
+        const res = await commonCancelService.getDocumentDetails(module, id)
+        this.selectedDoc = unwrapData(res)
         return this.selectedDoc
       } catch (err) {
-        console.error('Fetch cancel document details failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to load document details')
+        console.error('Fetch details failed:', err)
+        toastr.error(err.response?.data?.message || 'Failed to load details')
         this.selectedDoc = null
         return null
       } finally {
@@ -102,57 +94,80 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
       }
     },
 
-    async fetchHistory(id) {
+    async fetchItems(id) {
+      this.itemsLoading = true
       try {
-        const type = this.filters.Type || 'PR'
-        const res = await api.get(`common-cancel/history/${type}/${id}`)
-        this.cancelHistory = extractItems(res)
+        const module = this.filters.ModuleType || 'PR'
+        const res = await commonCancelService.getDocumentItems(module, id)
+        this.selectedDocItems = unwrapData(res)
+        return this.selectedDocItems
       } catch (err) {
-        console.error('Fetch cancel history failed:', err)
-        this.cancelHistory = []
+        console.error('Fetch items failed:', err)
+        this.selectedDocItems = []
+        return []
+      } finally {
+        this.itemsLoading = false
       }
     },
 
-    async checkDependency(payload) {
-      this.dependencyMessage = ''
-
+    async fetchDependencies(id) {
       try {
-        const res = await api.post('common-cancel/dependency-check', payload)
-        const data = extractData(res)
-        if (data.canCancel === false || data.CanCancel === false) {
-          this.dependencyMessage = data.message || data.Message || 'Dependent transaction exists. Cancel or rollback dependent transaction first.'
-          return false
-        }
-        return true
+        const module = this.filters.ModuleType || 'PR'
+        const res = await commonCancelService.getDependencies(module, id)
+        this.selectedDocDependencies = unwrapData(res)
       } catch (err) {
-        this.dependencyMessage = err.response?.data?.message || 'Dependency check failed. Please try again.'
+        console.error('Fetch dependencies failed:', err)
+        this.selectedDocDependencies = []
+      }
+    },
+
+    async fetchHistory(id) {
+      this.historyLoading = true
+      try {
+        const module = this.filters.ModuleType || 'PR'
+        const res = await commonCancelService.getCancelHistory(module, id)
+        this.cancelHistory = unwrapData(res)
+      } catch (err) {
+        console.error('Fetch cancel history failed:', err)
+        this.cancelHistory = []
+      } finally {
+        this.historyLoading = false
+      }
+    },
+
+    async validateCancel(payload) {
+      try {
+        const res = await commonCancelService.validateCancel(payload)
+        const data = unwrapData(res)
+        // If data is boolean true or object with success property
+        return data === true || data?.success === true || (typeof data === 'object' && data !== null && !data.errors)
+      } catch (err) {
+        toastr.error(err.response?.data?.message || 'Validation failed')
         return false
       }
     },
 
     async cancelDocument(payload) {
       this.submitting = true
-
       try {
-        const canCancel = await this.checkDependency({
-          type: payload.type,
-          documentId: payload.documentId,
-          actionType: 'DocumentCancel',
+        // Step 1: Validate
+        const valid = await this.validateCancel({
+            moduleType: payload.moduleType,
+            id: payload.id,
+            cancelType: 'DOCUMENT',
+            itemIds: []
         })
 
-        if (!canCancel) {
-          toastr.error(this.dependencyMessage)
-          return false
-        }
+        if (!valid) return false
 
-        await api.post('common-cancel/document-cancel', payload)
-        toastr.success('Document cancelled successfully')
+        // Step 2: Cancel
+        const res = await commonCancelService.cancelDocument(payload)
+        toastr.success(res.data?.message || 'Document cancelled successfully')
         await this.fetchDocuments(this.pagination.current_page)
-        this.selectedDoc = null
         return true
       } catch (err) {
         toastr.error(err.response?.data?.message || 'Document cancel failed')
-        throw err
+        return false
       } finally {
         this.submitting = false
       }
@@ -160,35 +175,32 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
 
     async cancelItems(payload) {
       this.submitting = true
-
       try {
-        const canCancel = await this.checkDependency({
-          type: payload.type,
-          documentId: payload.documentId,
-          actionType: 'ItemCancel',
-          items: payload.items,
+        // Step 1: Validate
+        const valid = await this.validateCancel({
+            moduleType: payload.moduleType,
+            id: payload.masterId,
+            cancelType: 'ITEM',
+            itemIds: payload.items.map(x => x.detailId)
         })
 
-        if (!canCancel) {
-          toastr.error(this.dependencyMessage)
-          return false
-        }
+        if (!valid) return false
 
-        await api.post('common-cancel/item-cancel', payload)
-        toastr.success('Item cancellation saved successfully')
-        await this.fetchDetails(payload.documentId)
+        // Step 2: Cancel
+        const res = await commonCancelService.cancelItems(payload)
+        toastr.success(res.data?.message || 'Item cancellation saved successfully')
         await this.fetchDocuments(this.pagination.current_page)
         return true
       } catch (err) {
         toastr.error(err.response?.data?.message || 'Item cancel failed')
-        throw err
+        return false
       } finally {
         this.submitting = false
       }
     },
 
     resetFilters() {
-      Object.assign(this.filters, defaultFilters())
+      this.filters = defaultFilters()
     },
   },
 })

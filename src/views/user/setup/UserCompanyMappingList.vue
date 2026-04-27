@@ -1,5 +1,6 @@
 <template>
   <div class="mob">
+    <!-- Header -->
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">User-Company Mapping</h2>
       <el-tooltip content="Back to Previous Page" placement="top">
@@ -7,6 +8,7 @@
       </el-tooltip>
     </div>
 
+    <!-- Filters -->
     <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
       <el-form :inline="true" :model="store.filters" size="small" class="mapping-filter-form">
         <el-form-item label="Search" class="!mb-1">
@@ -15,33 +17,58 @@
             placeholder="User / Company / Code"
             clearable
             class="!w-52"
+            @keyup.enter="handleSearch"
           />
         </el-form-item>
 
+        <el-form-item label="Company" class="!mb-1">
+          <el-select
+            v-model="store.filters.CompanyId"
+            placeholder="Select Company"
+            clearable
+            filterable
+            class="!w-52"
+            @change="handleSearch"
+          >
+            <el-option
+              v-for="c in store.allCompanies"
+              :key="c.id"
+              :label="c.name"
+              :value="c.id"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Status" class="!mb-1">
+          <el-select v-model="store.filters.IsActive" placeholder="All Status" clearable class="!w-32" @change="handleSearch">
+            <el-option label="All" :value="null" />
+            <el-option label="Active" :value="true" />
+            <el-option label="Inactive" :value="false" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="Sort By" class="!mb-1">
-          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
-            <el-option label="User Name" value="userName" />
-            <el-option label="Company Name" value="companyName" />
-            <el-option label="Company Code" value="companyCode" />
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44" @change="handleSearch">
+            <el-option label="User Name" value="UserName" />
+            <el-option label="Company Count" value="CompanyCount" />
           </el-select>
         </el-form-item>
 
         <el-form-item label="Order" class="!mb-1">
-          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28" @change="handleSearch">
             <el-option label="Ascending" value="asc" />
             <el-option label="Descending" value="desc" />
           </el-select>
         </el-form-item>
 
         <el-form-item class="!mb-1">
-          <el-tooltip content="Clear All Filters" placement="top">
-            <el-button
-              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
-              @click="resetFilters"
-            >
-              Reset
-            </el-button>
-          </el-tooltip>
+          <el-button type="primary" class="font-bold px-4" @click="handleSearch" :loading="store.loading">Search</el-button>
+          <el-button
+            class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+            @click="resetFilters"
+          >
+            Reset
+          </el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -51,41 +78,45 @@
       <table class="mapping-list-table min-w-full table-fixed border-collapse">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[80px] text-center border-gray-100">SL</th>
-            <th class="th border-gray-100">Username</th>
-            <th class="th border-gray-100">Company Name</th>
-            <th class="th w-[170px] text-center border-gray-100">Company Code</th>
-            <th class="th w-[130px] text-center border-gray-100">Action</th>
+            <th class="th w-[70px] text-center border-gray-100">SL</th>
+            <th class="th border-gray-100">User Name</th>
+            <th class="th w-[180px] text-center border-gray-100">Assigned Companies</th>
+            <th class="th w-[120px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in filteredMappings" :key="row.id || `${row.userId}-${row.companyId}-${index}`" class="mapping-table-row">
+          <tr v-for="(row, index) in store.mappings" :key="row.userId" class="mapping-table-row">
             <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
-            <td class="td font-semibold text-slate-800">{{ row.userName || 'N/A' }}</td>
-            <td class="td">{{ row.companyName || 'N/A' }}</td>
-            <td class="td text-center">
-              <span class="mapping-table-chip font-mono text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                {{ row.companyCode || '-' }}
-              </span>
+            <td class="td font-bold text-slate-800 whitespace-normal break-words leading-snug">
+              {{ row.userName || 'N/A' }}
             </td>
             <td class="td text-center">
-              <el-tooltip content="Assign Companies" placement="top">
-                <button
-                  type="button"
-                  @click="openMappingModal(row)"
-                  class="action-btn px-3 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] rounded text-xs font-semibold hover:bg-opacity-90 transition-all font-bold"
-                >
-                  Assign
-                </button>
-              </el-tooltip>
+              <el-button 
+                v-if="row.companies?.length > 0"
+                size="small"
+                class="!bg-blue-50 !text-blue-700 !border-blue-200 hover:!bg-blue-100 font-bold px-4 rounded-full"
+                @click="openViewModal(row)"
+              >
+                {{ row.companies.length }} Companies
+              </el-button>
+              <span v-else class="text-gray-400 italic text-[11px]">No companies</span>
+            </td>
+            <td class="td text-center">
+              <el-button 
+                size="small"
+                class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 shadow-sm font-bold"
+                @click="openMappingModal(row)"
+              >
+                Assign
+              </el-button>
             </td>
           </tr>
 
-          <tr v-if="!store.loading && filteredMappings.length === 0">
-            <td colspan="5" class="td text-center text-gray-500 py-6">
+          <tr v-if="!store.loading && store.mappings.length === 0">
+            <td colspan="5" class="td text-center text-gray-500 py-10 italic">
               No user-company mappings found.
             </td>
           </tr>
@@ -94,74 +125,124 @@
     </div>
 
     <!-- Mobile Card View -->
-    <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in filteredMappings" :key="'card-'+(row.id || `${row.userId}-${row.companyId}-${index}`)"
+    <div v-loading="store.loading" class="md:hidden mt-4 space-y-4 pb-20">
+      <div v-for="(row, index) in store.mappings" :key="'card-'+row.userId"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
-          <el-tag
-            type="success"
-            effect="light"
-            round
-            size="small"
-            class="cursor-pointer font-bold"
-            @click="openMappingModal(row)"
+          <span 
+            class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 cursor-pointer"
+            @click="openViewModal(row)"
           >
-            {{ row.companyCode || '-' }}
-          </el-tag>
+            {{ row.companies?.length || 0 }} Companies
+          </span>
         </div>
         
-        <div class="flex flex-col">
-            <h3 class="font-bold text-gray-800 text-lg">{{ row.userName || 'N/A' }}</h3>
-            <span class="text-sm font-mono text-gray-500">Company: {{ row.companyName || 'N/A' }}</span>
+        <div class="flex flex-col cursor-pointer" @click="openViewModal(row)">
+            <h3 class="font-bold text-gray-800 text-lg leading-tight">{{ row.userName || 'N/A' }}</h3>
+            <div class="flex flex-wrap gap-1 mt-2">
+              <span 
+                v-for="c in row.companies" 
+                :key="'card-c-'+c.companyId"
+                class="text-[9px] font-bold bg-gray-50 text-gray-600 px-1.5 py-0.5 rounded border border-gray-200"
+              >
+                {{ c.companyName }}
+              </span>
+            </div>
         </div>
 
         <div class="mt-2 flex justify-end">
           <el-button 
             size="small"
-            class="border-none font-bold shadow-sm"
-            style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+            class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold shadow-sm"
             @click="openMappingModal(row)"
           >
             Assign
           </el-button>
         </div>
       </div>
-      <div v-if="!store.loading && filteredMappings.length === 0" class="text-center text-gray-500 py-6">
-        No user-company mappings found.
+      <div v-if="!store.loading && store.mappings.length === 0" class="text-center text-gray-500 py-10 italic">
+        No mappings found.
       </div>
     </div>
 
     <!-- Pagination -->
-    <div v-if="store.pagination.total > 0" class="mt-4 flex justify-end">
+    <div v-if="store.pagination.total > 0" class="mt-4 flex justify-end pb-4">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
         :total="store.pagination.total"
         :page-size="store.pagination.per_page"
         :page-sizes="[10, 25, 50, 100]"
-        @size-change="onPageSizeChange"
         :current-page="store.pagination.current_page"
-        @current-change="store.goToPage"
+        @size-change="onPageSizeChange"
+        @current-change="onPageChange"
       />
     </div>
+
+    <!-- View Companies Modal -->
+    <el-dialog
+      v-model="isViewModalOpen"
+      width="95%"
+      :style="{ maxWidth: '600px' }"
+      class="item-dialog !rounded-xl"
+      destroy-on-close
+    >
+      <template #header>
+        <div class="flex flex-col">
+          <span class="text-lg font-bold text-gray-800">Assigned Companies</span>
+          <span class="text-xs text-gray-500">List of companies assigned to {{ currentUser?.userName }}</span>
+        </div>
+      </template>
+
+      <div class="bg-white rounded-lg border border-blue-100 overflow-hidden">
+        <table class="mapping-list-table min-w-full table-fixed border-collapse">
+          <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
+            <tr>
+              <th class="th w-[60px] text-center border-gray-100">SL</th>
+              <th class="th border-gray-100">Company Name</th>
+              <th class="th w-[120px] text-center border-gray-100">Code</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(c, idx) in currentUser?.companies" :key="c.companyId" class="mapping-table-row">
+              <td class="td text-center font-semibold text-gray-500">{{ idx + 1 }}</td>
+              <td class="td font-medium text-gray-700">{{ c.companyName }}</td>
+              <td class="td text-center">
+                <span class="text-[10px] font-bold bg-gray-50 px-2 py-0.5 rounded border border-gray-100 text-gray-600">
+                  {{ c.companyCode || '-' }}
+                </span>
+              </td>
+            </tr>
+            <tr v-if="!currentUser?.companies || currentUser.companies.length === 0">
+              <td colspan="3" class="td text-center py-6 text-gray-400 italic">No companies assigned</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <template #footer>
+        <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="isViewModalOpen = false">Close</el-button>
+      </template>
+    </el-dialog>
 
     <!-- Mapping Modal -->
     <el-dialog
       v-model="isModalOpen"
       width="95%"
-      :style="{ maxWidth: '900px' }"
-      class="item-dialog !rounded-2xl overflow-hidden"
+      :style="{ maxWidth: '800px' }"
+      class="item-dialog !rounded-xl"
+      :close-on-click-modal="false"
       destroy-on-close
     >
       <template #header>
-        <div class="flex flex-col px-2">
-          <span class="text-xl font-bold text-gray-800">Assign Companies to {{ currentUser?.name }}</span>
-          <span class="text-sm text-gray-500">Select the companies this user should have access to</span>
+        <div class="flex flex-col">
+          <span class="text-lg font-bold text-gray-800">Assign Companies to {{ currentUser?.userName }}</span>
+          <span class="text-xs text-gray-500">Select the companies this user can access</span>
         </div>
       </template>
 
-      <div class="px-2">
+      <div v-loading="store.loading">
         <div class="form-card">
           <!-- Search & Select All -->
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
@@ -176,53 +257,67 @@
               </template>
             </el-input>
 
-            <div class="flex items-center justify-between gap-4 w-full md:w-auto">
-              <span class="text-sm font-semibold text-blue-800 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+            <div class="flex items-center gap-4">
+              <span class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
                 Selected: {{ selectedCompanyIds.length }}
               </span>
               <el-checkbox
                 v-model="isAllSelected"
                 label="Select All"
-                border
-                class="!mr-0"
+                class="!mr-0 font-bold"
               />
             </div>
           </div>
 
-          <!-- Checkbox Grid -->
-          <div class="bg-white rounded-xl p-6 border border-blue-100 min-h-[350px] overflow-y-auto max-h-[500px]">
-            <div v-if="filteredCompanies.length === 0" class="text-center py-12 text-gray-400">
-              No companies found matching your search.
-            </div>
-            <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-y-3 gap-x-6">
-              <el-checkbox
-                v-for="company in filteredCompanies"
-                :key="company.id"
-                v-model="selectedCompanyIds"
-                :label="company.id"
-                class="!mr-0 !flex items-center"
-              >
-                <span class="truncate text-gray-700 font-medium" :title="company.name">{{ company.name }}</span>
-              </el-checkbox>
+          <!-- Company Table -->
+          <div class="bg-white rounded-lg border border-blue-100 overflow-hidden">
+            <div class="max-h-[450px] overflow-y-auto">
+              <table class="mapping-list-table min-w-full table-fixed border-collapse">
+                <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black sticky top-0 z-20">
+                  <tr>
+                    <th class="th w-[50px] text-center border-gray-100">SL</th>
+                    <th class="th w-[50px] text-center border-gray-100">
+                      <el-checkbox v-model="isAllSelected" class="!h-auto" />
+                    </th>
+                    <th class="th border-gray-100">Company Name</th>
+                    <th class="th w-[150px] text-center border-gray-100">Code</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(company, index) in filteredCompanies" :key="company.id" class="mapping-table-row">
+                    <td class="td text-center text-gray-500 font-semibold">{{ index + 1 }}</td>
+                    <td class="td text-center">
+                      <el-checkbox v-model="selectedCompanyIds" :label="company.id" class="!h-auto !mr-0" />
+                    </td>
+                    <td class="td font-medium text-gray-700">{{ company.name }}</td>
+                    <td class="td text-center">
+                      <span class="text-[10px] font-bold bg-gray-50 px-2 py-0.5 rounded border border-gray-100 text-gray-600">
+                        {{ company.code || '-' }}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr v-if="filteredCompanies.length === 0">
+                    <td colspan="4" class="td text-center py-10 text-gray-400 italic">
+                      No companies match your search.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
       </div>
 
       <template #footer>
-        <div class="flex justify-end gap-3 px-2">
-          <el-tooltip content="Discard and Close" placement="top">
-            <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
-          </el-tooltip>
-          <el-tooltip content="Save Mapping Changes" placement="top">
-            <el-button
-              :loading="saving"
-              @click="handleSave"
-              class="!px-10 font-bold !bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 shadow-sm"
-            >
-              Save Mapping
-            </el-button>
-          </el-tooltip>
+        <div class="flex justify-end gap-2">
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
+          <el-button
+            :loading="store.saving"
+            @click="handleSave"
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm"
+          >
+            Save Mapping
+          </el-button>
         </div>
       </template>
     </el-dialog>
@@ -230,43 +325,60 @@
 </template>
 
 <script setup>
-import { ref, computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useUserCompanyMappingStore } from '@/stores/user/setup/userCompanyMappingStore'
 import { Search } from '@element-plus/icons-vue'
 
 const store = useUserCompanyMappingStore()
 const isModalOpen = ref(false)
+const isViewModalOpen = ref(false)
 const currentUser = ref(null)
 const searchQuery = ref('')
 const selectedCompanyIds = ref([])
-const saving = ref(false)
-let liveSearchTimer = null
-let suppressNextFilterFetch = false
 
 onMounted(() => {
-  store.fetchUsersWithMappingCount()
+  handleSearch()
+  store.fetchAllCompanies()
 })
 
-onBeforeUnmount(() => {
-  clearTimeout(liveSearchTimer)
-})
+const handleSearch = () => {
+  store.fetchMappings(1)
+}
+
+const resetFilters = () => {
+  store.resetFilters()
+  handleSearch()
+}
+
+const onPageChange = (page) => {
+  store.fetchMappings(page)
+}
+
+const onPageSizeChange = (size) => {
+  store.pagination.per_page = size
+  handleSearch()
+}
+
+const openViewModal = (user) => {
+  currentUser.value = user
+  isViewModalOpen.value = true
+}
 
 const openMappingModal = async (user) => {
-  const userId = user.userId ?? user.id
-  currentUser.value = {
-    id: userId,
-    name: user.userName || user.name || user.username || 'N/A',
-  }
+  currentUser.value = user
   searchQuery.value = ''
-  await store.fetchAssignedCompanies(userId)
-  selectedCompanyIds.value = [...store.assignedCompanyIds]
+  const assignedIds = await store.fetchAssignedCompanies(user.userId)
+  selectedCompanyIds.value = assignedIds || []
   isModalOpen.value = true
 }
 
 const filteredCompanies = computed(() => {
   if (!searchQuery.value) return store.allCompanies
   const query = searchQuery.value.toLowerCase()
-  return store.allCompanies.filter(c => c.name.toLowerCase().includes(query))
+  return store.allCompanies.filter(c => 
+    c.name.toLowerCase().includes(query) || 
+    (c.code && c.code.toLowerCase().includes(query))
+  )
 })
 
 const isAllSelected = computed({
@@ -285,75 +397,12 @@ const isAllSelected = computed({
   }
 })
 
-const filteredMappings = computed(() => {
-  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
-  const sortColumn = store.filters.SortColumn
-  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
-
-  let rows = [...(store.mappings || [])]
-
-  if (search) {
-    rows = rows.filter((row) => {
-      return [
-        row.userName,
-        row.companyName,
-        row.companyCode,
-      ].some((value) => String(value ?? '').toLowerCase().includes(search))
-    })
-  }
-
-  if (sortColumn && sortDirection) {
-    rows.sort((a, b) => {
-      const result = String(a?.[sortColumn] ?? '').localeCompare(String(b?.[sortColumn] ?? ''), undefined, {
-        numeric: true,
-        sensitivity: 'base',
-      })
-
-      return sortDirection === 'desc' ? -result : result
-    })
-  }
-
-  return rows
-})
-
 const handleSave = async () => {
-  saving.value = true
-  try {
-    await store.updateUserCompanies(currentUser.value.id, selectedCompanyIds.value)
+  const success = await store.assignCompanies(currentUser.value.userId, selectedCompanyIds.value)
+  if (success) {
     isModalOpen.value = false
-  } catch (err) {
-    console.error(err)
-  } finally {
-    saving.value = false
   }
 }
-
-const resetFilters = () => {
-  suppressNextFilterFetch = true
-  store.resetFilters()
-  store.fetchUsersWithMappingCount(1)
-}
-
-function onPageSizeChange(size) {
-  store.pagination.per_page = size
-  store.goToPage(1)
-}
-
-watch(
-  () => ({ ...store.filters }),
-  () => {
-    if (suppressNextFilterFetch) {
-      suppressNextFilterFetch = false
-      return
-    }
-
-    clearTimeout(liveSearchTimer)
-    liveSearchTimer = setTimeout(() => {
-      store.fetchUsersWithMappingCount(1)
-    }, 350)
-  },
-  { deep: true }
-)
 </script>
 
 <style scoped>
@@ -366,7 +415,7 @@ watch(
   background: #eef5ff;
   border: 1px solid #d7e6ff;
   border-radius: 10px;
-  padding: 20px;
+  padding: 16px;
 }
 
 .mapping-filter-form :deep(.el-form-item) {
@@ -396,19 +445,9 @@ watch(
   line-height: 1.4;
 }
 
-.mapping-list-table .th,
-.mapping-list-table .td,
-.mapping-list-table .mapping-table-chip,
-.mapping-list-table .action-btn,
-.mapping-list-table :deep(.el-button),
-.mapping-list-table :deep(.el-icon) {
-  font-size: 12px;
-  line-height: 1.4;
-}
-
 .th {
   border: 1px solid #e2e8f0;
-  padding: 5px 8px;
+  padding: 8px 10px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
   text-transform: uppercase;
@@ -421,7 +460,7 @@ watch(
 
 .td {
   border: 1px solid #f1f5f9;
-  padding: 4px 8px;
+  padding: 6px 10px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
   vertical-align: middle;
@@ -439,17 +478,7 @@ watch(
   background-color: #eff6ff;
 }
 
-.action-btn {
-  border: none !important;
-  border-radius: 6px !important;
-  font-weight: 800 !important;
-}
-
 :deep(.el-checkbox__label) {
-  @apply text-gray-700 font-medium whitespace-nowrap overflow-hidden text-ellipsis;
-}
-
-:deep(.el-checkbox.is-checked .el-checkbox__label) {
-  @apply text-blue-600;
+  @apply text-gray-700 font-medium;
 }
 </style>

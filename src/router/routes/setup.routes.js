@@ -10,6 +10,17 @@ export default [
       action: 'readOnly'
     },
   },
+  {
+    path: '/setup/approval/approval-processes',
+    name: 'ApprovalProcessList',
+    component: () => import('../../views/setup/approval/ApprovalProcessList.vue'),
+    meta: {
+      title: 'Approval Processes - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'approvalToolStripMenuItem',
+      action: 'readOnly'
+    },
+  },
    {
     path: '/approval-test',
     name: 'approvalTest',
@@ -324,6 +335,36 @@ export default [
       title: 'AnF Cost Center List - Aman Group Ltd.',
       requiresAuth: true,
       permission: 'costCenterToolStripMenuItem',
+    },
+  },
+  {
+    path: '/setup/approval/process-levels',
+    name: 'ApprovalProcessLevelList',
+    component: () => import('../../views/setup/approval/ApprovalProcessLevelList.vue'),
+    meta: {
+      title: 'Approval Process Levels - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'approvalToolStripMenuItem',
+    },
+  },
+  {
+    path: '/setup/approval/stages',
+    name: 'ApprovalStageList',
+    component: () => import('../../views/setup/approval/ApprovalStageList.vue'),
+    meta: {
+      title: 'Approval Stages - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'approvalToolStripMenuItem',
+    },
+  },
+  {
+    path: '/setup/approval/unified-setup',
+    name: 'ApprovalUnifiedSetup',
+    component: () => import('../../views/setup/approval/ApprovalUnifiedSetup.vue'),
+    meta: {
+      title: 'Approval Unified Setup - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'approvalToolStripMenuItem',
     },
   },
 ]

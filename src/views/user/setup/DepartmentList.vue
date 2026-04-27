@@ -21,7 +21,7 @@
 
     <!-- Filter -->
     <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
-      <el-form :inline="true" :model="store.filters" size="small">
+      <el-form :inline="true" :model="store.filters" size="small" class="department-filter-form">
         <el-form-item label="Search" class="!mb-1">
           <el-input
             v-model="store.filters.SearchTerm"
@@ -61,23 +61,24 @@
 
     <!-- Table -->
     <!-- Table Desktop -->
-    <div v-loading="store.loading" class="hidden md:block mt-2">
-      <table class="min-w-full table-fixed border-collapse">
+    <div v-loading="store.loading" class="department-table-shell hidden md:block mt-2">
+      <table class="department-list-table min-w-full table-fixed border-collapse">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[70px] text-center">SL</th>
-            <th v-for="f in departmentFields" :key="f.key" class="th">{{ f.label }}</th>
-            <th class="th w-[120px] text-center">Action</th>
+            <th class="th w-[70px] text-center border-gray-100">SL</th>
+            <th v-for="f in departmentFields" :key="f.key" class="th border-gray-100" :class="f.width ? `w-[${f.width}px]` : ''">{{ f.label }}</th>
+            <th class="th w-[130px] text-center border-gray-100">Company Count</th>
+            <th class="th w-[240px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in filteredDepartments" :key="row.id" class="hover:bg-gray-50">
+          <tr v-for="(row, index) in filteredDepartments" :key="row.id" class="department-table-row">
             <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in departmentFields" :key="f.key" class="td">
+            <td v-for="f in departmentFields" :key="f.key" class="td whitespace-normal break-words leading-snug">
               <!-- Status -->
               <template v-if="f.key === 'status'">
                 <span
@@ -96,13 +97,37 @@
               </template>
             </td>
 
-            <td class="td text-center" v-can="'costCenterToolStripMenuItem'">
-              <el-button size="small" class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none font-bold" @click="openModal(row)">Edit</el-button>
+            <td class="td text-center">
+              <span class="font-bold text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                {{ row.companyCount || row.companies?.length || 0 }}
+              </span>
+            </td>
+
+            <td class="td text-center space-x-2">
+              <el-tooltip content="Assign Companies to this Department" placement="top">
+                <el-button 
+                  size="small" 
+                  class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold" 
+                  @click="openAssignModal(row)"
+                >
+                  Assign Company
+                </el-button>
+              </el-tooltip>
+              
+              <el-tooltip content="Edit Department" placement="top">
+                <el-button 
+                  size="small" 
+                  class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none font-bold" 
+                  @click="openModal(row)"
+                >
+                  Edit
+                </el-button>
+              </el-tooltip>
             </td>
           </tr>
 
           <tr v-if="!store.loading && filteredDepartments.length === 0">
-            <td :colspan="departmentFields.length + 2" class="td text-center text-gray-500 py-6">
+            <td colspan="5" class="td text-center text-gray-500 py-10 italic">
               No departments found.
             </td>
           </tr>
@@ -111,39 +136,50 @@
     </div>
 
     <!-- Mobile Card View -->
-    <div class="md:hidden mt-6 space-y-4 pb-20">
+    <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
       <div v-for="(row, index) in filteredDepartments" :key="'card-'+row.id"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
-          <span :class="String(row?.status) === '1' ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
-            {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
-          </span>
+          <div class="flex gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">
+              {{ row.companyCount || 0 }} Cos
+            </span>
+            <span :class="String(row?.status) === '1' ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700'">
+              {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
         </div>
         
         <div class="flex flex-col">
-            <h3 class="font-bold text-gray-800 text-lg">{{ row?.name }}</h3>
-            <span class="text-sm font-mono text-gray-500">Short Name: {{ row?.shortName || 'N/A' }}</span>
+            <h3 class="font-bold text-gray-800 text-lg leading-tight">{{ row?.name }}</h3>
+            <span class="text-xs font-mono text-gray-500">Short Name: {{ row?.shortName || 'N/A' }}</span>
         </div>
 
-        <div class="mt-2 flex justify-end" v-can="'user-edit'">
+        <div class="mt-2 flex justify-end gap-2">
           <el-button 
             size="small"
-            class="border-none font-bold shadow-sm"
-            style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+            class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none font-bold shadow-sm"
+            @click="openAssignModal(row)"
+          >
+            Assign
+          </el-button>
+          <el-button 
+            size="small"
+            class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none font-bold shadow-sm"
             @click="openModal(row)"
           >
             Edit
           </el-button>
         </div>
       </div>
-      <div v-if="!store.loading && filteredDepartments.length === 0" class="text-center text-gray-500 py-6">
+      <div v-if="!store.loading && filteredDepartments.length === 0" class="text-center text-gray-500 py-10 italic">
         No departments found.
       </div>
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
+    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end pb-4">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
@@ -156,14 +192,15 @@
       />
     </div>
 
-    <!-- MODAL -->
+    <!-- MAIN MODAL (Add/Edit) -->
     <el-dialog
       :title="isEdit ? 'Edit Department' : 'Add Department'"
       v-model="isModalOpen"
       width="95%"
-      :style="{ maxWidth: '760px' }"
-      class="department-dialog"
+      :style="{ maxWidth: '500px' }"
+      class="department-dialog !rounded-xl"
       :close-on-click-modal="false"
+      destroy-on-close
       @close="handleDialogClose"
     >
       <el-form
@@ -175,33 +212,131 @@
         class="department-form"
       >
         <div class="form-card">
-          <el-row :gutter="16">
-            <el-col :xs="24" :md="24">
-              <el-form-item label="Name" prop="name">
-                <el-input v-model="form.name" placeholder="Enter department name" />
-              </el-form-item>
-                <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
+          <el-form-item label="Name" prop="name">
+            <el-input v-model="form.name" placeholder="Enter department name" />
+          </el-form-item>
+          <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
 
-              <el-form-item label="Short Name" prop="shortName">
-                <el-input v-model="form.shortName" placeholder="e.g. Short name" />
-              </el-form-item>
-<!-- 
-              <el-form-item label="Status" prop="status">
-                <el-select v-model="form.status" placeholder="Select status" class="w-full">
-                  <el-option label="Active" value="1" />
-                  <el-option label="Inactive" value="0" />
-                </el-select>
-              </el-form-item> -->
-            </el-col>
-          </el-row>
+          <el-form-item label="Short Name" prop="shortName">
+            <el-input v-model="form.shortName" placeholder="e.g. DPT" />
+          </el-form-item>
         </div>
       </el-form>
 
       <template #footer>
-        <el-button class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
-        <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveDepartment" :loading="saving">
-          {{ isEdit ? 'Update' : 'Save' }}
-        </el-button>
+        <div class="flex justify-end gap-2">
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
+          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveDepartment" :loading="saving">
+            {{ isEdit ? 'Update' : 'Save' }}
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- ASSIGN COMPANY MODAL -->
+    <el-dialog
+      v-model="assignModalOpen"
+      width="95%"
+      :style="{ maxWidth: '800px' }"
+      class="item-dialog !rounded-xl"
+      :close-on-click-modal="false"
+      destroy-on-close
+    >
+      <template #header>
+        <div class="flex flex-col">
+          <span class="text-lg font-bold text-gray-800">Assign Companies to Department: {{ selectedDepartment?.name }}</span>
+          <span class="text-xs text-gray-500">Select the companies that belong to this department</span>
+        </div>
+      </template>
+
+      <div v-loading="assignLoading">
+        <div class="form-card">
+          <!-- Search & Select All -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            <el-input
+              v-model="companySearch"
+              placeholder="Search companies..."
+              clearable
+              class="w-full md:!w-64"
+            >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
+            </el-input>
+
+            <div class="flex items-center gap-4">
+              <span class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                Selected: {{ selectedCompanyIds.length }}
+              </span>
+              <el-checkbox
+                v-model="isAllSelected"
+                label="Select All Active"
+                class="!mr-0 font-bold"
+              />
+            </div>
+          </div>
+
+          <!-- Company Table -->
+          <div class="bg-white rounded-lg border border-blue-100 overflow-hidden">
+            <div class="max-h-[400px] overflow-y-auto">
+              <table class="mapping-list-table min-w-full table-fixed border-collapse">
+                <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black sticky top-0 z-20">
+                  <tr>
+                    <th class="th w-[50px] text-center border-gray-100">SL</th>
+                    <th class="th w-[50px] text-center border-gray-100">
+                      <el-checkbox v-model="isAllSelected" class="!h-auto" />
+                    </th>
+                    <th class="th border-gray-100">Company Name</th>
+                    <th class="th w-[150px] text-center border-gray-100">Code</th>
+                    <th class="th w-[100px] text-center border-gray-100">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(company, index) in filteredCompanies" :key="company.id" class="mapping-table-row" :class="!company.isActive ? 'opacity-60 bg-gray-50' : ''">
+                    <td class="td text-center text-gray-500 font-semibold">{{ index + 1 }}</td>
+                    <td class="td text-center">
+                      <el-checkbox 
+                        v-model="selectedCompanyIds" 
+                        :label="company.id" 
+                        class="!h-auto !mr-0"
+                        :disabled="!company.isActive"
+                      />
+                    </td>
+                    <td class="td font-medium text-gray-700" :class="!company.isActive ? 'italic' : ''">{{ company.name }}</td>
+                    <td class="td text-center">
+                      <span class="text-[10px] font-bold bg-gray-50 px-2 py-0.5 rounded border border-gray-100 text-gray-600">
+                        {{ company.code || '-' }}
+                      </span>
+                    </td>
+                    <td class="td text-center">
+                      <span :class="company.isActive ? 'text-green-600' : 'text-red-500'" class="text-[10px] font-bold uppercase">
+                        {{ company.isActive ? 'Active' : 'Inactive' }}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr v-if="filteredCompanies.length === 0">
+                    <td colspan="5" class="td text-center py-10 text-gray-400 italic">
+                      No companies match your search.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="assignModalOpen = false">Cancel</el-button>
+          <el-button
+            :loading="store.submitting"
+            @click="handleAssignSave"
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm"
+          >
+            Save Assignment
+          </el-button>
+        </div>
       </template>
     </el-dialog>
 
@@ -222,19 +357,29 @@
 
 <script setup>
 import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { useUserCompanyMappingStore } from '@/stores/user/setup/userCompanyMappingStore'
 import { issueReturnRules } from '@/validation/Rules'
+import { Search } from '@element-plus/icons-vue'
 
 const store = useDepartmentStore()
+const companyStore = useUserCompanyMappingStore()
 const title = 'Department'
 
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const rules = issueReturnRules
-
 const formRef = ref()
+
+// Assign Company States
+const assignModalOpen = ref(false)
+const selectedDepartment = ref(null)
+const selectedCompanyIds = ref([])
+const companySearch = ref('')
+const assignLoading = ref(false)
+
 let liveSearchTimer = null
 let suppressNextFilterFetch = false
 
@@ -242,17 +387,11 @@ const form = reactive({
   id: null,
   name: '',
   shortName: '',
- // status: '1',
 })
-
-// const rules = {
-//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-// }
 
 const departmentFields = [
   { key: 'name', label: 'Name' },
   { key: 'shortName', label: 'Short Name' },
-  //{ key: 'status', label: 'Status' },
 ]
 
 const filteredDepartments = computed(() => {
@@ -267,20 +406,18 @@ const filteredDepartments = computed(() => {
       return [
         row.name,
         row.shortName,
-        String(row.status) === '1' ? 'active' : 'inactive',
       ].some((value) => String(value ?? '').toLowerCase().includes(search))
     })
   }
 
   if (sortColumn && sortDirection) {
     rows.sort((a, b) => {
-      const aValue = sortColumn === 'sl' ? (a.id ?? '') : a?.[sortColumn]
-      const bValue = sortColumn === 'sl' ? (b.id ?? '') : b?.[sortColumn]
+      const aValue = a?.[sortColumn]
+      const bValue = b?.[sortColumn]
       const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
         numeric: true,
         sensitivity: 'base',
       })
-
       return sortDirection === 'desc' ? -result : result
     })
   }
@@ -288,30 +425,39 @@ const filteredDepartments = computed(() => {
   return rows
 })
 
-function isSorted(column) {
-  return store.filters.SortColumn === column && !!store.filters.SortDirection
-}
+// Company Filtering & Selection
+const filteredCompanies = computed(() => {
+  const all = companyStore.allCompanies || []
+  if (!companySearch.value) return all
+  const q = companySearch.value.toLowerCase()
+  return all.filter(c => 
+    c.name.toLowerCase().includes(q) || 
+    (c.code && c.code.toLowerCase().includes(q))
+  )
+})
 
-function getSortIcon(column) {
-  if (store.filters.SortColumn !== column) return '↕'
-  return store.filters.SortDirection === 'desc' ? '↓' : '↑'
-}
-
-function toggleSort(column) {
-  if (store.filters.SortColumn !== column) {
-    store.filters.SortColumn = column
-    store.filters.SortDirection = 'asc'
-    return
+const isAllSelected = computed({
+  get: () => {
+    const active = filteredCompanies.value.filter(c => c.isActive)
+    if (active.length === 0) return false
+    return active.every(c => selectedCompanyIds.value.includes(c.id))
+  },
+  set: (val) => {
+    const activeIds = filteredCompanies.value.filter(c => c.isActive).map(c => c.id)
+    if (val) {
+      const newIds = activeIds.filter(id => !selectedCompanyIds.value.includes(id))
+      selectedCompanyIds.value = [...selectedCompanyIds.value, ...newIds]
+    } else {
+      selectedCompanyIds.value = selectedCompanyIds.value.filter(id => !activeIds.includes(id))
+    }
   }
+})
 
-  store.filters.SortDirection = store.filters.SortDirection === 'asc' ? 'desc' : 'asc'
-}
-
+// Handlers
 function resetForm() {
   form.id = null
   form.name = ''
   form.shortName  = ''
- // form.status = '1'
   formRef.value?.clearValidate?.()
 }
 
@@ -322,18 +468,56 @@ function handleDialogClose() {
 
 function openModal(item = null) {
   resetForm()
-
   if (item) {
     isEdit.value = true
     form.id = item.id ?? null
     form.name = item.name ?? ''
     form.shortName = item.shortName ?? ''
-    //form.status = String(item.status ?? '1')
   } else {
     isEdit.value = false
   }
-
   isModalOpen.value = true
+}
+
+async function openAssignModal(dept) {
+  selectedDepartment.value = dept
+  companySearch.value = ''
+  assignLoading.value = true
+  assignModalOpen.value = true
+  
+  try {
+    if (companyStore.allCompanies.length === 0) {
+      await companyStore.fetchAllCompanies()
+    }
+    const assignedIds = await store.getAssignedCompanyIds(dept.id)
+    selectedCompanyIds.value = assignedIds || []
+  } finally {
+    assignLoading.value = false
+  }
+}
+
+async function handleAssignSave() {
+  if (!selectedDepartment.value) return
+
+  if (selectedCompanyIds.value.length === 0) {
+    try {
+      await ElMessageBox.confirm(
+        'No companies selected. This will remove all existing company assignments for this department. Continue?',
+        'Warning',
+        { confirmButtonText: 'Yes, Save Empty', cancelButtonText: 'Cancel', type: 'warning' }
+      )
+    } catch { return }
+  }
+
+  const payload = {
+    departmentId: selectedDepartment.value.id,
+    companyIds: selectedCompanyIds.value
+  }
+
+  const success = await store.syncDepartmentCompanies(payload)
+  if (success) {
+    assignModalOpen.value = false
+  }
 }
 
 function onPageChange(page) {
@@ -353,7 +537,6 @@ async function resetFilters() {
 
 async function saveDepartment() {
   if (!formRef.value) return
-
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
@@ -363,7 +546,6 @@ async function saveDepartment() {
       id: form.id,
       name: form.name,
       shortName: form.shortName,
-      //status: form.status,
     }
 
     if (isEdit.value) {
@@ -399,7 +581,6 @@ watch(
       suppressNextFilterFetch = false
       return
     }
-
     clearTimeout(liveSearchTimer)
     liveSearchTimer = setTimeout(() => {
       store.fetchDepartments(1)
@@ -410,6 +591,11 @@ watch(
 </script>
 
 <style scoped>
+.item-dialog :deep(.el-dialog__body) {
+  padding-top: 8px;
+  padding-bottom: 20px;
+}
+
 .department-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
 }
@@ -418,7 +604,7 @@ watch(
   background: #eef5ff;
   border: 1px solid #d7e6ff;
   border-radius: 10px;
-  padding: 14px;
+  padding: 16px;
 }
 
 .department-form :deep(.el-form-item) {
@@ -442,33 +628,14 @@ watch(
 
 .department-list-table {
   width: 100%;
-  min-width: 760px;
+  min-width: 900px;
   font-size: 12px;
   line-height: 1.4;
-}
-
-.department-list-table .th,
-.department-list-table .td,
-.department-list-table .department-table-chip,
-.department-list-table :deep(.el-button),
-.department-list-table :deep(.el-icon) {
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.department-filter-form :deep(.el-form-item) {
-  margin-right: 8px;
-}
-
-.department-filter-form :deep(.el-form-item__label) {
-  padding-right: 6px;
-  font-size: 12px;
-  font-weight: 600;
 }
 
 .th {
   border: 1px solid #e2e8f0;
-  padding: 5px 8px;
+  padding: 8px 10px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
   text-transform: uppercase;
@@ -481,7 +648,7 @@ watch(
 
 .td {
   border: 1px solid #f1f5f9;
-  padding: 4px 8px;
+  padding: 6px 10px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
   vertical-align: middle;
@@ -499,26 +666,16 @@ watch(
   background-color: #eff6ff;
 }
 
-.sortable-th {
-  cursor: pointer;
-  user-select: none;
-  transition: filter 0.15s ease, background-color 0.15s ease;
+.mapping-list-table {
+  width: 100%;
+  font-size: 12px;
 }
 
-.sortable-th:hover,
-.sorted-th {
-  filter: brightness(1.06);
+.mapping-table-row:hover .td {
+  background-color: #f0f7ff;
 }
 
-.sort-header {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.sort-icon {
-  font-size: 11px;
-  line-height: 1;
-  opacity: 0.9;
+:deep(.el-checkbox__label) {
+  @apply text-gray-700 font-medium;
 }
 </style>
