@@ -35,7 +35,7 @@ export const useApprovalSetupStore = defineStore("approvalSetup", {
         processLevels: [],
         settings: [], // unique transaction types
         currentUnifiedSetup: {
-            transactionTypeId: null,
+            approvalProcessId: null,
             isApprovalOn: false,
             steps: []
         }
@@ -77,13 +77,22 @@ export const useApprovalSetupStore = defineStore("approvalSetup", {
             }
         },
 
-        async fetchUnifiedSetup(transactionTypeId) {
+        async fetchUnifiedSetup(approvalProcessId) {
+            if (!approvalProcessId) {
+                this.currentUnifiedSetup = {
+                    approvalProcessId: null,
+                    isApprovalOn: false,
+                    steps: []
+                };
+                return;
+            }
+
             this.loading = true;
             try {
-                const res = await approvalSetupService.getUnifiedSetup(transactionTypeId);
+                const res = await approvalSetupService.getUnifiedSetup(approvalProcessId);
                 const data = res.data?.data || res.data;
                 this.currentUnifiedSetup = {
-                    transactionTypeId: data.transactionTypeId || transactionTypeId,
+                    approvalProcessId: data.approvalProcessId || data.transactionTypeId || approvalProcessId,
                     isApprovalOn: data.isApprovalOn || false,
                     steps: data.steps || []
                 };
@@ -97,7 +106,7 @@ export const useApprovalSetupStore = defineStore("approvalSetup", {
             try {
                 await approvalSetupService.saveUnifiedSetup(payload);
                 toastr.success("Unified setup saved successfully");
-                await this.fetchUnifiedSetup(payload.transactionTypeId);
+                await this.fetchUnifiedSetup(payload.approvalProcessId);
             } catch (err) {
                 toastr.error(err.response?.data?.message || "Failed to save setup");
                 throw err;
