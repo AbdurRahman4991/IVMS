@@ -186,7 +186,7 @@
                     @click="$router.push(`/purchase-order-edit/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Purchase Order" placement="top">
+                <!-- <el-tooltip content="Delete Purchase Order" placement="top">
                   <el-button
                     v-can:delete="'purchaseOrderTSMI'"
                     size="small"
@@ -194,7 +194,7 @@
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="handleDelete(getRowId(row))"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>

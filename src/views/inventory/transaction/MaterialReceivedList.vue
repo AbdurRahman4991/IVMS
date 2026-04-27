@@ -171,7 +171,7 @@
                     @click="$router.push(`/material-received-edit/${getRowId(row)}`)" 
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete MRR" placement="top">
+                <!-- <el-tooltip content="Delete MRR" placement="top">
                   <el-button 
                     v-can:delete="'materialReceiveReportTSMI'"
                     size="small" 
@@ -179,7 +179,7 @@
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
                     @click="handleDelete(getRowId(row))" 
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>

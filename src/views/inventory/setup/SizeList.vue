@@ -106,7 +106,7 @@
                     @click="openModal(row)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Size" placement="top">
+                <!-- <el-tooltip content="Delete Size" placement="top">
                   <el-button 
                     v-can:delete="'sizeToolStripMenuItem'"
                     size="small" 
@@ -114,7 +114,7 @@
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
                     @click="handleDelete(row.id)"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>
@@ -155,7 +155,7 @@
             >
                 Edit
             </el-button>
-            <el-button 
+            <!-- <el-button 
                 v-can:delete="'sizeToolStripMenuItem'"
                 size="small"
                 class="border-none font-bold shadow-sm"
@@ -163,7 +163,7 @@
                 @click="handleDelete(row.id)"
             >
             Delete
-            </el-button>
+            </el-button> -->
         </div>
       </div>
 

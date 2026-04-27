@@ -141,7 +141,7 @@
                     @click="$router.push(`/quality-control-edit/${getRowId(row)}`)" 
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete QC" placement="top" v-if="!isApproved(row)">
+                <!-- <el-tooltip content="Delete QC" placement="top" v-if="!isApproved(row)">
                   <el-button 
                     v-can:delete="'qualityControlToolStripMenuItem'"
                     size="small" 
@@ -149,7 +149,7 @@
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
                     @click="handleDelete(getRowId(row))" 
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>

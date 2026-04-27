@@ -115,7 +115,7 @@
                     @click="openModal(row, 'edit')"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Module" placement="top">
+                <!-- <el-tooltip content="Delete Module" placement="top">
                   <el-button 
                     v-can="'usersPermissionToolStripMenuItem'"
                     size="small" 
@@ -123,7 +123,7 @@
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
                     @click="confirmDelete(row.id)"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>
