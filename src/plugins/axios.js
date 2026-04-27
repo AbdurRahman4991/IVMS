@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: 'https://cemmarket.amangroupbd.com:5086/api/v1',
+    baseURL: 'http://localhost:5086/api/v1',
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
