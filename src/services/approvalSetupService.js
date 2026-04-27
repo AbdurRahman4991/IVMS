@@ -32,8 +32,8 @@ export const approvalSetupService = {
   },
 
   // Unified Setup
-  getUnifiedSetup(transactionTypeId) {
-    return api.get(`setup/approval-setup/unified-setup/${transactionTypeId}`);
+  getUnifiedSetup(approvalProcessId) {
+    return api.get(`setup/approval-setup/unified-setup/${approvalProcessId}`);
   },
   saveUnifiedSetup(data) {
     return api.post('setup/approval-setup/unified-setup', data);

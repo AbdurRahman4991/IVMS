@@ -106,7 +106,6 @@ import { ref, onMounted } from 'vue'
 import { useApprovalSetupStore } from '@/stores/approvalSetupStore'
 import { useApprovalProcessStore } from '@/stores/setup/approvalProcessStore'
 import { useUserStore } from '@/stores/user/userStore'
-import { useApprovalSetupStore as useLevelStore } from '@/stores/approvalSetupStore'
 import { Top, Bottom, Delete, InfoFilled } from '@element-plus/icons-vue'
 import toastr from 'toastr'
 
@@ -115,9 +114,15 @@ const processStore = useApprovalProcessStore()
 const userStore = useUserStore()
 const selectedTransactionTypeId = ref(null)
 
+const getSelectedApprovalProcessId = () => {
+  const id = Number(selectedTransactionTypeId.value)
+  return Number.isFinite(id) && id > 0 ? id : null
+}
+
 const loadSetup = () => {
-  if (selectedTransactionTypeId.value) {
-    store.fetchUnifiedSetup(selectedTransactionTypeId.value)
+  const approvalProcessId = getSelectedApprovalProcessId()
+  if (approvalProcessId) {
+    store.fetchUnifiedSetup(approvalProcessId)
   }
 }
 
@@ -162,7 +167,8 @@ const updateLevelName = (step, val) => {
 
 const saveSetup = async () => {
   const setup = store.currentUnifiedSetup
-  if (!selectedTransactionTypeId.value) return toastr.error("Select transaction type")
+  const approvalProcessId = getSelectedApprovalProcessId()
+  if (!approvalProcessId) return toastr.error("Select transaction type")
   
   if (setup.isApprovalOn) {
     if (setup.steps.length === 0) return toastr.error("At least one step required when approval is ON")
@@ -177,7 +183,7 @@ const saveSetup = async () => {
   }
 
   const payload = {
-    approvalProcessId: Number(selectedTransactionTypeId.value),
+    approvalProcessId,
     isApprovalOn: setup.isApprovalOn,
     steps: setup.steps.map((s, idx) => ({
       ApprovalStage: idx + 1,
