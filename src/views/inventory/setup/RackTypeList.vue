@@ -116,7 +116,7 @@
                     @click="openModal(row)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Rack Type" placement="top">
+                <!-- <el-tooltip content="Delete Rack Type" placement="top">
                   <el-button
                     v-can:delete="'rackTypeToolStripMenuItem'"
                     size="small"
@@ -124,7 +124,7 @@
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="handleDelete(row.id)"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>

@@ -95,9 +95,9 @@
                 <el-tooltip content="Edit Grade" placement="top">
                   <el-button v-can:edit="'gradeToolStripMenuItem'" size="small" :icon="Edit" class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" @click="openModal(row)" />
                 </el-tooltip>
-                <el-tooltip content="Delete Grade" placement="top">
+                <!-- <el-tooltip content="Delete Grade" placement="top">
                   <el-button v-can:delete="'gradeToolStripMenuItem'" size="small" :icon="Delete" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" @click="handleDelete(row.id)" />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>

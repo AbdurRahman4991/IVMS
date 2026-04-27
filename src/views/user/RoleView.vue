@@ -123,7 +123,7 @@
                     @click="openRoleDialog(role)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Role" placement="top">
+                <!-- <el-tooltip content="Delete Role" placement="top">
                   <el-button
                     v-can:delete="'roleToolStripMenuItem'"
                     size="small"
@@ -131,7 +131,7 @@
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="confirmDelete(role)"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>

@@ -168,14 +168,14 @@
                     @click="openModal(user)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete User" placement="top">
+                <!-- <el-tooltip content="Delete User" placement="top">
                   <el-button
                     size="small"
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="confirmDelete(user)"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>
