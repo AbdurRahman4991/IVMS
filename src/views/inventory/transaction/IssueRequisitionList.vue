@@ -154,7 +154,7 @@
                     @click="$router.push(`/issue-requisition-edit/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Issue" placement="top" v-if="!isApproved(row)">
+                <!-- <el-tooltip content="Delete Issue" placement="top" v-if="!isApproved(row)">
                   <el-button
                     v-can:delete="'issueToolStripMenuItem'"
                     size="small"
@@ -162,7 +162,7 @@
                     class="!bg-[var(--delete-btn-bg)] !text-[var(--delete-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="handleDelete(getRowId(row))"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>

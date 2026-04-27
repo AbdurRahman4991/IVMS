@@ -112,7 +112,7 @@
                     @click="openModal(row)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete Currency" placement="top">
+                <!-- <el-tooltip content="Delete Currency" placement="top">
                   <el-button
                     v-can:delete="'curToolStripMenuItem'"
                     size="small"
@@ -120,7 +120,7 @@
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] font-bold border-none hover:opacity-90 transition-all shadow-sm"
                     @click="handleDelete(row.id)"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>

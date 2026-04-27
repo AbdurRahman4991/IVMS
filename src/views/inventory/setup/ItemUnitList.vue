@@ -122,7 +122,7 @@
                     @click="openModal(row)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Delete UoM" placement="top">
+                <!-- <el-tooltip content="Delete UoM" placement="top">
                   <el-button 
                     v-can:delete="'unitOfMeasurementToolStripMenuItem'"
                     size="small" 
@@ -130,7 +130,7 @@
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
                     @click="handleDelete(row.id)"
                   />
-                </el-tooltip>
+                </el-tooltip> -->
               </div>
             </td>
           </tr>
