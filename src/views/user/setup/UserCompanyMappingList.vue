@@ -479,6 +479,7 @@ const handleSave = async () => {
 }
 
 :deep(.el-checkbox__label) {
-  @apply text-gray-700 font-medium;
+  color: #374151;
+  font-weight: 500;
 }
 </style>
