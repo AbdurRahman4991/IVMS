@@ -7,6 +7,7 @@ import inventoryRoutes from './routes/inventory.routes'
 import approvalSetupRoutes from '../router/modules/approvalSetup'
 import settingsRoutes from './routes/settings.routes'
 import setupRoutes from './routes/setup.routes'
+import reportRoute from './routes/report.route'
 
 const baseRoutes = [
   {
@@ -46,6 +47,7 @@ const router = createRouter({
     ...settingsRoutes,
     ...setupRoutes,
     ...approvalSetupRoutes,
+    ...reportRoute,
   ],
    scrollBehavior(to, from, savedPosition) {
     return { top: 0 }

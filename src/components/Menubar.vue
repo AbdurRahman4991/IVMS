@@ -397,6 +397,24 @@ const menuGroups = [
       },
     ],
   },
+
+  {
+    name: 'Report',
+    children: [
+      { name: 'Supplier List Reports', path: '/supplier-list-reports', permission: 'tsProcurement' },
+      { name: 'List Of Items Reports', path: '/list-of-items-reports', permission: 'tsProcurement' },
+      { name: 'Stack Receive Summary Reports', path: '/stack-receive-summary-reports', permission: 'tsProcurement' },
+      { name: 'Issue List Reports', path: '/issue-list-reports', permission: 'tsProcurement' },
+      { name: 'Item Ledger Reports', path: '/item-ledger-reports', permission: 'tsProcurement' },
+      { name: 'Supplier List Reports', path: '/supplier-list-rports', permission: 'tsProcurement' },
+      { name: 'Pending PR List Reports', path: '/pending-pr-list-reports', permission: 'tsProcurement' },
+      { name: 'PR List Reports Reports', path: '/pr-list-reports', permission: 'tsProcurement' },
+      { name: 'PR Register Reports', path: '/pr-register-reports', permission: 'tsProcurement' },
+      { name: 'Item Current Stock Reports', path: '/item-current-stock-reports', permission: 'tsProcurement' },
+      { name: 'Item Current Stock With Price Reports', path: '/item-current-stock-with-price-reports', permission: 'tsProcurement' },
+      { name: 'Party Wise Statement Reports', path: '/party-wise-statement-reports', permission: 'tsProcurement' },
+    ],
+  }
 ]
 
 /* ===========================
