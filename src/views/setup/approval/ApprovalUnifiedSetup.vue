@@ -47,6 +47,7 @@
               <th class="p-2 border border-gray-200 w-12 text-center">SL</th>
               <th class="p-2 border border-gray-200">User</th>
               <th class="p-2 border border-gray-200">Process Level</th>
+                <th class="p-2 border border-gray-200">Sequrence</th>
               <th class="p-2 border border-gray-200 w-48 text-center">Action</th>
             </tr>
           </thead>
@@ -60,6 +61,12 @@
               </td>
               <td class="p-2 border border-gray-200">
                 <el-select v-model="step.processLevelId" placeholder="Select Level" class="!w-full" filterable size="small" @change="(val) => updateLevelName(step, val)">
+                  <el-option v-for="l in store.processLevels" :key="l.id" :label="l.name" :value="l.id" />
+                </el-select>
+              </td>
+
+               <td class="p-2 border border-gray-200">
+                <el-select v-model="step.sequnce" placeholder="Select Level" class="!w-full" filterable size="small" @change="(val) => updateLevelName(step, val)">
                   <el-option v-for="l in store.processLevels" :key="l.id" :label="l.name" :value="l.id" />
                 </el-select>
               </td>

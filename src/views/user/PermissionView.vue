@@ -1,7 +1,7 @@
 <template>
   <div class="mob">
     <!-- Header Section -->
-    <div class="flex justify-between items-center mb-4">
+    <div class="flex justify-between items-center mb-4 px-1">
       <h2 class="text-xl font-semibold text-gray-700">Permission Lists</h2>
 
       <div class="flex gap-2">
@@ -20,6 +20,7 @@
       </div>
     </div>
 
+    <!-- Filters Section -->
     <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
       <el-form :inline="true" :model="store.filters" size="small" class="permission-filter-form">
         <el-form-item label="Search" class="!mb-1">
@@ -28,11 +29,12 @@
             placeholder="Resource / Display / Tag"
             clearable
             class="!w-56"
+            @keyup.enter="onSearch"
           />
         </el-form-item>
 
         <el-form-item label="Sort By" class="!mb-1">
-          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44" @change="onSearch">
             <el-option label="Resource Name" value="rResourceName" />
             <el-option label="Display Name" value="rDisplayName" />
             <el-option label="Module" value="rmId" />
@@ -42,7 +44,7 @@
         </el-form-item>
 
         <el-form-item label="Order" class="!mb-1">
-          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28" @change="onSearch">
             <el-option label="Ascending" value="asc" />
             <el-option label="Descending" value="desc" />
           </el-select>
@@ -66,45 +68,47 @@
       <table class="permission-list-table min-w-full table-fixed border-collapse">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[80px] text-center border-gray-100">SL</th>
-            <th v-for="f in fields" :key="f.key" class="th border-gray-100">
-              {{ f.label }}
-            </th>
-            <th class="th w-[130px] text-center border-gray-100">Action</th>
+            <th class="th w-[70px] text-center border-gray-100">SL</th>
+            <th class="th border-gray-100">Resource Name</th>
+            <th class="th border-gray-100">Display Name</th>
+            <th class="th border-gray-100">Module</th>
+            <th class="th border-gray-100 w-[150px]">Tag</th>
+            <th class="th w-[120px] text-center border-gray-100">Status</th>
+            <th class="th w-[120px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in filteredResources" :key="row.rId" class="permission-table-row">
+          <tr v-for="(row, index) in store.resources" :key="row.rId || row.id" class="permission-table-row">
             <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td v-for="f in fields" :key="f.key" class="td">
-              <template v-if="f.key === 'rmId'">
-                  <span class="permission-table-chip text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100">
-                    {{ getModuleName(row.rmId) }}
-                  </span>
-              </template>
-              <template v-else-if="f.key === 'rResourceName'">
-                  <span class="font-semibold text-slate-800">{{ row?.[f.key] || 'N/A' }}</span>
-              </template>
+            <td class="td font-bold text-slate-800 whitespace-normal break-words leading-snug">
+              {{ row.rResourceName || 'N/A' }}
+            </td>
+            
+            <td class="td whitespace-normal break-words leading-snug">
+              {{ row.rDisplayName || 'N/A' }}
+            </td>
 
-              <template v-else-if="f.key === 'rStatus'">
-                  <span
-                    class="permission-table-chip px-3 py-1 rounded-full font-semibold"
-                    :class="row.rStatus ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-                  >
-                    {{ row.rStatus ? 'Active' : 'Inactive' }}
-                  </span>
-              </template>
+            <td class="td">
+              <span class="permission-table-chip text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100 text-[11px]">
+                {{ getModuleName(row.rmId) }}
+              </span>
+            </td>
 
-              <template v-else>
-                {{ row?.[f.key] ?? 'N/A' }}
-              </template>
-              
+            <td class="td whitespace-normal break-words">
+              <span class="text-gray-600 italic text-[11px]">{{ row.rTag || '-' }}</span>
+            </td>
 
-
+            <td class="td text-center">
+              <span
+                class="permission-table-chip px-3 py-1 rounded-full font-semibold text-[11px]"
+                :class="row.rStatus ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+              >
+                {{ row.rStatus ? 'Active' : 'Inactive' }}
+              </span>
             </td>
 
             <td class="td text-center">
@@ -124,15 +128,15 @@
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
-                    @click="confirmDelete(row.rId)"
+                    @click="confirmDelete(row.rId || row.id)"
                   />
                 </el-tooltip> -->
               </div>
             </td>
           </tr>
 
-          <tr v-if="!store.loading && filteredResources.length === 0">
-            <td :colspan="fields.length + 2" class="td text-center text-gray-500 py-6">
+          <tr v-if="!store.loading && store.resources.length === 0">
+            <td colspan="7" class="td text-center text-gray-500 py-10 italic">
               No permissions found.
             </td>
           </tr>
@@ -142,19 +146,25 @@
 
     <!-- Mobile Card View -->
     <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in filteredResources" :key="'card-'+row.rId"
+      <div v-for="(row, index) in store.resources" :key="'card-'+(row.rId || row.id)"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
-          <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
-            {{ getModuleName(row.rmId) }}
-          </span>
+          <div class="flex gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">
+              {{ getModuleName(row.rmId) }}
+            </span>
+            <span :class="row.rStatus ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'" class="px-2 py-0.5 rounded-full text-[10px] font-bold">
+              {{ row.rStatus ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
         </div>
         
         <div class="flex flex-col">
-            <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ row.rDisplayName }}</h3>
-            <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">{{ row.rResourceName }}</p>
+            <h3 class="font-bold text-gray-800 text-lg tracking-tight leading-tight uppercase">{{ row.rDisplayName }}</h3>
+            <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1">{{ row.rResourceName }}</p>
+            <p v-if="row.rTag" class="text-[10px] text-gray-400 italic mt-1">Tag: {{ row.rTag }}</p>
         </div>
 
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
@@ -172,16 +182,19 @@
                 size="small"
                 class="border-none font-bold shadow-sm"
                 style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
-                @click="confirmDelete(row.rId)"
+                @click="confirmDelete(row.rId || row.id)"
             >
                 Delete
             </el-button>
         </div>
       </div>
+      <div v-if="!store.loading && store.resources.length === 0" class="text-center text-gray-500 py-10 italic">
+        No permissions found.
+      </div>
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
+    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end pb-4">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
@@ -210,10 +223,11 @@
       :title="isEdit ? 'Edit Permission' : 'Add Permission'"
       v-model="isModalOpen"
       width="95%"
-      :style="{ maxWidth: '600px' }"
-      class="permission-dialog"
+      :style="{ maxWidth: '500px' }"
+      class="permission-dialog !rounded-xl"
       :close-on-click-modal="false"
       destroy-on-close
+      @close="handleDialogClose"
     >
       <el-form
         ref="formRef"
@@ -228,18 +242,20 @@
               
               <el-col :span="24">
                 <el-form-item label="Resource Name" prop="rResourceName">
-                  <el-input v-model="form.rResourceName" placeholder="e.g. user-create" class="font-mono" />
+                  <el-input v-model="form.rResourceName" placeholder="e.g. user-create" />
                 </el-form-item>
+                <p v-if="store.errors.rResourceName" class="text-xs text-red-500 mt-1">{{ store.errors.rResourceName }}</p>
               </el-col>
               
               <el-col :span="24">
                 <el-form-item label="Display Name" prop="rDisplayName">
                   <el-input v-model="form.rDisplayName" placeholder="e.g. User Create" />
                 </el-form-item>
+                <p v-if="store.errors.rDisplayName" class="text-xs text-red-500 mt-1">{{ store.errors.rDisplayName }}</p>
               </el-col>
 
               <el-col :span="24">
-                <el-form-item label=" R M ID  " prop="rmId">
+                <el-form-item label="Module" prop="rmId">
                     <el-select
                         v-model="form.rmId"
                         placeholder="Select Module"
@@ -255,42 +271,56 @@
                         />
                     </el-select>
                 </el-form-item>
+                <p v-if="store.errors.rmId" class="text-xs text-red-500 mt-1">{{ store.errors.rmId }}</p>
               </el-col>
+
               <el-col :span="24">
                 <el-form-item label="Tag" prop="rTag">
-                  <el-input v-model="form.rTag" placeholder="Enter tag" class="font-mono" />
+                  <el-input v-model="form.rTag" placeholder="Enter tag" />
                 </el-form-item>
+                <p v-if="store.errors.rTag" class="text-xs text-red-500 mt-1">{{ store.errors.rTag }}</p>
               </el-col>
 
-              <el-col :xs="24" :md="12">
+              <el-col :span="24">
                 <el-form-item label="Status" prop="rStatus">
-                  <el-radio-group v-model="form.rStatus">
-                    <el-radio :label="true">Active</el-radio>
-                    <el-radio :label="false">Inactive</el-radio>
-                  </el-radio-group>
+                  <div class="w-full rounded-xl border border-blue-100 bg-white px-4 py-2 flex items-center justify-between shadow-sm">
+                    <div>
+                      <p class="font-bold text-slate-800 text-sm">{{ form.rStatus ? 'Active' : 'Inactive' }}</p>
+                      <p class="text-[10px] text-slate-500">Enable or disable this resource.</p>
+                    </div>
+                    <el-switch v-model="form.rStatus" inline-prompt active-text="ON" inactive-text="OFF" />
+                  </div>
                 </el-form-item>
+                <p v-if="store.errors.rStatus" class="text-xs text-red-500 mt-1">{{ store.errors.rStatus }}</p>
               </el-col>
-
            </el-row>
+
+           <!-- Backend Validation Errors Summary -->
+           <div v-if="Object.keys(store.errors).length > 0" class="mt-4 p-3 bg-red-50 border border-red-100 rounded-lg">
+             <p class="text-xs font-bold text-red-600 mb-1">Please correct the following errors:</p>
+             <ul class="list-disc list-inside">
+               <li v-for="(err, key) in store.errors" :key="key" class="text-[11px] text-red-500 font-medium capitalize">
+                 {{ key }}: {{ err }}
+               </li>
+             </ul>
+           </div>
         </div>
       </el-form>
 
       <template #footer>
-        <el-tooltip content="Cancel and Close" placement="top">
+        <div class="flex justify-end gap-2">
           <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
-        </el-tooltip>
-        <el-tooltip :content="isEdit ? 'Update Permission' : 'Save Permission'" placement="top">
           <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="savePermission" :loading="store.submitting">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
-        </el-tooltip>
+        </div>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import { usePermissionStore } from '@/stores/user/setup/permissionStore'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
@@ -317,56 +347,10 @@ const form = reactive({
   rStatus: true
 })
 
-
-const fields = [
-  
-  { key: 'rResourceName', label: 'Resource Name' },
-  { key: 'rDisplayName', label: 'Display Name' },
-  { key: 'rmId', label: 'Module' },
-  { key: 'rTag', label: 'Tag' },
-  { key: 'rStatus', label: 'Status' },
- 
-]
-
-const filteredResources = computed(() => {
-  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
-  const sortColumn = store.filters.SortColumn
-  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
-
-  let rows = [...(store.resources || [])]
-
-  if (search) {
-    rows = rows.filter((row) => {
-      return [
-        row.rResourceName,
-        row.rDisplayName,
-        row.rTag,
-        row.rStatus ? 'active' : 'inactive',
-        getModuleName(row.rmId),
-      ]
-        .some((value) => String(value ?? '').toLowerCase().includes(search))
-    })
-  }
-
-  if (sortColumn && sortDirection) {
-    rows.sort((a, b) => {
-      const aValue = sortColumn === 'rmId' ? getModuleName(a.rmId) : a?.[sortColumn]
-      const bValue = sortColumn === 'rmId' ? getModuleName(b.rmId) : b?.[sortColumn]
-      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
-        numeric: true,
-        sensitivity: 'base',
-      })
-
-      return sortDirection === 'desc' ? -result : result
-    })
-  }
-
-  return rows
-})
-
 function getModuleName(id) {
-  const mod = moduleStore.modules.find(m => m.id === id)
-  return mod ? mod.moduleName  : (id || 'N/A')
+  if (!id) return 'N/A'
+  const mod = moduleStore.modules.find(m => String(m.id) === String(id))
+  return mod ? mod.moduleName : id
 }
 
 function resetForm() {
@@ -377,22 +361,32 @@ function resetForm() {
   form.rTag = ''
   form.rStatus = true
   formRef.value?.clearValidate?.()
+  store.clearErrors()
+}
+
+function handleDialogClose() {
+  resetForm()
+  isEdit.value = false
 }
 
 function openModal(item = null, mode = 'create') {
   resetForm()
   if (item) {
     isEdit.value = mode === 'edit'
-    form.rId = item.rId
+    form.rId = item.rId || item.id
     form.rmId = item.rmId
     form.rDisplayName = item.rDisplayName
     form.rResourceName = item.rResourceName
     form.rTag = item.rTag
-    form.rStatus = !!item.rStatus
+    form.rStatus = item.rStatus === true || String(item.rStatus) === '1'
   } else {
     isEdit.value = false
   }
   isModalOpen.value = true
+}
+
+function onSearch() {
+  store.fetchResources(1)
 }
 
 function onPageChange(page) {
@@ -411,32 +405,29 @@ async function resetFilters() {
 }
 
 function confirmDelete(id) {
+    if (!id) return
     ElMessageBox.confirm(
         'Are you sure you want to delete this Permission?',
         'Warning',
-        {
-            confirmButtonText: 'OK',
-            cancelButtonText: 'Cancel',
-            type: 'warning',
-        }
+        { confirmButtonText: 'OK', cancelButtonText: 'Cancel', type: 'warning' }
     ).then(async () => {
         await store.deleteResource(id)
     }).catch(() => {})
 }
+
 async function savePermission() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
+  store.clearErrors()
   try {
     const payload = {
       rResourceName: form.rResourceName,
       rDisplayName: form.rDisplayName,
       rmId: form.rmId,
-      rStatus: form.rStatus === true || form.rStatus === 'true',
+      rStatus: !!form.rStatus,
       rTag: form.rTag
     }
-
-    console.log("Final Payload:", payload)
 
     if (isEdit.value) {
       await store.updateResource(form.rId, payload)
@@ -452,7 +443,9 @@ async function savePermission() {
 
 onMounted(() => {
   store.fetchResources(1)
-  moduleStore.fetchModules()
+  if (moduleStore.modules.length === 0) {
+    moduleStore.fetchModules()
+  }
 })
 
 onBeforeUnmount(() => {
@@ -494,28 +487,9 @@ watch(
   line-height: 1.4;
 }
 
-.permission-list-table .th,
-.permission-list-table .td,
-.permission-list-table .permission-table-chip,
-.permission-list-table :deep(.el-button),
-.permission-list-table :deep(.el-icon) {
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.permission-filter-form :deep(.el-form-item) {
-  margin-right: 8px;
-}
-
-.permission-filter-form :deep(.el-form-item__label) {
-  padding-right: 6px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
 .th {
   border: 1px solid #e2e8f0;
-  padding: 5px 8px;
+  padding: 8px 10px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
   text-transform: uppercase;
@@ -528,7 +502,7 @@ watch(
 
 .td {
   border: 1px solid #f1f5f9;
-  padding: 4px 8px;
+  padding: 6px 10px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
   vertical-align: middle;
@@ -550,11 +524,12 @@ watch(
   background: #eef5ff;
   border: 1px solid #d7e6ff;
   border-radius: 10px;
-  padding: 14px;
+  padding: 16px;
 }
 
-.permission-dialog :deep(.el-dialog__body) {
+:deep(.el-dialog__body) {
   padding-top: 8px;
+  padding-bottom: 20px;
 }
 
 .permission-form :deep(.el-form-item) {
@@ -563,5 +538,7 @@ watch(
 
 .permission-form :deep(.el-form-item__label) {
   font-weight: 600;
+  font-size: 13px;
+  color: #2b3a55;
 }
 </style>

@@ -2,13 +2,23 @@ import { defineStore } from "pinia";
 import moduleService from "@/services/moduleService";
 import toastr from "toastr";
 
+const normalizeValidationErrors = (backendErrors) => {
+    if (!backendErrors || typeof backendErrors !== "object") {
+        return {};
+    }
+    return Object.entries(backendErrors).reduce((acc, [key, value]) => {
+        acc[key] = Array.isArray(value) ? value[0] : value;
+        return acc;
+    }, {});
+};
+
 const normalizeModule = (item = {}) => ({
     ...item,
     id: item.id ?? item.smId ?? item.moduleId ?? null,
     moduleName: item.moduleName ?? item.name ?? item.sModuleName ?? "",
     displayName: item.displayName ?? item.moduleDisplayName ?? item.sModuleDisplayName ?? "",
     status: item.status ?? item.isActive ?? item.sStatus ?? true,
-    initialDate: item.initialDate ?? item.createdAt ?? item.initDate ?? null,
+    initialDate: item.initialDate ?? item.initDate ?? item.createdAt ?? null,
     remarks: item.remarks ?? item.remark ?? item.note ?? "",
 });
 
@@ -49,11 +59,12 @@ const cleanParams = (params = {}) => {
 };
 
 const normalizePayload = (payload = {}) => ({
-    moduleName: payload.moduleName?.trim?.() ?? payload.moduleName ?? "",
-    displayName: payload.displayName?.trim?.() ?? payload.displayName ?? "",
-    remarks: payload.remarks?.trim?.() ?? payload.remarks ?? "",
-    status: payload.status === "1" ? true : payload.status === "0" ? false : !!payload.status,
-    initialDate: payload.initialDate || null,
+    // REVERTED to match the user's provided schema (No 's' prefix in request body)
+    moduleName: payload.moduleName?.trim?.() ?? "",
+    displayName: payload.displayName?.trim?.() ?? "",
+    status: !!payload.status,
+    initialDate: payload.initialDate || new Date().toISOString(),
+    remarks: payload.remarks?.trim?.() ?? "",
 });
 
 export const useModuleStore = defineStore("module", {
@@ -73,13 +84,12 @@ export const useModuleStore = defineStore("module", {
         },
     }),
 
-    getters: {
-        moduleList: (state) => state.modules,
-        isLoading: (state) => state.loading,
-        isSubmitting: (state) => state.submitting,
-    },
-
     actions: {
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
+
         async fetchModules(page = 1) {
             this.loading = true;
             this.error = null;
@@ -102,32 +112,20 @@ export const useModuleStore = defineStore("module", {
             }
         },
 
-        async fetchModuleById(id) {
-            this.loading = true;
-            try {
-                const res = await moduleService.getModuleById(id);
-                this.selectedModule = normalizeModule(res?.data?.data ?? res?.data ?? {});
-                return this.selectedModule;
-            } catch (err) {
-                console.error(err);
-                toastr.error(err.response?.data?.message || "Failed to load module");
-                throw err;
-            } finally {
-                this.loading = false;
-            }
-        },
-
         async createModule(payload) {
             this.submitting = true;
-            this.errors = {};
+            this.clearErrors();
             try {
                 const res = await moduleService.createModule(normalizePayload(payload));
                 toastr.success("Module created successfully");
                 await this.fetchModules(1);
                 return res.data;
             } catch (err) {
-                this.errors = err.response?.data?.errors || err.response?.data?.validationErrors || {};
-                toastr.error(err.response?.data?.message || "Failed to create module");
+                if (err.response?.status === 422 || err.response?.status === 400 || err.response?.status === 500) {
+                    this.errors = normalizeValidationErrors(err.response?.data?.errors || err.response?.data?.validationErrors || {});
+                }
+                this.error = err.response?.data?.message || "Failed to create module";
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.submitting = false;
@@ -136,14 +134,20 @@ export const useModuleStore = defineStore("module", {
 
         async updateModule(id, payload) {
             this.submitting = true;
-            this.errors = {};
+            this.clearErrors();
             try {
-                await moduleService.updateModule(id, normalizePayload(payload));
+                // PATCH might need the ID in the body as well based on schema, but usually it's in the URL.
+                // The schema showed "id": "stri" in the body.
+                const body = { id, ...normalizePayload(payload) };
+                await moduleService.updateModule(id, body);
                 toastr.success("Module updated successfully");
                 await this.fetchModules(this.pagination.current_page);
             } catch (err) {
-                this.errors = err.response?.data?.errors || err.response?.data?.validationErrors || {};
-                toastr.error(err.response?.data?.message || "Update failed");
+                if (err.response?.status === 422 || err.response?.status === 400 || err.response?.status === 500) {
+                    this.errors = normalizeValidationErrors(err.response?.data?.errors || err.response?.data?.validationErrors || {});
+                }
+                this.error = err.response?.data?.message || "Update failed";
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.submitting = false;
@@ -155,10 +159,7 @@ export const useModuleStore = defineStore("module", {
             try {
                 await moduleService.deleteModule(id);
                 toastr.success("Module deleted successfully");
-                const currentPage = this.pagination.current_page > 1 && this.modules.length === 1
-                    ? this.pagination.current_page - 1
-                    : this.pagination.current_page;
-                await this.fetchModules(currentPage);
+                await this.fetchModules(1);
             } catch (err) {
                 toastr.error(err.response?.data?.message || "Delete failed");
                 throw err;
@@ -167,21 +168,8 @@ export const useModuleStore = defineStore("module", {
             }
         },
 
-        resetSelectedModule() {
-            this.selectedModule = null;
-            this.errors = {};
-        },
-
         resetFilters() {
             Object.assign(this.filters, defaultFilters());
         },
-
-        goToPage(page) {
-            if (page >= 1 && page <= this.pagination.last_page) {
-                return this.fetchModules(page);
-            }
-
-            return Promise.resolve();
-        }
     },
 });
