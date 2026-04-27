@@ -197,7 +197,7 @@
       :title="isEdit ? 'Edit Department' : 'Add Department'"
       v-model="isModalOpen"
       width="95%"
-      :style="{ maxWidth: '500px' }"
+      :style="{ maxWidth: '900px' }"
       class="department-dialog !rounded-xl"
       :close-on-click-modal="false"
       destroy-on-close
@@ -211,15 +211,77 @@
         label-position="top"
         class="department-form"
       >
-        <div class="form-card">
-          <el-form-item label="Name" prop="name">
-            <el-input v-model="form.name" placeholder="Enter department name" />
-          </el-form-item>
-          <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="form-card">
+            <el-form-item label="Name" prop="name">
+              <el-input v-model="form.name" placeholder="Enter department name" />
+            </el-form-item>
+            <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
 
-          <el-form-item label="Short Name" prop="shortName">
-            <el-input v-model="form.shortName" placeholder="e.g. DPT" />
-          </el-form-item>
+            <el-form-item label="Short Name" prop="shortName">
+              <el-input v-model="form.shortName" placeholder="e.g. DPT" />
+            </el-form-item>
+          </div>
+
+          <div class="form-card">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-gray-800">Assign Companies</h3>
+              <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
+                Selected: {{ selectedCompanyIds.length }}
+              </span>
+            </div>
+
+            <el-input
+              v-model="companySearch"
+              placeholder="Search companies..."
+              clearable
+              size="small"
+              class="mb-2"
+            >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
+            </el-input>
+
+            <div class="bg-white rounded border border-blue-100 overflow-hidden">
+              <div class="max-h-[300px] overflow-y-auto">
+                <table class="mapping-list-table min-w-full table-fixed border-collapse">
+                  <thead class="bg-gray-50 text-gray-700 uppercase font-bold sticky top-0 z-20 text-[10px]">
+                    <tr>
+                      <th class="th-small w-[40px] text-center border-gray-100">
+                        <el-checkbox v-model="isAllSelected" class="!h-auto" />
+                      </th>
+                      <th class="th-small border-gray-100">Company Name</th>
+                      <th class="th-small w-[60px] text-center border-gray-100">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="company in filteredCompanies" :key="company.id" class="mapping-table-row text-[11px]" :class="!company.isActive ? 'opacity-60 bg-gray-50' : ''">
+                      <td class="td-small text-center">
+                        <el-checkbox 
+                          :model-value="selectedCompanyIds.includes(company.id)" 
+                          @change="(val) => toggleSelection(company.id, val)"
+                          class="!h-auto !mr-0"
+                          :disabled="!company.isActive"
+                        />
+                      </td>
+                      <td class="td-small font-medium text-gray-700">{{ company.name }}</td>
+                      <td class="td-small text-center">
+                        <span :class="company.isActive ? 'text-green-600' : 'text-red-500'" class="text-[9px] font-bold uppercase">
+                          {{ company.isActive ? 'Act' : 'Inact' }}
+                        </span>
+                      </td>
+                    </tr>
+                    <tr v-if="filteredCompanies.length === 0">
+                      <td colspan="3" class="td-small text-center py-4 text-gray-400 italic">
+                        No matches.
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
         </div>
       </el-form>
 
@@ -466,15 +528,32 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function openModal(item = null) {
+async function openModal(item = null) {
   resetForm()
+  selectedCompanyIds.value = []
+  companySearch.value = ''
+  
   if (item) {
     isEdit.value = true
     form.id = item.id ?? null
     form.name = item.name ?? ''
     form.shortName = item.shortName ?? ''
+    
+    // Fetch assigned companies
+    try {
+      if (companyStore.allCompanies.length === 0) {
+        await companyStore.fetchAllCompanies()
+      }
+      const assignedIds = await store.getAssignedCompanyIds(item.id)
+      selectedCompanyIds.value = assignedIds || []
+    } catch (e) {
+      console.error("Failed to load company assignments", e)
+    }
   } else {
     isEdit.value = false
+    if (companyStore.allCompanies.length === 0) {
+      companyStore.fetchAllCompanies()
+    }
   }
   isModalOpen.value = true
 }
@@ -520,6 +599,16 @@ async function handleAssignSave() {
   }
 }
 
+function toggleSelection(id, checked) {
+  if (checked) {
+    if (!selectedCompanyIds.value.includes(id)) {
+      selectedCompanyIds.value.push(id)
+    }
+  } else {
+    selectedCompanyIds.value = selectedCompanyIds.value.filter(item => item !== id)
+  }
+}
+
 function onPageChange(page) {
   store.fetchDepartments(page)
 }
@@ -548,12 +637,22 @@ async function saveDepartment() {
       shortName: form.shortName,
     }
 
+    let departmentId = form.id
     if (isEdit.value) {
       await store.updateDepartment(payload)
       ElMessage.success('Department updated successfully!')
     } else {
-      await store.addDepartment(payload)
+      const newDept = await store.addDepartment(payload)
+      departmentId = newDept.id
       ElMessage.success('Department added successfully!')
+    }
+
+    // Sync company assignments
+    if (departmentId) {
+      await store.syncDepartmentCompanies({
+        departmentId: departmentId,
+        companyIds: selectedCompanyIds.value
+      })
     }
 
     isModalOpen.value = false
@@ -598,6 +697,25 @@ watch(
 
 .department-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
+  padding-bottom: 12px;
+}
+
+.th-small {
+  border: 1px solid #e2e8f0;
+  padding: 4px 6px;
+  background-color: #f8fafc;
+  color: #475569;
+  text-transform: uppercase;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.td-small {
+  border: 1px solid #f1f5f9;
+  padding: 4px 6px;
+  vertical-align: middle;
 }
 
 .form-card {

@@ -47,7 +47,7 @@
               <th class="p-2 border border-gray-200 w-12 text-center">SL</th>
               <th class="p-2 border border-gray-200">User</th>
               <th class="p-2 border border-gray-200">Process Level</th>
-                <th class="p-2 border border-gray-200">Sequrence</th>
+              <th class="p-2 border border-gray-200 text-center">Status</th>
               <th class="p-2 border border-gray-200 w-48 text-center">Action</th>
             </tr>
           </thead>
@@ -64,11 +64,8 @@
                   <el-option v-for="l in store.processLevels" :key="l.id" :label="l.name" :value="l.id" />
                 </el-select>
               </td>
-
-               <td class="p-2 border border-gray-200">
-                <el-select v-model="step.sequnce" placeholder="Select Level" class="!w-full" filterable size="small" @change="(val) => updateLevelName(step, val)">
-                  <el-option v-for="l in store.processLevels" :key="l.id" :label="l.name" :value="l.id" />
-                </el-select>
+              <td class="p-2 border border-gray-200 text-center">
+                <el-switch v-model="step.isActive" size="small" />
               </td>
               <td class="p-2 border border-gray-200 text-center">
                 <div class="flex justify-center gap-1">
@@ -79,7 +76,7 @@
               </td>
             </tr>
             <tr v-if="store.currentUnifiedSetup.steps.length === 0">
-              <td colspan="4" class="p-8 text-center text-gray-400 italic">No steps defined. Add at least one step.</td>
+              <td colspan="5" class="p-8 text-center text-gray-400 italic">No steps defined. Add at least one step.</td>
             </tr>
           </tbody>
         </table>
@@ -130,7 +127,8 @@ const addStep = () => {
     userId: null,
     userName: '',
     processLevelId: null,
-    processLevelName: ''
+    processLevelName: '',
+    isActive: true
   })
 }
 
@@ -179,14 +177,13 @@ const saveSetup = async () => {
   }
 
   const payload = {
-    transactionTypeId: selectedTransactionTypeId.value,
+    approvalProcessId: Number(selectedTransactionTypeId.value),
     isApprovalOn: setup.isApprovalOn,
-    steps: setup.steps.map(s => ({
-      id: s.id || 0,
+    steps: setup.steps.map((s, idx) => ({
+      ApprovalStage: idx + 1,
       userId: Number(s.userId),
-      userName: s.userName || "",
       processLevelId: Number(s.processLevelId),
-      processLevelName: s.processLevelName || ""
+      isActive: s.isActive !== false
     }))
   }
 
