@@ -94,7 +94,7 @@ export const useWarehouseStore = defineStore("warehouse", {
             };
 
             try {
-                const res = await api.get("api/v1/inv-warehouses", { params });
+                const res = await api.get("inv-warehouses", { params });
                 this.warehouses = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
@@ -111,7 +111,7 @@ export const useWarehouseStore = defineStore("warehouse", {
             this.error = null;
 
             try {
-                const res = await api.get(`api/v1/inv-warehouses/${id}`);
+                const res = await api.get(`inv-warehouses/${id}`);
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
                 this.error = "Failed to load warehouse";
@@ -161,7 +161,7 @@ export const useWarehouseStore = defineStore("warehouse", {
         async addWarehouse(payload) {
             this.errors = {};
             try {
-                const res = await api.post("api/v1/inv-warehouses", cleanPayload(payload));
+                const res = await api.post("inv-warehouses", cleanPayload(payload));
                 const newWarehouse = res.data?.data || res.data?.Data || res.data;
 
                 this.warehouses.unshift(newWarehouse);
@@ -179,7 +179,7 @@ export const useWarehouseStore = defineStore("warehouse", {
         async updateWarehouse(payload) {
             this.errors = {};
             try {
-                const res = await api.patch(`api/v1/inv-warehouses/${payload.id}`, cleanPayload(payload));
+                const res = await api.patch(`inv-warehouses/${payload.id}`, cleanPayload(payload));
                 const updatedWarehouse = res.data?.data || res.data?.Data || res.data;
 
                 const index = this.warehouses.findIndex(b => b.id === payload.id);
@@ -198,7 +198,7 @@ export const useWarehouseStore = defineStore("warehouse", {
 
         async deleteWarehouse(id) {
             try {
-                await api.delete(`api/v1/inv-warehouses/${id}`);
+                await api.delete(`inv-warehouses/${id}`);
                 this.warehouses = this.warehouses.filter(t => t.id !== id);
                 toastr.success("Warehouse deleted successfully");
             } catch (err) {
