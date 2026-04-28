@@ -159,10 +159,12 @@ export const useIRStore = defineStore('irStore', {
             const params = {
                 PageNumber: 1,
                 PageSize: 100,
+                IncludeSR: true,
                 ...buildFilterParams(filters)
             }
-            const res = await api.get('inv-issues/pending-sr', { params })
-            return res.data?.data?.items || res.data?.Data?.Items || []
+            const res = await api.get('inv-issues', { params })
+            const data = extractData(res)
+            return data.items || data.Items || []
         } catch (err) {
             console.error('Fetch pending SRs failed:', err)
             return []
@@ -174,10 +176,13 @@ export const useIRStore = defineStore('irStore', {
     async fetchPendingSRItems(srId) {
         this.loading = true
         try {
-            const res = await api.get('inv-issues/pending-sr-items', {
-                params: { srIds: srId }
-            })
-            return res.data?.data || res.data?.Data || []
+            const params = {
+                IncludeSR: true,
+                IncludeItems: true,
+                SrIds: Array.isArray(srId) ? srId : [srId]
+            }
+            const res = await api.get('inv-issues', { params })
+            return extractData(res) || []
         } catch (err) {
             console.error('Fetch pending SR items failed:', err)
             return []
@@ -192,11 +197,12 @@ export const useIRStore = defineStore('irStore', {
             const params = {
                 PageNumber: page,
                 PageSize: this.modalPagination.per_page,
+                IncludeSR: true,
                 ...buildFilterParams(this.modalFilters)
             }
-            const res = await api.get('inv-issues/pending-sr', { params })
-            const data = res.data?.data || {}
-            this.modalSRs = data.items || []
+            const res = await api.get('inv-issues', { params })
+            const data = extractData(res)
+            this.modalSRs = data.items || data.Items || []
             this.modalPagination = {
                 current_page: data.pageNumber || 1,
                 last_page: data.totalPages || 1,
@@ -212,10 +218,13 @@ export const useIRStore = defineStore('irStore', {
 
     async fetchApprovalSRItems(srId) {
         try {
-            const res = await api.get('inv-issues/pending-sr-items', {
-                params: { srIds: srId }
-            })
-            return res.data?.data || []
+            const params = {
+                IncludeSR: true,
+                IncludeItems: true,
+                SrIds: Array.isArray(srId) ? srId : [srId]
+            }
+            const res = await api.get('inv-issues', { params })
+            return extractData(res) || []
         } catch (err) {
             console.error('Fetch approval SR items failed:', err)
             return []

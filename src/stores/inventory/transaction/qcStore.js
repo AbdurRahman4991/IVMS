@@ -170,10 +170,12 @@ export const useQCStore = defineStore('qcStore', {
             const params = {
                 PageNumber: 1,
                 PageSize: 100,
+                IncludeMRR: true,
                 ...buildFilterParams(filters)
             }
-            const res = await api.get('inv-quality-controls/approved-mrr', { params })
-            return res.data?.data?.items || res.data?.Data?.Items || []
+            const res = await api.get('inv-quality-controls', { params })
+            const data = extractData(res)
+            return data.items || data.Items || []
         } catch (err) {
             console.error('Fetch approved MRRs failed:', err)
             return []
@@ -185,10 +187,13 @@ export const useQCStore = defineStore('qcStore', {
     async fetchApprovedMRRItems(mrrId) {
         this.loading = true
         try {
-            const res = await api.get('inv-quality-controls/approved-mrr-items', {
-                params: { mrrIds: mrrId }
-            })
-            return res.data?.data || res.data?.Data || []
+            const params = {
+                IncludeMRR: true,
+                IncludeItems: true,
+                MrrIds: Array.isArray(mrrId) ? mrrId : [mrrId]
+            }
+            const res = await api.get('inv-quality-controls', { params })
+            return extractData(res) || []
         } catch (err) {
             console.error('Fetch approved MRR items failed:', err)
             return []
