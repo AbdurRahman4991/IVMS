@@ -1,8 +1,8 @@
 <template>
   <div class="mob po-form pb-10">
     <!-- Action Header (PR Style) -->
-    <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
-      <div class="flex items-center gap-3">
+    <div class="flex justify-between items-center mb-2 bg-white p-2 rounded shadow-sm border border-gray-200">
+      <div class="flex items-center gap-2">
         <el-tooltip content="Back to List" placement="top">
           <el-button circle @click="$router.push('/purchase-order-lists')" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none">
             <el-icon><ArrowLeft /></el-icon>
@@ -39,7 +39,7 @@
     </div>
 
     <!-- PO Header Grid (PR Color bg-[#c0d5e8]) -->
-    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
+    <div class="bg-[var(--form-header-bg)] p-2 rounded border border-gray-400 shadow-inner mb-2">
       <el-form :model="form" :rules="rules" ref="formRef" label-position="left" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1 -->
@@ -110,7 +110,7 @@
     </div>
 
     <!-- Item List Inline Input (PR fieldset Style) -->
-    <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
+    <fieldset class="border border-blue-400 p-2 rounded mb-2 bg-white/50">
       <legend class="px-1">
         <span class="item-list-header">
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
@@ -135,10 +135,10 @@
           </span>
         </span>
       </legend>
-      <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
+      <el-form v-show="showItemEditBox" :model="itemForm" size="small" label-position="top" class="dense-item-form">
         <el-row :gutter="5">
           <el-col :span="8">
-            <div class="flex items-center gap-4 mb-[-4px]">
+            <div class="flex items-center gap-2 mb-[-4px]">
                <h3 class="text-[10px] font-black text-slate-500 uppercase tracking-tighter">Item Name</h3>
                <el-radio-group v-model="itemForm.type" size="small">
                   <el-radio label="Item">Item</el-radio>
@@ -190,7 +190,7 @@
           </el-col>
         </el-row>
         
-        <el-row :gutter="5" class="mt-2 items-end">
+        <el-row :gutter="5" class="mt-1 items-end">
           <el-col :span="4">
             <el-form-item label="Brand/Origin">
               <el-input v-model="itemForm.brand" />
@@ -217,7 +217,7 @@
             <el-form-item label="&nbsp;">
               <div class="flex gap-2">
                 <el-tooltip content="Add Item to Table" placement="top">
-                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="addItem">{{ editingItemIndex !== null ? 'Update' : 'Add' }}</el-button>
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="addItem">{{ isItemEditMode ? 'Update' : 'Add' }}</el-button>
                 </el-tooltip>
                 <el-tooltip content="Clear Entry Form" placement="top">
                   <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="resetItemForm">Clear</el-button>
@@ -233,7 +233,7 @@
     <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
       <el-tabs type="border-card" class="po-tabs">
         <el-tab-pane label="Item List">
-          <div class="max-h-[300px] overflow-auto">
+          <div class="max-h-[340px] overflow-auto">
             <table class="min-w-full border-collapse text-[11px]">
               <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
                 <tr>
@@ -322,8 +322,8 @@
 
 
     <!-- Footer & Bottom Actions -->
-    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 mt-2 shadow-inner">
-       <div class="grid grid-cols-12 gap-4">
+    <div class="bg-[var(--form-header-bg)] p-2 rounded border border-gray-400 mt-2 shadow-inner">
+       <div class="grid grid-cols-12 gap-2">
           <div class="col-span-8">
              <div class="flex items-center mb-2">
                 <span class="text-[11px] font-bold text-slate-700 w-24">Subject :</span>
@@ -335,7 +335,7 @@
                    <el-tooltip content="Fetch Preset Terms" placement="top">
                       <el-button size="small" class="!text-[10px] !h-10 !px-2 bg-white !border-slate-300 hover:!border-[var(--primary-btn-bg)] hover:!text-[var(--primary-btn-bg)] transition-colors" @click="openTCModal">Select New TC</el-button>
                    </el-tooltip>
-                   <el-input v-model="form.terms_condition" type="textarea" :rows="6" class="flex-1 shadow-sm" />
+                   <el-input v-model="form.terms_condition" type="textarea" :rows="4" class="flex-1 shadow-sm" />
                 </div>
              </div>
           </div>
@@ -368,17 +368,8 @@
        </div>
 
        <!-- Action Footer -->
-       <div class="mt-4 flex flex-wrap gap-2 pt-4 border-t border-slate-400">
-          
-          <div class="ml-auto flex items-center gap-4">
-             <div class="flex items-center gap-2">
-                <span class="text-[11px] font-bold">Reference Type:</span>
-                <el-select v-model="form.ref_type" class="!w-48" size="small" @change="onRefTypeChange">
-                   <el-option label="--Select--" :value="null" />
-                   <el-option label="Purchase Requisition" value="Purchase Requisition" />
-                   <el-option label="Direct Order" value="Direct Order" />
-                </el-select>
-             </div>
+       <div class="mt-2 flex flex-wrap gap-2 pt-2 border-t border-slate-400">
+          <div class="ml-auto flex items-center gap-2">
              <span class="text-[11px] font-bold text-slate-800">Total Record: {{ form.items.length }}</span>
           </div>
        </div>
@@ -397,17 +388,17 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(row, index) in poTermsStore.poTerms" :key="row.id" class="hover:bg-blue-50 border-b">
+            <tr v-for="(row, index) in tcList" :key="row.id" class="hover:bg-blue-50 border-b">
               <td class="td text-center">{{ index + 1 }}</td>
               <td class="td">{{ row.subject }}</td>
               <td class="td">
-                <div class="line-clamp-3 text-[11px]" v-html="row.terms_condition"></div>
+                <div class="line-clamp-3 text-[11px]" v-html="row.tcdescription || row.terms_condition"></div>
               </td>
               <td class="td text-center">
                 <el-button size="small" type="primary" plain @click="applyTC(row)">Apply</el-button>
               </td>
             </tr>
-            <tr v-if="!poTermsStore.poTerms.length">
+            <tr v-if="!tcList.length">
               <td colspan="4" class="td text-center text-gray-500 py-6">No terms found.</td>
             </tr>
           </tbody>
@@ -424,12 +415,12 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
-import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
+import api from '@/plugins/axios'
 import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
@@ -438,7 +429,6 @@ import PRSelectionModal from './PRSelectionModal.vue'
 const router = useRouter()
 const route = useRoute()
 const store = usePOStore()
-const poTermsStore = usePoTermsStore()
 const supplierStore = useSupplierStore()
 const warehouseStore = useWarehouseStore()
 const categoryStore = useItemCategoryStore()
@@ -448,7 +438,12 @@ const itemStore = useItemStore()
 const isEdit = ref(false)
 const isTCModalOpen = ref(false)
 const isPRModalOpen = ref(false)
-const editingItemIndex = ref(null)
+const tcList = ref([])
+const selectedTC = ref(null)
+const showItemEditBox = ref(false)
+const selectedItemIndex = ref(null)
+const editingItemIndex = selectedItemIndex
+const isItemEditMode = computed(() => selectedItemIndex.value !== null)
 const rules = issueReturnRules
 const formRef = ref(null)
 
@@ -468,6 +463,11 @@ const form = reactive({
   attention_name: '',
   subject: '',
   terms_condition: '',
+  termsAndConditions: '',
+  topContent: '',
+  bottomContent: '',
+  signatureContent: '',
+  enclosureContent: '',
   discount_percent: 0,
   discount_amount: 0,
   vat_amount: 0,
@@ -635,7 +635,8 @@ const ensureItemOption = (row = {}) => {
 }
 
 const handleRowClick = (item, idx) => {
-  editingItemIndex.value = idx
+  selectedItemIndex.value = idx
+  showItemEditBox.value = true
   ensureItemOption(item)
   Object.assign(itemForm, {
     type: item.type || 'Item',
@@ -689,8 +690,8 @@ const addItem = () => {
 
   updateRow(row)
 
-  if (editingItemIndex.value !== null) {
-    form.items.splice(editingItemIndex.value, 1, row)
+  if (isItemEditMode.value) {
+    form.items.splice(selectedItemIndex.value, 1, row)
     ElMessage.success('Item updated')
   } else {
     form.items.push(row)
@@ -702,16 +703,17 @@ const addItem = () => {
 
 const removeItem = (idx) => {
   form.items.splice(idx, 1)
-  if (editingItemIndex.value === idx) {
+  if (selectedItemIndex.value === idx) {
     resetItemForm()
-  } else if (editingItemIndex.value !== null && editingItemIndex.value > idx) {
-    editingItemIndex.value -= 1
+  } else if (selectedItemIndex.value !== null && selectedItemIndex.value > idx) {
+    selectedItemIndex.value -= 1
   }
   calculateSummary()
 }
 
 const resetItemForm = () => {
-  editingItemIndex.value = null
+  selectedItemIndex.value = null
+  showItemEditBox.value = false
   Object.assign(itemForm, {
     type: 'Item', item_id: null, item_name: '', code: '', category_id: null, category_name: '', group_id: null, group_name: '',
     warehouse_id: null, unit_name: '', quantity: 1, unit_price: 0,
@@ -851,7 +853,11 @@ const buildPayload = () => {
     orderDate: form.date,
     deliveryDate: form.delivery_date,
     paymentMode: form.payment_mode,
-    termsAndConditions: form.terms_condition,
+    termsAndConditions: form.termsAndConditions || form.terms_condition,
+    topContent: form.topContent,
+    bottomContent: form.bottomContent,
+    signatureContent: form.signatureContent,
+    enclosureContent: form.enclosureContent,
     attentionName: form.attention_name,
     noOfDelivery: 1,
     isLocal: form.purchase_type === 'Local',
@@ -879,21 +885,62 @@ const buildPayload = () => {
   }
 }
 
-const openTCModal = async () => {
-  if (!poTermsStore.poTerms.length) {
-    await poTermsStore.fetchPoTerms(1)
-  }
-  isTCModalOpen.value = true
+const extractTCItems = (response) => {
+  const root = response?.data || {}
+  const data = root.data || root.Data || root
+
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data.items)) return data.items
+  if (Array.isArray(data.Items)) return data.Items
+  if (Array.isArray(root.items)) return root.items
+  if (Array.isArray(root.Items)) return root.Items
+
+  return []
 }
 
-const applyTC = (tc) => {
-  const div = document.createElement('div')
-  div.innerHTML = tc.terms_condition
-  const plainText = div.innerText || div.textContent
-  
-  form.subject = tc.subject || form.subject
-  form.terms_condition = plainText
-  isTCModalOpen.value = false
+const openTCModal = async () => {
+  const endpoints = ['prc-terms-conditions', 'prc-purchase-order-tcs']
+  let lastError = null
+
+  try {
+    for (const endpoint of endpoints) {
+      try {
+        const res = await api.get(endpoint)
+        tcList.value = extractTCItems(res)
+        lastError = null
+        break
+      } catch (error) {
+        lastError = error
+      }
+    }
+
+    if (lastError) throw lastError
+
+    if (tcList.value.length) {
+      applyTC(tcList.value[0], false)
+    }
+
+    isTCModalOpen.value = true
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || 'Failed to load terms and conditions')
+  }
+}
+
+const applyTC = (tc, closeModal = true) => {
+  selectedTC.value = tc
+  const termsAndConditions = tc.tcdescription || tc.terms_condition || ''
+
+  form.subject = tc.subject || ''
+  form.terms_condition = termsAndConditions
+  form.termsAndConditions = termsAndConditions
+  form.topContent = tc.topContent || tc.top_content || ''
+  form.bottomContent = tc.bottomContent || tc.bottom_text || ''
+  form.signatureContent = tc.signatureContent || tc.signature || ''
+  form.enclosureContent = tc.enclosureContent || tc.enclosure || ''
+
+  if (closeModal) {
+    isTCModalOpen.value = false
+  }
 }
 </script>
 
@@ -919,27 +966,36 @@ const applyTC = (tc) => {
 }
 
 .dense-item-form :deep(.el-form-item) {
-  margin-bottom: 0 !important;
+  margin-bottom: 4px !important;
 }
 .dense-item-form :deep(.el-form-item__label) {
   font-size: 10px !important;
   font-weight: 900 !important;
-  padding-bottom: 0 !important;
+  line-height: 16px !important;
+  padding-bottom: 2px !important;
   margin-bottom: -4px !important;
   text-transform: uppercase !important;
   color: #64748b !important;
   letter-spacing: -0.025em !important;
 }
+.dense-item-form :deep(.el-input__wrapper),
+.dense-item-form :deep(.el-select__wrapper) {
+  min-height: 24px !important;
+}
+.dense-item-form :deep(.el-input__inner) {
+  height: 24px !important;
+  line-height: 24px !important;
+}
 
 .th { 
   border: 1px solid #e2e8f0;
-  padding: 5px 3px;
+  padding: 3px 5px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
   text-transform: uppercase;
   font-size: 11px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 14px;
   white-space: normal;
   word-break: break-word;
   overflow-wrap: anywhere;
@@ -947,12 +1003,12 @@ const applyTC = (tc) => {
 }
 .td { 
   border: 1px solid #f1f5f9;
-  padding: 4px 8px;
+  padding: 2px 5px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
   vertical-align: middle;
   font-size: 11px;
-  line-height: 1.45;
+  line-height: 14px;
 }
 
 .calc-row {

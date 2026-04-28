@@ -18,7 +18,7 @@
         </el-tooltip>
         <el-tooltip content="Add New Terms" placement="top">
           <el-button 
-            v-can:add="'termConditionToolStripMenuItem'" 
+            v-can:add="'styleDetailToolStripMenuItem'"
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-4 md:px-8 shadow-sm shadow-indigo-100 transition-all rounded-lg hidden md:inline-flex" 
             @click="openModal()"
           >
@@ -66,31 +66,56 @@
       <table class="term-list-table min-w-full table-fixed border-collapse">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th w-[70px] text-center">SL</th>
-            <th class="th">Company</th>
-            <th class="th">Terms Condition</th>
-            <th class="th w-[120px] text-center">Status</th>
-            <th class="th w-[130px] text-center">Action</th>
+            <th class="th w-[70px] text-center border-gray-100">SL</th>
+            <th class="th w-[140px] border-gray-100">Title</th>
+            <th class="th w-[160px] border-gray-100">TC Description</th>
+            <th class="th w-[140px] border-gray-100">Subject</th>
+            <th class="th border-gray-100">Top Content</th>
+            <th class="th border-gray-100">Bottom Content</th>
+            <th class="th w-[150px] border-gray-100">Signature</th>
+            <th class="th w-[150px] border-gray-100">Enclosure</th>
+            <th class="th w-[120px] text-center border-gray-100">Status</th>
+            <th class="th w-[120px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in termRows" :key="row.id ?? index" class="term-table-row transition-colors group">
-            <td class="td text-center font-bold text-gray-400">
-              {{ index + 1 }}
+          <tr v-for="(row, index) in termRows" :key="row.id ?? index" class="term-table-row">
+            <td class="td text-center font-semibold text-gray-600">
+              {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
 
-            <td class="td font-mono font-bold text-gray-700">
-              {{ row?.company_name || row?.company_id || 'N/A' }}
+            <td class="td font-bold text-slate-800 whitespace-normal break-words leading-snug">
+              {{ row?.title || 'N/A' }}
             </td>
 
-            <td class="td">
-              <div class="tc-html text-gray-600" v-html="row?.terms_condition ?? ''" :title="row?.subject"></div>
+            <td class="td whitespace-normal break-words leading-snug">
+              <div class="tc-html text-gray-600" v-html="row?.tcdescription || row?.terms_condition || ''"></div>
+            </td>
+
+            <td class="td font-bold text-slate-800 whitespace-normal break-words leading-snug">
+              {{ row?.subject || 'N/A' }}
+            </td>
+
+            <td class="td whitespace-normal break-words leading-snug">
+              {{ row?.top_content || row?.topContent || '' }}
+            </td>
+
+            <td class="td whitespace-normal break-words leading-snug">
+              {{ row?.bottom_text || row?.bottomContent || '' }}
+            </td>
+
+            <td class="td whitespace-normal break-words">
+              <span class="text-gray-600 italic text-[11px]">{{ row?.signature || row?.signatureContent || '-' }}</span>
+            </td>
+
+            <td class="td whitespace-normal break-words">
+              <span class="text-gray-600 italic text-[11px]">{{ row?.enclosure || row?.enclosureContent || '-' }}</span>
             </td>
 
             <td class="td text-center">
               <span
-                class="px-2 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter"
+                class="term-table-chip px-3 py-1 rounded-full font-semibold text-[11px]"
                 :class="String(row?.status) === '1' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
               >
                 {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
@@ -103,9 +128,8 @@
                   <el-button
                     v-can:edit="'termConditionToolStripMenuItem'"
                     size="small"
-                    circle
                     :icon="Edit"
-                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-md transition-all hover:scale-110"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="handleEdit(row)"
                   />
                 </el-tooltip>
@@ -113,9 +137,8 @@
                   <el-button
                     v-can:delete="'termConditionToolStripMenuItem'"
                     size="small"
-                    circle
                     :icon="Delete"
-                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-md transition-all hover:scale-110"
+                    class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
                     @click="handleDelete(row.id)"
                   />
                 </el-tooltip>
@@ -124,11 +147,8 @@
           </tr>
 
           <tr v-if="!store.loading && termRows.length === 0">
-            <td colspan="5" class="td text-center py-20 bg-gray-50">
-              <div class="flex flex-col items-center">
-                <el-icon class="text-5xl text-gray-200 mb-2"><Document /></el-icon>
-                <p class="text-gray-400 font-medium font-mono">No terms found.</p>
-              </div>
+            <td colspan="10" class="td text-center text-gray-500 py-10 italic">
+              No terms found.
             </td>
           </tr>
         </tbody>
@@ -136,61 +156,60 @@
     </div>
 
     <!-- Mobile Card View -->
-    <div class="md:hidden mt-4 space-y-4 pb-24">
+    <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
       <div v-for="(row, index) in termRows" :key="'card-'+(row.id ?? index)"
-        class="bg-white rounded-2xl shadow-lg border border-gray-100 p-5 relative overflow-hidden active:scale-[0.98] transition-all">
-        
-        <!-- Background Accent -->
-        <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-50 rounded-bl-[100px] -mr-8 -mt-8 opacity-40"></div>
-
-        <div class="flex justify-between items-start mb-4 relative z-1">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-lg shadow-indigo-200 font-bold">
-              {{ index + 1 }}
-            </div>
-            <div>
-              <h3 class="font-bold text-gray-800 text-lg leading-tight uppercase tracking-tight italic line-clamp-1">{{ row.subject || 'No Subject' }}</h3>
-              <p class="text-[10px] font-bold text-indigo-500 uppercase tracking-widest mt-0.5">Company: {{ row.company_name || row.company_id }}</p>
-            </div>
+        class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
+        <div class="flex justify-between items-start">
+          <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
+          <div class="flex gap-2">
+            <span :class="String(row?.status) === '1' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'" class="px-2 py-0.5 rounded-full text-[10px] font-bold">
+              {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
+            </span>
           </div>
-          <span
-            class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-tighter"
-            :class="String(row?.status) === '1' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-          >
-            {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
-          </span>
         </div>
 
-        <div class="tc-html text-sm text-gray-600 line-clamp-4 border-t border-gray-50 pt-3 relative z-1" v-html="row?.terms_condition ?? ''"></div>
+        <div class="flex flex-col">
+          <h3 class="font-bold text-gray-800 text-lg tracking-tight leading-tight uppercase">{{ row.title || 'No Title' }}</h3>
+          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1">{{ row.subject || 'N/A' }}</p>
+        </div>
 
-        <div class="flex justify-end gap-3 mt-5 pt-3 border-t border-gray-50 relative z-1">
+        <div class="tc-html text-sm text-gray-600 line-clamp-4 border-t border-gray-50 pt-3" v-html="row?.tcdescription || row?.terms_condition || ''"></div>
+        <div class="text-xs text-gray-500 space-y-1">
+          <p><span class="font-bold">Top:</span> {{ row.top_content || row.topContent || '' }}</p>
+          <p><span class="font-bold">Bottom:</span> {{ row.bottom_text || row.bottomContent || '' }}</p>
+          <p><span class="font-bold">Signature:</span> {{ row.signature || row.signatureContent || '' }}</p>
+          <p><span class="font-bold">Enclosure:</span> {{ row.enclosure || row.enclosureContent || '' }}</p>
+        </div>
+
+        <div class="mt-2 flex justify-end gap-2 border-t pt-3">
           <el-button 
             v-can:edit="'termConditionToolStripMenuItem'"
-            size="large" 
-            class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-md font-bold rounded-xl flex-1 max-w-[120px]" 
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
             @click="handleEdit(row)"
           >
-            <el-icon class="mr-1"><Edit /></el-icon> Edit
+            Edit
           </el-button>
           <el-button 
             v-can:delete="'termConditionToolStripMenuItem'"
-            size="large" 
-            class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-md font-bold rounded-xl flex-1 max-w-[120px]" 
+            size="small"
+            class="border-none font-bold shadow-sm"
+            style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
             @click="handleDelete(row.id)"
           >
-            <el-icon class="mr-1"><Delete /></el-icon> Delete
+            Delete
           </el-button>
         </div>
       </div>
 
-      <div v-if="!store.loading && termRows.length === 0" class="text-center py-10">
-        <el-icon class="text-6xl text-gray-100 mb-2"><Document /></el-icon>
-        <p class="text-gray-400 font-bold uppercase tracking-widest text-sm">No Terms Found</p>
+      <div v-if="!store.loading && termRows.length === 0" class="text-center text-gray-500 py-10 italic">
+        No terms found.
       </div>
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-8 flex justify-center md:justify-end">
+    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end pb-4">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
@@ -200,18 +219,17 @@
         @size-change="onPageSizeChange"
         :total="store.pagination.total"
         @current-change="onPageChange"
-        class="custom-pagination"
       />
     </div>
 
     <!-- Mobile FAB for Add Terms -->
-    <div class="md:hidden fixed bottom-6 right-6 z-[100]" v-can:add="'termConditionToolStripMenuItem'">
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'styleDetailToolStripMenuItem'">
       <button
         @click="openModal()"
-        class="w-16 h-16 rounded-2xl shadow-2xl flex items-center justify-center text-white transition-all active:scale-95 hover:scale-105"
+        class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
         style="background-color: var(--add-btn-bg) !important;"
       >
-        <el-icon class="text-2xl font-black text-[var(--add-btn-color)]"><Plus /></el-icon>
+        <el-icon class="text-xl font-black text-[var(--add-btn-color)]"><Plus /></el-icon>
       </button>
     </div>
 
@@ -404,19 +422,19 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, Delete, Back, Document, Close, Check, Search, Refresh } from '@element-plus/icons-vue'
-import { usePoTermsStore } from '@/stores/inventory/setup/poTermsStore'
+import { usePrcPurchaseOrderTcStore } from '@/stores/prcPurchaseOrderTcStore'
 
 /** Quill */
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
 
-const store = usePoTermsStore()
+const store = usePrcPurchaseOrderTcStore()
 
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
-const termRows = computed(() => store.poTerms || [])
+const termRows = computed(() => store.items || [])
 
 // Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
@@ -483,7 +501,7 @@ async function openModal(item = null) {
 
   if (item) {
     isEdit.value = true
-    const detail = item.id ? await store.fetchPoTerm(item.id).catch(() => item) : item
+    const detail = item
     form.id = detail.id ?? null
     form.company_id = detail.company_id ?? null
     form.subject = detail.subject ?? ''
@@ -501,21 +519,21 @@ async function openModal(item = null) {
 }
 
 function onPageChange(page) {
-  store.fetchPoTerms(page)
+  store.fetchItems(page)
 }
 
 function onPageSizeChange(size) {
-  store.pagination.per_page = size
+  store.params.PageSize = size
   onPageChange(1)
 }
 
 function applyFilters() {
-  store.fetchPoTerms(1)
+  store.fetchItems(1)
 }
 
 function resetFilters() {
   store.resetFilters()
-  store.fetchPoTerms(1)
+  store.fetchItems(1)
 }
 
 async function saveTerms() {
@@ -525,29 +543,17 @@ async function saveTerms() {
 
   saving.value = true
   try {
-    const payload = {
-      id: form.id,
-      company_id: form.company_id,
-      subject: form.subject,
-      top_content: form.top_content,
-      terms_condition: form.terms_condition,
-      bottom_text: form.bottom_text,
-      signature: form.signature,
-      enclosure: form.enclosure,
-      status: form.status,
-    }
-
     if (isEdit.value) {
-      await store.updatePoTerms(payload)
+      await store.updateItem(form.id, form)
       ElMessage.success('Terms & Condition updated successfully!')
     } else {
-      await store.addPoTerms(payload)
+      await store.createItem(form)
       ElMessage.success('Terms & Condition added successfully!')
     }
 
     isModalOpen.value = false
     resetForm()
-    await store.fetchPoTerms(store.pagination?.current_page ?? 1)
+    await store.fetchItems(store.params.PageNumber ?? 1)
   } catch (e) {
     ElMessage.error(e?.message || 'Something went wrong!')
   } finally {
@@ -566,9 +572,9 @@ const handleDelete = async (id) => {
       cancelButtonText: 'Cancel',
       type: 'warning',
     })
-    await store.deletePoTerm(id)
+    await store.deleteItem(id)
     ElMessage.success('Term deleted successfully!')
-    store.fetchPoTerms(store.pagination?.current_page ?? 1)
+    store.fetchItems(store.params.PageNumber ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
       ElMessage.error(error.message || 'Delete failed')
@@ -577,7 +583,7 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  await store.fetchPoTerms(1)
+  await store.fetchItems(1)
   await store.fetchCompanies?.()
 })
 </script>
@@ -585,7 +591,7 @@ onMounted(async () => {
 <style scoped>
 .th {
   border: 1px solid #e2e8f0;
-  padding: 5px 8px;
+  padding: 8px 10px;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
   text-transform: uppercase;
@@ -598,7 +604,7 @@ onMounted(async () => {
 
 .td {
   border: 1px solid #f1f5f9;
-  padding: 4px 8px;
+  padding: 6px 10px;
   background-color: var(--table-body-bg);
   color: var(--table-body-color);
   vertical-align: middle;
@@ -620,7 +626,7 @@ onMounted(async () => {
 
 .term-list-table {
   width: 100%;
-  min-width: 900px;
+  min-width: 1200px;
   font-size: 12px;
   line-height: 1.4;
 }
@@ -650,6 +656,10 @@ onMounted(async () => {
 
 .term-table-row:hover .td {
   background-color: #eff6ff;
+}
+
+.term-table-chip {
+  white-space: nowrap;
 }
 
 .po-terms-dialog :deep(.el-dialog) {
