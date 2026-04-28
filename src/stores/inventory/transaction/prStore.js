@@ -371,8 +371,9 @@ export const usePRStore = defineStore('prStore', {
             params.PageNumber = page
             params.PageSize = this.modalPagination.per_page
 
-            const res = await api.get('inv-purchase-requisitions/approval-pr', { params })
+            const res = await api.get('prc-purchase-orders/approved-pr', { params })
             const data = res.data?.data || {}
+            console.log('Fetched approval PRs:', data)
             this.modalPRs = data.items || []
             this.modalPagination = {
                 current_page: data.pageNumber || 1,
@@ -390,10 +391,14 @@ export const usePRStore = defineStore('prStore', {
         }
     },
 
-    async fetchApprovalPRItems(id) {
+    async fetchApprovalPRItems(ids) {
         try {
-            const res = await api.get(`inv-purchase-requisitions/approval-pr-items/${id}`)
-            return res.data.data.items || []
+            const prIds = Array.isArray(ids) ? ids.join(',') : ids
+            const res = await api.get('prc-purchase-orders/approval-pr-items', {
+                params: { PrIds: prIds }
+            })
+            const data = res.data?.data || res.data?.Data || res.data || {}
+            return data.items || data.Items || data || []
         } catch (err) {
             console.error('Fetch approval items failed:', err)
             return []

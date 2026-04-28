@@ -48,7 +48,7 @@
           </el-form-item>
         </el-form>
       </div>
-
+<!-- {{store.modalPRs  }} -->
       <!-- Table Section -->
       <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="max-h-[50vh] overflow-y-auto overflow-x-auto modal-table-container custom-scrollbar">
@@ -71,8 +71,8 @@
                   <el-icon v-if="store.modalFilters.SortColumn === 'departmentName'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
                 </th>
                 <th class="th">SUPPLIER</th>
-                <th class="th">REMARKS</th>
-                <th class="th w-[100px] text-center">STATUS</th>
+                <th class="th">originator</th>
+                <th class="th w-[100px] text-center">Ref No</th>
               </tr>
             </thead>
             <tbody>
@@ -80,13 +80,14 @@
                 <td class="td text-center border-none">
                   <el-checkbox v-model="selectedIds" :label="row.id" @change="handleRowSelect(row)">{{ '' }}</el-checkbox>
                 </td>
-                <td class="td font-bold text-blue-700">{{ row.transactionNo }}</td>
-                <td class="td font-bold text-gray-600">{{ formatDate(row.transactionDate) }}</td>
+                <td class="td font-bold text-blue-700">{{ row.transNo }}</td>
+                <td class="td font-bold text-gray-600">{{ formatDate(row.date) }}</td>
                 <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName || 'N/A' }}</td>
-                <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.supplierName || 'N/A' }}</td>
-                <td class="td text-slate-500 italic text-[10px]">{{ row.remarks || '---' }}</td>
+                <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.partyName || 'N/A' }}</td>
+                <td class="td text-slate-500 italic text-[10px]">{{ row.originator || '---' }}</td>
                 <td class="td text-center">
-                  <span :class="getStatusClass(row.approvalStatus)" class="status-pill">{{ row.approvalStatus }}</span>
+                  <span v-if="row.refType" class="inline-block px-2 py-1 bg-gray-100 text-gray-800 rounded text-xs font-mono tracking-wide">{{ row.refType }}</span>
+                  <span v-else class="text-gray-400 italic">N/A</span>
                 </td>
               </tr>
               <tr v-if="!store.modalPRs.length && !store.loading">
@@ -149,7 +150,8 @@ const visible = computed({
   set: (val) => emit('update:modelValue', val)
 })
 
-const selectedIds = ref([])
+const selectedPrIds = ref([])
+const selectedIds = selectedPrIds
 const selectedPRs = ref([])
 const processing = ref(false)
 
@@ -167,13 +169,13 @@ const isIndeterminate = computed(() => {
   return selectedOnPage.length > 0 && selectedOnPage.length < pageIds.length
 })
 
-const onOpen = () => {
+const onOpen = async () => {
   resetFilters()
   selectedIds.value = []
   selectedPRs.value = []
   
   if (!departmentStore.departments.length) departmentStore.fetchDepartments(1)
-  if (!warehouseStore.warehouses.length) warehouseStore.fetchWarehouses(1)
+  if (!warehouseStore.warehouses.length) await warehouseStore.fetchWarehouses(1)
   if (!supplierStore.suppliers.length) supplierStore.fetchSuppliers(1)
 }
 
@@ -220,6 +222,14 @@ const handleSort = (column) => {
   handleSearch()
 }
 
+const toggleSelection = (id) => {
+  if (selectedPrIds.value.includes(id)) {
+    selectedPrIds.value = selectedPrIds.value.filter(x => x !== id)
+  } else {
+    selectedPrIds.value.push(id)
+  }
+}
+
 const handleSelectAll = (val) => {
   const pageIds = store.modalPRs.map(r => r.id)
   if (val) {
@@ -250,13 +260,14 @@ const handleRowSelect = (row) => {
 }
 
 const handleSubmit = async () => {
+  if (!selectedPrIds.value.length) {
+    ElMessage.warning('Please select at least one PR')
+    return
+  }
+
   processing.value = true
   try {
-    const allItems = []
-    for (const id of selectedIds.value) {
-      const items = await store.fetchApprovalPRItems(id)
-      allItems.push(...items)
-    }
+    const allItems = await store.fetchApprovalPRItems(selectedPrIds.value)
     emit('selected', allItems)
     visible.value = false
   } catch (err) {
