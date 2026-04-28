@@ -13,10 +13,10 @@
       <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
         <el-form :inline="true" :model="store.modalFilters" size="small" class="po-filter-form">
           <el-form-item label="From" class="!mb-1">
-            <el-date-picker v-model="store.modalFilters.FromDate" type="date" placeholder="From" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-32" @change="handleSearch" />
+            <el-date-picker v-model="store.modalFilters.FromDate" type="date" placeholder="From" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-44" @change="handleSearch" />
           </el-form-item>
           <el-form-item label="To" class="!mb-1">
-            <el-date-picker v-model="store.modalFilters.ToDate" type="date" placeholder="To" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-32" @change="handleSearch" />
+            <el-date-picker v-model="store.modalFilters.ToDate" type="date" placeholder="To" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-44" @change="handleSearch" />
           </el-form-item>
           <el-form-item label="Dept" class="!mb-1">
             <el-select v-model="store.modalFilters.DepartmentId" clearable filterable placeholder="Select" class="!w-36" @change="handleSearch">
@@ -29,12 +29,12 @@
             </el-select>
           </el-form-item>
           <el-form-item label="Supplier" class="!mb-1">
-            <el-select v-model="store.modalFilters.SupplierId" clearable filterable placeholder="Select" class="!w-36" @change="handleSearch">
+            <el-select v-model="store.modalFilters.SupplierId" clearable filterable placeholder="Select" class="!w-40" @change="handleSearch">
               <el-option v-for="s in supplierStore.suppliers" :key="s.id" :label="s.name" :value="s.id" />
             </el-select>
           </el-form-item>
           <el-form-item label="Approval" class="!mb-1">
-            <el-select v-model="store.modalFilters.ApprovalStatus" clearable placeholder="All" class="!w-28" @change="handleSearch">
+            <el-select v-model="store.modalFilters.ApprovalStatus" clearable placeholder="All" class="!w-32" @change="handleSearch">
               <el-option label="Pending" :value="0" />
               <el-option label="Approved" :value="1" />
               <el-option label="Rejected" :value="2" />
@@ -319,10 +319,8 @@ const getStatusClass = (status) => {
 
 .po-filter-form :deep(.el-form-item__label) {
   padding-right: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  color: #334155;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 600;
 }
 
 :deep(.el-input__wrapper),

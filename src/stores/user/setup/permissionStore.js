@@ -40,6 +40,7 @@ const extractPagination = (response, fallbackPerPage = 100) => {
 
 const defaultFilters = () => ({
     SearchTerm: "",
+    rStatus: null,
     SortColumn: "",
     SortDirection: "",
 });
