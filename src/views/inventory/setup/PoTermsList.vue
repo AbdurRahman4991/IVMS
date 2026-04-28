@@ -8,7 +8,7 @@
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip content="Add New PO Terms" placement="top">
-          <el-button v-can:add="'termConditionToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
+          <el-button v-can:add="'styleDetailToolStripMenuItem'" class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" @click="openModal()">
             + Add PO Terms
           </el-button>
         </el-tooltip>
@@ -90,7 +90,7 @@
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit PO Terms" placement="top">
                   <el-button 
-                    v-can:edit="'termConditionToolStripMenuItem'"
+                    v-can:edit="'styleDetailToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -99,7 +99,7 @@
                 </el-tooltip>
                 <!-- <el-tooltip content="Delete PO Terms" placement="top">
                   <el-button 
-                    v-can:delete="'termConditionToolStripMenuItem'"
+                    v-can:delete="'styleDetailToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
