@@ -47,12 +47,13 @@
             <el-form-item label="Ref No:" prop="refNo">
               <el-input v-model="purchaseOrderForm.refNo" placeholder="PO-1062/25" class="compact-input" readonly />
             </el-form-item>
-            <p v-if="store.errors?.refNo" class="text-xs text-red-500 mt-1"> {{ store.errors.refNo[0] }} </p>
+            <small v-if="apiErrors.refNo" class="text-red-500 block mt-1">{{ apiErrors.refNo }}</small>
             <el-form-item label="Supplier:" prop="invSupplierId">
               <el-select v-model="purchaseOrderForm.invSupplierId" class="w-full" filterable placeholder="--Select--">
                 <el-option v-for="s in validSuppliers" :key="getSupplierOptionId(s)" :label="s.name" :value="getSupplierOptionId(s)" />
               </el-select>
             </el-form-item>
+            <small v-if="apiErrors.invSupplierId" class="text-red-500 block mt-1">{{ apiErrors.invSupplierId }}</small>
             <el-form-item label="Remarks:">
               <el-input v-model="purchaseOrderForm.remarks" type="textarea" :rows="3" placeholder="Remarks" />
             </el-form-item>
@@ -60,9 +61,10 @@
 
           <!-- Column 2 -->
           <el-col :span="8">
-            <el-form-item label="Date:">
+            <el-form-item label="Date:" prop="orderDate">
               <el-date-picker v-model="purchaseOrderForm.orderDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
+            <small v-if="apiErrors.orderDate" class="text-red-500 block mt-1">{{ apiErrors.orderDate }}</small>
             <el-form-item label="Delivery Date:">
               <el-date-picker v-model="purchaseOrderForm.deliveryDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
             </el-form-item>
@@ -274,10 +276,17 @@
                   <td class="td font-mono">{{ getDetailItemCode(item) }}</td>
                   <td class="td text-blue-700 font-bold bg-blue-50/30">
                     {{ getDetailItemName(item) }}
+                    <small v-if="getApiError(`details.${idx}.invItemId`)" class="text-red-500 block mt-1">{{ getApiError(`details.${idx}.invItemId`) }}</small>
                     <div v-if="detailMeta(item).referenceNo" class="text-[9px] text-orange-600 font-black tracking-widest uppercase">REF: {{ detailMeta(item).referenceNo }}</div>
                   </td>
-                  <td class="td text-center">{{ getDetailUnitName(item) }}</td>
-                  <td class="td text-right font-bold">{{ Number(item.quantity).toFixed(2) }}</td>
+                  <td class="td text-center">
+                    {{ getDetailUnitName(item) }}
+                    <small v-if="getApiError(`details.${idx}.invUnitId`)" class="text-red-500 block mt-1">{{ getApiError(`details.${idx}.invUnitId`) }}</small>
+                  </td>
+                  <td class="td text-right font-bold">
+                    {{ Number(item.quantity).toFixed(2) }}
+                    <small v-if="getApiError(`details.${idx}.quantity`)" class="text-red-500 block mt-1">{{ getApiError(`details.${idx}.quantity`) }}</small>
+                  </td>
                   <td class="td text-right">{{ Number(detailMeta(item).pendingQty || 0).toFixed(2) }}</td>
                   <td class="td text-center">{{ getCurrencyLabel(purchaseOrderForm.currencyId) }}</td>
                   <td class="td text-right text-blue-600 font-bold italic tracking-tighter">{{ Number(item.rate ?? 0).toFixed(3) }}</td>
@@ -323,6 +332,7 @@
                 </tr>
               </tbody>
             </table>
+            <small v-if="apiErrors.details" class="text-red-500 block mt-2 px-2">{{ apiErrors.details }}</small>
           </div>
         </el-tab-pane>
         <el-tab-pane label="Attachment">Attachment content here</el-tab-pane>
@@ -431,7 +441,6 @@ import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
 import api from '@/plugins/axios'
 import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
-import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import PRSelectionModal from './PRSelectionModal.vue'
 
@@ -457,8 +466,12 @@ const itemMaxQuantity = computed(() => {
   const openQty = toNumber(itemForm.openQty || itemForm.pending_qty)
   return openQty > 0 ? openQty : Number.MAX_SAFE_INTEGER
 })
-const rules = issueReturnRules
+const rules = {
+  orderDate: [{ required: true, message: 'Order Date is required.', trigger: 'change' }],
+  invSupplierId: [{ required: true, message: 'Supplier is required.', trigger: 'change' }]
+}
 const formRef = ref(null)
+const apiErrors = ref({})
 
 const todayIsoDate = () => new Date().toISOString().split('T')[0]
 
@@ -647,6 +660,72 @@ const getDetailItemCode = (row = {}) => detailMeta(row).itemCode || getItemCode(
 const getDetailItemName = (row = {}) => detailMeta(row).itemName || getDetailItem(row)?.name || ''
 const getDetailUnitName = (row = {}) => detailMeta(row).unitName || getDetailItem(row)?.unit_name || ''
 const getDetailLocationName = (row = {}) => detailMeta(row).locationName || getDetailLocation(row)?.name || 'Select...'
+const getDetailCategoryId = (row = {}) => detailMeta(row).categoryId || getDetailItem(row)?.category_id || getDetailItem(row)?.categoryId || null
+const getDetailCategoryName = (row = {}) => detailMeta(row).categoryName || getDetailItem(row)?.category_name || getDetailItem(row)?.categoryName || getDetailItem(row)?.category?.name || ''
+const getDetailGroupId = (row = {}) => detailMeta(row).groupId || getDetailItem(row)?.group_id || getDetailItem(row)?.groupId || null
+const getDetailGroupName = (row = {}) => detailMeta(row).groupName || getDetailItem(row)?.group_name || getDetailItem(row)?.groupName || getDetailItem(row)?.group?.name || ''
+
+const toCamelCaseKey = (key = '') => {
+  if (!key) return ''
+
+  return String(key)
+    .replace(/\[(\d+)\]/g, '.$1')
+    .split('.')
+    .filter((part, index) => !(index === 0 && part.toLowerCase() === 'createdto'))
+    .map((part) => part ? part.charAt(0).toLowerCase() + part.slice(1) : part)
+    .join('.')
+}
+
+const getApiError = (key) => apiErrors.value[key] || ''
+
+const setApiError = (key, message) => {
+  apiErrors.value[key] = message || 'Invalid value'
+}
+
+const mapValidationErrors = (validationErrors) => {
+  apiErrors.value = {}
+
+  Object.entries(validationErrors || {}).forEach(([key, messages]) => {
+    const camelKey = toCamelCaseKey(key)
+    setApiError(camelKey, Array.isArray(messages) ? messages[0] : messages)
+  })
+}
+
+const clearApiErrors = () => {
+  apiErrors.value = {}
+}
+
+const validateRequiredBeforeSubmit = () => {
+  clearApiErrors()
+
+  if (!purchaseOrderForm.orderDate) {
+    setApiError('orderDate', 'Order Date is required.')
+  }
+
+  if (!resolveSupplierId()) {
+    setApiError('invSupplierId', 'Supplier is required.')
+  }
+
+  if (!purchaseOrderForm.details.length) {
+    setApiError('details', 'Please add at least one item.')
+  }
+
+  purchaseOrderForm.details.forEach((row, index) => {
+    if (!normalizeId(row.invItemId)) {
+      setApiError(`details.${index}.invItemId`, 'Item is required.')
+    }
+
+    if (isZeroQuantity(row.quantity)) {
+      setApiError(`details.${index}.quantity`, 'Quantity is required.')
+    }
+
+    if (!normalizeId(row.invUnitId)) {
+      setApiError(`details.${index}.invUnitId`, 'Unit is required.')
+    }
+  })
+
+  return !Object.keys(apiErrors.value).length
+}
 
 onMounted(async () => {
   // Fetch initial lookups
@@ -680,6 +759,10 @@ onMounted(async () => {
             itemCode: getItemCode(row),
             itemName: row.item_name ?? row.itemName ?? row.item?.name ?? '',
             unitName: row.unit_name ?? row.unitName ?? '',
+            categoryId: row.category_id ?? row.categoryId ?? row.itemCategoryId ?? row.invItemCategoryId ?? row.item?.category_id ?? row.item?.categoryId ?? null,
+            categoryName: row.category_name ?? row.categoryName ?? row.item?.category_name ?? row.item?.categoryName ?? row.item?.category?.name ?? '',
+            groupId: row.group_id ?? row.groupId ?? row.itemGroupId ?? row.invItemGroupId ?? row.item?.group_id ?? row.item?.groupId ?? null,
+            groupName: row.group_name ?? row.groupName ?? row.item?.group_name ?? row.item?.groupName ?? row.item?.group?.name ?? '',
             locationName: row.location_name ?? row.locationName ?? row.warehouseName ?? '',
             referenceNo: row.referenceNo ?? '',
             pendingQty: row.pending_qty ?? row.openQty ?? 0
@@ -905,6 +988,8 @@ const onItemChange = (val) => {
     itemForm.code = selected.code
     itemForm.unit_name = selected.unit_name || 'Pcs'
     itemForm.unit_price = selected.last_purchase_price || 0
+    itemForm.invUnitId = selected.invUnitId || selected.unitId || selected.unit_id || selected.inv_unit_id || null
+    itemForm.unitId = itemForm.invUnitId
     itemForm.category_id = selected.category_id
     itemForm.group_id = selected.group_id
     itemForm.category_name = selected.category_name || selected.categoryName || selected.category?.name || ''
@@ -916,11 +1001,15 @@ const ensureItemOption = (row = {}) => {
   const itemId = row.invItemId
   if (!itemId || itemStore.items.some(i => String(i.id) === String(itemId))) return
 
-  itemStore.items.push({
+    itemStore.items.push({
     id: itemId,
     name: detailMeta(row).itemName || 'N/A',
     code: detailMeta(row).itemCode || '',
-    unit_name: detailMeta(row).unitName || ''
+    unit_name: detailMeta(row).unitName || '',
+    category_id: detailMeta(row).categoryId || null,
+    category_name: detailMeta(row).categoryName || '',
+    group_id: detailMeta(row).groupId || null,
+    group_name: detailMeta(row).groupName || ''
   })
 }
 
@@ -933,10 +1022,10 @@ const handleRowClick = (item, idx) => {
     item_id: item.invItemId,
     item_name: getDetailItemName(item),
     code: getDetailItemCode(item),
-    category_id: null,
-    category_name: '',
-    group_id: null,
-    group_name: '',
+    category_id: getDetailCategoryId(item),
+    category_name: getDetailCategoryName(item),
+    group_id: getDetailGroupId(item),
+    group_name: getDetailGroupName(item),
     warehouse_id: item.locationId,
     unit_name: getDetailUnitName(item),
     quantity: Number(item.quantity ?? 0),
@@ -970,6 +1059,10 @@ const addItem = () => {
     ElMessage.warning('Quantity cannot be zero')
     return
   }
+  if (!normalizeId(itemForm.invUnitId || itemForm.unitId)) {
+    ElMessage.warning('Please select an item unit')
+    return
+  }
   const warehouse = warehouseStore.warehouses.find(w => w.id === itemForm.warehouse_id)
   validateItemQuantity()
   const quantity = normalizeQuantity(itemForm.quantity, itemForm.openQty || itemForm.pending_qty)
@@ -997,6 +1090,10 @@ const addItem = () => {
     itemCode: itemForm.code,
     itemName: itemForm.item_name,
     unitName: itemForm.unit_name,
+    categoryId: itemForm.category_id,
+    categoryName: itemForm.category_name,
+    groupId: itemForm.group_id,
+    groupName: itemForm.group_name,
     locationName: warehouse?.name || '',
     referenceNo: itemForm.referenceNo,
     pendingQty: itemForm.openQty || itemForm.pending_qty || 0
@@ -1074,6 +1171,10 @@ const addItemsToTable = (apiItems = []) => {
         itemCode,
         itemName: item.itemName || '',
         unitName: item.unitName || '',
+        categoryId: item.categoryId || item.itemCategoryId || item.invItemCategoryId || null,
+        categoryName: item.categoryName || '',
+        groupId: item.groupId || item.itemGroupId || item.invItemGroupId || null,
+        groupName: item.groupName || '',
         locationName: item.warehouseName || warehouse?.name || '',
         referenceNo: item.refNo || item.prNo || '',
         pendingQty: openQty
@@ -1120,8 +1221,8 @@ const updateRowLocation = (item, warehouseId) => {
 }
 
 const handleSave = async () => {
-  if (!purchaseOrderForm.details.length) {
-    ElMessage.warning('Please add at least one item')
+  if (!validateRequiredBeforeSubmit()) {
+    ElMessage.error('Validation failed')
     return
   }
 
@@ -1144,9 +1245,19 @@ const handleSave = async () => {
     } else {
       await createPO()
     }
+    clearApiErrors()
     router.push('/purchase-order-lists')
   } catch (error) {
     console.error('Validation or Save failed', error)
+    const res = error.response?.data
+
+    if (res?.validationErrors) {
+      mapValidationErrors(res.validationErrors)
+      ElMessage.error(res.message || 'Validation failed')
+      return
+    }
+
+    ElMessage.error(res?.message || 'Something went wrong')
   }
 }
 
@@ -1167,6 +1278,84 @@ const normalizeNullableString = (value) => {
   return stringValue ? stringValue : null
 }
 
+const toApiDetailPayload = (row = {}) => ({
+  id: normalizeId(row.id) || 0,
+  prcPurchaseOrderId: normalizeId(row.prcPurchaseOrderId),
+  invItemId: normalizeId(row.invItemId),
+  quantity: toNumber(row.quantity),
+  rate: toNumber(row.rate),
+  netAmount: toNumber(row.netAmount),
+  vat: toNumber(row.vat),
+  deliveryCharge: toNumber(row.deliveryCharge),
+  discount: toNumber(row.discount),
+  discountPercentage: toNumber(row.discountPercentage),
+  invUnitId: normalizeId(row.invUnitId),
+  specification: row.specification || null,
+  remarks: row.remarks || null,
+  brandOrigin: row.brandOrigin || null,
+  referenceTypeId: normalizeId(row.referenceTypeId),
+  referenceId: normalizeId(row.referenceId),
+  referenceDetailId: normalizeId(row.referenceDetailId),
+  locationId: normalizeId(row.locationId),
+  departmentId: normalizeId(row.departmentId)
+})
+
+const toApiPayload = (source = {}) => ({
+  refNo: source.refNo || '',
+  invSupplierId: normalizeId(source.invSupplierId),
+  supplierId: normalizeId(source.supplierId),
+  orderDate: source.orderDate || null,
+  deliveryDate: source.deliveryDate || null,
+  paymentMode: normalizePaymentMode(source.paymentMode),
+  termsAndConditions: source.termsAndConditions || '',
+  attentionName: source.attentionName || '',
+  remarks: source.remarks || '',
+  noOfDelivery: toNumber(source.noOfDelivery),
+  subject: source.subject || '',
+  body: source.body || '',
+  deliverySchedule: source.deliverySchedule || '',
+  contactPerson: source.contactPerson || '',
+  contactPersonPhone: source.contactPersonPhone || '',
+  purchaseValue: toNumber(source.purchaseValue),
+  vat: toNumber(source.vat),
+  deliveryCharge: toNumber(source.deliveryCharge),
+  discount: toNumber(source.discount),
+  totalPrice: toNumber(source.totalPrice),
+  prcQuotationsId: normalizeId(source.prcQuotationsId),
+  useTransactionTypeId: normalizeId(source.useTransactionTypeId),
+  partyRefNo: source.partyRefNo || null,
+  isLocal: source.isLocal,
+  discountPercentage: toNumber(source.discountPercentage),
+  isService: source.isService,
+  topContent: source.topContent || null,
+  bottomContent: source.bottomContent || null,
+  signatureContent: source.signatureContent || null,
+  enclosureContent: source.enclosureContent || null,
+  supplierDocuments: source.supplierDocuments || null,
+  endoresByBank: source.endoresByBank || null,
+  forwardToCandF: source.forwardToCandF || null,
+  lcno: source.lcno || null,
+  lcdate: source.lcdate || null,
+  valueOfLc: source.valueOfLc === null ? null : toNumber(source.valueOfLc),
+  natureOfLc: source.natureOfLc || null,
+  upastendor: source.upastendor || null,
+  expiryDate: source.expiryDate || null,
+  lastShipmentDate: source.lastShipmentDate || null,
+  natureofGoods: source.natureofGoods || null,
+  blno: source.blno || null,
+  bldate: source.bldate || null,
+  numberOfContainer: normalizeNullableString(source.numberOfContainer),
+  bankName: source.bankName || null,
+  nameOfBeneficiary: source.nameOfBeneficiary || null,
+  originOfGoods: source.originOfGoods || null,
+  lartno: source.lartno || null,
+  pino: source.pino || null,
+  pidate: source.pidate || null,
+  currencyRate: toNumber(source.currencyRate),
+  currencyId: normalizeId(source.currencyId),
+  details: (source.details || []).map(toApiDetailPayload)
+})
+
 const buildPayload = () => {
   calculateSummary()
   const supplierId = resolveSupplierId()
@@ -1176,10 +1365,7 @@ const buildPayload = () => {
   purchaseOrderForm.currencyRate = toNumber(purchaseOrderForm.currencyRate)
   purchaseOrderForm.currencyId = normalizeId(purchaseOrderForm.currencyId)
 
-  const createDto = JSON.parse(JSON.stringify(purchaseOrderForm))
-  createDto.numberOfContainer = normalizeNullableString(createDto.numberOfContainer)
-
-  return { createDto }
+  return toApiPayload(JSON.parse(JSON.stringify(purchaseOrderForm)))
 }
 
 const extractTCItems = (response) => {
