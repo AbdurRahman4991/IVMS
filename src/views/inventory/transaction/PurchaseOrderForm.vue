@@ -85,14 +85,14 @@
 
           <!-- Column 3 -->
           <el-col :span="8">
-            <el-form-item label="Document Status:" prop="doc_status">
+            <el-form-item label=" Status:" prop="doc_status">
               <el-select v-model="form.doc_status" class="w-full">
                 <el-option label="Open" value="Open" />
                 <el-option label="Closed" value="Closed" />
               </el-select>
             </el-form-item>
             <p v-if="store.errors?.doc_status" class="text-xs text-red-500 mt-1"> {{ store.errors.doc_status[0] }} </p>
-            <el-form-item label="Approval Status :">
+            <el-form-item label="Approval :">
               <el-input v-model="form.approval_status" readonly class="compact-input" placeholder="Pending" />
             </el-form-item>
             <el-form-item label="Purchase Type:">
@@ -185,7 +185,15 @@
           </el-col>
           <el-col :span="3">
             <el-form-item label="Quantity">
-              <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
+              <el-input-number
+                v-model="itemForm.quantity"
+                :min="0"
+                :max="itemMaxQuantity"
+                controls-position="right"
+                class="!w-full"
+                @change="validateItemQuantity"
+                @input="validateItemQuantity"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -347,18 +355,18 @@
              <div class="calc-row">
                 <div class="flex gap-1 items-center">
                    <span>Discount :</span>
-                   <el-input v-model="form.discount_percent" class="!w-16" size="small" />
+                   <el-input v-model="form.discount_percent" class="!w-16" size="small" @input="handleDiscountPercentInput" />
                    <span>%</span>
                 </div>
-                <el-input v-model="form.discount_amount" class="!w-40" />
+                <el-input v-model="form.discount_amount" class="!w-40" @input="handleDiscountAmountInput" />
              </div>
              <div class="calc-row">
                 <span>VAT:</span>
-                <el-input v-model="form.vat_amount" class="!w-40" />
+                <el-input v-model="form.vat_amount" class="!w-40" @input="handleSummaryInput" />
              </div>
              <div class="calc-row">
                 <span>Delivery Charge:</span>
-                <el-input v-model="form.delivery_charge" class="!w-40" />
+                <el-input v-model="form.delivery_charge" class="!w-40" @input="handleSummaryInput" />
              </div>
              <div class="calc-row border-t border-slate-400 pt-1">
                 <span class="font-bold">Net Amount:</span>
@@ -444,6 +452,10 @@ const showItemEditBox = ref(false)
 const selectedItemIndex = ref(null)
 const editingItemIndex = selectedItemIndex
 const isItemEditMode = computed(() => selectedItemIndex.value !== null)
+const itemMaxQuantity = computed(() => {
+  const openQty = toNumber(itemForm.openQty || itemForm.pending_qty)
+  return openQty > 0 ? openQty : Number.MAX_SAFE_INTEGER
+})
 const rules = issueReturnRules
 const formRef = ref(null)
 
@@ -579,24 +591,99 @@ const grossTotalLineItems = computed(() => {
 
 const grossTotalDisplay = computed(() => grossTotalLineItems.value.toFixed(2))
 
+const toNumber = (value) => {
+  const number = Number(value)
+  return Number.isFinite(number) ? number : 0
+}
+
+const formatMoney = (value) => toNumber(value).toFixed(2)
+
+const normalizeQuantity = (quantity, maxQuantity = 0) => {
+  const numericQuantity = toNumber(quantity)
+  const normalizedMax = toNumber(maxQuantity)
+
+  if (numericQuantity < 1) return 1
+  if (normalizedMax > 0 && numericQuantity > normalizedMax) return normalizedMax
+
+  return numericQuantity
+}
+
+const isZeroQuantity = (quantity) => toNumber(quantity) <= 0
+
+const getItemLabel = (row = {}, index = 0) => {
+  return row.item_name || row.itemName || row.name || `Item ${index + 1}`
+}
+
+const findZeroQuantityItem = () => {
+  return (form.items || []).find((row) => isZeroQuantity(row.quantity))
+}
+
+const validateItemQuantity = () => {
+  const maxQuantity = toNumber(itemForm.openQty || itemForm.pending_qty)
+  const quantity = toNumber(itemForm.quantity)
+
+  if (maxQuantity > 0 && quantity > maxQuantity) {
+    itemForm.quantity = maxQuantity
+  }
+}
+
 const netAmount = computed(() => {
   const total = grossTotalLineItems.value
-  const discount = Number(form.discount_amount || 0)
-  const vat = Number(form.vat_amount || 0)
-  const delivery = Number(form.delivery_charge || 0)
+  const discount = toNumber(form.discount_amount)
+  const vat = toNumber(form.vat_amount)
+  const delivery = toNumber(form.delivery_charge)
   return (total - discount + vat + delivery).toFixed(2)
 })
+
+const calculateDiscountFromPercent = () => {
+  const total = grossTotalLineItems.value
+  const percent = toNumber(form.discount_percent)
+  form.discount_amount = formatMoney((total * percent) / 100)
+  calculateSummary()
+}
+
+const calculateDiscountPercentFromAmount = () => {
+  const total = grossTotalLineItems.value
+  const amount = toNumber(form.discount_amount)
+  form.discount_percent = total > 0 ? Number(((amount / total) * 100).toFixed(2)) : 0
+  form.discount_amount = formatMoney(amount)
+  calculateSummary()
+}
+
+const handleDiscountPercentInput = () => {
+  calculateDiscountFromPercent()
+}
+
+const handleDiscountAmountInput = () => {
+  calculateDiscountPercentFromAmount()
+}
+
+const handleSummaryInput = () => {
+  form.vat_amount = toNumber(form.vat_amount)
+  form.delivery_charge = toNumber(form.delivery_charge)
+  calculateSummary()
+}
 
 const calculateSummary = () => {
   summary.purchaseValue = (form.items || []).reduce(
     (sum, x) => sum + Number(x.netAmount ?? (Number(x.quantity || 0) * Number(x.unit_price ?? x.rate ?? 0))),
     0
   )
-  summary.vat = Number(form.vat_amount || 0)
-  summary.discount = Number(form.discount_amount || 0)
-  summary.deliveryCharge = Number(form.delivery_charge || 0)
+  summary.vat = toNumber(form.vat_amount)
+  summary.discount = toNumber(form.discount_amount)
+  summary.deliveryCharge = toNumber(form.delivery_charge)
   summary.totalPrice = summary.purchaseValue + summary.vat + summary.deliveryCharge - summary.discount
 }
+
+watch(grossTotalLineItems, () => {
+  if (toNumber(form.discount_percent) > 0) {
+    calculateDiscountFromPercent()
+  } else {
+    calculateSummary()
+  }
+})
+
+watch(() => itemForm.quantity, validateItemQuantity)
 
 const fetchItems = async (query) => {
   if (!query) return
@@ -649,7 +736,7 @@ const handleRowClick = (item, idx) => {
     group_name: item.group_name || item.groupName || '',
     warehouse_id: item.warehouse_id || item.locationId || null,
     unit_name: item.unit_name || item.unitName || '',
-    quantity: Number(item.quantity || 1),
+    quantity: Number(item.quantity ?? 0),
     unit_price: Number(item.unit_price ?? item.rate ?? 0),
     brand: item.brand || item.brandOrigin || '',
     specification: item.specification || '',
@@ -676,8 +763,13 @@ const addItem = () => {
     ElMessage.warning('Please select a location')
     return
   }
+  if (isZeroQuantity(itemForm.quantity)) {
+    ElMessage.warning('Quantity cannot be zero')
+    return
+  }
   const warehouse = warehouseStore.warehouses.find(w => w.id === itemForm.warehouse_id)
-  const quantity = Number(itemForm.quantity || 0)
+  validateItemQuantity()
+  const quantity = normalizeQuantity(itemForm.quantity, itemForm.openQty || itemForm.pending_qty)
   const rate = Number(itemForm.unit_price || 0)
   const row = {
     ...JSON.parse(JSON.stringify(itemForm)),
@@ -688,7 +780,7 @@ const addItem = () => {
     location_name: warehouse?.name || ''
   }
 
-  updateRow(row)
+  if (!updateRow(row)) return
 
   if (isItemEditMode.value) {
     form.items.splice(selectedItemIndex.value, 1, row)
@@ -750,7 +842,7 @@ const addItemsToTable = (apiItems = []) => {
         itemName: item.itemName,
         code: itemCode,
         itemCode,
-        quantity: openQty,
+        quantity: openQty > 0 ? openQty : 1,
         rate: 0,
         unit_price: 0,
         netAmount: 0,
@@ -796,6 +888,10 @@ watch(isPRModalOpen, (newVal) => {
 
 const updateRow = (row) => {
   const openQty = Number(row.openQty || row.pending_qty || 0)
+  if (Number(row.quantity || 0) < 1) {
+    ElMessage.warning('Quantity cannot be zero')
+    return false
+  }
   if (openQty > 0 && Number(row.quantity || 0) > openQty) {
     ElMessage.warning('Quantity exceeds open qty')
     row.quantity = openQty
@@ -804,6 +900,7 @@ const updateRow = (row) => {
   row.rate = Number(row.unit_price ?? row.rate ?? 0)
   row.netAmount = Number(row.quantity || 0) * row.rate
   calculateSummary()
+  return true
 }
 
 const updateRowLocation = (item, warehouseId) => {
@@ -816,6 +913,13 @@ const updateRowLocation = (item, warehouseId) => {
 const handleSave = async () => {
   if (!form.items.length) {
     ElMessage.warning('Please add at least one item')
+    return
+  }
+
+  const zeroQuantityItem = findZeroQuantityItem()
+  if (zeroQuantityItem) {
+    const rowIndex = form.items.indexOf(zeroQuantityItem)
+    ElMessage.warning(`${getItemLabel(zeroQuantityItem, rowIndex)} quantity cannot be zero`)
     return
   }
 
