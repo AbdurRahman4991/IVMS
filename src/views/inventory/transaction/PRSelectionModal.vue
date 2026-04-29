@@ -76,9 +76,14 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in store.modalPRs" :key="row.id" class="hover:bg-blue-50/50 transition-all group">
+              <tr
+                v-for="row in store.modalPRs"
+                :key="row.id"
+                class="hover:bg-blue-50/50 transition-all group cursor-pointer"
+                @click="handleRowClick(row)"
+              >
                 <td class="td text-center border-none">
-                  <el-checkbox v-model="selectedIds" :label="row.id" @change="handleRowSelect(row)">{{ '' }}</el-checkbox>
+                  <el-checkbox v-model="selectedIds" :label="row.id" @click.stop @change="handleRowSelect(row)">{{ '' }}</el-checkbox>
                 </td>
                 <td class="td font-bold text-blue-700">{{ row.transNo }}</td>
                 <td class="td font-bold text-gray-600">{{ formatDate(row.date) }}</td>
@@ -257,6 +262,11 @@ const handleRowSelect = (row) => {
   } else {
     selectedPRs.value = selectedPRs.value.filter(p => p.id !== row.id)
   }
+}
+
+const handleRowClick = (row) => {
+  toggleSelection(row.id)
+  handleRowSelect(row)
 }
 
 const handleSubmit = async () => {

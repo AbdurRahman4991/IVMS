@@ -451,10 +451,18 @@ onBeforeUnmount(() => {
 })
 
 const toolbar = [
-  ['bold', 'italic', 'underline'],
+  [{ header: [1, 2, 3, 4, 5, 6, false] }],
+  [{ font: [] }],
+  [{ size: ['small', false, 'large', 'huge'] }],
+  ['bold', 'italic', 'underline', 'strike'],
+  [{ color: [] }, { background: [] }],
+  [{ script: 'sub' }, { script: 'super' }],
   [{ list: 'ordered' }, { list: 'bullet' }],
+  [{ indent: '-1' }, { indent: '+1' }],
+  [{ direction: 'rtl' }],
   [{ align: [] }],
-  ['link'],
+  ['blockquote', 'code-block'],
+  ['link', 'image'],
   ['clean'],
 ]
 
@@ -730,10 +738,21 @@ onMounted(async () => {
 
 .quill-editor :deep(.ql-toolbar) {
   @apply border-none border-b border-gray-100 bg-gray-50/50;
+  white-space: normal;
+}
+
+.quill-editor :deep(.ql-toolbar .ql-formats) {
+  margin-bottom: 4px;
 }
 
 .quill-editor :deep(.ql-container) {
-  @apply border-none min-h-[200px];
+  @apply border-none min-h-[260px];
+}
+
+.quill-editor :deep(.ql-editor) {
+  min-height: 260px;
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 /* HTML in table look */
