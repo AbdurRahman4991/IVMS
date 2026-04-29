@@ -101,25 +101,40 @@ const normalizeStatus = (status) => {
 
 const normalizeBoolean = (value) => value === true || String(value).toLowerCase() === "true" || String(value) === "1";
 
-const normalizeSupplier = (supplier = {}) => ({
-    ...supplier,
-    id: supplier.id ?? supplier.Id ?? supplier.supplierId ?? supplier.SupplierId ?? supplier.invSupplierId ?? null,
-    code: supplier.code ?? supplier.Code ?? supplier.custom_code ?? supplier.customCode ?? supplier.CustomCode ?? "",
-    name: supplier.name ?? supplier.Name ?? supplier.supplierName ?? supplier.SupplierName ?? supplier.displayName ?? "",
-    type: supplier.type ?? supplier.Type ?? supplier.supplierType ?? supplier.SupplierType ?? "",
-    address: supplier.address ?? supplier.Address ?? "",
-    country: supplier.country ?? supplier.Country ?? "",
-    phone: supplier.phone ?? supplier.Phone ?? supplier.mobile ?? supplier.Mobile ?? "",
-    fax: supplier.fax ?? supplier.Fax ?? "",
-    email: supplier.email ?? supplier.Email ?? "",
-    web: supplier.web ?? supplier.Web ?? supplier.website ?? supplier.Website ?? "",
-    contact_person: supplier.contact_person ?? supplier.contactPerson ?? supplier.ContactPerson ?? "",
-    contact_person_phone: supplier.contact_person_phone ?? supplier.contactPersonPhone ?? supplier.ContactPersonPhone ?? "",
-    remarks: supplier.remarks ?? supplier.Remarks ?? "",
-    co_particulars: supplier.co_particulars ?? supplier.coParticulars ?? supplier.CoParticulars ?? "",
-    is_elisted: normalizeBoolean(supplier.is_elisted ?? supplier.isElisted ?? supplier.IsElisted),
-    status: normalizeStatus(supplier.status ?? supplier.active ?? supplier.isActive),
-});
+const getInventorySupplierId = (supplier = {}) => supplier.invSupplierId
+    ?? supplier.InvSupplierId
+    ?? supplier.invSupplierID
+    ?? supplier.InvSupplierID
+    ?? supplier.inv_supplier_id
+    ?? supplier.Inv_Supplier_Id
+    ?? supplier.id
+    ?? supplier.Id
+    ?? null;
+
+const normalizeSupplier = (supplier = {}) => {
+    const invSupplierId = getInventorySupplierId(supplier);
+
+    return {
+        ...supplier,
+        id: invSupplierId ?? supplier.id ?? supplier.Id ?? supplier.supplierId ?? supplier.SupplierId ?? null,
+        invSupplierId,
+        code: supplier.code ?? supplier.Code ?? supplier.custom_code ?? supplier.customCode ?? supplier.CustomCode ?? "",
+        name: supplier.name ?? supplier.Name ?? supplier.supplierName ?? supplier.SupplierName ?? supplier.displayName ?? "",
+        type: supplier.type ?? supplier.Type ?? supplier.supplierType ?? supplier.SupplierType ?? "",
+        address: supplier.address ?? supplier.Address ?? "",
+        country: supplier.country ?? supplier.Country ?? "",
+        phone: supplier.phone ?? supplier.Phone ?? supplier.mobile ?? supplier.Mobile ?? "",
+        fax: supplier.fax ?? supplier.Fax ?? "",
+        email: supplier.email ?? supplier.Email ?? "",
+        web: supplier.web ?? supplier.Web ?? supplier.website ?? supplier.Website ?? "",
+        contact_person: supplier.contact_person ?? supplier.contactPerson ?? supplier.ContactPerson ?? "",
+        contact_person_phone: supplier.contact_person_phone ?? supplier.contactPersonPhone ?? supplier.ContactPersonPhone ?? "",
+        remarks: supplier.remarks ?? supplier.Remarks ?? "",
+        co_particulars: supplier.co_particulars ?? supplier.coParticulars ?? supplier.CoParticulars ?? "",
+        is_elisted: normalizeBoolean(supplier.is_elisted ?? supplier.isElisted ?? supplier.IsElisted),
+        status: normalizeStatus(supplier.status ?? supplier.active ?? supplier.isActive),
+    };
+};
 
 const extractEntity = (response) => normalizeSupplier(response?.data?.data || response?.data?.Data || response?.data || response);
 

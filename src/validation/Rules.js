@@ -12,6 +12,7 @@ export const issueReturnRules = {
   adjustment_no: [required('Please enter adjustment no')],
   mrr_no: [required('Please enter MRR no')],
   supplier_id: [selectRequired('Please select supplier')],
+  InvSupplierId: [selectRequired('Please select supplier')],
   pr_no: [required('Please enter PR no')],
   is_elisted: [selectRequired('Please select if supplier is elisted')],
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],

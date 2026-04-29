@@ -183,13 +183,14 @@ export const usePOStore = defineStore('poStore', {
       }
     },
 
-    async savePO(payload) {
+    async savePO(payload, id = null) {
       this.submitting = true
       this.clearErrors()
       try {
+      
         let res
-        if (payload.id) {
-          res = await api.patch(`prc-purchase-orders/${payload.id}`, payload)
+        if (id) {
+          res = await api.patch(`prc-purchase-orders/${id}`, payload)
           toastr.success('PO updated successfully')
         } else {
           res = await api.post('prc-purchase-orders', payload)
