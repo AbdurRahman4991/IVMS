@@ -38,7 +38,14 @@ const normalizeValidationErrors = (backendErrors) => {
   if (!backendErrors || typeof backendErrors !== 'object') return {}
 
   return Object.entries(backendErrors).reduce((acc, [key, value]) => {
-    acc[key] = Array.isArray(value) ? value : [value]
+    const camelKey = String(key)
+      .replace(/\[(\d+)\]/g, '.$1')
+      .split('.')
+      .filter((part, index) => !(index === 0 && part.toLowerCase() === 'createdto'))
+      .map((part) => part ? part.charAt(0).toLowerCase() + part.slice(1) : part)
+      .join('.')
+
+    acc[camelKey] = Array.isArray(value) ? value : [value]
     return acc
   }, {})
 }
