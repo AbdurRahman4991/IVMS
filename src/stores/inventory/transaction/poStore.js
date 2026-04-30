@@ -121,15 +121,12 @@ export const usePOStore = defineStore('poStore', {
     },
     filters: getDefaultFilters(),
     modalFilters: {
-      PoNo: '',
+      TransNo: '',
       FromDate: '',
       ToDate: '',
-      SupplierId: null,
-      Status: null,
-      ApprovalStatus: null,
-      SearchTerm: '',
-      SortColumn: '',
-      SortDirection: '',
+      TransType: null,
+      DepartmentId: null,
+      OriginatorId: null,
     },
   }),
 
@@ -234,31 +231,35 @@ export const usePOStore = defineStore('poStore', {
     async fetchApprovalPOs(page = 1) {
       this.loading = true
       try {
+        const allowedFilters = ['FromDate', 'ToDate', 'TransNo', 'TransType', 'DepartmentId', 'OriginatorId']
+        const filters = Object.fromEntries(
+          allowedFilters.map(key => [key, this.modalFilters?.[key]])
+        )
         const params = {
+          ...buildFilterParams(filters),
           PageNumber: page,
           PageSize: this.modalPagination.per_page,
-          ...buildFilterParams(this.modalFilters),
         }
-        
-        // Remove any PageNumber/PageSize from filters to avoid conflicts
-        delete params.PageNumber
-        delete params.PageSize
-        params.PageNumber = page
-        params.PageSize = this.modalPagination.per_page
 
-        const res = await api.get('prc-purchase-orders/approval-po', { params })
+        const res = await api.get('inv-mrrs/approved-po', { params })
         const data = extractData(res)
-        this.modalPOs = data.items || []
+        this.modalPOs = data.items || data.Items || []
         this.modalPagination = {
-          current_page: data.pageNumber || 1,
-          last_page: data.totalPages || 1,
+          current_page: data.pageNumber || page,
+          last_page: data.totalPages || Math.ceil((data.totalCount || 0) / (data.pageSize || this.modalPagination.per_page || 10)) || 1,
           per_page: data.pageSize || this.modalPagination.per_page || 10,
           total: data.totalCount || 0,
         }
         return this.modalPOs
       } catch (err) {
         console.error('Fetch approval POs failed:', err)
-        toastr.error('Failed to fetch Approval Purchase Orders')
+        toastr.error(err.response?.data?.message || 'Failed to fetch approved purchase orders')
+        this.modalPOs = []
+        this.modalPagination = {
+          ...this.modalPagination,
+          current_page: page,
+          total: 0,
+        }
         return []
       } finally {
         this.loading = false
@@ -267,8 +268,13 @@ export const usePOStore = defineStore('poStore', {
 
     async fetchApprovalPOItems(id) {
       try {
-        const res = await api.get(`prc-purchase-orders/approval-po-items/${id}`)
-        return extractData(res)?.items || extractData(res) || []
+        const res = await api.get(`inv-mrrs/approved-po/${id}`)
+        const data = extractData(res)
+        return data?.details
+          || data?.Details
+          || data?.items
+          || data?.Items
+          || (Array.isArray(data) ? data : [])
       } catch (err) {
         console.error('Fetch approval PO items failed:', err)
         return []

@@ -37,7 +37,10 @@ api.interceptors.request.use((config) => {
 
     // ✅ Body injection for POST/PUT/PATCH
     // ⚠️ CRITICAL: SKIP for switch-company requests to allow target ID to pass through.
-    if (companyId && ['post', 'put', 'patch'].includes(config.method) && !config.url.includes('switch-company')) {
+    const skipBodyCompanyIdRoutes = ['switch-company', 'inv-mrrs'];
+    const shouldSkipBodyCompanyId = skipBodyCompanyIdRoutes.some((route) => config.url?.includes(route));
+
+    if (companyId && ['post', 'put', 'patch'].includes(config.method) && !shouldSkipBodyCompanyId) {
         if (!config.data) config.data = {};
         if (typeof config.data === 'object') {
             config.data.CompanyId = companyId;

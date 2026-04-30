@@ -207,6 +207,7 @@ import api from '@/plugins/axios'
 import { issueReturnRules } from '@/validation/Rules'
 import MRRSelectionModal from './MRRSelectionModal.vue'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const route = useRoute()
@@ -250,10 +251,95 @@ const form = reactive({
   items: []
 })
 
+const firstValue = (source = {}, keys = []) => {
+  for (const key of keys) {
+    if (source[key] !== null && source[key] !== undefined && source[key] !== '') return source[key]
+  }
+  return null
+}
+
+const toNumber = (value, fallback = 0) => {
+  const number = Number(value)
+  return Number.isFinite(number) ? number : fallback
+}
+
+const numberOrZero = (value) => {
+  const number = Number(value)
+  return Number.isFinite(number) ? number : 0
+}
+
+const stringOrEmpty = (value) => {
+  if (value === null || value === undefined) return ''
+  return String(value)
+}
+
+const toIsoDate = (value) => {
+  if (!value) return null
+  const date = value instanceof Date ? value : new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date.toISOString()
+}
+
+const normalizeExistingDetail = (item = {}) => {
+  const receivedQuantity = firstValue(item, ['receivedQuantity', 'ReceivedQuantity', 'mrr_qty', 'quantity', 'Quantity'])
+  const acceptedQuantity = firstValue(item, ['acceptedQuantity', 'AcceptedQuantity', 'accept_qty'])
+  const rejectedQuantity = firstValue(item, ['rejectedQuantity', 'RejectedQuantity', 'reject_qty'])
+  const warehouseId = firstValue(item, ['wareHouseId', 'WareHouseId', 'warehouseId', 'WarehouseId', 'warehouse_id', 'locationId'])
+  const rackId = firstValue(item, ['invRackId', 'InvRackId', 'rackId', 'RackId', 'rack_id'])
+  const unitId = firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId'])
+  const itemId = firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId', 'item_id'])
+
+  return {
+    ...item,
+    id: firstValue(item, ['id', 'Id', 'detailId', 'DetailId']) || 0,
+    invQualityControlId: firstValue(item, ['invQualityControlId', 'InvQualityControlId']),
+    item_id: itemId,
+    item_name: firstValue(item, ['itemName', 'ItemName', 'item_name', 'invItemName']) || '',
+    code: firstValue(item, ['itemCode', 'ItemCode', 'code']) || '',
+    unit_name: firstValue(item, ['unitName', 'UnitName', 'unit_name']) || '',
+    invUnitId: unitId,
+    warehouse_id: warehouseId,
+    warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName', 'locationName', 'LocationName']) || '',
+    rack_id: rackId,
+    rack_name: firstValue(item, ['rackName', 'RackName']) || '',
+    batch: firstValue(item, ['batch', 'batchId', 'BatchId']),
+    batchId: firstValue(item, ['batchId', 'BatchId']),
+    mrr_qty: toNumber(receivedQuantity),
+    prev_qc_qty: toNumber(firstValue(item, ['prev_qc_qty', 'prevQcQty', 'qcQty', 'QcQty']), 0),
+    pending_qty: toNumber(firstValue(item, ['pending_qty', 'pendingQty', 'PendingQty']) || receivedQuantity, 0),
+    accept_qty: toNumber(acceptedQuantity),
+    reject_qty: toNumber(rejectedQuantity),
+    reason: firstValue(item, ['reasons', 'Reasons', 'reason']) || '',
+    invPurchaseRequisitionId: firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId']),
+    prcPurchaseOrderId: firstValue(item, ['prcPurchaseOrderId', 'PrcPurchaseOrderId']),
+    referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']),
+    referenceId: firstValue(item, ['referenceId', 'ReferenceId']),
+    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'mrrNo', 'refNo']) || '',
+    referenceDetailId: firstValue(item, ['referenceDetailId', 'ReferenceDetailId']),
+    currencyId: firstValue(item, ['currencyId', 'CurrencyId']),
+    currencyRate: firstValue(item, ['currencyRate', 'CurrencyRate']),
+    baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']),
+    baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId'])
+  }
+}
+
 onMounted(async () => {
   if (isEdit.value) {
     const data = await store.fetchQC(route.params.id)
-    if (data) Object.assign(form, data)
+    if (data) {
+      Object.assign(form, data)
+      form.id = firstValue(data, ['id', 'Id', 'qualityControlId', 'QualityControlId', 'invQualityControlId', 'InvQualityControlId']) || route.params.id
+      form.qc_no = firstValue(data, ['qc_no', 'qcNo', 'QcNo', 'refNo', 'RefNo']) || form.qc_no
+      form.date = firstValue(data, ['date', 'receivedDate', 'ReceivedDate']) || form.date
+      form.remarks = firstValue(data, ['remarks', 'Remarks']) || ''
+      form.mrr_id = firstValue(data, ['mrr_id', 'invMrrId', 'InvMrrId']) || form.mrr_id
+      form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
+      form.qualityController = firstValue(data, ['qualityController', 'QualityController'])
+      form.attachment = firstValue(data, ['attachment', 'Attachment'])
+      form.items = (data.items || data.details || []).map(normalizeExistingDetail)
+    }
+  } else {
+    const nextNo = await store.generateQcNo()
+    if (nextNo) form.qc_no = nextNo
   }
 })
 
@@ -269,27 +355,39 @@ const handleMRRSelected = (items) => {
   items.forEach(item => {
     const exists = form.items.find(i => i.referenceDetailId === (item.id || item.mrrDetailId))
     if (!exists) {
+      const mrrQuantity = toNumber(firstValue(item, ['quantity', 'Quantity', 'receivedQuantity', 'ReceivedQuantity']), 0)
+      const previousQcQuantity = toNumber(firstValue(item, ['qcQty', 'QcQty', 'prevQcQty']), 0)
+      const pendingQuantity = toNumber(firstValue(item, ['pendingQty', 'PendingQty']), mrrQuantity - previousQcQuantity)
       form.items.push({
-        item_id: item.invItemId || item.itemId,
-        item_name: item.itemName,
-        code: item.itemCode || item.code,
-        unit_name: item.unitName,
-        invUnitId: item.invUnitId || item.unitId,
-        warehouse_id: item.warehouseId || item.locationId,
-        warehouse_name: item.warehouseName || item.locationName,
-        rack_id: item.rackId,
-        rack_name: item.rackName,
-        batch: item.batch,
-        mrr_qty: item.quantity,
-        prev_qc_qty: item.qcQty || 0,
-        pending_qty: item.quantity - (item.qcQty || 0),
-        accept_qty: item.quantity - (item.qcQty || 0),
+        id: 0,
+        invQualityControlId: 0,
+        item_id: firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId']),
+        item_name: firstValue(item, ['itemName', 'ItemName', 'item_name']) || '',
+        code: firstValue(item, ['itemCode', 'ItemCode', 'code']) || '',
+        unit_name: firstValue(item, ['unitName', 'UnitName', 'unit_name']) || '',
+        invUnitId: firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId']),
+        warehouse_id: firstValue(item, ['warehouseId', 'WarehouseId', 'locationId', 'LocationId', 'wareHouseId']),
+        warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName', 'locationName', 'LocationName']) || '',
+        rack_id: firstValue(item, ['rackId', 'RackId', 'invRackId']),
+        rack_name: firstValue(item, ['rackName', 'RackName']) || '',
+        batch: firstValue(item, ['batch', 'batchId', 'BatchId']),
+        batchId: firstValue(item, ['batchId', 'BatchId']),
+        mrr_qty: mrrQuantity,
+        prev_qc_qty: previousQcQuantity,
+        pending_qty: pendingQuantity,
+        accept_qty: pendingQuantity,
         reject_qty: 0,
         reason: '',
         referenceTypeId: 3, // MRR Type
-        referenceId: item.mrrId || item.invMrrId,
-        referenceNo: item.refNo || item.mrrNo,
-        referenceDetailId: item.id || item.mrrDetailId,
+        referenceId: firstValue(item, ['mrrId', 'MrrId', 'invMrrId', 'InvMrrId', 'referenceId']),
+        referenceNo: firstValue(item, ['refNo', 'RefNo', 'mrrNo', 'MrrNo']) || '',
+        referenceDetailId: firstValue(item, ['id', 'Id', 'mrrDetailId', 'MrrDetailId', 'referenceDetailId']),
+        invPurchaseRequisitionId: firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId', 'prId']),
+        prcPurchaseOrderId: firstValue(item, ['prcPurchaseOrderId', 'PrcPurchaseOrderId', 'poId']),
+        currencyId: firstValue(item, ['currencyId', 'CurrencyId']),
+        currencyRate: firstValue(item, ['currencyRate', 'CurrencyRate']),
+        baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']),
+        baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId'])
       })
     }
   })
@@ -301,8 +399,71 @@ watch(isMRRModalOpen, (newVal) => {
   if (!newVal) form.ref_type = null
 })
 
+const validateQuantities = () => {
+  const invalidItem = form.items.find(item => {
+    const receivedQuantity = toNumber(item.pending_qty || item.mrr_qty)
+    const acceptedQuantity = toNumber(item.accept_qty)
+    const rejectedQuantity = toNumber(item.reject_qty)
+    return Math.abs((acceptedQuantity + rejectedQuantity) - receivedQuantity) > 0.000001
+  })
+
+  if (invalidItem) {
+    ElMessage.warning(`${invalidItem.item_name || 'QC item'} accepted plus rejected quantity must equal received quantity`)
+    return false
+  }
+
+  return true
+}
+
+const toApiDetail = (item = {}) => {
+  const receivedQuantity = toNumber(item.pending_qty || item.mrr_qty)
+  const acceptedQuantity = toNumber(item.accept_qty)
+  const rejectedQuantity = toNumber(item.reject_qty)
+  const unitId = numberOrZero(item.invUnitId)
+
+  return {
+    id: numberOrZero(item.id),
+    invQualityControlId: numberOrZero(item.invQualityControlId || form.id || route.params.id),
+    invItemId: numberOrZero(item.item_id || item.invItemId),
+    itemName: stringOrEmpty(item.item_name || item.itemName),
+    wareHouseId: numberOrZero(item.warehouse_id || item.wareHouseId),
+    invRackId: numberOrZero(item.rack_id || item.invRackId),
+    invUnitId: unitId,
+    receivedQuantity,
+    acceptedQuantity,
+    rejectedQuantity,
+    reasons: stringOrEmpty(item.reason || item.reasons),
+    invPurchaseRequisitionId: numberOrZero(item.invPurchaseRequisitionId),
+    prcPurchaseOrderId: numberOrZero(item.prcPurchaseOrderId),
+    referenceTypeId: numberOrZero(item.referenceTypeId),
+    referenceId: numberOrZero(item.referenceId),
+    referenceDetailId: numberOrZero(item.referenceDetailId),
+    batchId: numberOrZero(item.batchId || item.batch),
+    currencyId: numberOrZero(item.currencyId),
+    currencyRate: numberOrZero(item.currencyRate),
+    baseQuantity: numberOrZero(item.baseQuantity || receivedQuantity),
+    baseUnitId: numberOrZero(item.baseUnitId || unitId)
+  }
+}
+
+const buildPayload = () => ({
+  refNo: stringOrEmpty(form.qc_no || form.refNo),
+  receivedDate: toIsoDate(form.date),
+  qualityController: stringOrEmpty(form.qualityController),
+  remarks: stringOrEmpty(form.remarks),
+  attachment: stringOrEmpty(form.attachment),
+  invMrrId: numberOrZero(form.mrr_id || form.invMrrId),
+  invGateInfoId: numberOrZero(form.invGateInfoId),
+  details: form.items.map(toApiDetail)
+})
+
 const handleSave = async (status) => {
   if (!formRef.value) return
+  if (!form.items.length) {
+    ElMessage.warning('Please add at least one item')
+    return
+  }
+  if (!validateQuantities()) return
 
   await formRef.value.validate(async (valid) => {
     if (!valid) return
@@ -310,7 +471,7 @@ const handleSave = async (status) => {
     saving.value = true
     try {
       form.status = status || form.status
-      await store.saveQC(form)
+      await store.saveQC(buildPayload(), isEdit.value ? route.params.id : null)
       router.push('/quality-control-lists')
     } catch (err) {
       console.error('Save QC failed:', err)

@@ -139,13 +139,14 @@ export const useQCStore = defineStore('qcStore', {
         }
     },
 
-    async saveQC(payload) {
+    async saveQC(payload, id = null) {
       this.submitting = true
       this.clearErrors()
       try {
         let res
-        if (payload.id) {
-          res = await api.patch(`inv-quality-controls/${payload.id}`, { patchDto: payload })
+        const recordId = id || payload.id
+        if (recordId) {
+          res = await api.patch(`inv-quality-controls/${recordId}`, payload)
           toastr.success('Quality Control updated successfully')
         } else {
           res = await api.post('inv-quality-controls', payload)
