@@ -161,13 +161,14 @@ export const useMRRStore = defineStore('mrrStore', {
       }
     },
 
-    async saveMRR(payload) {
+    async saveMRR(payload, id = null) {
       this.submitting = true
       this.clearErrors()
       try {
         let res
-        if (payload.id) {
-          res = await api.patch(`${ENDPOINT}/${payload.id}`, payload)
+        const recordId = id || payload.id
+        if (recordId) {
+          res = await api.patch(`${ENDPOINT}/${recordId}`, payload)
           toastr.success('MRR updated successfully')
         } else {
           res = await api.post(ENDPOINT, payload)

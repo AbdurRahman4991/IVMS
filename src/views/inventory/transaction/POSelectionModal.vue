@@ -3,30 +3,34 @@
     v-model="visible"
     title="Select Approved Purchase Orders"
     width="90%"
+    top="5vh"
     :close-on-click-modal="false"
-    class="po-selection-modal"
+    class="premium-modal"
     @open="onOpen"
   >
     <div class="modal-content-wrapper">
       <!-- Filters -->
-      <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 mb-4 po-filter-form">
-        <el-form :inline="true" size="small" class="flex flex-wrap items-center">
-          <el-form-item label="PO No">
-            <el-input v-model="store.modalFilters.PoNo" placeholder="PO No" clearable class="!w-32" />
+      <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
+        <el-form :inline="true" :model="store.modalFilters" size="small" class="po-filter-form">
+          <el-form-item label="PO No" class="!mb-1">
+            <el-input v-model="store.modalFilters.TransNo" placeholder="PO No" clearable class="!w-32" @input="handleSearch" />
           </el-form-item>
-          <el-form-item label="From">
-            <el-date-picker v-model="store.modalFilters.FromDate" type="date" placeholder="From" format="DD-MM-YYYY" value-format="YYYY-MM-DD" class="!w-32" />
+          <el-form-item label="From" class="!mb-1">
+            <el-date-picker v-model="store.modalFilters.FromDate" type="date" placeholder="From" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-44" @change="handleSearch" />
           </el-form-item>
-          <el-form-item label="To">
-            <el-date-picker v-model="store.modalFilters.ToDate" type="date" placeholder="To" format="DD-MM-YYYY" value-format="YYYY-MM-DD" class="!w-32" />
+          <el-form-item label="To" class="!mb-1">
+            <el-date-picker v-model="store.modalFilters.ToDate" type="date" placeholder="To" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-44" @change="handleSearch" />
           </el-form-item>
-          <el-form-item label="Supplier">
-            <el-select v-model="store.modalFilters.SupplierId" placeholder="Supplier" clearable filterable class="!w-44">
+          <el-form-item label="Supplier" class="!mb-1">
+            <el-select v-model="store.modalFilters.SupplierId" placeholder="Supplier" clearable filterable class="!w-44" @change="handleSearch">
               <el-option v-for="s in supplierStore.suppliers" :key="s.id" :label="s.name" :value="s.id" />
             </el-select>
           </el-form-item>
-          <el-form-item label="Search">
-            <el-input v-model="store.modalFilters.SearchTerm" placeholder="Search POs..." clearable class="!w-44" />
+          <el-form-item label="Search" class="!mb-1">
+            <el-input v-model="store.modalFilters.SearchTerm" placeholder="Ref No / Supplier" clearable class="!w-44" @input="handleSearch" />
+          </el-form-item>
+          <el-form-item class="!mb-1">
+            <el-button size="small" class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
           </el-form-item>
         </el-form>
       </div>
@@ -40,13 +44,13 @@
                 <th class="th w-[50px] text-center border-none">
                   <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAll" />
                 </th>
-                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('refNo')">
+                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('transNo')">
                   PO NUMBER
-                  <el-icon v-if="store.modalFilters.SortColumn === 'refNo'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
+                  <el-icon v-if="store.modalFilters.SortColumn === 'transNo'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
                 </th>
-                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('orderDate')">
+                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('date')">
                   DATE
-                  <el-icon v-if="store.modalFilters.SortColumn === 'orderDate'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
+                  <el-icon v-if="store.modalFilters.SortColumn === 'date'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
                 </th>
                 <th class="th">SUPPLIER</th>
                 <th class="th text-right">TOTAL AMOUNT</th>
@@ -66,18 +70,19 @@
                 </td>
               </tr>
               <tr v-for="po in store.modalPOs" :key="po.id" 
-                  class="hover:bg-blue-50/50 transition-colors group"
-                  :class="{'bg-blue-50/40': selectedIds.includes(po.id)}">
+                  class="hover:bg-blue-50/50 transition-all group cursor-pointer"
+                  :class="{'bg-blue-50/40': selectedIds.includes(po.id)}"
+                  @click="handleRowClick(po)">
                 <td class="td text-center">
-                  <el-checkbox :model-value="selectedIds.includes(po.id)" @change="(val) => handleToggleSelection(po.id, val)" />
+                  <el-checkbox v-model="selectedIds" :label="po.id" @click.stop @change="handleRowSelect(po)">{{ '' }}</el-checkbox>
                 </td>
-                <td class="td font-bold text-blue-700 tracking-tight">{{ po.refNo }}</td>
-                <td class="td text-slate-500">{{ formatDate(po.orderDate) }}</td>
-                <td class="td font-medium text-slate-700">{{ po.supplierName }}</td>
-                <td class="td text-right font-black text-slate-800">{{ formatCurrency(po.totalPrice) }}</td>
+                <td class="td font-bold text-blue-700 tracking-tight">{{ po.transNo }}</td>
+                <td class="td text-slate-500">{{ formatDate(po.date) }}</td>
+                <td class="td font-medium text-slate-700">{{ [po.partyCode, po.partyName].filter(Boolean).join(' - ') }}</td>
+                <td class="td text-right font-black text-slate-800">{{ formatCurrency(po.local) }}</td>
                 <td class="td text-center">
                   <span class="status-pill bg-green-100 text-green-700 border-green-200">
-                    {{ po.statusTitle || 'Approved' }}
+                    {{ po.status || 'Approved' }}
                   </span>
                 </td>
               </tr>
@@ -86,17 +91,16 @@
         </div>
 
         <!-- Pagination -->
-        <div class="p-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center">
-          <div class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
-            Showing {{ store.modalPOs.length }} of {{ store.modalPagination.total }} Results
-          </div>
+        <div v-if="(store.modalPagination?.total ?? 0) > 0" class="p-3 border-t border-gray-200 bg-gray-50 flex justify-end">
           <el-pagination
             v-model:current-page="store.modalPagination.current_page"
-            v-model:page-size="store.modalPagination.per_page"
+            :page-size="store.modalPagination.per_page"
+            :page-sizes="[10, 25, 50, 100]"
             :total="store.modalPagination.total"
-            layout="prev, pager, next"
-            size="small"
+            layout="total, sizes, prev, pager, next"
             background
+            small
+            @size-change="handlePageSizeChange"
             @current-change="handlePageChange"
           />
         </div>
@@ -116,11 +120,12 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { usePOStore } from '../../../stores/inventory/transaction/poStore'
 import { useSupplierStore } from '../../../stores/inventory/setup/supplierStore'
 import { CaretTop, CaretBottom, Loading } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
+import { ElMessage } from 'element-plus'
 
 const props = defineProps({
   modelValue: Boolean
@@ -135,19 +140,48 @@ const visible = computed({
 })
 
 const selectedIds = ref([])
+const selectedPOs = ref([])
 const processing = ref(false)
 
 const onOpen = async () => {
-  store.resetFilters()
+  resetFilterState()
   selectedIds.value = []
+  selectedPOs.value = []
   if (supplierStore.suppliers.length === 0) {
     await supplierStore.fetchSuppliers()
   }
   await store.fetchApprovalPOs(1)
 }
 
+const resetFilterState = () => {
+  store.modalFilters = {
+    TransNo: '',
+    FromDate: '',
+    ToDate: '',
+    TransType: null,
+    DepartmentId: null,
+    OriginatorId: null,
+    SortColumn: '',
+    SortDirection: '',
+  }
+}
+
+const resetFilters = () => {
+  resetFilterState()
+  store.fetchApprovalPOs(1)
+}
+
+const handleSearch = () => {
+  store.fetchApprovalPOs(1)
+}
+
 const handlePageChange = (page) => {
   store.fetchApprovalPOs(page)
+}
+
+const handlePageSizeChange = (size) => {
+  store.modalPagination.per_page = size
+  handlePageChange(1)
 }
 
 const handleSort = (column) => {
@@ -160,19 +194,30 @@ const handleSort = (column) => {
   store.fetchApprovalPOs(1)
 }
 
-const handleToggleSelection = (id, val) => {
-  if (val) {
-    if (!selectedIds.value.includes(id)) {
-      selectedIds.value.push(id)
-    }
+const handleRowSelect = (row) => {
+  const isSelected = selectedIds.value.includes(row.id)
+  if (isSelected) {
+    if (!selectedPOs.value.some(p => p.id === row.id)) selectedPOs.value.push(row)
   } else {
-    selectedIds.value = selectedIds.value.filter(item => item !== id)
+    selectedPOs.value = selectedPOs.value.filter(p => p.id !== row.id)
   }
 }
 
-const isAllSelected = computed(() => {
-  if (store.modalPOs.length === 0) return false
-  return store.modalPOs.every(po => selectedIds.value.includes(po.id))
+const handleRowClick = (row) => {
+  if (selectedIds.value.includes(row.id)) {
+    selectedIds.value = selectedIds.value.filter(id => id !== row.id)
+  } else {
+    selectedIds.value.push(row.id)
+  }
+  handleRowSelect(row)
+}
+
+const isAllSelected = computed({
+  get: () => {
+    if (store.modalPOs.length === 0) return false
+    return store.modalPOs.every(po => selectedIds.value.includes(po.id))
+  },
+  set: (val) => handleSelectAll(val)
 })
 
 const isIndeterminate = computed(() => {
@@ -187,23 +232,70 @@ const handleSelectAll = (val) => {
     pageIds.forEach(id => {
       if (!selectedIds.value.includes(id)) {
         selectedIds.value.push(id)
+        const row = store.modalPOs.find(po => po.id === id)
+        if (row && !selectedPOs.value.some(p => p.id === id)) selectedPOs.value.push(row)
       }
     })
   } else {
     selectedIds.value = selectedIds.value.filter(id => !pageIds.includes(id))
+    selectedPOs.value = selectedPOs.value.filter(po => !pageIds.includes(po.id))
   }
 }
 
+const getPODetails = async (po) => {
+  const inlineDetails = po.details || po.Details || po.items || po.Items || po.purchaseOrderDetails || po.PurchaseOrderDetails || po.prcPurchaseOrderDetails || po.PrcPurchaseOrderDetails
+  if (Array.isArray(inlineDetails) && inlineDetails.length) {
+    return inlineDetails.map(detail => withPOContext(detail, po))
+  }
+
+  try {
+    const details = await store.fetchApprovalPOItems(po.id)
+    return details.map(detail => withPOContext(detail, po))
+  } catch {
+    return [withPOContext({}, po)]
+  }
+}
+
+const withPOContext = (detail = {}, po = {}) => ({
+  ...detail,
+  id: detail.id || detail.Id,
+  poId: po.id,
+  prcPurchaseOrderId: po.id,
+  poNo: po.transNo,
+  refNo: po.transNo,
+  transNo: po.transNo,
+  date: po.date,
+  partyCode: po.partyCode,
+  partyName: po.partyName,
+  supplierCode: po.partyCode,
+  supplierName: po.partyName,
+  originator: po.originator,
+  refType: po.refType,
+  refCode: po.refCode,
+  remarks: po.remarks,
+  status: po.status,
+  currency: po.currency,
+  local: po.local,
+})
+
 const handleSubmit = async () => {
+  if (!selectedIds.value.length) {
+    ElMessage.warning('Please select at least one PO')
+    return
+  }
+
   processing.value = true
   try {
     const allItems = []
     for (const id of selectedIds.value) {
-      const items = await store.fetchApprovalPOItems(id)
-      allItems.push(...items)
+      const po = selectedPOs.value.find(row => row.id === id) || store.modalPOs.find(row => row.id === id) || { id }
+      const items = await getPODetails(po)
+      if (items.length) allItems.push(...items)
+      else allItems.push(withPOContext({}, po))
     }
     emit('selected', allItems)
     visible.value = false
+    if (!allItems.length) ElMessage.warning('Selected PO has no open item details')
   } finally {
     processing.value = false
   }
@@ -211,11 +303,6 @@ const handleSubmit = async () => {
 
 const formatDate = (date) => date ? dayjs(date).format('DD-MMM-YYYY') : ''
 const formatCurrency = (val) => val ? new Intl.NumberFormat().format(val) : '0.00'
-
-// Live search watch
-watch(() => store.modalFilters, () => {
-  store.fetchApprovalPOs(1)
-}, { deep: true })
 
 </script>
 
