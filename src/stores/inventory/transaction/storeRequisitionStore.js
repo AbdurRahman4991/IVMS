@@ -45,6 +45,14 @@ const extractData = (response) => response?.data?.data
   || response?.data
   || {}
 
+const extractItems = (response) => {
+  const data = extractData(response)
+  if (Array.isArray(data?.items)) return data.items
+  if (Array.isArray(data?.Items)) return data.Items
+  if (Array.isArray(data)) return data
+  return []
+}
+
 const extractRecord = (response) => {
   const data = extractData(response)
   if (data?.storeRequisition || data?.header || data?.master) {
@@ -137,6 +145,39 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
             console.error('Failed to generate SR No:', err)
             return null
         }
+    },
+
+    async fetchItemLookup(query = '', filters = {}) {
+      try {
+        const res = await api.get('inv-purchase-requisitions/item-lookup', {
+          params: buildFilterParams({
+            SearchTerm: query,
+            search: query,
+            WarehouseId: filters.WarehouseId,
+            RackId: filters.RackId,
+          }),
+        })
+        return extractItems(res)
+      } catch (err) {
+        console.error('Item lookup failed:', err)
+        return []
+      }
+    },
+
+    async fetchItemMetadata(itemId, filters = {}) {
+      try {
+        const res = await api.get(`inv-purchase-requisitions/item-metadata/${itemId}`, {
+          params: buildFilterParams({
+            warehouseId: filters.warehouseId,
+            companyId: filters.companyId,
+            rackId: filters.rackId,
+          }),
+        })
+        return extractData(res)
+      } catch (err) {
+        console.error('Metadata fetch failed:', err)
+        return null
+      }
     },
 
     async saveStoreRequisition(payload) {

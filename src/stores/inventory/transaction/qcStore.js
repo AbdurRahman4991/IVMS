@@ -171,15 +171,20 @@ export const useQCStore = defineStore('qcStore', {
             const params = {
                 PageNumber: 1,
                 PageSize: 100,
-                IncludeMRR: true,
                 ...buildFilterParams(filters)
             }
-            const res = await api.get('inv-quality-controls', { params })
+            const res = await api.get('inv-quality-controls/approved-mrr', { params })
             const data = extractData(res)
-            return data.items || data.Items || []
+            return {
+              items: data.items || data.Items || [],
+              totalCount: data.totalCount || data.TotalCount || 0,
+              pageNumber: data.pageNumber || data.PageNumber || params.PageNumber,
+              pageSize: data.pageSize || data.PageSize || params.PageSize,
+            }
         } catch (err) {
             console.error('Fetch approved MRRs failed:', err)
-            return []
+            toastr.error(err.response?.data?.message || 'Failed to fetch approved MRRs')
+            return { items: [], totalCount: 0, pageNumber: 1, pageSize: params.PageSize }
         } finally {
             this.loading = false
         }
@@ -189,14 +194,13 @@ export const useQCStore = defineStore('qcStore', {
         this.loading = true
         try {
             const params = {
-                IncludeMRR: true,
-                IncludeItems: true,
-                MrrIds: Array.isArray(mrrId) ? mrrId : [mrrId]
+                MrrIds: Array.isArray(mrrId) ? mrrId.join(',') : mrrId
             }
-            const res = await api.get('inv-quality-controls', { params })
+            const res = await api.get('inv-quality-controls/approved-mrr-items', { params })
             return extractData(res) || []
         } catch (err) {
             console.error('Fetch approved MRR items failed:', err)
+            toastr.error(err.response?.data?.message || 'Failed to fetch approved MRR items')
             return []
         } finally {
             this.loading = false

@@ -72,30 +72,40 @@
                   <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Pending QC List</span>
                   <span class="reference-type-box bg-white border border-blue-400 rounded flex items-center px-1">
                     <span class="legend-reference-label">Ref Type</span>
-                    <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
-                      <el-option label="--Select--" :value="null" />
+                    <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" disabled>
                       <el-option label="Material Received" value="Material Received" />
-                      <el-option label="Direct" value="Direct" />
                     </el-select>
-                    <el-tooltip content="Open MRR Selection" placement="top" v-if="form.ref_type === 'Material Received'">
-                       <el-button 
-                         size="small" 
-                         type="primary" 
-                         circle 
-                         class="!w-[18px] !h-[18px] !p-0 flex items-center justify-center animate-pulse shadow-sm shadow-blue-200"
-                         @click="isMRRModalOpen = true"
-                       >
-                         <el-icon :size="10"><CaretRight /></el-icon>
-                       </el-button>
-                    </el-tooltip>
                   </span>
                 </span>
               </legend>
               <div class="flex flex-col h-full mt-1">
-                <el-input v-model="pendingSearch" placeholder="Search by MRR No or Challan..." size="mini" class="mb-1 !h-5 text-[10px]">
-                  <template #prefix><el-icon class="!text-[10px]"><Search /></el-icon></template>
-                </el-input>
-                <div class="max-h-[95px] overflow-auto border border-slate-300 rounded overflow-hidden">
+                <div class="flex gap-1 mb-1">
+                  <el-input v-model="pendingSearch" placeholder="Search by MRR No..." size="mini" clearable class="!h-5 text-[10px]" @keyup.enter="fetchPendingMRRs(1)" @clear="fetchPendingMRRs(1)">
+                    <template #prefix><el-icon class="!text-[10px]"><Search /></el-icon></template>
+                  </el-input>
+                  <el-popover placement="bottom-end" width="420" trigger="click">
+                    <template #reference>
+                      <el-button size="small" class="!h-5 !px-2 !text-[10px] font-bold">
+                        <el-icon><Filter /></el-icon>
+                      </el-button>
+                    </template>
+                    <div class="grid grid-cols-2 gap-2">
+                      <el-date-picker v-model="pendingFilters.FromDate" type="date" placeholder="From" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" size="small" class="!w-full" />
+                      <el-date-picker v-model="pendingFilters.ToDate" type="date" placeholder="To" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" size="small" class="!w-full" />
+                      <el-select v-model="pendingFilters.DepartmentId" placeholder="Department" size="small" clearable filterable :loading="lookupLoading" class="!w-full">
+                        <el-option v-for="department in pendingDepartmentOptions" :key="department.id" :label="department.name" :value="department.id" />
+                      </el-select>
+                      <el-select v-model="pendingFilters.OriginatorId" placeholder="Originator" size="small" clearable filterable :loading="lookupLoading" class="!w-full">
+                        <el-option v-for="user in pendingOriginatorOptions" :key="user.id" :label="user.name" :value="user.id" />
+                      </el-select>
+                      <div class="flex gap-1 justify-end">
+                        <el-button size="small" @click="resetPendingFilters">Reset</el-button>
+                        <el-button size="small" type="primary" @click="fetchPendingMRRs(1)">Filter</el-button>
+                      </div>
+                    </div>
+                  </el-popover>
+                </div>
+                <div class="max-h-[95px] overflow-auto border border-slate-300 rounded overflow-hidden" v-loading="pendingLoading">
                    <table class="min-w-full border-collapse text-[10px] bg-white">
                       <thead class="bg-blue-50 font-black sticky top-0 z-10 border-b border-blue-100 text-blue-900 uppercase tracking-tighter">
                          <tr>
@@ -106,10 +116,10 @@
                          </tr>
                       </thead>
                       <tbody>
-                         <tr v-for="m in filteredPendingMRRs" :key="m.id" 
+                         <tr v-for="m in pendingMRRs" :key="m.id" 
                              class="hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-none transition-colors"
                              :class="{'!bg-blue-600 !text-white font-bold': form.mrr_id === m.id}"
-                             @click="toggleMRRSelection(m.id)">
+                             @click="toggleMRRSelection(m)">
                             <td class="p-1 border-r border-slate-200">{{ m.mrr_no }}</td>
                             <td class="p-1 border-r border-slate-200 truncate max-w-[80px]">{{ m.challan_no }}</td>
                             <td class="p-1 border-r border-slate-200 text-center">{{ m.date }}</td>
@@ -117,11 +127,21 @@
                                <span :class="form.mrr_id === m.id ? 'text-white' : 'text-blue-500'" class="font-bold">{{ m.status }}</span>
                             </td>
                          </tr>
-                         <tr v-if="filteredPendingMRRs.length === 0">
+                         <tr v-if="pendingMRRs.length === 0">
                             <td colspan="4" class="p-4 text-center text-slate-400 italic">No matches found.</td>
                          </tr>
                       </tbody>
                    </table>
+                </div>
+                <div class="flex justify-end mt-1">
+                  <el-pagination
+                    small
+                    layout="prev, pager, next"
+                    :total="pendingPagination.total"
+                    :current-page="pendingPagination.pageNumber"
+                    :page-size="pendingPagination.pageSize"
+                    @current-change="fetchPendingMRRs"
+                  />
                 </div>
               </div>
             </fieldset>
@@ -145,7 +165,27 @@
 
     <!-- Detailed Table -->
     <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
-      <div class="max-h-[400px] overflow-auto">
+      <div v-if="selectedItemIndex !== null" class="grid grid-cols-12 gap-2 p-2 mb-1 bg-blue-50 border border-blue-100 rounded text-[11px]">
+        <el-input v-model="itemForm.code" size="small" class="col-span-1 compact-input" placeholder="Code" readonly />
+        <el-input v-model="itemForm.item_name" size="small" class="col-span-2 compact-input" placeholder="Item" readonly />
+        <el-input v-model="itemForm.category_name" size="small" class="col-span-1 compact-input" placeholder="Category" readonly />
+        <el-input v-model="itemForm.group_name" size="small" class="col-span-1 compact-input" placeholder="Group" readonly />
+        <el-input v-model="itemForm.unit_name" size="small" class="col-span-1 compact-input" placeholder="Unit" readonly />
+        <el-input v-model="itemForm.warehouse_name" size="small" class="col-span-1 compact-input" placeholder="Warehouse" />
+        <el-input v-model="itemForm.rack_name" size="small" class="col-span-1 compact-input" placeholder="Rack" />
+        <el-input v-model="itemForm.batch" size="small" class="col-span-1 compact-input" placeholder="Batch" />
+        <el-input :model-value="Number(itemForm.mrr_qty || 0).toFixed(3)" size="small" class="col-span-1 compact-input" placeholder="MRQty" readonly />
+        <el-input :model-value="Number(itemForm.prev_qc_qty || 0).toFixed(3)" size="small" class="col-span-1 compact-input" placeholder="Prev QC" readonly />
+        <el-input :model-value="Number(itemForm.pending_qty || 0).toFixed(3)" size="small" class="col-span-1 compact-input" placeholder="Pending" readonly />
+        <el-input-number v-model="itemForm.accept_qty" :min="0" :max="itemForm.pending_qty" size="small" class="col-span-1 !w-full" controls-position="right" @change="onEditAcceptChange" />
+        <el-input-number v-model="itemForm.reject_qty" :min="0" :max="itemForm.pending_qty" size="small" class="col-span-1 !w-full" controls-position="right" @change="onEditRejectChange" />
+        <el-input v-model="itemForm.reason" size="small" class="col-span-9 compact-input" placeholder="Reasons" />
+        <div class="col-span-3 flex gap-1 justify-end">
+          <el-button size="small" type="primary" @click="updateSelectedItem">Update</el-button>
+          <el-button size="small" @click="clearItemEdit">Clear</el-button>
+        </div>
+      </div>
+      <div class="max-h-[400px] overflow-auto" v-loading="itemsLoading">
         <table class="min-w-full border-collapse text-[11px]">
           <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
             <tr>
@@ -164,7 +204,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50">
+            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50 cursor-pointer" :class="{'!bg-blue-50 outline outline-1 outline-blue-300': selectedItemIndex === idx}" @click="selectItemRow(item, idx)">
               <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
               <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
               <td class="td text-center">{{ item.unit_name }}</td>
@@ -175,25 +215,22 @@
               <td class="td text-right">{{ Number(item.prev_qc_qty || 0).toFixed(4) }}</td>
               <td class="td text-right font-bold text-blue-600">{{ Number(item.pending_qty || 0).toFixed(4) }}</td>
               <td class="td text-center p-0">
-                <el-input-number v-model="item.accept_qty" :min="0" :max="item.pending_qty" size="small" controls-position="right" class="!w-full border-none" />
+                <el-input-number v-model="item.accept_qty" :min="0" :max="item.pending_qty" size="small" controls-position="right" class="!w-full border-none" @change="onRowAcceptChange(item)" />
               </td>
               <td class="td text-center p-0">
-                <el-input-number v-model="item.reject_qty" :min="0" :max="item.pending_qty - item.accept_qty" size="small" controls-position="right" class="!w-full border-none" />
+                <el-input-number v-model="item.reject_qty" :min="0" :max="item.pending_qty" size="small" controls-position="right" class="!w-full border-none" @change="onRowRejectChange(item)" />
               </td>
               <td class="td p-0">
                 <el-input v-model="item.reason" size="small" class="compact-input" placeholder="Reasons..." />
               </td>
             </tr>
             <tr v-if="form.items.length === 0">
-              <td colspan="12" class="td text-center text-gray-400 py-20 bg-gray-50 italic font-bold">No records found. Select an MRR from the pending list.</td>
+              <td colspan="12" class="td text-center text-gray-400 py-20 bg-gray-50 italic font-bold">{{ emptyItemsMessage }}</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
-    
-    <!-- Modals -->
-    <MRRSelectionModal v-model="isMRRModalOpen" @selected="handleMRRSelected" />
   </div>
 </template>
 
@@ -201,42 +238,42 @@
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQCStore } from '@/stores/inventory/transaction/qcStore'
-import { ArrowLeft, CaretRight, Search, Loading } from '@element-plus/icons-vue'
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { useUserStore } from '@/stores/user/userStore'
+import { ArrowLeft, Search, Filter } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
-import api from '@/plugins/axios'
 import { issueReturnRules } from '@/validation/Rules'
-import MRRSelectionModal from './MRRSelectionModal.vue'
-import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const route = useRoute()
 const store = useQCStore()
-const mrrStore = useMRRStore()
+const departmentStore = useDepartmentStore()
+const userStore = useUserStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
-const isMRRModalOpen = ref(false)
 const rules = issueReturnRules
 
 const pendingSearch = ref('')
 const costCenters = ref([{ id: 1, name: 'Aman Group QC Lab' }])
-const pendingMRRs = ref([
-  { id: 1, mrr_no: 'MR-781/24', challan_no: 'B-3456', date: '16/09/2024', status: 'Initial' },
-  { id: 2, mrr_no: 'MR-2/25', challan_no: '17459', date: '02/01/2025', status: 'Initial' },
-  { id: 3, mrr_no: 'MR-968/25', challan_no: '1150,1000', date: '22/10/2025', status: 'Initial' },
-  { id: 4, mrr_no: 'MR-1017/25', challan_no: '2975,3138, 31...', date: '29/10/2025', status: 'Initial' },
-  { id: 5, mrr_no: 'MR-1018/25', challan_no: '6041, 016, 011,', date: '29/10/2025', status: 'Initial' },
-  { id: 6, mrr_no: 'MR-1043/25', challan_no: '123456', date: '20/11/2025', status: 'Initial' },
-])
-
-const filteredPendingMRRs = computed(() => {
-  if (!pendingSearch.value) return pendingMRRs.value
-  const q = pendingSearch.value.toLowerCase()
-  return pendingMRRs.value.filter(m => 
-    m.mrr_no.toLowerCase().includes(q) || 
-    m.challan_no.toLowerCase().includes(q)
-  )
+const pendingMRRs = ref([])
+const pendingLoading = ref(false)
+const itemsLoading = ref(false)
+const lookupLoading = ref(false)
+const pendingPagination = reactive({
+  pageNumber: 1,
+  pageSize: 10,
+  total: 0,
 })
+const pendingFilters = reactive({
+  FromDate: '',
+  ToDate: '',
+  DepartmentId: '',
+  OriginatorId: '',
+})
+const selectedMRR = ref(null)
+const selectedItemIndex = ref(null)
+const itemForm = reactive({})
 
 const form = reactive({
   id: null,
@@ -247,7 +284,10 @@ const form = reactive({
   status: 'Open',
   remarks: '',
   cancel_reason: '',
-  ref_type: null,
+  ref_type: 'Material Received',
+  invGateInfoId: 0,
+  qualityController: '',
+  attachment: '',
   items: []
 })
 
@@ -279,6 +319,116 @@ const toIsoDate = (value) => {
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
+const formatDisplayDate = (value) => {
+  if (!value) return ''
+  const parsed = dayjs(value)
+  return parsed.isValid() ? parsed.format('DD/MM/YYYY') : stringOrEmpty(value)
+}
+
+const normalizeLookupId = (value) => {
+  if (value === null || value === undefined || value === '') return null
+  return String(value)
+}
+
+const normalizeDepartmentOption = (item = {}) => ({
+  id: firstValue(item, ['id', 'Id', 'departmentId', 'DepartmentId']),
+  name: firstValue(item, ['name', 'Name', 'departmentName', 'DepartmentName', 'deptName', 'DeptName']) || '',
+})
+
+const normalizeUserOption = (item = {}) => {
+  const firstName = firstValue(item, ['firstName', 'FirstName'])
+  const lastName = firstValue(item, ['lastName', 'LastName'])
+  const fullName = [firstName, lastName].filter(Boolean).join(' ')
+  return {
+    id: firstValue(item, ['id', 'Id', 'userId', 'UserId']),
+    name: firstValue(item, ['name', 'Name', 'fullName', 'FullName', 'userName', 'UserName', 'username', 'Username']) || fullName || '',
+  }
+}
+
+const normalizePendingMRR = (item = {}) => ({
+  ...item,
+  id: firstValue(item, ['id', 'Id']),
+  transNo: firstValue(item, ['transNo', 'TransNo']) || '',
+  transType: firstValue(item, ['transType', 'TransType']),
+  departmentId: firstValue(item, ['departmentId', 'DepartmentId']),
+  originatorId: firstValue(item, ['originatorId', 'OriginatorId', 'createdBy', 'CreatedBy']),
+  originator: firstValue(item, ['originator', 'Originator', 'originatorName', 'OriginatorName']) || '',
+  refCode: firstValue(item, ['refCode', 'RefCode']),
+  remarks: firstValue(item, ['remarks', 'Remarks']) || '',
+  mrr_no: firstValue(item, ['transNo', 'TransNo']) || '',
+  challan_no: firstValue(item, ['refCode', 'RefCode', 'remarks', 'Remarks']) || '',
+  date: formatDisplayDate(firstValue(item, ['date', 'Date'])),
+  rawDate: firstValue(item, ['date', 'Date']),
+  status: firstValue(item, ['status', 'Status']) || '',
+})
+
+const normalizeApprovedMRRItem = (item = {}) => {
+  const mrrId = firstValue(item, ['mrrId', 'MrrId', 'invMrrId', 'InvMrrId', 'referenceId', 'ReferenceId']) || form.mrr_id
+  const mrrDetailId = firstValue(item, ['mrrDetailId', 'MrrDetailId', 'invMrrDetailId', 'InvMrrDetailId', 'referenceDetailId', 'ReferenceDetailId', 'id', 'Id'])
+  const mrQty = toNumber(firstValue(item, ['mrQty', 'MrQty', 'quantity', 'Quantity', 'receivedQuantity', 'ReceivedQuantity']), 0)
+  const prevQcQty = toNumber(firstValue(item, ['prevQcQty', 'PrevQcQty', 'alreadyQCQty', 'AlreadyQCQty', 'alreadyQcQty', 'qcQty', 'QcQty']), 0)
+  const pendingQty = toNumber(firstValue(item, ['pendingQty', 'PendingQty', 'openQty', 'OpenQty']), Math.max(mrQty - prevQcQty, 0))
+  const itemId = firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId'])
+  const unitId = firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId'])
+  const warehouseId = firstValue(item, ['wareHouseId', 'WareHouseId', 'warehouseId', 'WarehouseId'])
+  const rackId = firstValue(item, ['invRackId', 'InvRackId', 'rackId', 'RackId'])
+
+  return {
+    ...item,
+    id: numberOrZero(firstValue(item, ['qcDetailId', 'QcDetailId', 'qualityControlDetailId', 'QualityControlDetailId'])),
+    invQualityControlId: firstValue(item, ['invQualityControlId', 'InvQualityControlId']),
+    mrrId,
+    invMrrId: mrrId,
+    mrrDetailId,
+    invMrrDetailId: mrrDetailId,
+    item_id: itemId,
+    itemId,
+    invItemId: itemId,
+    item_name: firstValue(item, ['itemName', 'ItemName', 'item_name']) || '',
+    code: firstValue(item, ['itemCode', 'ItemCode', 'code']) || '',
+    categoryId: firstValue(item, ['categoryId', 'CategoryId', 'invCategoryId', 'InvCategoryId']),
+    category_name: firstValue(item, ['categoryName', 'CategoryName', 'invCategoryName', 'InvCategoryName']) || '',
+    groupId: firstValue(item, ['groupId', 'GroupId', 'invGroupId', 'InvGroupId']),
+    group_name: firstValue(item, ['groupName', 'GroupName', 'invGroupName', 'InvGroupName']) || '',
+    departmentId: firstValue(item, ['departmentId', 'DepartmentId']),
+    unit_name: firstValue(item, ['unitName', 'UnitName', 'unit_name']) || '',
+    invUnitId: unitId,
+    unitId,
+    warehouse_id: warehouseId,
+    warehouseId,
+    wareHouseId: warehouseId,
+    warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName']) || '',
+    rack_id: rackId,
+    rackId,
+    invRackId: rackId,
+    rack_name: firstValue(item, ['rackName', 'RackName']) || '',
+    batch: firstValue(item, ['batchNo', 'BatchNo', 'batch', 'Batch']) || '',
+    batchNo: firstValue(item, ['batchNo', 'BatchNo', 'batch', 'Batch']) || '',
+    batchId: firstValue(item, ['batchId', 'BatchId']),
+    mrr_qty: mrQty,
+    mrQty,
+    prev_qc_qty: prevQcQty,
+    prevQcQty,
+    pending_qty: pendingQty,
+    pendingQty,
+    accept_qty: pendingQty,
+    acceptQty: pendingQty,
+    reject_qty: 0,
+    rejectQty: 0,
+    reason: firstValue(item, ['reason', 'Reason', 'reasons', 'Reasons', 'remarks', 'Remarks']) || '',
+    referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']) || 3,
+    referenceId: mrrId,
+    referenceNo: selectedMRR.value?.transNo || selectedMRR.value?.mrr_no || firstValue(item, ['mrrNo', 'MrrNo', 'referenceNo', 'ReferenceNo']) || '',
+    referenceDetailId: mrrDetailId,
+    invPurchaseRequisitionId: firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId']),
+    prcPurchaseOrderId: firstValue(item, ['prcPurchaseOrderId', 'PrcPurchaseOrderId']),
+    currencyId: firstValue(item, ['currencyId', 'CurrencyId']),
+    currencyRate: firstValue(item, ['currencyRate', 'CurrencyRate']),
+    baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']) || pendingQty,
+    baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId']) || unitId,
+  }
+}
+
 const normalizeExistingDetail = (item = {}) => {
   const receivedQuantity = firstValue(item, ['receivedQuantity', 'ReceivedQuantity', 'mrr_qty', 'quantity', 'Quantity'])
   const acceptedQuantity = firstValue(item, ['acceptedQuantity', 'AcceptedQuantity', 'accept_qty'])
@@ -287,6 +437,8 @@ const normalizeExistingDetail = (item = {}) => {
   const rackId = firstValue(item, ['invRackId', 'InvRackId', 'rackId', 'RackId', 'rack_id'])
   const unitId = firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId'])
   const itemId = firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId', 'item_id'])
+  const mrrId = firstValue(item, ['invMrrId', 'InvMrrId', 'mrrId', 'MrrId', 'referenceId', 'ReferenceId'])
+  const mrrDetailId = firstValue(item, ['invMrrDetailId', 'InvMrrDetailId', 'mrrDetailId', 'MrrDetailId', 'referenceDetailId', 'ReferenceDetailId'])
 
   return {
     ...item,
@@ -297,18 +449,38 @@ const normalizeExistingDetail = (item = {}) => {
     code: firstValue(item, ['itemCode', 'ItemCode', 'code']) || '',
     unit_name: firstValue(item, ['unitName', 'UnitName', 'unit_name']) || '',
     invUnitId: unitId,
+    unitId,
     warehouse_id: warehouseId,
+    warehouseId,
+    wareHouseId: warehouseId,
     warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName', 'locationName', 'LocationName']) || '',
     rack_id: rackId,
+    rackId,
+    invRackId: rackId,
     rack_name: firstValue(item, ['rackName', 'RackName']) || '',
-    batch: firstValue(item, ['batch', 'batchId', 'BatchId']),
+    batch: firstValue(item, ['batchNo', 'BatchNo', 'batch', 'batchId', 'BatchId']),
+    batchNo: firstValue(item, ['batchNo', 'BatchNo', 'batch']),
     batchId: firstValue(item, ['batchId', 'BatchId']),
+    mrrId,
+    invMrrId: mrrId,
+    mrrDetailId,
+    invMrrDetailId: mrrDetailId,
     mrr_qty: toNumber(receivedQuantity),
+    mrQty: toNumber(receivedQuantity),
     prev_qc_qty: toNumber(firstValue(item, ['prev_qc_qty', 'prevQcQty', 'qcQty', 'QcQty']), 0),
+    prevQcQty: toNumber(firstValue(item, ['prev_qc_qty', 'prevQcQty', 'qcQty', 'QcQty']), 0),
     pending_qty: toNumber(firstValue(item, ['pending_qty', 'pendingQty', 'PendingQty']) || receivedQuantity, 0),
+    pendingQty: toNumber(firstValue(item, ['pending_qty', 'pendingQty', 'PendingQty']) || receivedQuantity, 0),
     accept_qty: toNumber(acceptedQuantity),
+    acceptQty: toNumber(acceptedQuantity),
     reject_qty: toNumber(rejectedQuantity),
+    rejectQty: toNumber(rejectedQuantity),
     reason: firstValue(item, ['reasons', 'Reasons', 'reason']) || '',
+    categoryId: firstValue(item, ['categoryId', 'CategoryId', 'invCategoryId', 'InvCategoryId']),
+    category_name: firstValue(item, ['categoryName', 'CategoryName', 'invCategoryName', 'InvCategoryName']) || '',
+    groupId: firstValue(item, ['groupId', 'GroupId', 'invGroupId', 'InvGroupId']),
+    group_name: firstValue(item, ['groupName', 'GroupName', 'invGroupName', 'InvGroupName']) || '',
+    departmentId: firstValue(item, ['departmentId', 'DepartmentId']),
     invPurchaseRequisitionId: firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId']),
     prcPurchaseOrderId: firstValue(item, ['prcPurchaseOrderId', 'PrcPurchaseOrderId']),
     referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']),
@@ -322,7 +494,43 @@ const normalizeExistingDetail = (item = {}) => {
   }
 }
 
+const pendingDepartmentOptions = computed(() => {
+  const mrrDepartmentIds = new Set(pendingMRRs.value.map(item => normalizeLookupId(item.departmentId)).filter(Boolean))
+  return departmentStore.departments
+    .map(normalizeDepartmentOption)
+    .filter(department => department.id && department.name && mrrDepartmentIds.has(normalizeLookupId(department.id)))
+})
+
+const pendingOriginatorOptions = computed(() => {
+  const mrrOriginatorIds = new Set(pendingMRRs.value.map(item => normalizeLookupId(item.originatorId)).filter(Boolean))
+  const mrrOriginatorNames = new Set(pendingMRRs.value.map(item => stringOrEmpty(item.originator).trim().toLowerCase()).filter(Boolean))
+
+  return userStore.filterUsers
+    .map(normalizeUserOption)
+    .filter(user => {
+      if (!user.id || !user.name) return false
+      return mrrOriginatorIds.has(normalizeLookupId(user.id)) || mrrOriginatorNames.has(user.name.trim().toLowerCase())
+    })
+})
+
+const loadFilterLookups = async () => {
+  lookupLoading.value = true
+  try {
+    await Promise.all([
+      departmentStore.fetchDepartments(1),
+      userStore.fetchUserFilter(''),
+    ])
+  } catch (err) {
+    ElMessage.error(err.response?.data?.message || 'Failed to load filter options')
+  } finally {
+    lookupLoading.value = false
+  }
+}
+
 onMounted(async () => {
+  form.ref_type = 'Material Received'
+  await loadFilterLookups()
+  await fetchPendingMRRs(1)
   if (isEdit.value) {
     const data = await store.fetchQC(route.params.id)
     if (data) {
@@ -332,6 +540,7 @@ onMounted(async () => {
       form.date = firstValue(data, ['date', 'receivedDate', 'ReceivedDate']) || form.date
       form.remarks = firstValue(data, ['remarks', 'Remarks']) || ''
       form.mrr_id = firstValue(data, ['mrr_id', 'invMrrId', 'InvMrrId']) || form.mrr_id
+      form.ref_type = 'Material Received'
       form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
       form.qualityController = firstValue(data, ['qualityController', 'QualityController'])
       form.attachment = firstValue(data, ['attachment', 'Attachment'])
@@ -345,70 +554,140 @@ onMounted(async () => {
 
 const formRef = ref(null)
 
-const onRefTypeChange = (val) => {
-  if (val === 'Material Received') {
-    isMRRModalOpen.value = true
+const fetchPendingMRRs = async (page = pendingPagination.pageNumber) => {
+  pendingLoading.value = true
+  try {
+    const result = await store.fetchApprovedMRRs({
+      FromDate: pendingFilters.FromDate,
+      ToDate: pendingFilters.ToDate,
+      DepartmentId: pendingFilters.DepartmentId,
+      OriginatorId: pendingFilters.OriginatorId,
+      TransNo: pendingSearch.value,
+      PageNumber: page,
+      PageSize: pendingPagination.pageSize,
+    })
+    pendingMRRs.value = (result.items || []).map(normalizePendingMRR)
+    pendingPagination.total = result.totalCount || 0
+    pendingPagination.pageNumber = result.pageNumber || page
+    pendingPagination.pageSize = result.pageSize || pendingPagination.pageSize
+  } catch (err) {
+    ElMessage.error(err.response?.data?.message || 'Failed to load pending MRR list')
+    pendingMRRs.value = []
+  } finally {
+    pendingLoading.value = false
   }
 }
 
-const handleMRRSelected = (items) => {
-  items.forEach(item => {
-    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.mrrDetailId))
-    if (!exists) {
-      const mrrQuantity = toNumber(firstValue(item, ['quantity', 'Quantity', 'receivedQuantity', 'ReceivedQuantity']), 0)
-      const previousQcQuantity = toNumber(firstValue(item, ['qcQty', 'QcQty', 'prevQcQty']), 0)
-      const pendingQuantity = toNumber(firstValue(item, ['pendingQty', 'PendingQty']), mrrQuantity - previousQcQuantity)
-      form.items.push({
-        id: 0,
-        invQualityControlId: 0,
-        item_id: firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId']),
-        item_name: firstValue(item, ['itemName', 'ItemName', 'item_name']) || '',
-        code: firstValue(item, ['itemCode', 'ItemCode', 'code']) || '',
-        unit_name: firstValue(item, ['unitName', 'UnitName', 'unit_name']) || '',
-        invUnitId: firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId']),
-        warehouse_id: firstValue(item, ['warehouseId', 'WarehouseId', 'locationId', 'LocationId', 'wareHouseId']),
-        warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName', 'locationName', 'LocationName']) || '',
-        rack_id: firstValue(item, ['rackId', 'RackId', 'invRackId']),
-        rack_name: firstValue(item, ['rackName', 'RackName']) || '',
-        batch: firstValue(item, ['batch', 'batchId', 'BatchId']),
-        batchId: firstValue(item, ['batchId', 'BatchId']),
-        mrr_qty: mrrQuantity,
-        prev_qc_qty: previousQcQuantity,
-        pending_qty: pendingQuantity,
-        accept_qty: pendingQuantity,
-        reject_qty: 0,
-        reason: '',
-        referenceTypeId: 3, // MRR Type
-        referenceId: firstValue(item, ['mrrId', 'MrrId', 'invMrrId', 'InvMrrId', 'referenceId']),
-        referenceNo: firstValue(item, ['refNo', 'RefNo', 'mrrNo', 'MrrNo']) || '',
-        referenceDetailId: firstValue(item, ['id', 'Id', 'mrrDetailId', 'MrrDetailId', 'referenceDetailId']),
-        invPurchaseRequisitionId: firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId', 'prId']),
-        prcPurchaseOrderId: firstValue(item, ['prcPurchaseOrderId', 'PrcPurchaseOrderId', 'poId']),
-        currencyId: firstValue(item, ['currencyId', 'CurrencyId']),
-        currencyRate: firstValue(item, ['currencyRate', 'CurrencyRate']),
-        baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']),
-        baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId'])
-      })
-    }
+const resetPendingFilters = () => {
+  Object.assign(pendingFilters, {
+    FromDate: '',
+    ToDate: '',
+    DepartmentId: '',
+    OriginatorId: '',
   })
-  ElMessage.success(`Integrated ${items.length} items from MRR`)
+  fetchPendingMRRs(1)
 }
 
-// Watch for modal close to unselect Ref Type
-watch(isMRRModalOpen, (newVal) => {
-  if (!newVal) form.ref_type = null
+const emptyItemsMessage = computed(() => {
+  if (itemsLoading.value) return 'Loading MRR items...'
+  if (form.mrr_id) return 'No items found for selected MRR.'
+  return 'No records found. Select an MRR from the pending list.'
 })
+
+const onMRRChange = (id) => {
+  const row = pendingMRRs.value.find(m => String(m.id) === String(id))
+  if (row) toggleMRRSelection(row)
+}
+
+const toggleMRRSelection = async (row) => {
+  const mrr = typeof row === 'object' ? row : pendingMRRs.value.find(m => String(m.id) === String(row))
+  if (!mrr?.id) return
+  selectedMRR.value = mrr
+  form.mrr_id = mrr.id
+  form.ref_type = 'Material Received'
+  form.items = []
+  clearItemEdit()
+  await fetchApprovedMRRItems(mrr.id)
+}
+
+const fetchApprovedMRRItems = async (mrrId) => {
+  itemsLoading.value = true
+  try {
+    const data = await store.fetchApprovedMRRItems(mrrId)
+    const records = Array.isArray(data) ? data : (data.items || data.Items || [])
+    form.items = records.map(normalizeApprovedMRRItem)
+    if (!form.items.length) {
+      ElMessage.warning('No approved MRR items found')
+    }
+  } catch (err) {
+    ElMessage.error(err.response?.data?.message || 'Failed to load approved MRR items')
+    form.items = []
+  } finally {
+    itemsLoading.value = false
+  }
+}
+
+const copyToItemForm = (item = {}) => {
+  Object.keys(itemForm).forEach(key => delete itemForm[key])
+  Object.assign(itemForm, JSON.parse(JSON.stringify(item)))
+}
+
+const selectItemRow = (item, index) => {
+  selectedItemIndex.value = index
+  copyToItemForm(item)
+}
+
+const clearItemEdit = () => {
+  selectedItemIndex.value = null
+  Object.keys(itemForm).forEach(key => delete itemForm[key])
+}
+
+const clampQcQuantities = (item = {}, changed = 'accept') => {
+  const pendingQty = toNumber(item.pending_qty)
+  item.accept_qty = Math.max(toNumber(item.accept_qty), 0)
+  item.reject_qty = Math.max(toNumber(item.reject_qty), 0)
+  if (item.accept_qty + item.reject_qty > pendingQty) {
+    if (changed === 'accept') {
+      item.reject_qty = Math.max(pendingQty - item.accept_qty, 0)
+    } else {
+      item.accept_qty = Math.max(pendingQty - item.reject_qty, 0)
+    }
+  }
+  item.acceptQty = item.accept_qty
+  item.rejectQty = item.reject_qty
+}
+
+const onRowAcceptChange = (item) => clampQcQuantities(item, 'accept')
+const onRowRejectChange = (item) => clampQcQuantities(item, 'reject')
+const onEditAcceptChange = () => clampQcQuantities(itemForm, 'accept')
+const onEditRejectChange = () => clampQcQuantities(itemForm, 'reject')
+
+const updateSelectedItem = () => {
+  if (selectedItemIndex.value === null || !form.items[selectedItemIndex.value]) return
+  clampQcQuantities(itemForm, 'accept')
+  form.items.splice(selectedItemIndex.value, 1, {
+    ...form.items[selectedItemIndex.value],
+    ...JSON.parse(JSON.stringify(itemForm)),
+  })
+  ElMessage.success('QC item updated')
+}
 
 const validateQuantities = () => {
   const invalidItem = form.items.find(item => {
-    const receivedQuantity = toNumber(item.pending_qty || item.mrr_qty)
+    const pendingQuantity = toNumber(item.pending_qty)
     const acceptedQuantity = toNumber(item.accept_qty)
     const rejectedQuantity = toNumber(item.reject_qty)
-    return Math.abs((acceptedQuantity + rejectedQuantity) - receivedQuantity) > 0.000001
+    return acceptedQuantity < 0 || rejectedQuantity < 0 || acceptedQuantity + rejectedQuantity > pendingQuantity
   })
 
   if (invalidItem) {
-    ElMessage.warning(`${invalidItem.item_name || 'QC item'} accepted plus rejected quantity must equal received quantity`)
+    ElMessage.warning(`${invalidItem.item_name || 'QC item'} accepted plus rejected quantity cannot exceed pending quantity`)
+    return false
+  }
+
+  const hasQcQuantity = form.items.some(item => toNumber(item.accept_qty) > 0 || toNumber(item.reject_qty) > 0)
+  if (!hasQcQuantity) {
+    ElMessage.warning('At least one item must have accepted or rejected quantity')
     return false
   }
 
@@ -419,20 +698,35 @@ const toApiDetail = (item = {}) => {
   const receivedQuantity = toNumber(item.pending_qty || item.mrr_qty)
   const acceptedQuantity = toNumber(item.accept_qty)
   const rejectedQuantity = toNumber(item.reject_qty)
-  const unitId = numberOrZero(item.invUnitId)
+  const unitId = numberOrZero(item.invUnitId || item.unitId)
 
   return {
     id: numberOrZero(item.id),
     invQualityControlId: numberOrZero(item.invQualityControlId || form.id || route.params.id),
+    invMrrId: numberOrZero(item.invMrrId || item.mrrId || form.mrr_id),
+    mrrId: numberOrZero(item.mrrId || item.invMrrId || form.mrr_id),
+    invMrrDetailId: numberOrZero(item.invMrrDetailId || item.mrrDetailId || item.referenceDetailId),
+    mrrDetailId: numberOrZero(item.mrrDetailId || item.invMrrDetailId || item.referenceDetailId),
     invItemId: numberOrZero(item.item_id || item.invItemId),
+    itemId: numberOrZero(item.itemId || item.item_id || item.invItemId),
     itemName: stringOrEmpty(item.item_name || item.itemName),
-    wareHouseId: numberOrZero(item.warehouse_id || item.wareHouseId),
-    invRackId: numberOrZero(item.rack_id || item.invRackId),
+    wareHouseId: numberOrZero(item.warehouse_id || item.wareHouseId || item.warehouseId),
+    warehouseId: numberOrZero(item.warehouseId || item.warehouse_id || item.wareHouseId),
+    invRackId: numberOrZero(item.rack_id || item.invRackId || item.rackId),
+    rackId: numberOrZero(item.rackId || item.rack_id || item.invRackId),
     invUnitId: unitId,
+    unitId,
+    batchNo: stringOrEmpty(item.batchNo || item.batch),
+    mrQty: toNumber(item.mrr_qty || item.mrQty),
+    prevQcQty: toNumber(item.prev_qc_qty || item.prevQcQty),
+    pendingQty: receivedQuantity,
+    acceptQty: acceptedQuantity,
+    rejectQty: rejectedQuantity,
     receivedQuantity,
     acceptedQuantity,
     rejectedQuantity,
     reasons: stringOrEmpty(item.reason || item.reasons),
+    remarks: stringOrEmpty(item.reason || item.reasons),
     invPurchaseRequisitionId: numberOrZero(item.invPurchaseRequisitionId),
     prcPurchaseOrderId: numberOrZero(item.prcPurchaseOrderId),
     referenceTypeId: numberOrZero(item.referenceTypeId),
@@ -480,6 +774,12 @@ const handleSave = async (status) => {
     }
   })
 }
+
+let pendingSearchTimer = null
+watch(pendingSearch, () => {
+  clearTimeout(pendingSearchTimer)
+  pendingSearchTimer = setTimeout(() => fetchPendingMRRs(1), 350)
+})
 </script>
 
 <style scoped>
