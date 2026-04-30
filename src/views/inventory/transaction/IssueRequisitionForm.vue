@@ -66,10 +66,14 @@
 
           <!-- Column 3 -->
           <el-col :span="8">
-            <el-form-item label="Document Status:">
-              <el-select v-model="form.status" class="w-full" placeholder="Close">
-                <el-option label="Open" value="Open" />
-                <el-option label="Close" value="Close" />
+            <el-form-item label=" Status:">
+              <el-select v-model="docStatus" class="w-full" disabled>
+                <el-option label="Open" :value="1" />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="Approval :">
+              <el-select v-model="approvalStatus" class="w-full" disabled>
+                <el-option label="Pending" :value="0" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -78,7 +82,7 @@
     </div>
 
     <!-- Item List Inline Input (Fieldset Style) -->
-    <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
+    <fieldset class="border border-blue-400 p-2 rounded mb-2 bg-white/50">
       <legend class="px-1">
         <span class="item-list-header">
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
@@ -105,54 +109,71 @@
       </legend>
       <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
         <el-row :gutter="5">
-          <el-col :span="6">
-            <el-form-item label="Item Name">
-              <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" @change="onItemChange" placeholder="-Select-">
-                <el-option v-for="i in items" :key="i.id" :label="i.name" :value="i.id" />
-              </el-select>
-            </el-form-item>
+          <el-col :span="8">
+            <div class="flex items-center gap-2 mb-[-4px]">
+               <h3 class="text-[10px] font-black text-slate-500 uppercase tracking-tighter">Item Name</h3>
+            </div>
+            <el-select
+              v-model="itemForm.item_id"
+              filterable
+              remote
+              :remote-method="fetchItems"
+              class="w-full"
+              @change="onItemChange"
+              :loading="itemStore.loading"
+              placeholder="-Select-"
+            >
+              <el-option v-for="i in itemStore.items" :key="i.id" :label="i.name" :value="i.id" />
+            </el-select>
           </el-col>
-          <el-col :span="2">
+          <el-col :span="3">
             <el-form-item label="Code">
               <el-input v-model="itemForm.code" readonly />
             </el-form-item>
           </el-col>
-          <el-col :span="3">
+          <el-col :span="4">
             <el-form-item label="Category">
-              <el-select v-model="itemForm.category_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
+              <el-select v-model="itemForm.category_id" class="w-full" disabled placeholder="-Select-">
+                <el-option v-if="itemForm.category_id && !categoryStore.categories.some(c => String(c.id) === String(itemForm.category_id))" :label="itemForm.category_name || 'N/A'" :value="itemForm.category_id" />
+                <el-option v-for="c in categoryStore.categories" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="3">
+          <el-col :span="4">
             <el-form-item label="Group">
-              <el-select v-model="itemForm.group_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="g.id" />
+              <el-select v-model="itemForm.group_id" class="w-full" disabled placeholder="-Select-">
+                <el-option v-if="itemForm.group_id && !groupStore.groups.some(g => String(g.id) === String(itemForm.group_id))" :label="itemForm.group_name || 'N/A'" :value="itemForm.group_id" />
+                <el-option v-for="g in groupStore.groups" :key="g.id" :label="g.name" :value="g.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="3">
+            <el-form-item label="Unit">
+              <el-input v-model="itemForm.unit_name" readonly />
+            </el-form-item>
+          </el-col>
+          <el-col :span="2">
+            <el-form-item label="Quantity">
+              <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-row :gutter="5" class="mt-1 items-end">
+          <el-col :span="4">
             <el-form-item label="Ware House">
               <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="w in warehouses" :key="w.id" :label="w.name" :value="w.id" />
+                <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="3">
             <el-form-item label="Rack">
               <el-select v-model="itemForm.rack_id" class="w-full" placeholder="">
-                <el-option v-for="r in racks" :key="r.id" :label="r.name" :value="r.id" />
+                <el-option v-for="r in rackStore.racks" :key="r.id" :label="r.name" :value="r.id" />
               </el-select>
             </el-form-item>
           </el-col>
-          <el-col :span="2">
-            <el-form-item label="Req Quantity">
-              <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        
-        <el-row :gutter="5" class="mt-2 items-end">
           <el-col :span="3">
             <el-form-item label="Brand/Origin">
               <el-input v-model="itemForm.brand_origin" />
@@ -163,7 +184,7 @@
               <el-input v-model="itemForm.specification" />
             </el-form-item>
           </el-col>
-          <el-col :span="6">
+          <el-col :span="5">
             <el-form-item label="Remarks">
               <el-input v-model="itemForm.item_remarks" />
             </el-form-item>
@@ -176,21 +197,13 @@
             </el-form-item>
           </el-col>
           <el-col :span="2">
-            <el-form-item label="Unit">
-              <el-select v-model="itemForm.unit_name" class="w-full" placeholder="-Select-">
-                 <el-option label="Pcs" value="Pcs" />
-                 <el-option label="Kg" value="Kg" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="2">
             <el-form-item label="C.Stock">
               <el-input v-model="itemForm.current_stock" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="4" class="flex gap-1 pb-1">
             <el-tooltip content="Add/Update Item" placement="top">
-              <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] !border-none hover:opacity-90" @click="addItem">Update</el-button>
+              <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] !border-none hover:opacity-90" @click="addItem">{{ isItemEditMode ? 'Update' : 'Add' }}</el-button>
             </el-tooltip>
             <el-tooltip content="Clear Entry Form" placement="top">
               <el-button size="small" class="flex-1 !h-6 !font-black !bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 transition-all active:scale-95" @click="resetItemForm">Clear</el-button>
@@ -202,55 +215,65 @@
 
     <!-- Detailed Table -->
     <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
-      <div class="max-h-[400px] overflow-auto">
-        <table class="min-w-full border-collapse text-[11px]">
-          <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
-            <tr>
-              <th class="th w-[30px]"></th>
-              <th class="th w-[100px]">Code</th>
-              <th class="th">Item Name</th>
-              <th class="th w-[80px] text-right">Quantity</th>
-              <th class="th w-[80px] text-right">PendingQty</th>
-              <th class="th w-[80px] text-right">Cur. Stock</th>
-              <th class="th w-[60px]">Unit</th>
-              <th class="th w-[100px]">Brand/Origin</th>
-              <th class="th w-[120px]">Ware House</th>
-              <th class="th w-[100px]">Rack</th>
-              <th class="th w-[50px] text-center">Cancel</th>
-              <th class="th w-[100px]">Batch</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50">
-              <td class="td text-center"><el-icon><CaretRight /></el-icon></td>
-              <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
-              <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
-              <td class="td text-right">{{ Number(item.quantity).toFixed(1) }}00</td>
-              <td class="td text-right">0.0000</td>
-              <td class="td text-right">{{ Number(item.current_stock || 0).toFixed(4) }}</td>
-              <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
-              <td class="td">{{ item.brand_origin }}</td>
-              <td class="td">{{ item.warehouse_name }}</td>
-              <td class="td">{{ item.rack_name }}</td>
-              <td class="td text-center p-0">
-                <el-tooltip content="Remove Item" placement="top">
-                  <el-button
-                    @click="removeItem(idx)"
-                    size="small"
-                    class="!w-6 !h-6 !p-0 !min-w-0 !bg-[var(--delete-btn-bg)] !border-none hover:opacity-90 !text-[var(--delete-btn-color)] !font-black !rounded shadow-sm transition-all"
-                  >
-                    X
-                  </el-button>
-                </el-tooltip>
-              </td>
-              <td class="td">{{ item.batch }}</td>
-            </tr>
-            <tr v-if="form.items.length === 0">
-              <td colspan="12" class="td text-center text-gray-400 py-20 bg-gray-50 italic font-bold">No records found.</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <el-tabs type="border-card" class="ir-tabs">
+        <el-tab-pane label="Item List">
+          <div class="max-h-[340px] overflow-auto">
+            <table class="min-w-full border-collapse text-[11px]">
+              <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
+                <tr>
+                  <th class="th w-[30px]"></th>
+                  <th class="th w-[80px]">Code</th>
+                  <th class="th">Item</th>
+                  <th class="th w-[50px]">Unit</th>
+                  <th class="th w-[80px] text-right">Quantity</th>
+                  <th class="th w-[100px] text-right">Pending Qty</th>
+                  <th class="th w-[90px] text-right">Cur. Stock</th>
+                  <th class="th w-[120px]">Brand/Origin</th>
+                  <th class="th w-[150px]">Ware House</th>
+                  <th class="th w-[120px]">Rack</th>
+                  <th class="th w-[100px]">Batch</th>
+                  <th class="th w-[150px]">Remarks</th>
+                  <th class="th w-[30px] text-center">X</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr
+                  v-for="(item, idx) in form.items"
+                  :key="idx"
+                  @click="editItem(idx)"
+                  class="hover:bg-blue-50 cursor-pointer transition-colors"
+                  :class="{ 'bg-blue-100/50': editingItemIndex === idx }"
+                >
+                  <td class="td text-center">
+                    <el-icon v-if="editingItemIndex === idx"><CaretRight /></el-icon>
+                    <span v-else>{{ idx + 1 }}</span>
+                  </td>
+                  <td class="td font-mono">{{ item.code }}</td>
+                  <td class="td text-blue-700 font-bold bg-blue-50/30">{{ item.item_name }}</td>
+                  <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
+                  <td class="td text-right font-bold">{{ Number(item.quantity || 0).toFixed(2) }}</td>
+                  <td class="td text-right">{{ Number(item.pending_qty || item.open_qty || 0).toFixed(2) }}</td>
+                  <td class="td text-right">{{ Number(item.current_stock || 0).toFixed(4) }}</td>
+                  <td class="td">{{ item.brand_origin }}</td>
+                  <td class="td">{{ item.warehouse_name }}</td>
+                  <td class="td">{{ item.rack_name }}</td>
+                  <td class="td">{{ item.batch }}</td>
+                  <td class="td">{{ item.item_remarks || item.remarks }}</td>
+                  <td class="td text-center p-0" @click.stop>
+                    <el-tooltip content="Remove Item" placement="top">
+                      <button @click="removeItem(idx)" class="bg-[var(--delete-btn-bg)] text-[var(--delete-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                    </el-tooltip>
+                  </td>
+                </tr>
+                <tr v-if="form.items.length === 0">
+                  <td colspan="13" class="td text-center py-20 text-gray-400 italic font-black uppercase tracking-widest bg-gray-50/50">No items added to this requisition.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </el-tab-pane>
+        <el-tab-pane label="Attachment">Attachment content here</el-tab-pane>
+      </el-tabs>
     </div>
 
     <!-- Footer -->
@@ -283,105 +306,344 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
-import { ArrowLeft, CaretRight, Loading } from '@element-plus/icons-vue'
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
+import { useRackStore } from '@/stores/inventory/setup/rackStore'
+import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
+import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
+import { useItemStore } from '@/stores/inventory/setup/itemStore'
+import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
-import api from '@/plugins/axios'
 import SRSelectionModal from './SRSelectionModal.vue'
 import { watch } from 'vue'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const route = useRoute()
 const store = useIRStore()
+const departmentStore = useDepartmentStore()
+const warehouseStore = useWarehouseStore()
+const rackStore = useRackStore()
+const categoryStore = useItemCategoryStore()
+const groupStore = useItemGroupStore()
+const itemStore = useItemStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
 const isSRModalOpen = ref(false)
+const selectedItemIndex = ref(null)
+const editingItemIndex = selectedItemIndex
+const isItemEditMode = computed(() => selectedItemIndex.value !== null)
+const docStatus = ref(1)
+const approvalStatus = ref(0)
 
-const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
-const categories = ref([])
-const groups = ref([])
-const warehouses = ref([{ id: 1, name: 'Admin Store' }, { id: 2, name: 'Main Store' }])
-const racks = ref([])
-const items = ref([])
+const departments = computed(() => {
+  const source = Array.isArray(departmentStore.departments) ? departmentStore.departments : departmentStore.departments?.items || departmentStore.departments?.Items || []
+  return source.map(department => ({
+    ...department,
+    id: department.id ?? department.Id ?? department.departmentId ?? department.DepartmentId,
+    name: department.name ?? department.Name ?? department.departmentName ?? department.DepartmentName ?? 'N/A',
+  })).filter(department => department.id)
+})
 
 const form = reactive({
   id: null,
   ir_no: 'IS-1857/25',
-  date: '2025-11-20',
-  department_id: 1,
-  reason: 'For Admin Dept.',
-  status: 'Open',
+  date: dayjs().format('YYYY-MM-DD'),
+  department_id: null,
+  reason: '',
+  status: 1,
+  approval_status: 0,
   cancel_reason: '',
   ref_type: null,
   items: []
 })
 
 const itemForm = reactive({
+  id: 0,
+  srId: null,
+  srDetailId: null,
+  referenceTypeId: null,
+  referenceId: null,
+  referenceDetailId: null,
+  invItemId: null,
+  itemId: null,
   item_id: null,
   item_name: '',
   code: '',
   category_id: null,
+  category_name: '',
   group_id: null,
+  group_name: '',
+  department_id: null,
   warehouse_id: null,
+  warehouseId: null,
+  wareHouseId: null,
   rack_id: null,
+  rackId: null,
+  invRackId: null,
   quantity: 1,
   brand_origin: '',
   specification: '',
   item_remarks: '',
   batch: null,
+  unit_id: null,
+  unitId: null,
+  invUnitId: null,
   unit_name: 'Pcs',
   current_stock: '0.0'
 })
 
 onMounted(async () => {
+  await loadDropdowns()
   if (isEdit.value) {
     const data = await store.fetchIR(route.params.id)
-    if (data) Object.assign(form, data)
+    if (data) loadIRToForm(data)
   } else {
-    // Initial mock data as per image
-    form.items = [
-      { code: 'GI-229', item_name: 'Ball Pen (Blue)', quantity: 15, current_stock: 225, unit_name: 'Pcs', warehouse_name: 'Admin Store', brand_origin: '', rack_name: '', batch: '', specification: '' },
-      { code: 'GI-1001', item_name: 'Ball Pen (Black)', quantity: 10, current_stock: 257, unit_name: 'Pcs', warehouse_name: 'Admin Store', brand_origin: '', rack_name: '', batch: '', specification: '' }
-    ]
+    form.ir_no = await store.generateIssueNo() || form.ir_no
+    if (!form.department_id && departments.value.length) form.department_id = departments.value[0].id
   }
+  await fetchItems('')
 })
 
-const fetchItems = async (query) => {
-  if (!query) return
+const loadDropdowns = async () => {
+  departmentStore.pagination.per_page = 1000
+  warehouseStore.pagination.per_page = 1000
+  rackStore.pagination.per_page = 1000
+  categoryStore.pagination.per_page = 1000
+  groupStore.pagination.per_page = 1000
+
+  const results = await Promise.allSettled([
+    departmentStore.fetchDepartments(1),
+    warehouseStore.fetchWarehouses(1),
+    rackStore.fetchRacks(1),
+    categoryStore.fetchCategories(1),
+    groupStore.fetchGroups(1),
+  ])
+
+  results
+    .filter(result => result.status === 'rejected')
+    .forEach(result => console.error('Dropdown load failed:', result.reason))
+}
+
+const firstValue = (source = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    if (source?.[key] !== undefined && source?.[key] !== null && source?.[key] !== '') return source[key]
+  }
+  return fallback
+}
+
+const normalizeId = (value) => {
+  if (value === null || value === undefined || value === '') return null
+  const numeric = Number(value)
+  return Number.isNaN(numeric) ? value : numeric
+}
+
+const fetchItems = async (query = '') => {
   try {
-    const res = await api.get('/inventory/items', { params: { search: query } })
-    items.value = res.data.data
-  } catch (e) { console.error(e) }
+    itemStore.filters.SearchTerm = query
+    await itemStore.fetchItems(1)
+  } catch (e) {
+    console.error(e)
+    ElMessage.error('Failed to load items')
+  }
 }
 
 const onItemChange = (val) => {
-  const s = items.value.find(i => i.id === val)
+  const s = itemStore.items.find(i => String(i.id) === String(val))
   if (s) {
+    itemForm.invItemId = s.id
+    itemForm.itemId = s.id
     itemForm.item_name = s.name
     itemForm.code = s.code
+    itemForm.category_id = normalizeId(s.category_id ?? s.categoryId)
+    itemForm.category_name = firstValue(s, ['category_name', 'categoryName'], '')
+    itemForm.group_id = normalizeId(s.group_id ?? s.groupId)
+    itemForm.group_name = firstValue(s, ['group_name', 'groupName'], '')
+    itemForm.unit_id = normalizeId(s.unit_id ?? s.unitId)
+    itemForm.unitId = itemForm.unit_id
+    itemForm.invUnitId = itemForm.unit_id
     itemForm.unit_name = s.unit_name || 'Pcs'
     itemForm.current_stock = s.current_stock || 0
+    itemForm.specification = s.specification || itemForm.specification
   }
 }
 
+const validateItemForm = () => {
+  if (!itemForm.item_id) {
+    ElMessage.warning('Please select item name')
+    return false
+  }
+  if (Number(itemForm.quantity || 0) <= 0) {
+    ElMessage.warning('Quantity must be greater than 0')
+    return false
+  }
+  const availableStock = Number(itemForm.current_stock || 0)
+  if (availableStock > 0 && Number(itemForm.quantity || 0) > availableStock) {
+    ElMessage.warning('Quantity cannot exceed available stock')
+    return false
+  }
+  return true
+}
+
 const addItem = () => {
-  if (!itemForm.item_id) return
-  const wh = warehouses.value.find(w => w.id === itemForm.warehouse_id)
-  const rk = racks.value.find(r => r.id === itemForm.rack_id)
-  form.items.push({
+  if (!validateItemForm()) return
+  const wh = warehouseStore.warehouses.find(w => String(w.id) === String(itemForm.warehouse_id))
+  const rk = rackStore.racks.find(r => String(r.id) === String(itemForm.rack_id))
+  const row = {
     ...itemForm,
+    itemId: itemForm.item_id,
+    invItemId: itemForm.item_id,
+    unitId: itemForm.unit_id,
+    invUnitId: itemForm.unit_id,
+    warehouseId: itemForm.warehouse_id,
+    wareHouseId: itemForm.warehouse_id,
+    rackId: itemForm.rack_id,
+    invRackId: itemForm.rack_id,
+    departmentId: itemForm.department_id || form.department_id,
     warehouse_name: wh?.name || '',
     rack_name: rk?.name || ''
-  })
+  }
+
+  if (editingItemIndex.value !== null && form.items[editingItemIndex.value]) {
+    form.items.splice(editingItemIndex.value, 1, row)
+  } else {
+    form.items.push(row)
+  }
   resetItemForm()
 }
 
-const removeItem = (idx) => form.items.splice(idx, 1)
+const removeItem = (idx) => {
+  form.items.splice(idx, 1)
+  if (editingItemIndex.value === idx) {
+    resetItemForm()
+  } else if (editingItemIndex.value !== null && editingItemIndex.value > idx) {
+    editingItemIndex.value -= 1
+  }
+}
+
+const ensureSelectedItemOption = (item = {}) => {
+  const itemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'invItemId', 'id'], null))
+  if (!itemId || itemStore.items.some(i => String(i.id) === String(itemId))) return
+  itemStore.items.push({
+    id: itemId,
+    name: firstValue(item, ['item_name', 'itemName', 'name'], ''),
+    code: firstValue(item, ['code', 'itemCode'], ''),
+    category_id: normalizeId(firstValue(item, ['category_id', 'categoryId'], null)),
+    category_name: firstValue(item, ['category_name', 'categoryName'], ''),
+    group_id: normalizeId(firstValue(item, ['group_id', 'groupId'], null)),
+    group_name: firstValue(item, ['group_name', 'groupName'], ''),
+    unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'invUnitId'], null)),
+    unit_name: firstValue(item, ['unit_name', 'unitName'], 'Pcs'),
+  })
+}
+
+const editItem = (idx) => {
+  const item = form.items[idx]
+  if (!item) return
+  editingItemIndex.value = idx
+  ensureSelectedItemOption(item)
+  Object.assign(itemForm, {
+    ...item,
+    item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'invItemId'], item.item_id)),
+    category_id: normalizeId(firstValue(item, ['category_id', 'categoryId'], item.category_id)),
+    group_id: normalizeId(firstValue(item, ['group_id', 'groupId'], item.group_id)),
+    warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'wareHouseId'], item.warehouse_id)),
+    rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'invRackId'], item.rack_id)),
+    unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'invUnitId'], item.unit_id)),
+    quantity: Number(item.quantity || 1),
+    current_stock: item.current_stock ?? '0.0',
+  })
+}
 
 const resetItemForm = () => {
   Object.assign(itemForm, {
-    item_id: null, item_name: '', code: '', warehouse_id: null, rack_id: null,
-    quantity: 1, brand_origin: '', specification: '', item_remarks: '', batch: null, current_stock: '0.0'
+    id: 0,
+    srId: null,
+    srDetailId: null,
+    referenceTypeId: null,
+    referenceId: null,
+    referenceDetailId: null,
+    invItemId: null,
+    itemId: null,
+    item_id: null,
+    item_name: '',
+    code: '',
+    category_id: null,
+    category_name: '',
+    group_id: null,
+    group_name: '',
+    department_id: null,
+    warehouse_id: null,
+    warehouseId: null,
+    wareHouseId: null,
+    rack_id: null,
+    rackId: null,
+    invRackId: null,
+    quantity: 1,
+    brand_origin: '',
+    specification: '',
+    item_remarks: '',
+    batch: null,
+    unit_id: null,
+    unitId: null,
+    invUnitId: null,
+    unit_name: 'Pcs',
+    current_stock: '0.0'
   })
+  editingItemIndex.value = null
+}
+
+const normalizeItemRow = (item = {}) => ({
+  ...item,
+  id: normalizeId(firstValue(item, ['id', 'detailId'], 0)) || 0,
+  srId: normalizeId(firstValue(item, ['srId', 'invStoreRequisitionId', 'referenceId'], null)),
+  srDetailId: normalizeId(firstValue(item, ['srDetailId', 'invStoreRequisitionDetailId', 'storeRequisitionDetailId', 'referenceDetailId'], null)),
+  referenceTypeId: 6,
+  referenceId: normalizeId(firstValue(item, ['referenceId', 'srId', 'invStoreRequisitionId'], null)),
+  referenceDetailId: normalizeId(firstValue(item, ['referenceDetailId', 'srDetailId', 'invStoreRequisitionDetailId', 'storeRequisitionDetailId'], null)),
+  invItemId: normalizeId(firstValue(item, ['invItemId', 'itemId', 'item_id', 'invItemID'], null)),
+  itemId: normalizeId(firstValue(item, ['itemId', 'invItemId', 'item_id', 'invItemID'], null)),
+  item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'invItemId', 'invItemID'], null)),
+  item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'name'], ''),
+  code: firstValue(item, ['code', 'itemCode', 'ItemCode'], ''),
+  category_id: normalizeId(firstValue(item, ['category_id', 'categoryId', 'invCategoryId'], null)),
+  category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName'], ''),
+  group_id: normalizeId(firstValue(item, ['group_id', 'groupId', 'invGroupId'], null)),
+  group_name: firstValue(item, ['group_name', 'groupName', 'GroupName'], ''),
+  department_id: normalizeId(firstValue(item, ['department_id', 'departmentId'], null)),
+  departmentId: normalizeId(firstValue(item, ['departmentId', 'department_id'], null)),
+  warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'wareHouseId'], null)),
+  warehouseId: normalizeId(firstValue(item, ['warehouseId', 'wareHouseId', 'warehouse_id'], null)),
+  wareHouseId: normalizeId(firstValue(item, ['wareHouseId', 'warehouseId', 'warehouse_id'], null)),
+  warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'wareHouseName'], ''),
+  rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'invRackId'], null)),
+  rackId: normalizeId(firstValue(item, ['rackId', 'invRackId', 'rack_id'], null)),
+  invRackId: normalizeId(firstValue(item, ['invRackId', 'rackId', 'rack_id'], null)),
+  rack_name: firstValue(item, ['rack_name', 'rackName'], ''),
+  quantity: Number(firstValue(item, ['quantity', 'reqQuantity', 'issueQuantity'], 0)) || 0,
+  pending_qty: Number(firstValue(item, ['pending_qty', 'pendingQty', 'open_qty', 'openQty'], 0)) || 0,
+  current_stock: firstValue(item, ['current_stock', 'currentStock', 'stock'], '0.0'),
+  brand_origin: firstValue(item, ['brand_origin', 'brandOrigin', 'brand'], ''),
+  specification: firstValue(item, ['specification', 'Specification'], ''),
+  item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'remarks'], ''),
+  batch: firstValue(item, ['batch', 'batchNo', 'batch_no'], null),
+  unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'invUnitId'], null)),
+  unitId: normalizeId(firstValue(item, ['unitId', 'invUnitId', 'unit_id'], null)),
+  invUnitId: normalizeId(firstValue(item, ['invUnitId', 'unitId', 'unit_id'], null)),
+  unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName'], 'Pcs'),
+})
+
+const loadIRToForm = (data = {}) => {
+  form.id = data.id ?? data.Id ?? null
+  form.ir_no = firstValue(data, ['ir_no', 'refNo', 'issueNo', 'transNo'], form.ir_no)
+  form.date = dayjs(firstValue(data, ['date', 'issueDate', 'receivedDate'], form.date)).format('YYYY-MM-DD')
+  form.department_id = normalizeId(firstValue(data, ['department_id', 'departmentId', 'DepartmentId'], form.department_id))
+  form.reason = firstValue(data, ['reason', 'remarks'], '')
+  form.status = 1
+  form.approval_status = 0
+  form.cancel_reason = firstValue(data, ['cancel_reason', 'cancelReason'], '')
+  form.ref_type = firstValue(data, ['ref_type', 'refType'], null)
+  form.items = (data.items || data.details || []).map(normalizeItemRow)
 }
 
 const onRefTypeChange = (val) => {
@@ -394,28 +656,46 @@ const handleSRSelected = (items) => {
   items.forEach(item => {
     const exists = form.items.find(i => i.referenceDetailId === (item.id || item.srDetailId))
     if (!exists) {
-      form.items.push({
-        item_id: item.invItemId,
+      const srId = item.srId || item.invStoreRequisitionId || item.referenceId
+      const srDetailId = item.srDetailId || item.referenceDetailId || item.id
+      const itemId = item.invItemId || item.itemId
+      const unitId = item.invUnitId || item.unitId
+      const warehouseId = item.warehouseId || item.wareHouseId
+      const rackId = item.rackId || item.invRackId
+      form.items.push(normalizeItemRow({
+        id: 0,
+        srId,
+        srDetailId,
+        item_id: itemId,
+        itemId,
+        invItemId: itemId,
         item_name: item.itemName,
         code: item.itemCode,
         quantity: item.quantity,
+        unitId,
+        invUnitId: unitId,
         unit_name: item.unitName,
-        invUnitId: item.invUnitId,
         brand_origin: item.brandOrigin,
         specification: item.specification,
         item_remarks: item.remarks,
-        referenceTypeId: 1, // SR Type
-        referenceId: item.srId || item.invStoreRequisitionId,
+        referenceTypeId: 6,
+        referenceId: srId,
         referenceNo: item.refNo || item.srNo,
-        referenceDetailId: item.id || item.srDetailId,
-        warehouse_id: item.warehouseId,
+        referenceDetailId: srDetailId,
+        warehouse_id: warehouseId,
+        warehouseId,
+        wareHouseId: warehouseId,
         warehouse_name: item.warehouseName,
-        rack_id: item.rackId,
+        rack_id: rackId,
+        rackId,
+        invRackId: rackId,
         rack_name: item.rackName,
         category_id: item.categoryId,
         group_id: item.groupId,
+        department_id: item.departmentId || form.department_id,
+        departmentId: item.departmentId || form.department_id,
         open_qty: item.quantity
-      })
+      }))
     }
   })
   ElMessage.success(`Integrated ${items.length} items from SR`)
@@ -426,13 +706,69 @@ watch(isSRModalOpen, (newVal) => {
   if (!newVal) form.ref_type = null
 })
 
+const validateBeforeSave = () => {
+  if (!form.items.length) {
+    ElMessage.warning('Item list cannot be empty')
+    return false
+  }
+
+  const invalidItem = form.items.find(item => !normalizeId(firstValue(item, ['item_id', 'itemId', 'invItemId'], null)))
+  if (invalidItem) {
+    ElMessage.warning('Each row must have item id')
+    return false
+  }
+
+  const invalidQuantity = form.items.find(item => Number(item.quantity || 0) <= 0)
+  if (invalidQuantity) {
+    ElMessage.warning('Quantity must be greater than 0')
+    return false
+  }
+
+  const overStockItem = form.items.find(item => {
+    const stock = Number(item.current_stock || 0)
+    return stock > 0 && Number(item.quantity || 0) > stock
+  })
+  if (overStockItem) {
+    ElMessage.warning(`${overStockItem.item_name || 'Item'} quantity cannot exceed available stock`)
+    return false
+  }
+
+  return true
+}
+
 const handleSave = async (status) => {
+  if (!validateBeforeSave()) return
+
   saving.value = true
   try {
-    await store.saveIR(form)
+    const payload = {
+      ...form,
+      status: 1,
+      approvalStatus: 0,
+      approval_status: 0,
+      items: form.items.map(item => ({
+        ...item,
+        invItemId: item.item_id || item.itemId || item.invItemId,
+        itemId: item.item_id || item.itemId || item.invItemId,
+        invUnitId: item.unit_id || item.unitId || item.invUnitId,
+        unitId: item.unit_id || item.unitId || item.invUnitId,
+        wareHouseId: item.warehouse_id || item.warehouseId || item.wareHouseId,
+        warehouseId: item.warehouse_id || item.warehouseId || item.wareHouseId,
+        invRackId: item.rack_id || item.rackId || item.invRackId,
+        rackId: item.rack_id || item.rackId || item.invRackId,
+        departmentId: item.department_id || item.departmentId || form.department_id,
+        referenceTypeId: 6,
+        referenceId: item.referenceId || item.srId || null,
+        referenceDetailId: item.referenceDetailId || item.srDetailId || null,
+        quantity: Number(item.quantity || 0),
+        remarks: item.item_remarks,
+      })),
+    }
+    await store.saveIR(payload)
     router.push('/issue-requisition-lists')
   } catch (err) {
     console.error('Save IR failed:', err)
+    ElMessage.error('Failed to save issue requisition')
   } finally {
     saving.value = false
   }
@@ -597,4 +933,3 @@ const handleSave = async (status) => {
   }
 }
 </style>
-

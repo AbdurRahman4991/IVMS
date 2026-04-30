@@ -1,0 +1,341 @@
+<template>
+  <div :class="['mob', config.pageClass || 'transaction-view', 'pb-10']">
+    <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
+      <div class="flex items-center gap-3">
+        <el-tooltip :content="`Back to ${config.shortTitle || config.title} List`" placement="top">
+          <el-button circle @click="router.push(config.listPath)" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none">
+            <el-icon><ArrowLeft /></el-icon>
+          </el-button>
+        </el-tooltip>
+        <div>
+          <h1 class="text-xl font-bold text-gray-800 tracking-tight">{{ config.title }}</h1>
+          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">{{ config.subtitle || 'Aman Group Inventory System' }}</p>
+        </div>
+      </div>
+      <div class="flex gap-2">
+        <el-tooltip content="Print" placement="top">
+          <el-button
+            v-can:print="config.permission"
+            size="small"
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm"
+            @click="handlePrint"
+          >
+            <el-icon class="mr-1"><Printer /></el-icon>
+            Print
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Edit" placement="top" v-if="canEdit">
+          <el-button
+            v-can:edit="config.permission"
+            size="small"
+            class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm"
+            @click="router.push(`${config.editPath}/${recordId}`)"
+          >
+            <el-icon class="mr-1"><Edit /></el-icon>
+            Edit
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Close and Go Back" placement="top">
+          <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="router.push(config.listPath)">Close</el-button>
+        </el-tooltip>
+      </div>
+    </div>
+
+    <div v-loading="loading" class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
+      <el-empty v-if="error" :description="error" :image-size="80" />
+      <el-row v-else :gutter="15">
+        <el-col v-for="(column, columnIndex) in masterColumns" :key="columnIndex" :span="8">
+          <div v-for="field in column" :key="field.label" class="view-field">
+            <span class="view-label">{{ field.label }}:</span>
+            <span class="view-value" :class="field.class">{{ formatField(field) }}</span>
+          </div>
+        </el-col>
+      </el-row>
+    </div>
+
+    <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
+      <legend class="px-1">
+        <span class="item-list-header">
+          <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
+          <span class="reference-type-box bg-white border border-blue-400 rounded">
+            <span class="legend-reference-label">Ref Type</span>
+            <span class="reference-type-value">{{ referenceTypeText }}</span>
+          </span>
+        </span>
+      </legend>
+
+      <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
+        <div class="max-h-[420px] overflow-auto">
+          <table class="min-w-full border-collapse text-[11px]">
+            <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
+              <tr>
+                <th class="th w-[50px] text-center">SL</th>
+                <th v-for="column in config.detailColumns" :key="column.label" class="th" :class="column.class">{{ column.label }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(item, index) in items" :key="getRowKey(item, index)" class="hover:bg-blue-50">
+                <td class="td text-center font-bold">{{ index + 1 }}</td>
+                <td v-for="column in config.detailColumns" :key="column.label" class="td" :class="column.cellClass">
+                  {{ formatCell(item, column) }}
+                </td>
+              </tr>
+              <tr v-if="!loading && !items.length">
+                <td :colspan="(config.detailColumns?.length || 0) + 1" class="td text-center text-gray-400 py-12 bg-gray-50 italic font-bold">No records found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </fieldset>
+
+    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner">
+      <div class="grid grid-cols-12 gap-4">
+        <div class="col-span-8 flex items-start">
+          <span class="text-[11px] font-bold text-slate-700 w-32 pt-1">Remarks:</span>
+          <span class="view-value flex-1 min-h-[48px]">{{ getValue(record, config.remarksKeys || ['remarks', 'Remarks']) || 'N/A' }}</span>
+        </div>
+        <div class="col-span-4 text-right text-[11px] font-bold text-slate-800 uppercase tracking-tighter">
+          Total Record: {{ items.length }}
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { ArrowLeft, Edit, Printer } from '@element-plus/icons-vue'
+import { ElMessage } from 'element-plus'
+import dayjs from 'dayjs'
+
+const props = defineProps({
+  config: {
+    type: Object,
+    required: true,
+  },
+})
+
+const route = useRoute()
+const router = useRouter()
+const loading = ref(false)
+const error = ref('')
+const record = ref({})
+
+const recordId = computed(() => route.params.id)
+const config = computed(() => props.config).value
+
+const getValue = (row = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    const value = row?.[key]
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return fallback
+}
+
+const getFirstArray = (row = {}, keys = []) => {
+  for (const key of keys) {
+    const value = row?.[key]
+    if (Array.isArray(value)) return value
+  }
+  return []
+}
+
+const getDetails = (data = {}) => {
+  const direct = getFirstArray(data, config.detailKeys || [])
+  if (direct.length) return direct
+  const header = getValue(data, ['header', 'Header', 'master', 'Master', 'record', 'Record'], null)
+  if (header && typeof header === 'object') {
+    return getFirstArray(header, config.detailKeys || [])
+  }
+  return getFirstArray(data, ['details', 'Details', 'items', 'Items'])
+}
+
+const items = computed(() => getDetails(record.value))
+const masterColumns = computed(() => {
+  const fields = config.masterFields || []
+  return [fields.slice(0, 4), fields.slice(4, 8), fields.slice(8, 12)]
+})
+
+const canEdit = computed(() => {
+  if (!config.editPath) return false
+  const status = getValue(record.value, ['status', 'Status', 'doc_status', 'docStatus'], 1)
+  const approved = getValue(record.value, ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus', 'approval_status'], 0)
+  return ![true, 'true', 'Approved', 'approved', 1, '1'].includes(approved)
+    && ![2, '2', 3, '3', 'Closed', 'closed', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(status)
+})
+
+const referenceTypeText = computed(() => {
+  const fromRecord = getValue(record.value, config.referenceTypeKeys || [], '')
+  const fromItem = getValue(items.value[0] || {}, ['referenceType', 'ReferenceType', 'reference_type'], '')
+  return fromRecord || fromItem || config.referenceTypeText || 'N/A'
+})
+
+const formatDate = (value) => value && dayjs(value).isValid() ? dayjs(value).format('DD-MMM-YYYY') : 'N/A'
+const formatNumber = (value, digits = 2) => Number(value || 0).toFixed(digits)
+
+const formatField = (field = {}) => {
+  const value = field.value ? field.value(record.value) : getValue(record.value, field.keys || [])
+  if (field.type === 'date') return formatDate(value)
+  if (field.type === 'number') return formatNumber(value, field.digits ?? 2)
+  if (field.map) return field.map(value, record.value)
+  return value || 'N/A'
+}
+
+const formatCell = (item = {}, column = {}) => {
+  const value = column.value ? column.value(item) : getValue(item, column.keys || [])
+  if (column.type === 'date') return formatDate(value)
+  if (column.type === 'number') return formatNumber(value, column.digits ?? 2)
+  if (column.map) return column.map(value, item)
+  return value || 'N/A'
+}
+
+const getRowKey = (item = {}, index) => getValue(item, ['id', 'Id', 'detailId', 'DetailId', 'referenceDetailId', 'ReferenceDetailId'], index)
+
+onMounted(async () => {
+  if (!recordId.value || typeof config.fetchRecord !== 'function') {
+    error.value = 'Record id not found.'
+    return
+  }
+
+  loading.value = true
+  error.value = ''
+  try {
+    const data = await config.fetchRecord(recordId.value)
+    if (!data || (typeof data === 'object' && !Object.keys(data).length)) {
+      error.value = 'Record not found.'
+      return
+    }
+    record.value = data
+  } catch (err) {
+    error.value = 'Failed to load record.'
+    ElMessage.error(err.response?.data?.message || error.value)
+  } finally {
+    loading.value = false
+  }
+})
+
+const handlePrint = () => window.print()
+</script>
+
+<style scoped>
+.transaction-view,
+.pr-view,
+.po-view,
+.mrr-view,
+.qc-view,
+.store-requisition-view,
+.issue-requisition-view {
+  background-color: #f8fafc;
+  padding: 0.5rem;
+  min-height: 100vh;
+}
+
+.view-field {
+  display: grid;
+  grid-template-columns: 115px minmax(0, 1fr);
+  gap: 0.25rem;
+  align-items: start;
+  min-height: 1.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.view-label {
+  font-size: 11px;
+  padding-top: 0.2rem;
+  font-weight: 700;
+  color: #334155;
+}
+
+.view-value {
+  min-height: 1.5rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.item-list-header {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.item-list-title-box {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.85rem;
+  padding: 0 0.7rem;
+  border-right: 0 !important;
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+  white-space: nowrap;
+}
+
+.reference-type-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.85rem;
+  padding: 0.18rem 0.5rem 0.18rem 0.42rem;
+  border-left-color: #93c5fd !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0;
+}
+
+.legend-reference-label {
+  color: #1d4ed8;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1;
+  padding: 0.25rem 0.45rem;
+  border-radius: 4px;
+  background: #dbeafe;
+  white-space: nowrap;
+}
+
+.reference-type-value {
+  display: inline-flex;
+  align-items: center;
+  min-width: 10rem;
+  min-height: 1.35rem;
+  padding: 0 0.55rem;
+  color: #1d4ed8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid #2563eb;
+  background: #f8fbff;
+}
+
+.th {
+  border: 1px solid #ccc;
+  padding: 4px;
+  text-align: left;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  white-space: normal;
+}
+
+.td {
+  border: 1px solid #eee;
+  padding: 4px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+@media print {
+  .mob {
+    background: #fff !important;
+  }
+  .el-button {
+    display: none !important;
+  }
+}
+</style>

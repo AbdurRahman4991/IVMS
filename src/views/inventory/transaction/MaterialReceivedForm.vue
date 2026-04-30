@@ -468,6 +468,10 @@ const stringOrEmpty = (value) => {
   return String(value)
 }
 
+const getFormValue = (keys = []) => firstValue(form, keys)
+
+const getRowValue = (row = {}, keys = []) => firstValue(row, keys)
+
 const toIsoDate = (value) => {
   if (!value) return null
   const date = value instanceof Date ? value : new Date(value)
@@ -860,7 +864,17 @@ const onRefTypeChange = (val) => {
 
 const getReferenceDetailId = (item = {}) => firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'poDetailId', 'purchaseOrderDetailId', 'prcPurchaseOrderDetailId', 'id', 'Id', 'prDetailId'])
 const getOpenQty = (item = {}) => toNumber(firstValue(item, ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'pending_qty', 'balanceQty', 'BalanceQty', 'quantity', 'Quantity']), 0)
-const getPOReferenceId = (item = {}) => firstValue(item, ['referenceId', 'ReferenceId', 'poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId', 'invPurchaseOrderId'])
+const isPoReference = (item = {}) => [3, '3'].includes(firstValue(item, ['referenceTypeId', 'ReferenceTypeId']))
+const getPOReferenceId = (item = {}) => {
+  const explicitPOId = firstValue(item, ['poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId', 'invPurchaseOrderId'])
+  if (explicitPOId) return explicitPOId
+  return isPoReference(item) ? firstValue(item, ['referenceId', 'ReferenceId']) : null
+}
+const getPOReferenceDetailId = (item = {}) => {
+  const explicitPODetailId = firstValue(item, ['poDetailId', 'PoDetailId', 'purchaseOrderDetailId', 'PurchaseOrderDetailId', 'prcPurchaseOrderDetailId'])
+  if (explicitPODetailId) return explicitPODetailId
+  return isPoReference(item) ? firstValue(item, ['referenceDetailId', 'ReferenceDetailId']) : null
+}
 const getPRReferenceId = (item = {}) => firstValue(item, ['referenceId', 'ReferenceId', 'prId', 'PrId', 'invPurchaseRequisitionId', 'purchaseRequisitionId'])
 const getPOId = (item = {}) => firstValue(item, ['poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId', 'invPurchaseOrderId', 'referenceId', 'ReferenceId'])
 const getPRId = (item = {}) => firstValue(item, ['prId', 'PrId', 'invPurchaseRequisitionId', 'InvPurchaseRequisitionId', 'purchaseRequisitionId'])
@@ -1073,6 +1087,30 @@ const handleSave = async () => {
     return
   }
 
+  const challanNoIsRequired = Boolean(rules?.challanNo || rules?.challan_no)
+  if (challanNoIsRequired && !stringOrEmpty(getFormValue(['challanNo', 'challan_no'])).trim()) {
+    ElMessage.warning('Challan No is required')
+    return
+  }
+
+  if (!getFormValue(['receivedDate', 'date'])) {
+    ElMessage.warning('MRR Date is required')
+    return
+  }
+
+  const invalidDetail = form.items.find(item => {
+    const invItemId = numberOrZero(getRowValue(item, ['invItemId', 'itemId', 'item_id']))
+    const invUnitId = numberOrZero(getRowValue(item, ['invUnitId', 'unitId', 'unit_id']))
+    const wareHouseId = numberOrZero(getRowValue(item, ['wareHouseId', 'warehouseId', 'warehouse_id']))
+    const quantity = numberOrZero(item.quantity)
+    return !invItemId || !invUnitId || !wareHouseId || quantity <= 0
+  })
+
+  if (invalidDetail) {
+    ElMessage.warning('Each item must have Item, Unit, Ware House and Quantity greater than 0')
+    return
+  }
+
   const overQtyItem = form.items.find(item => toNumber(item.open_qty) > 0 && toNumber(item.quantity) > toNumber(item.open_qty))
   if (overQtyItem) {
     ElMessage.warning(`${overQtyItem.item_name || 'MRR'} quantity cannot exceed PO open qty`)
@@ -1089,58 +1127,55 @@ const handleSave = async () => {
 }
 
 const toApiDetail = (item = {}) => {
-  const mrrId = numberOrZero(form.id || route.params.id)
-  const detailId = numberOrZero(item.id)
-  const unitId = numberOrZero(item.invUnitId)
+  const currentMrrId = isEdit.value ? numberOrZero(form.id || route.params.id) : 0
+  const detailId = isEdit.value ? numberOrZero(item.id) : 0
+  const invUnitId = numberOrZero(getRowValue(item, ['invUnitId', 'unitId', 'unit_id']))
+  const wareHouseId = numberOrZero(getRowValue(item, ['wareHouseId', 'warehouseId', 'warehouse_id']))
+  const invRackId = numberOrZero(getRowValue(item, ['invRackId', 'rackId', 'rack_id']))
   const quantity = numberOrZero(item.quantity)
 
   return {
     id: detailId,
-    invMrrid: numberOrZero(item.invMrrid || mrrId),
-    invSupplierId: numberOrZero(item.supplierId || form.supplier_id),
-    invItemId: numberOrZero(item.invItemId || item.item_id),
-    invUnitId: unitId,
-    wareHouseId: numberOrZero(item.warehouse_id),
-    invRackId: numberOrZero(item.rack_id),
+    invMrrid: currentMrrId,
+    invSupplierId: numberOrZero(getRowValue(item, ['invSupplierId', 'supplierId']) || getFormValue(['supplierId', 'supplier_id'])),
+    invItemId: numberOrZero(getRowValue(item, ['invItemId', 'itemId', 'item_id'])),
+    invUnitId,
+    wareHouseId,
+    invRackId,
     quantity,
-    openQty: numberOrZero(item.open_qty || item.openQty),
     expiredDate: toIsoDate(item.expiredDate),
-    rate: numberOrZero(item.unit_price || item.rate),
+    rate: numberOrZero(getRowValue(item, ['rate', 'unitPrice', 'unit_price', 'proposed_rate'])),
     invPurchaseRequisitionId: numberOrZero(item.invPurchaseRequisitionId),
-    prcPurchaseOrderId: numberOrZero(item.prcPurchaseOrderId),
-    anfCostCenterId: numberOrZero(form.cost_center_id || item.anfCostCenterId),
-    referenceTypeId: numberOrZero(item.referenceTypeId),
-    referenceId: numberOrZero(item.referenceId),
-    referenceDetailId: numberOrZero(item.referenceDetailId),
-    purchaseOrderId: numberOrZero(item.purchaseOrderId || item.poId || item.prcPurchaseOrderId),
-    poId: numberOrZero(item.poId || item.prcPurchaseOrderId),
-    purchaseOrderDetailId: numberOrZero(item.purchaseOrderDetailId || item.poDetailId || item.referenceDetailId),
-    poDetailId: numberOrZero(item.poDetailId || item.referenceDetailId),
+    prcPurchaseOrderId: numberOrZero(getRowValue(item, ['prcPurchaseOrderId', 'poId'])),
+    anfCostCenterId: numberOrZero(item.anfCostCenterId || getFormValue(['anfCostCenterId', 'costCenterId', 'cost_center_id'])),
+    referenceTypeId: 3,
+    referenceId: numberOrNull(getPOReferenceId(item)),
+    referenceDetailId: numberOrNull(getPOReferenceDetailId(item)),
     remarks: stringOrEmpty(item.item_remarks || item.remarks),
     batchId: numberOrZero(item.batchId),
-    brandOrigin: stringOrEmpty(item.brand_origin || item.brandOrigin),
-    departmentId: numberOrZero(item.department_id),
-    currencyId: numberOrZero(item.currencyId),
+    brandOrigin: stringOrEmpty(getRowValue(item, ['brandOrigin', 'brand_origin', 'brand', 'origin'])),
+    departmentId: numberOrZero(getRowValue(item, ['departmentId', 'department_id']) || getFormValue(['departmentId', 'department_id'])),
+    currencyId: numberOrZero(item.currencyId || getFormValue(['currencyId'])),
     currencyRate: numberOrZero(item.currencyRate || 1),
     baseQuantity: numberOrZero(item.baseQuantity || quantity),
-    baseUnitId: numberOrZero(item.baseUnitId || unitId)
+    baseUnitId: numberOrZero(item.baseUnitId || invUnitId)
   }
 }
 
 const buildPayload = () => ({
-  challanNo: stringOrEmpty(form.challan_no),
-  refNo: stringOrEmpty(form.mrr_no),
-  receivedDate: toIsoDate(form.date),
-  receivedBy: numberOrZero(form.receivedBy || form.received_by || getCurrentUserId()),
-  serialNo: numberOrZero(form.serialNo || form.serial_no),
-  gatePassNo: stringOrEmpty(form.gate_pass_no),
-  remarks: stringOrEmpty(form.remarks),
-  attachment: stringOrEmpty(form.attachment),
-  useTransactionTypeId: numberOrZero(form.useTransactionTypeId || form.use_transaction_type_id),
-  invGateInfoId: numberOrZero(form.invGateInfoId || form.inv_gate_info_id),
+  challanNo: stringOrEmpty(getFormValue(['challanNo', 'challan_no'])),
+  refNo: stringOrEmpty(getFormValue(['refNo', 'mrr_no'])),
+  receivedDate: toIsoDate(getFormValue(['receivedDate', 'date'])),
+  receivedBy: numberOrZero(getFormValue(['receivedBy', 'received_by']) || getCurrentUserId()),
+  serialNo: numberOrZero(getFormValue(['serialNo', 'serial_no'])),
+  gatePassNo: stringOrEmpty(getFormValue(['gatePassNo', 'gate_pass_no'])),
+  remarks: stringOrEmpty(getFormValue(['remarks'])),
+  attachment: stringOrEmpty(getFormValue(['attachment'])),
+  useTransactionTypeId: numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
+  invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
   mrrstatusId: resolveMrrStatusId(),
-  challanDate: form.has_challan_date ? toIsoDate(form.challan_date) : null,
-  gatePassDate: form.has_gate_pass_date ? toIsoDate(form.gate_pass_date) : null,
+  challanDate: form.has_challan_date ? toIsoDate(getFormValue(['challanDate', 'challan_date'])) : null,
+  gatePassDate: form.has_gate_pass_date ? toIsoDate(getFormValue(['gatePassDate', 'gate_pass_date'])) : null,
   details: form.items.map(toApiDetail)
 })
 </script>

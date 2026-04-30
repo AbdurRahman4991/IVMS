@@ -281,6 +281,7 @@ const form = reactive({
   date: dayjs().format('YYYY-MM-DD'),
   qc_no: 'QC-953/25',
   mrr_id: null,
+  invMrrId: null,
   status: 'Open',
   remarks: '',
   cancel_reason: '',
@@ -288,6 +289,15 @@ const form = reactive({
   invGateInfoId: 0,
   qualityController: '',
   attachment: '',
+  isApproved: false,
+  approvedBy: 0,
+  approvedDate: null,
+  approvedRemarks: '',
+  qcstatus: 0,
+  isCancelled: false,
+  cancelReason: '',
+  isClose: false,
+  closeReason: '',
   items: []
 })
 
@@ -306,6 +316,12 @@ const toNumber = (value, fallback = 0) => {
 const numberOrZero = (value) => {
   const number = Number(value)
   return Number.isFinite(number) ? number : 0
+}
+
+const numberOrNull = (value) => {
+  if (value === null || value === undefined || value === '') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
 }
 
 const stringOrEmpty = (value) => {
@@ -416,7 +432,7 @@ const normalizeApprovedMRRItem = (item = {}) => {
     reject_qty: 0,
     rejectQty: 0,
     reason: firstValue(item, ['reason', 'Reason', 'reasons', 'Reasons', 'remarks', 'Remarks']) || '',
-    referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']) || 3,
+    referenceTypeId: 4,
     referenceId: mrrId,
     referenceNo: selectedMRR.value?.transNo || selectedMRR.value?.mrr_no || firstValue(item, ['mrrNo', 'MrrNo', 'referenceNo', 'ReferenceNo']) || '',
     referenceDetailId: mrrDetailId,
@@ -540,10 +556,20 @@ onMounted(async () => {
       form.date = firstValue(data, ['date', 'receivedDate', 'ReceivedDate']) || form.date
       form.remarks = firstValue(data, ['remarks', 'Remarks']) || ''
       form.mrr_id = firstValue(data, ['mrr_id', 'invMrrId', 'InvMrrId']) || form.mrr_id
+      form.invMrrId = form.mrr_id
       form.ref_type = 'Material Received'
       form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
       form.qualityController = firstValue(data, ['qualityController', 'QualityController'])
       form.attachment = firstValue(data, ['attachment', 'Attachment'])
+      form.isApproved = Boolean(firstValue(data, ['isApproved', 'IsApproved']) || false)
+      form.approvedBy = firstValue(data, ['approvedBy', 'ApprovedBy']) || 0
+      form.approvedDate = firstValue(data, ['approvedDate', 'ApprovedDate']) || null
+      form.approvedRemarks = firstValue(data, ['approvedRemarks', 'ApprovedRemarks']) || ''
+      form.qcstatus = firstValue(data, ['qcstatus', 'Qcstatus', 'qcStatus', 'QcStatus']) || 0
+      form.isCancelled = Boolean(firstValue(data, ['isCancelled', 'IsCancelled']) || false)
+      form.cancelReason = firstValue(data, ['cancelReason', 'CancelReason', 'cancel_reason']) || ''
+      form.isClose = Boolean(firstValue(data, ['isClose', 'IsClose']) || false)
+      form.closeReason = firstValue(data, ['closeReason', 'CloseReason']) || ''
       form.items = (data.items || data.details || []).map(normalizeExistingDetail)
     }
   } else {
@@ -604,6 +630,7 @@ const toggleMRRSelection = async (row) => {
   if (!mrr?.id) return
   selectedMRR.value = mrr
   form.mrr_id = mrr.id
+  form.invMrrId = mrr.id
   form.ref_type = 'Material Received'
   form.items = []
   clearItemEdit()
@@ -672,11 +699,45 @@ const updateSelectedItem = () => {
   ElMessage.success('QC item updated')
 }
 
+const getInvMrrId = () => numberOrZero(form.invMrrId || form.mrr_id)
+
+const getDetailInvItemId = (item = {}) => numberOrZero(item.invItemId || item.itemId || item.item_id)
+
+const getDetailReceivedQuantity = (item = {}) => toNumber(item.mrQty || item.mrr_qty || item.receivedQuantity)
+
+const getDetailAcceptedQuantity = (item = {}) => toNumber(item.accept_qty ?? item.acceptQty ?? item.acceptedQuantity)
+
+const getDetailRejectedQuantity = (item = {}) => toNumber(item.reject_qty ?? item.rejectQty ?? item.rejectedQuantity)
+
+const getDetailPendingQuantity = (item = {}) => toNumber(item.pending_qty ?? item.pendingQty)
+
 const validateQuantities = () => {
+  if (!getInvMrrId()) {
+    ElMessage.warning('Please select MRR')
+    return false
+  }
+
+  if (!form.items.length) {
+    ElMessage.warning('Please add at least one item')
+    return false
+  }
+
+  const missingItem = form.items.find(item => !getDetailInvItemId(item))
+  if (missingItem) {
+    ElMessage.warning('Each QC item must have item id')
+    return false
+  }
+
+  const invalidReceivedQuantity = form.items.find(item => getDetailReceivedQuantity(item) <= 0)
+  if (invalidReceivedQuantity) {
+    ElMessage.warning(`${invalidReceivedQuantity.item_name || invalidReceivedQuantity.itemName || 'QC item'} quantity must be greater than 0`)
+    return false
+  }
+
   const invalidItem = form.items.find(item => {
-    const pendingQuantity = toNumber(item.pending_qty)
-    const acceptedQuantity = toNumber(item.accept_qty)
-    const rejectedQuantity = toNumber(item.reject_qty)
+    const pendingQuantity = getDetailPendingQuantity(item)
+    const acceptedQuantity = getDetailAcceptedQuantity(item)
+    const rejectedQuantity = getDetailRejectedQuantity(item)
     return acceptedQuantity < 0 || rejectedQuantity < 0 || acceptedQuantity + rejectedQuantity > pendingQuantity
   })
 
@@ -685,7 +746,7 @@ const validateQuantities = () => {
     return false
   }
 
-  const hasQcQuantity = form.items.some(item => toNumber(item.accept_qty) > 0 || toNumber(item.reject_qty) > 0)
+  const hasQcQuantity = form.items.some(item => getDetailAcceptedQuantity(item) > 0 || getDetailRejectedQuantity(item) > 0)
   if (!hasQcQuantity) {
     ElMessage.warning('At least one item must have accepted or rejected quantity')
     return false
@@ -695,68 +756,70 @@ const validateQuantities = () => {
 }
 
 const toApiDetail = (item = {}) => {
-  const receivedQuantity = toNumber(item.pending_qty || item.mrr_qty)
-  const acceptedQuantity = toNumber(item.accept_qty)
-  const rejectedQuantity = toNumber(item.reject_qty)
-  const unitId = numberOrZero(item.invUnitId || item.unitId)
+  const invMrrId = getInvMrrId()
+  const invUnitId = numberOrZero(item.invUnitId || item.unitId)
+  const acceptedQuantity = getDetailAcceptedQuantity(item)
 
   return {
-    id: numberOrZero(item.id),
-    invQualityControlId: numberOrZero(item.invQualityControlId || form.id || route.params.id),
-    invMrrId: numberOrZero(item.invMrrId || item.mrrId || form.mrr_id),
-    mrrId: numberOrZero(item.mrrId || item.invMrrId || form.mrr_id),
-    invMrrDetailId: numberOrZero(item.invMrrDetailId || item.mrrDetailId || item.referenceDetailId),
-    mrrDetailId: numberOrZero(item.mrrDetailId || item.invMrrDetailId || item.referenceDetailId),
-    invItemId: numberOrZero(item.item_id || item.invItemId),
-    itemId: numberOrZero(item.itemId || item.item_id || item.invItemId),
-    itemName: stringOrEmpty(item.item_name || item.itemName),
-    wareHouseId: numberOrZero(item.warehouse_id || item.wareHouseId || item.warehouseId),
-    warehouseId: numberOrZero(item.warehouseId || item.warehouse_id || item.wareHouseId),
-    invRackId: numberOrZero(item.rack_id || item.invRackId || item.rackId),
-    rackId: numberOrZero(item.rackId || item.rack_id || item.invRackId),
-    invUnitId: unitId,
-    unitId,
-    batchNo: stringOrEmpty(item.batchNo || item.batch),
-    mrQty: toNumber(item.mrr_qty || item.mrQty),
-    prevQcQty: toNumber(item.prev_qc_qty || item.prevQcQty),
-    pendingQty: receivedQuantity,
-    acceptQty: acceptedQuantity,
-    rejectQty: rejectedQuantity,
-    receivedQuantity,
+    id: isEdit.value ? numberOrZero(item.id) : 0,
+    invQualityControlId: isEdit.value ? numberOrZero(form.id || route.params.id) : 0,
+    invItemId: getDetailInvItemId(item),
+    itemName: stringOrEmpty(item.itemName || item.item_name),
+    wareHouseId: numberOrZero(item.wareHouseId || item.warehouseId || item.warehouse_id),
+    invRackId: numberOrZero(item.invRackId || item.rackId || item.rack_id),
+    invUnitId,
+    receivedQuantity: getDetailReceivedQuantity(item),
     acceptedQuantity,
-    rejectedQuantity,
+    rejectedQuantity: getDetailRejectedQuantity(item),
     reasons: stringOrEmpty(item.reason || item.reasons),
-    remarks: stringOrEmpty(item.reason || item.reasons),
-    invPurchaseRequisitionId: numberOrZero(item.invPurchaseRequisitionId),
-    prcPurchaseOrderId: numberOrZero(item.prcPurchaseOrderId),
-    referenceTypeId: numberOrZero(item.referenceTypeId),
-    referenceId: numberOrZero(item.referenceId),
-    referenceDetailId: numberOrZero(item.referenceDetailId),
-    batchId: numberOrZero(item.batchId || item.batch),
+    invPurchaseRequisitionId: 0,
+    prcPurchaseOrderId: numberOrZero(item.poId || item.prcPurchaseOrderId),
+    referenceTypeId: 4,
+    referenceId: numberOrNull(item.mrrId || item.invMrrId || item.referenceId || invMrrId),
+    referenceDetailId: numberOrNull(item.mrrDetailId || item.invMrrDetailId || item.referenceDetailId),
+    batchId: numberOrZero(item.batchId),
     currencyId: numberOrZero(item.currencyId),
-    currencyRate: numberOrZero(item.currencyRate),
-    baseQuantity: numberOrZero(item.baseQuantity || receivedQuantity),
-    baseUnitId: numberOrZero(item.baseUnitId || unitId)
+    currencyRate: numberOrZero(item.currencyRate || 1),
+    baseQuantity: acceptedQuantity,
+    baseUnitId: numberOrZero(item.unitId || item.invUnitId)
   }
 }
 
-const buildPayload = () => ({
-  refNo: stringOrEmpty(form.qc_no || form.refNo),
-  receivedDate: toIsoDate(form.date),
-  qualityController: stringOrEmpty(form.qualityController),
-  remarks: stringOrEmpty(form.remarks),
-  attachment: stringOrEmpty(form.attachment),
-  invMrrId: numberOrZero(form.mrr_id || form.invMrrId),
-  invGateInfoId: numberOrZero(form.invGateInfoId),
-  details: form.items.map(toApiDetail)
-})
+const buildPayload = () => {
+  const basePayload = {
+    receivedDate: toIsoDate(form.receivedDate || form.date),
+    qualityController: stringOrEmpty(form.qualityController),
+    remarks: stringOrEmpty(form.remarks),
+    attachment: stringOrEmpty(form.attachment),
+    invMrrId: getInvMrrId(),
+    invGateInfoId: numberOrZero(form.invGateInfoId),
+  }
+
+  if (!isEdit.value) {
+    return {
+      refNo: stringOrEmpty(form.refNo || form.qc_no),
+      ...basePayload,
+      details: form.items.map(toApiDetail)
+    }
+  }
+
+  return {
+    ...basePayload,
+    isApproved: Boolean(form.isApproved || false),
+    approvedBy: numberOrZero(form.approvedBy || 0),
+    approvedDate: form.approvedDate || null,
+    approvedRemarks: stringOrEmpty(form.approvedRemarks || ''),
+    qcstatus: numberOrZero(form.qcstatus || 0),
+    isCancelled: Boolean(form.isCancelled || false),
+    cancelReason: stringOrEmpty(form.cancelReason || form.cancel_reason || ''),
+    isClose: Boolean(form.isClose || false),
+    closeReason: stringOrEmpty(form.closeReason || ''),
+    details: form.items.map(toApiDetail)
+  }
+}
 
 const handleSave = async (status) => {
   if (!formRef.value) return
-  if (!form.items.length) {
-    ElMessage.warning('Please add at least one item')
-    return
-  }
   if (!validateQuantities()) return
 
   await formRef.value.validate(async (valid) => {

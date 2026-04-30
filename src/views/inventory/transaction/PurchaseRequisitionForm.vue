@@ -857,6 +857,9 @@ const buildDetailPayload = (item) => {
     Priority: item.priority,
     reference_type: item.reference_type,
     ReferenceType: item.reference_type,
+    referenceTypeId: 1,
+    referenceId: null,
+    referenceDetailId: null,
     required_date: requiredDate,
     RequiredDate: requiredDate,
   }
