@@ -13,18 +13,18 @@
       <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
         <el-form :inline="true" :model="store.modalFilters" size="small" class="po-filter-form">
           <el-form-item label="From" class="!mb-1">
-            <el-date-picker v-model="store.modalFilters.FromDate" type="date" placeholder="From" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-32" @change="handleSearch" />
+            <el-date-picker v-model="store.modalFilters.FromDate" type="date" placeholder="From" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-44" @change="handleSearch" />
           </el-form-item>
           <el-form-item label="To" class="!mb-1">
-            <el-date-picker v-model="store.modalFilters.ToDate" type="date" placeholder="To" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-32" @change="handleSearch" />
+            <el-date-picker v-model="store.modalFilters.ToDate" type="date" placeholder="To" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" class="!w-44" @change="handleSearch" />
           </el-form-item>
           <el-form-item label="Dept" class="!mb-1">
-            <el-select v-model="store.modalFilters.DepartmentId" clearable filterable placeholder="Select" class="!w-40" @change="handleSearch">
+            <el-select v-model="store.modalFilters.DepartmentId" clearable filterable placeholder="Select" class="!w-36" @change="handleSearch">
               <el-option v-for="d in departmentStore.departments" :key="d.id" :label="d.name" :value="d.id" />
             </el-select>
           </el-form-item>
           <el-form-item label="Search" class="!mb-1">
-            <el-input v-model="store.modalFilters.SearchTerm" placeholder="Ref No / Remarks" class="!w-48" @input="handleSearch" clearable />
+            <el-input v-model="store.modalFilters.SearchTerm" placeholder="Ref No / Remarks" class="!w-44" @input="handleSearch" clearable />
           </el-form-item>
           <el-form-item class="!mb-1">
             <el-button size="small" class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
@@ -33,7 +33,7 @@
       </div>
 
       <!-- Table Section -->
-      <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+      <div v-loading="store.loading" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="max-h-[50vh] overflow-y-auto overflow-x-auto modal-table-container custom-scrollbar">
           <table class="min-w-full border-collapse">
             <thead>
@@ -41,33 +41,44 @@
                 <th class="th w-[50px] text-center border-none">
                   <el-checkbox v-model="isAllSelected" :indeterminate="isIndeterminate" @change="handleSelectAll" />
                 </th>
-                <th class="th border-none">REF NUMBER</th>
-                <th class="th border-none">REQ DATE</th>
-                <th class="th border-none text-left">DEPARTMENT / COST CENTER</th>
-                <th class="th border-none text-left">REQUISITOR</th>
-                <th class="th w-[100px] text-center border-none">STATUS</th>
+                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('refNo')">
+                  SR NUMBER
+                  <el-icon v-if="store.modalFilters.SortColumn === 'refNo'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
+                </th>
+                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('requisitionDate')">
+                  DATE
+                  <el-icon v-if="store.modalFilters.SortColumn === 'requisitionDate'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
+                </th>
+                <th class="th cursor-pointer hover:opacity-80 transition-colors" @click="handleSort('departmentName')">
+                  DEPARTMENT
+                  <el-icon v-if="store.modalFilters.SortColumn === 'departmentName'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
+                </th>
+                <th class="th">COST CENTER</th>
+                <th class="th">REQUISITOR</th>
+                <th class="th w-[100px] text-center">STATUS</th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in store.modalSRs" :key="row.id" class="hover:bg-indigo-50/50 transition-all border-b border-gray-50 last:border-none group">
+              <tr
+                v-for="row in store.modalSRs"
+                :key="row.id"
+                class="hover:bg-blue-50/50 transition-all group cursor-pointer"
+                @click="handleRowClick(row)"
+              >
                 <td class="td text-center border-none">
-                  <el-checkbox v-model="selectedIds" :label="row.id" @change="handleRowSelect(row)">{{ '' }}</el-checkbox>
+                  <el-checkbox v-model="selectedIds" :label="row.id" @click.stop @change="handleRowSelect(row)">{{ '' }}</el-checkbox>
                 </td>
-                <td class="td border-none font-black text-indigo-700 tracking-tight uppercase">{{ row.refNo || row.srNo }}</td>
-                <td class="td border-none font-bold text-gray-600 tracking-tighter uppercase">{{ formatDate(row.requisitionDate) }}</td>
-                <td class="td border-none">
-                    <div class="flex flex-col">
-                        <span class="font-black text-slate-800 uppercase tracking-tight leading-none">{{ row.departmentName }}</span>
-                        <span class="text-[9px] text-gray-400 font-bold tracking-widest uppercase mt-1">{{ row.costCenterName || '---' }}</span>
-                    </div>
-                </td>
-                <td class="td border-none font-black text-slate-600 uppercase tracking-tighter">{{ row.requisitorName || 'N/A' }}</td>
-                <td class="td border-none text-center">
+                <td class="td font-bold text-blue-700">{{ row.refNo || row.srNo || row.transNo }}</td>
+                <td class="td font-bold text-gray-600">{{ formatDate(row.requisitionDate || row.date) }}</td>
+                <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName || 'N/A' }}</td>
+                <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.costCenterName || '---' }}</td>
+                <td class="td text-slate-500 italic text-[10px]">{{ row.requisitorName || row.originator || '---' }}</td>
+                <td class="td text-center">
                   <span :class="getStatusClass(row.approvalStatus)" class="status-pill">{{ row.approvalStatus }}</span>
                 </td>
               </tr>
               <tr v-if="!store.modalSRs.length && !store.loading">
-                <td colspan="6" class="td text-center py-24 text-gray-400 italic font-black uppercase tracking-[0.3em] bg-gray-50/50">
+                <td colspan="7" class="td text-center text-gray-400 py-12 italic">
                   No approved store requisitions found.
                 </td>
               </tr>
@@ -94,11 +105,11 @@
     
     <template #footer>
       <div class="flex justify-between items-center w-full modal-footer-content">
-        <span class="text-xs font-black text-indigo-700 uppercase tracking-widest">Selected: {{ selectedIds.length }} Requisitions</span>
+        <span class="text-xs font-bold text-blue-700">Selected: {{ selectedIds.length }} Requisitions</span>
         <div class="flex gap-2">
-          <el-button @click="visible = false" class="!rounded-xl font-bold uppercase tracking-widest text-[10px]">Cancel</el-button>
-          <el-button type="primary" :disabled="!selectedIds.length" @click="handleSubmit" :loading="processing" class="!rounded-xl font-black uppercase tracking-widest text-[10px] !bg-indigo-600 !border-none shadow-lg shadow-indigo-100">
-             Process Selection
+          <el-button @click="visible = false">Cancel</el-button>
+          <el-button type="primary" :disabled="!selectedIds.length" @click="handleSubmit" :loading="processing">
+             Submit Selection
           </el-button>
         </div>
       </div>
@@ -110,6 +121,7 @@
 import { ref, computed } from 'vue'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { CaretTop, CaretBottom } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 
@@ -127,6 +139,7 @@ const visible = computed({
 })
 
 const selectedIds = ref([])
+const selectedSRs = ref([])
 const processing = ref(false)
 
 const isAllSelected = computed({
@@ -146,6 +159,7 @@ const isIndeterminate = computed(() => {
 const onOpen = () => {
   resetFilters()
   selectedIds.value = []
+  selectedSRs.value = []
   if (!departmentStore.departments.length) departmentStore.fetchDepartments(1)
 }
 
@@ -159,7 +173,9 @@ const resetFilters = () => {
     ToDate: '',
     DepartmentId: null,
     SearchTerm: '',
-    ApprovalStatus: 'Approved'
+    ApprovalStatus: 'Approved',
+    SortColumn: '',
+    SortDirection: '',
   }
   handleSearch()
 }
@@ -180,19 +196,55 @@ const handleSelectAll = (val) => {
     pageIds.forEach(id => {
       if (!selectedIds.value.includes(id)) {
         selectedIds.value.push(id)
+        const row = store.modalSRs.find(r => r.id === id)
+        if (row && !selectedSRs.value.some(sr => sr.id === id)) selectedSRs.value.push(row)
       }
     })
   } else {
     // Remove only IDs from current page
     selectedIds.value = selectedIds.value.filter(id => !pageIds.includes(id))
+    selectedSRs.value = selectedSRs.value.filter(sr => !pageIds.includes(sr.id))
   }
 }
 
 const handleRowSelect = (row) => {
-  // No extra logic needed for basic SR selection as it uses selectedIds directly in handleSubmit
+  const isSelected = selectedIds.value.includes(row.id)
+  if (isSelected) {
+    if (!selectedSRs.value.some(sr => sr.id === row.id)) selectedSRs.value.push(row)
+  } else {
+    selectedSRs.value = selectedSRs.value.filter(sr => sr.id !== row.id)
+  }
+}
+
+const toggleSelection = (id) => {
+  if (selectedIds.value.includes(id)) {
+    selectedIds.value = selectedIds.value.filter(x => x !== id)
+  } else {
+    selectedIds.value.push(id)
+  }
+}
+
+const handleRowClick = (row) => {
+  toggleSelection(row.id)
+  handleRowSelect(row)
+}
+
+const handleSort = (column) => {
+  if (store.modalFilters.SortColumn === column) {
+    store.modalFilters.SortDirection = store.modalFilters.SortDirection === 'asc' ? 'desc' : 'asc'
+  } else {
+    store.modalFilters.SortColumn = column
+    store.modalFilters.SortDirection = 'asc'
+  }
+  handleSearch()
 }
 
 const handleSubmit = async () => {
+  if (!selectedIds.value.length) {
+    ElMessage.warning('Please select at least one SR')
+    return
+  }
+
   processing.value = true
   try {
     const allItems = []
@@ -215,8 +267,8 @@ const formatDate = (val) => {
 }
 
 const getStatusClass = (status) => {
-  if (status === 'Approved' || status === 'Verified') return 'bg-emerald-100 text-emerald-700 border-emerald-200'
-  return 'bg-indigo-100 text-indigo-700 border-indigo-200'
+  if (status === 'Approved' || status === 'Verified' || Number(status) === 1) return 'bg-green-100 text-green-700 border-green-200'
+  return 'bg-blue-100 text-blue-700 border-blue-200'
 }
 </script>
 

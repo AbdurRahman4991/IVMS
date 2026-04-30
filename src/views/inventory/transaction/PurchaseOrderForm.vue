@@ -1142,7 +1142,8 @@ const onRefTypeChange = (val) => {
 const addItemsToTable = (apiItems = []) => {
   apiItems.forEach(item => {
     // Prevent duplicate based on referenceDetailId (PR Item ID)
-    const referenceDetailId = item.id || item.prDetailId || item.referenceDetailId
+    const referenceId = item.prId || item.PrId || item.invPurchaseRequisitionId || item.InvPurchaseRequisitionId || item.purchaseRequisitionId || item.PurchaseRequisitionId || item.referenceId || item.ReferenceId
+    const referenceDetailId = item.prDetailId || item.PrDetailId || item.invPurchaseRequisitionDetailId || item.InvPurchaseRequisitionDetailId || item.purchaseRequisitionDetailId || item.PurchaseRequisitionDetailId || item.referenceDetailId || item.ReferenceDetailId || item.id || item.Id
     const exists = purchaseOrderForm.details.find(i => i.referenceDetailId === referenceDetailId)
     if (!exists) {
       const openQty = Number(item.openQty ?? item.pendingQty ?? item.pending_qty ?? item.quantity ?? 0)
@@ -1161,8 +1162,8 @@ const addItemsToTable = (apiItems = []) => {
         specification: item.specification || '',
         remarks: item.remarks || '',
         brandOrigin,
-        referenceTypeId: 1, // PR Type
-        referenceId: item.prId || item.invPurchaseRequisitionId || item.referenceId,
+        referenceTypeId: 2,
+        referenceId,
         referenceDetailId,
         locationId: warehouseId,
         departmentId: item.departmentId
@@ -1293,7 +1294,7 @@ const toApiDetailPayload = (row = {}) => ({
   specification: row.specification || null,
   remarks: row.remarks || null,
   brandOrigin: row.brandOrigin || null,
-  referenceTypeId: normalizeId(row.referenceTypeId),
+  referenceTypeId: 2,
   referenceId: normalizeId(row.referenceId),
   referenceDetailId: normalizeId(row.referenceDetailId),
   locationId: normalizeId(row.locationId),

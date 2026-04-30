@@ -84,11 +84,11 @@
                 <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
-            <el-form-item label="Document Status:" prop="doc_status">
+            <el-form-item label="Status:" prop="doc_status">
               <el-input v-model="form.doc_status" readonly class="compact-input font-bold" />
             </el-form-item>
               <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] }} </p>
-            <el-form-item label="Approval Status:">
+            <el-form-item label="Approval:">
               <el-input v-model="form.approval_status" readonly class="compact-input" />
             </el-form-item>
           </el-col>
@@ -174,7 +174,7 @@
             <el-form-item label="&nbsp;">
               <div class="flex gap-2">
                 <el-tooltip content="Add Item to Table" placement="top">
-                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] !border-none hover:opacity-90 transition-all font-bold" @click="addItem">Add</el-button>
+                  <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] !border-none hover:opacity-90 transition-all font-bold" @click="addItem">{{ editingItemIndex === null ? 'Add' : 'Update' }}</el-button>
                 </el-tooltip>
                 <el-tooltip content="Clear Entry Form" placement="top">
                   <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 transition-all font-bold" @click="resetItemForm">Clear</el-button>
@@ -205,7 +205,7 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50">
+            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50 cursor-pointer" :class="{'!bg-blue-50 outline outline-1 outline-blue-300': editingItemIndex === idx}" @click="editItem(idx)">
               <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
               <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
               <td class="td text-right">{{ Number(item.quantity).toFixed(0) }}</td>
@@ -218,7 +218,7 @@
               <td class="td text-center p-0">
                 <el-tooltip content="Remove Item" placement="top">
                   <el-button
-                    @click="removeItem(idx)"
+                    @click.stop="removeItem(idx)"
                     size="small"
                     class="!w-6 !h-6 !p-0 !min-w-0 !bg-[var(--delete-btn-bg)] !border-none hover:opacity-90 !text-[var(--delete-btn-color)] !font-black !rounded shadow-sm transition-all"
                   >
@@ -235,28 +235,6 @@
       </div>
     </div>
 
-    <!-- Footer -->
-    <div class="bg-[#c0d5e8] p-4 rounded border border-gray-400 mt-2 shadow-inner">
-       <div class="grid grid-cols-12 gap-4">
-          <div class="col-span-8 flex items-center">
-             <span class="text-[11px] font-bold text-slate-700 w-32">Cancel Reason:</span>
-             <el-input v-model="form.cancel_reason" prop="cancel_reason" type="textarea" :rows="2" class="flex-1 shadow-sm" />
-          </div>
-          <p v-if="store.errors?.cancel_reason" class="text-xs text-red-500 mt-1">{{ store.errors.cancel_reason[0] }} </p>
-          <div class="col-span-4">
-             <div class="flex items-center mb-2">
-                <span class="text-[11px] font-bold text-slate-700 w-32">Reference Type:</span>
-                <el-select v-model="form.ref_type" class="flex-1" size="small" placeholder="--Select--">
-                   <el-option label="Store Requisition" value="Store Requisition" />
-                </el-select>
-             </div>
-             
-             <div class="text-[11px] font-bold text-slate-800 text-right uppercase tracking-tighter">
-                Total Record:{{ form.items.length }}
-             </div>
-          </div>
-       </div>
-    </div>
   </div>
 </template>
 
@@ -289,6 +267,7 @@ const isEdit = computed(() => !!route.params.id)
 
 const items = ref([])
 const lastItemQuery = ref('')
+const editingItemIndex = ref(null)
 
 // validation
 const rules = issueReturnRules
@@ -393,55 +372,238 @@ const itemForm = reactive({
 })
 
 onMounted(async () => {
+  await loadDropdowns()
   if (isEdit.value) {
     const data = await store.fetchStoreRequisition(route.params.id)
-    if (data) Object.assign(form, data)
+    if (data) loadSRToForm(data)
   } else {
-    // Initial mock data as per image
-    form.items = [
-      { code: 'GI-1001', item_name: 'Ball Pen (Black)', quantity: 10, unit_name: 'Pcs', warehouse_name: 'Admin Store', item_remarks: '', rack_name: '', specification: '' },
-      { code: 'GI-229', item_name: 'Ball Pen (Blue)', quantity: 15, unit_name: 'Pcs', warehouse_name: 'Admin Store', item_remarks: '', rack_name: '', specification: '' }
-    ]
+    const nextNo = await store.generateSrNo()
+    if (nextNo) form.sr_no = nextNo
   }
+  hydrateItemUnitIds()
+  await fetchItems('')
 })
 
-const fetchItems = async (query) => {
-  if (!query) return
-  try {
-    const res = await api.get('/inventory/items', { params: { search: query } })
-    items.value = res.data.data
-  } catch (e) { console.error(e) }
+const loadDropdowns = async () => {
+  departmentStore.pagination.per_page = 1000
+  projectStore.pagination.per_page = 1000
+  costCenterStore.pagination.per_page = 1000
+  warehouseStore.pagination.per_page = 1000
+  rackStore.pagination.per_page = 1000
+  itemUnitStore.pagination.per_page = 1000
+
+  const results = await Promise.allSettled([
+    departmentStore.fetchDepartments(1),
+    projectStore.fetchProjectSegments(1),
+    costCenterStore.fetchCostCenters(1),
+    warehouseStore.fetchWarehouses(1),
+    rackStore.fetchRacks(1),
+    itemUnitStore.fetchItemUnits(1),
+  ])
+
+  results
+    .filter(result => result.status === 'rejected')
+    .forEach(result => console.error('Dropdown load failed:', result.reason))
+
+  if (!form.department_id && departments.value.length) form.department_id = departments.value[0].id
 }
 
-const onItemChange = (val) => {
-  const s = items.value.find(i => i.id === val)
-  if (s) {
-    itemForm.item_name = s.name
-    itemForm.code = s.code
-    itemForm.unit_name = s.unit_name || 'Pcs'
-    itemForm.current_stock = s.current_stock || 0
+const fetchItems = async (query = '') => {
+  lastItemQuery.value = query
+  if (!itemForm.reference_type) {
+    items.value = []
+    return
   }
+  items.value = await store.fetchItemLookup(query, {
+    WarehouseId: itemForm.warehouse_id,
+    RackId: itemForm.rack_id,
+  })
+}
+
+const getItemId = (item = {}) => normalizeId(firstValue(item, ['id', 'Id', 'item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
+const getItemName = (item = {}) => firstValue(item, ['name', 'Name', 'itemName', 'ItemName', 'item_name', 'invItemName', 'InvItemName', 'description', 'Description'], 'N/A')
+const getItemCode = (item = {}) => firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'invItemCode', 'InvItemCode', 'barcode', 'Barcode'])
+const getItemLabel = (item = {}) => {
+  const name = getItemName(item)
+  const code = getItemCode(item)
+  return code ? `${name} (${code})` : name
+}
+
+const ensureSelectedItemOption = (item = {}) => {
+  const itemId = getItemId(item)
+  if (!itemId || items.value.some(option => getItemId(option) === itemId)) return
+
+  const itemName = firstValue(item, ['item_name', 'itemName', 'ItemName', 'name', 'Name'], '')
+  const itemCode = getItemCode(item)
+  items.value.push({
+    ...item,
+    id: itemId,
+    itemId,
+    item_id: itemId,
+    name: itemName,
+    itemName,
+    item_name: itemName,
+    code: itemCode,
+    itemCode,
+    item_code: itemCode,
+    unitName: firstValue(item, ['unit_name', 'unitName', 'UnitName'], 'Pcs'),
+    unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName'], 'Pcs'),
+    categoryName: firstValue(item, ['category_name', 'categoryName', 'CategoryName'], ''),
+    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName'], ''),
+    groupName: firstValue(item, ['group_name', 'groupName', 'GroupName'], ''),
+    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName'], ''),
+  })
+}
+
+const getUnitId = (item = {}) => normalizeId(firstValue(item, ['unit_id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId', 'inv_unit_id', 'itemUnitId', 'ItemUnitId']))
+const resolveUnitId = (item = {}) => {
+  const directUnitId = getUnitId(item)
+  if (directUnitId) return directUnitId
+
+  const unitName = String(firstValue(item, ['unit_name', 'unitName', 'UnitName', 'unit'], '') || '').trim().toLowerCase()
+  if (!unitName) return null
+
+  return itemUnits.value.find(unit => {
+    const name = String(unit.name || '').trim().toLowerCase()
+    const shortName = String(unit.short_name || '').trim().toLowerCase()
+    return name === unitName || shortName === unitName
+  })?.id || null
+}
+
+const hydrateItemUnitIds = () => {
+  form.items = form.items.map(item => ({
+    ...item,
+    unit_id: item.unit_id || resolveUnitId(item),
+  }))
+}
+
+const applyMetadata = (metadata = {}) => {
+  itemForm.item_name = firstValue(metadata, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name'], itemForm.item_name)
+  itemForm.code = getItemCode(metadata) || itemForm.code
+  itemForm.category_name = firstValue(metadata, ['category_name', 'categoryName', 'CategoryName', 'category'], itemForm.category_name || 'General')
+  itemForm.group_name = firstValue(metadata, ['group_name', 'groupName', 'GroupName', 'itemGroupName'], itemForm.group_name || 'Standard')
+  itemForm.unit_id = resolveUnitId(metadata) || itemForm.unit_id
+  itemForm.unit_name = firstValue(metadata, ['unit_name', 'unitName', 'UnitName', 'unit'], itemForm.unit_name || 'Pcs')
+  itemForm.specification = firstValue(metadata, ['specification', 'Specification'], itemForm.specification)
+
+  const stock = Number(firstValue(metadata, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock', 'stockQty', 'StockQty'], 0)) || 0
+  itemForm.current_stock = stock.toFixed(4)
+}
+
+const refreshItemMetadata = async () => {
+  if (!itemForm.item_id || !itemForm.warehouse_id) {
+    itemForm.current_stock = '0.0000'
+    return
+  }
+
+  const metadata = await store.fetchItemMetadata(itemForm.item_id, {
+    warehouseId: itemForm.warehouse_id,
+    companyId: localStorage.getItem('companyId'),
+    rackId: itemForm.rack_id,
+  })
+  applyMetadata(metadata || {})
+}
+
+const onItemChange = async (val) => {
+  const selected = items.value.find(i => getItemId(i) === val)
+  if (selected) {
+    itemForm.item_name = getItemName(selected)
+    itemForm.code = getItemCode(selected)
+    itemForm.category_name = firstValue(selected, ['category_name', 'categoryName', 'CategoryName'], 'General')
+    itemForm.group_name = firstValue(selected, ['group_name', 'groupName', 'GroupName'], 'Standard')
+    itemForm.unit_name = firstValue(selected, ['unit_name', 'unitName', 'UnitName'], 'Pcs')
+    itemForm.unit_id = resolveUnitId({ ...selected, unit_name: itemForm.unit_name }) || null
+  }
+  await refreshItemMetadata()
+}
+
+const onReferenceTypeChange = async () => {
+  Object.assign(itemForm, {
+    item_id: null,
+    item_name: '',
+    code: '',
+    category_name: '',
+    group_name: '',
+    unit_id: null,
+    unit_name: 'Pcs',
+    current_stock: '0.0000',
+  })
+  await fetchItems('')
+}
+
+const onWarehouseChange = async () => {
+  itemForm.rack_id = null
+  itemForm.current_stock = '0.0000'
+  await fetchItems(lastItemQuery.value)
+  await refreshItemMetadata()
+}
+
+const onRackChange = async () => {
+  await fetchItems(lastItemQuery.value)
+  await refreshItemMetadata()
 }
 
 const addItem = () => {
-  if (!itemForm.item_id) return
+  if (!itemForm.item_id) {
+    ElMessage.warning('Please select item name')
+    return
+  }
   const wh = warehouses.value.find(w => w.id === itemForm.warehouse_id)
   const rk = racks.value.find(r => r.id === itemForm.rack_id)
-  form.items.push({
+  const row = {
     ...itemForm,
     warehouse_name: wh?.name || '',
     rack_name: rk?.name || ''
-  })
+  }
+
+  if (editingItemIndex.value !== null && form.items[editingItemIndex.value]) {
+    form.items.splice(editingItemIndex.value, 1, row)
+  } else {
+    form.items.push(row)
+  }
   resetItemForm()
 }
 
-const removeItem = (idx) => form.items.splice(idx, 1)
+const removeItem = (idx) => {
+  form.items.splice(idx, 1)
+  if (editingItemIndex.value === idx) {
+    resetItemForm()
+  } else if (editingItemIndex.value !== null && editingItemIndex.value > idx) {
+    editingItemIndex.value -= 1
+  }
+}
+
+const editItem = (idx) => {
+  const item = form.items[idx]
+  if (!item) return
+  editingItemIndex.value = idx
+  ensureSelectedItemOption(item)
+  Object.assign(itemForm, {
+    ...item,
+    reference_type: item.reference_type || 'Store Requisition',
+    quantity: Number(item.quantity || 1),
+    current_stock: item.current_stock ?? '0.0000',
+  })
+}
 
 const resetItemForm = () => {
   Object.assign(itemForm, {
-    item_id: null, item_name: '', code: '', warehouse_id: null, rack_id: null,
-    quantity: 0, specification: '', item_remarks: '', current_stock: '0.0'
+    item_id: null,
+    item_name: '',
+    code: '',
+    category_name: '',
+    group_name: '',
+    warehouse_id: null,
+    rack_id: null,
+    quantity: 1,
+    specification: '',
+    item_remarks: '',
+    unit_id: null,
+    unit_name: 'Pcs',
+    current_stock: '0.0000',
+    reference_type: 'Store Requisition'
   })
+  editingItemIndex.value = null
 }
 
 // const handleSave = async (status) => {
@@ -457,16 +619,123 @@ const resetItemForm = () => {
 // }
 const formRef = ref(null)
 
+const buildDetailPayload = (item = {}) => {
+  const invItemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId']))
+  const invUnitId = resolveUnitId(item)
+  const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId']))
+  const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
+  const quantity = Number(item.quantity || 0)
+
+  return {
+    id: normalizeId(item.id) || 0,
+    item_id: invItemId,
+    itemId: invItemId,
+    invItemId,
+    item_name: item.item_name,
+    itemName: item.item_name,
+    code: item.code,
+    itemCode: item.code,
+    category_name: item.category_name,
+    group_name: item.group_name,
+    warehouse_id: warehouseId,
+    warehouseId,
+    invWarehouseId: warehouseId,
+    rack_id: rackId,
+    rackId,
+    invRackId: rackId,
+    quantity,
+    reqQuantity: quantity,
+    specification: item.specification,
+    remarks: item.item_remarks,
+    item_remarks: item.item_remarks,
+    unit_id: invUnitId,
+    unitId: invUnitId,
+    invUnitId,
+    unit_name: item.unit_name,
+    unitName: item.unit_name,
+    current_stock: Number(item.current_stock || 0),
+    reference_type: item.reference_type || 'Store Requisition',
+    referenceTypeId: 5,
+    referenceId: null,
+    referenceDetailId: null,
+  }
+}
+
+const buildPayload = () => ({
+  id: normalizeId(form.id) || 0,
+  refNo: form.sr_no || '',
+  cmnCompanyId: normalizeId(form.company_id) || getCurrentCompanyId() || 0,
+  hrmCompanyDepartmentId: normalizeId(form.department_id) || 0,
+  cmnProjectSegmentId: normalizeId(form.project_segment_id || form.project_id) || 0,
+  anfCostCenterId: normalizeId(form.cost_center_id) || 0,
+  requisitor: normalizeId(form.requisitor) || getCurrentUserId() || 0,
+  requisitionDate: normalizeDate(form.date),
+  prefferedDate: normalizeDate(form.preferred_delivery_date || form.date),
+  status: 1,
+  approvalStatus: 0,
+  remarks: form.remarks || '',
+  cancelReason: form.cancel_reason || '',
+  referenceType: form.ref_type || 'Store Requisition',
+  details: (form.items || []).map(buildDetailPayload),
+})
+
+const loadSRToForm = (data = {}) => {
+  const details = Array.isArray(data.items) ? data.items : Array.isArray(data.details) ? data.details : []
+  Object.assign(form, {
+    id: firstValue(data, ['id', 'Id', 'storeRequisitionId', 'StoreRequisitionId']),
+    sr_no: firstValue(data, ['sr_no', 'srNo', 'SrNo', 'refNo', 'RefNo'], form.sr_no),
+    company_id: normalizeId(firstValue(data, ['company_id', 'companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'], getCurrentCompanyId())),
+    department_id: normalizeId(firstValue(data, ['department_id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])),
+    date: dayjs(firstValue(data, ['date', 'Date', 'requisitionDate', 'RequisitionDate'], form.date)).format('YYYY-MM-DD'),
+    preferred_delivery_date: dayjs(firstValue(data, ['preferred_delivery_date', 'preferredDeliveryDate', 'prefferedDate', 'PrefferedDate'], form.preferred_delivery_date)).format('YYYY-MM-DD'),
+    project_id: normalizeId(firstValue(data, ['project_id', 'projectId', 'ProjectId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
+    project_segment_id: normalizeId(firstValue(data, ['project_segment_id', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
+    cost_center_id: normalizeId(firstValue(data, ['cost_center_id', 'costCenterId', 'CostCenterId', 'anfCostCenterId', 'AnfCostCenterId'])),
+    remarks: firstValue(data, ['remarks', 'Remarks'], ''),
+    doc_status: 'Open',
+    approval_status: 'Pending',
+    status: 1,
+    approvalStatus: 0,
+    requisitor: normalizeId(firstValue(data, ['requisitor', 'Requisitor', 'userId', 'UserId'], getCurrentUserId())),
+    cancel_reason: firstValue(data, ['cancel_reason', 'cancelReason', 'CancelReason'], ''),
+    ref_type: firstValue(data, ['ref_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
+    items: details.map(item => ({
+      id: firstValue(item, ['id', 'Id', 'detailId', 'DetailId']),
+      item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId'])),
+      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name']),
+      code: getItemCode(item),
+      category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName']),
+      group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName']),
+      warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+      warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
+      rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
+      rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
+      quantity: Number(firstValue(item, ['quantity', 'Quantity', 'reqQuantity', 'ReqQuantity'], 1)) || 1,
+      specification: firstValue(item, ['specification', 'Specification']),
+      item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'ItemRemarks', 'remarks', 'Remarks']),
+      unit_id: resolveUnitId(item),
+      unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName', 'uomName', 'UomName', 'unit'], 'Pcs'),
+      current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
+      reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
+    })),
+  })
+}
+
 const handleSave = async (status) => {
   if (!formRef.value) return
 
   const valid = await formRef.value.validate()
   if (!valid) return
+  if (!form.items.length) {
+    ElMessage.warning('Please add at least one item')
+    return
+  }
 
   saving.value = true
   try {
-    form.status = status || form.status
-    await store.saveStoreRequisition(form)
+    form.status = 1
+    form.approvalStatus = 0
+    await store.saveStoreRequisition(buildPayload())
     router.push('/store-requisition-lists')
   } finally {
     saving.value = false
