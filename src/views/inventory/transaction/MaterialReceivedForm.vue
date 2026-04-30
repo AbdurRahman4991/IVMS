@@ -933,7 +933,12 @@ const extractApiData = (res) => res?.data?.data || res?.data?.Data || res?.data 
 
 const getSelectedPOIds = (items = []) => {
   const ids = items
-    .map(item => firstValue(item, ['poId', 'PoId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId', 'purchaseOrderId', 'PurchaseOrderId', 'id', 'Id']))
+    .map(item => {
+      const explicitPOId = firstValue(item, ['poId', 'PoId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId', 'purchaseOrderId', 'PurchaseOrderId'])
+      if (explicitPOId) return explicitPOId
+      const hasDetailIdentity = firstValue(item, ['poDetailId', 'PoDetailId', 'purchaseOrderDetailId', 'PurchaseOrderDetailId', 'referenceDetailId', 'ReferenceDetailId'])
+      return hasDetailIdentity ? null : firstValue(item, ['id', 'Id'])
+    })
     .filter(Boolean)
 
   return [...new Set(ids.map(id => String(id)))]

@@ -85,12 +85,12 @@
               </el-select>
             </el-form-item>
             <el-form-item label="Document Status:" prop="doc_status">
-              <el-select v-model="form.doc_status" class="w-full" placeholder="--Select--">
-                <el-option label="Pending" value="Pending" />
-                <el-option label="Approved" value="Approved" />
-              </el-select>
+              <el-input v-model="form.doc_status" readonly class="compact-input font-bold" />
             </el-form-item>
               <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] }} </p>
+            <el-form-item label="Approval Status:">
+              <el-input v-model="form.approval_status" readonly class="compact-input" />
+            </el-form-item>
           </el-col>
         </el-row>
       </el-form>
@@ -103,7 +103,7 @@
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
           <span class="reference-type-box bg-white border border-blue-400 rounded">
             <span class="legend-reference-label">Ref Type</span>
-            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small">
+            <el-select v-model="itemForm.reference_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onReferenceTypeChange">
               <el-option label="Store Requisition" value="Store Requisition" />
             </el-select>
           </span>
@@ -114,34 +114,30 @@
           <el-col :span="6">
             <el-form-item label="Item Name">
               <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" @change="onItemChange" placeholder="-Select-">
-                <el-option v-for="i in items" :key="i.id" :label="i.name" :value="i.id" />
+                <el-option v-for="i in items" :key="getItemId(i)" :label="getItemLabel(i)" :value="getItemId(i)" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="4">
             <el-form-item label="Category">
-              <el-select v-model="itemForm.category_id" class="w-full" placeholder="General Items">
-                <el-option v-for="c in categories" :key="c.id" :label="c.name" :value="c.id" />
-              </el-select>
+              <el-input v-model="itemForm.category_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="4">
             <el-form-item label="Group">
-              <el-select v-model="itemForm.group_id" class="w-full" placeholder="Stationery">
-                <el-option v-for="g in groups" :key="g.id" :label="g.name" :value="g.id" />
-              </el-select>
+              <el-input v-model="itemForm.group_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="4">
             <el-form-item label="Ware House">
-              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-">
+              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-" @change="onWarehouseChange">
                 <el-option v-for="w in warehouses" :key="w.id" :label="w.name" :value="w.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="3">
             <el-form-item label="Rack">
-              <el-select v-model="itemForm.rack_id" class="w-full" placeholder="">
+              <el-select v-model="itemForm.rack_id" class="w-full" placeholder="" @change="onRackChange">
                 <el-option v-for="r in racks" :key="r.id" :label="r.name" :value="r.id" />
               </el-select>
             </el-form-item>
@@ -166,10 +162,7 @@
           </el-col>
           <el-col :span="2">
             <el-form-item label="Unit">
-              <el-select v-model="itemForm.unit_name" class="w-full" placeholder="">
-                 <el-option label="Pcs" value="Pcs" />
-                 <el-option label="Kg" value="Kg" />
-              </el-select>
+              <el-input v-model="itemForm.unit_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="3">
@@ -254,7 +247,7 @@
              <div class="flex items-center mb-2">
                 <span class="text-[11px] font-bold text-slate-700 w-32">Reference Type:</span>
                 <el-select v-model="form.ref_type" class="flex-1" size="small" placeholder="--Select--">
-                   <el-option label="Purchase Order" value="Purchase Order" />
+                   <el-option label="Store Requisition" value="Store Requisition" />
                 </el-select>
              </div>
              
@@ -273,42 +266,110 @@ import { useRouter, useRoute } from 'vue-router'
 import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRequisitionStore'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
-import api from '@/plugins/axios'
-
-import { useRoleStore } from '@/stores/user/setup/roleStore'
-import { storeToRefs } from 'pinia' 
+import { ElMessage } from 'element-plus'
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { useProjectSegmentStore } from '@/stores/inventory/setup/projectSegmentStore'
+import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
+import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
+import { useRackStore } from '@/stores/inventory/setup/rackStore'
+import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
 import { issueReturnRules } from '@/validation/Rules'
 
 const router = useRouter()
 const route = useRoute()
 const store = useStoreRequisitionStore()
+const departmentStore = useDepartmentStore()
+const projectStore = useProjectSegmentStore()
+const costCenterStore = useCostCenterStore()
+const warehouseStore = useWarehouseStore()
+const rackStore = useRackStore()
+const itemUnitStore = useItemUnitStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
 
-const departments = ref([{ id: 1, name: 'Admin' }, { id: 2, name: 'Production' }])
-const projects = ref([])
-const costCenters = ref([])
-const categories = ref([{ id: 1, name: 'General Items' }])
-const groups = ref([{ id: 1, name: 'Stationery' }])
-const warehouses = ref([{ id: 1, name: 'Admin Store' }, { id: 2, name: 'Main Store' }])
-const racks = ref([])
 const items = ref([])
+const lastItemQuery = ref('')
 
 // validation
-const roleStore = useRoleStore()
-const { roles } = storeToRefs(roleStore)
 const rules = issueReturnRules
+
+const firstValue = (row = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    const value = row?.[key]
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return fallback
+}
+
+const normalizeId = (value) => value === null || value === undefined || value === '' ? null : Number(value)
+
+const normalizeDate = (date) => date && dayjs(date).isValid() ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : null
+
+const getStoredUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem('user') || '{}') || {}
+  } catch (_error) {
+    return {}
+  }
+}
+
+const getCurrentUserId = () => normalizeId(firstValue(getStoredUser(), ['id', 'Id', 'userId', 'UserId', 'employeeId', 'EmployeeId'], 0)) || 0
+const getCurrentCompanyId = () => normalizeId(localStorage.getItem('companyId')) || normalizeId(firstValue(getStoredUser(), ['companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'], 0)) || 0
+
+const departments = computed(() => {
+  const source = Array.isArray(departmentStore.departments) ? departmentStore.departments : departmentStore.departments?.items || departmentStore.departments?.Items || []
+  return source.map(department => ({
+    id: normalizeId(firstValue(department, ['id', 'Id', 'departmentId', 'DepartmentId'])),
+    name: firstValue(department, ['name', 'Name', 'departmentName', 'DepartmentName'], 'N/A'),
+  })).filter(department => department.id)
+})
+
+const projects = computed(() => {
+  const source = Array.isArray(projectStore.projectSegments) ? projectStore.projectSegments : projectStore.projectSegments?.items || projectStore.projectSegments?.Items || []
+  return source.map(project => ({
+    id: normalizeId(firstValue(project, ['id', 'Id', 'projectId', 'ProjectId', 'projectSegmentId', 'ProjectSegmentId'])),
+    name: firstValue(project, ['name', 'Name', 'projectName', 'ProjectName', 'projectSegmentName', 'ProjectSegmentName'], 'N/A'),
+  })).filter(project => project.id)
+})
+
+const costCenters = computed(() => costCenterStore.costCenters.map(costCenter => ({
+  id: normalizeId(firstValue(costCenter, ['id', 'Id', 'costCenterId', 'CostCenterId'])),
+  name: firstValue(costCenter, ['name', 'Name', 'costCenterName', 'CostCenterName'], 'N/A'),
+})).filter(costCenter => costCenter.id))
+
+const warehouses = computed(() => warehouseStore.warehouses.map(warehouse => ({
+  id: normalizeId(firstValue(warehouse, ['id', 'Id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+  name: firstValue(warehouse, ['name', 'Name', 'warehouseName', 'WarehouseName', 'warehouse_name'], 'N/A'),
+})).filter(warehouse => warehouse.id))
+
+const racks = computed(() => rackStore.racks.map(rack => ({
+  id: normalizeId(firstValue(rack, ['id', 'Id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
+  warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+  name: firstValue(rack, ['name', 'Name', 'rackName', 'RackName', 'rack_name'], 'N/A'),
+})).filter(rack => rack.id && (!itemForm.warehouse_id || !rack.warehouse_id || rack.warehouse_id === itemForm.warehouse_id)))
+
+const itemUnits = computed(() => (itemUnitStore.uoms || itemUnitStore.items_units || []).map(unit => ({
+  id: normalizeId(firstValue(unit, ['id', 'Id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'])),
+  name: firstValue(unit, ['name', 'Name', 'unitName', 'UnitName']),
+  short_name: firstValue(unit, ['short_name', 'shortName', 'ShortName', 'code', 'Code']),
+})).filter(unit => unit.id))
 
 const form = reactive({
   id: null,
-  sr_no: 'ISR-2214/25',
-  date: '2025-11-20',
-  department_id: 1,
-  preferred_delivery_date: '2025-11-20',
+  sr_no: '',
+  company_id: getCurrentCompanyId(),
+  date: dayjs().format('YYYY-MM-DD'),
+  department_id: null,
+  preferred_delivery_date: dayjs().format('YYYY-MM-DD'),
   project_id: null,
+  project_segment_id: null,
   cost_center_id: null,
-  remarks: 'For Admin Dept.',
-  doc_status: null,
+  remarks: '',
+  doc_status: 'Open',
+  approval_status: 'Pending',
+  status: 1,
+  approvalStatus: 0,
+  requisitor: getCurrentUserId(),
   cancel_reason: '',
   ref_type: 'Store Requisition',
   items: []
@@ -318,15 +379,17 @@ const itemForm = reactive({
   item_id: null,
   item_name: '',
   code: '',
-  category_id: 1,
-  group_id: 1,
+  category_name: '',
+  group_name: '',
   warehouse_id: null,
   rack_id: null,
-  quantity: 0,
+  quantity: 1,
   specification: '',
   item_remarks: '',
+  unit_id: null,
   unit_name: 'Pcs',
-  current_stock: '0.0'
+  current_stock: '0.0000',
+  reference_type: 'Store Requisition'
 })
 
 onMounted(async () => {
