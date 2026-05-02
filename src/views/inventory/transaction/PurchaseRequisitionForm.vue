@@ -48,9 +48,14 @@
             <el-form-item label="Ref No:" prop="pr_no">
               <el-input v-model="form.pr_no" readonly placeholder="PR-XXXX/XX" class="compact-input" />
             </el-form-item>
-            <p v-if="store.errors?.pr_no" class="text-xs text-red-500 mt-1"> {{ store.errors.pr_no[0] }} </p>
+            <p v-if="getError('pr_no')" class="text-xs text-red-500 mt-1"> {{ getError('pr_no') }} </p>
             <el-form-item label="Department:" prop="department_id">
               <el-select v-model="form.department_id" class="w-full" filterable placeholder="--Select--">
+                <el-option
+                  v-if="form.department_id && !departments.some(d => String(d.id) === String(form.department_id))"
+                  :label="form.department_name || 'Selected Department'"
+                  :value="form.department_id"
+                />
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
@@ -58,7 +63,7 @@
             <el-form-item label="Date:" prop="date">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMMM-YYYY" />
             </el-form-item>
-            <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1"> {{ store.errors.date[0] }} </p>
+            <p v-if="getError('date')" class="text-xs text-red-500 mt-1"> {{ getError('date') }} </p>
             <el-form-item label="Delivery Date:" prop="delivery_date">
               <el-date-picker v-model="form.delivery_date" type="date" class="!w-full" format="DD-MMMM-YYYY" />
             </el-form-item>
@@ -87,7 +92,7 @@
             <el-form-item label="Doc. Status:" prop="status">
               <el-input v-model="form.status" readonly class="compact-input font-bold" />
             </el-form-item>
-            <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
+            <p v-if="getError('status')" class="text-xs text-red-500 mt-1"> {{ getError('status') }} </p>
 
             <el-form-item label="App. Status:">
               <el-input v-model="form.approval_status" readonly class="compact-input" />
@@ -124,10 +129,10 @@
           </span>
         </span>
       </legend>
-      <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
+      <el-form :model="itemForm" :rules="itemRules" ref="itemFormRef" size="small" label-position="top" class="dense-item-form">
         <el-row :gutter="5">
           <el-col :span="6">
-            <el-form-item label="Item Name">
+            <el-form-item label="Item Name" prop="item_id">
               <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" placeholder="--Select--" @change="onItemChange">
                 <el-option v-for="i in items" :key="getItemId(i)" :label="getItemLabel(i)" :value="getItemId(i)" />
               </el-select>
@@ -150,11 +155,17 @@
             </el-form-item>
           </el-col>
           <el-col :span="4">
-            <el-form-item label="Ware House">
+            <el-form-item label="Ware House" prop="warehouse_id">
               <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="--Select--" @change="onWarehouseChange">
+                <el-option
+                  v-if="itemForm.warehouse_id && !warehouses.some(w => String(w.id) === String(itemForm.warehouse_id))"
+                  :label="itemForm.warehouse_name || 'Selected Warehouse'"
+                  :value="itemForm.warehouse_id"
+                />
                 <el-option v-for="w in warehouses" :key="w.id" :label="w.name" :value="w.id" />
               </el-select>
             </el-form-item>
+            <p v-if="itemErrors.warehouse_id" class="text-xs text-red-500 mt-1">{{ itemErrors.warehouse_id }}</p>
           </el-col>
           <el-col :span="3">
             <el-form-item label="Rack">
@@ -164,9 +175,10 @@
             </el-form-item>
           </el-col>
           <el-col :span="3">
-            <el-form-item label="Req Quantity">
+            <el-form-item label="Req Quantity" prop="quantity">
               <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
             </el-form-item>
+            <p v-if="itemErrors.quantity" class="text-xs text-red-500 mt-1">{{ itemErrors.quantity }}</p>
           </el-col>
         </el-row>
         
@@ -207,21 +219,20 @@
             </el-form-item>
           </el-col>
           <el-col :span="2">
-            <el-form-item label="Priority">
+            <el-form-item label="Priority" prop="priority">
               <el-select v-model="itemForm.priority" class="w-full" placeholder="--Select--">
-                <el-option label="Low" value="Low" />
-                <el-option label="Medium" value="Medium" />
-                <el-option label="High" value="High" />
+                <el-option label="Low" :value="0" />
+                <el-option label="Medium" :value="1" />
+                <el-option label="High" :value="2" />
               </el-select>
             </el-form-item>
+            <p v-if="itemErrors.priority" class="text-xs text-red-500 mt-1">{{ itemErrors.priority }}</p>
           </el-col>
           <el-col :span="2">
-            <el-form-item label="Required Date">
-              <div class="flex items-center gap-1">
-                <el-checkbox v-model="itemForm.has_date" />
-                <el-date-picker v-model="itemForm.required_date" type="date" size="small" class="!w-full" format="DD-MMMM-YYYY" />
-              </div>
+            <el-form-item label="Required Date" prop="required_date">
+              <el-date-picker v-model="itemForm.required_date" type="date" size="small" class="!w-full" format="DD-MMMM-YYYY" />
             </el-form-item>
+            <p v-if="itemErrors.required_date" class="text-xs text-red-500 mt-1">{{ itemErrors.required_date }}</p>
           </el-col>
           <el-col :span="2">
             <el-form-item label="&nbsp;">
@@ -323,7 +334,27 @@ const saving = ref(false)
 const items = ref([])
 const editingItemIndex = ref(null)
 const lastItemQuery = ref('')
-const rules = issueReturnRules
+const rules = {
+  ...issueReturnRules,
+  department_id: [{ required: true, message: 'Department is required', trigger: 'change' }],
+  delivery_date: [{ required: true, message: 'Delivery Date is required', trigger: 'change' }],
+}
+const itemRules = {
+  item_id: [{ required: true, message: 'Item Name is required', trigger: 'change' }],
+  warehouse_id: [{ required: true, message: 'Ware House is required', trigger: 'change' }],
+  priority: [{ required: true, message: 'Priority is required', trigger: 'change' }],
+  required_date: [{ required: true, message: 'Required Date is required', trigger: 'change' }],
+  quantity: [
+    { required: true, message: 'Req Quantity is required', trigger: 'change' },
+    {
+      validator: (_rule, value, callback) => {
+        if (Number(value || 0) <= 0) callback(new Error('Req Quantity must be greater than 0'))
+        else callback()
+      },
+      trigger: 'change',
+    },
+  ],
+}
 
 const firstValue = (row = {}, keys = [], fallback = '') => {
   for (const key of keys) {
@@ -334,6 +365,19 @@ const firstValue = (row = {}, keys = [], fallback = '') => {
 }
 
 const normalizeId = (value) => value === null || value === undefined || value === '' ? null : Number(value)
+const allowedPriorities = [0, 1, 2]
+const normalizePriority = (priority) => {
+  if (priority === null || priority === undefined || priority === '') return null
+  if (typeof priority === 'string') {
+    const priorityText = priority.trim().toLowerCase()
+    if (priorityText === 'low') return 0
+    if (priorityText === 'medium') return 1
+    if (priorityText === 'high') return 2
+  }
+  const numericPriority = Number(priority)
+  return allowedPriorities.includes(numericPriority) ? numericPriority : null
+}
+const isPriorityValid = (priority) => normalizePriority(priority) !== null
 
 const getStoredUser = () => {
   try {
@@ -356,8 +400,8 @@ const departments = computed(() => {
     : departmentStore.departments?.items || departmentStore.departments?.Items || []
 
   return source.map((department) => ({
-  id: normalizeId(firstValue(department, ['id', 'Id', 'departmentId', 'DepartmentId'])),
-  name: firstValue(department, ['name', 'Name', 'departmentName', 'DepartmentName'], 'N/A'),
+  id: normalizeId(firstValue(department, ['id', 'Id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])),
+  name: firstValue(department, ['name', 'Name', 'departmentName', 'DepartmentName', 'deptName', 'DeptName', 'hrmCompanyDepartmentName', 'HrmCompanyDepartmentName'], 'N/A'),
   })).filter((department) => department.id)
 })
 
@@ -384,9 +428,9 @@ const warehouses = computed(() => warehouseStore.warehouses.map((warehouse) => (
 
 const racks = computed(() => rackStore.racks.map((rack) => ({
   id: normalizeId(firstValue(rack, ['id', 'Id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
-  warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+  warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId'])),
   name: firstValue(rack, ['name', 'Name', 'rackName', 'RackName', 'rack_name'], 'N/A'),
-})).filter((rack) => rack.id && (!itemForm.warehouse_id || !rack.warehouse_id || rack.warehouse_id === itemForm.warehouse_id)))
+})).filter((rack) => rack.id && (!itemForm.warehouse_id || !rack.warehouse_id || String(rack.warehouse_id) === String(itemForm.warehouse_id))))
 
 const itemUnits = computed(() => (itemUnitStore.uoms || itemUnitStore.items_units || []).map((unit) => ({
   id: normalizeId(firstValue(unit, ['id', 'Id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'])),
@@ -399,6 +443,7 @@ const form = reactive({
   pr_no: '',
   company_id: getCurrentCompanyId(),
   department_id: null,
+  department_name: '',
   date: dayjs().format('YYYY-MM-DD'),
   delivery_date: dayjs().format('YYYY-MM-DD'),
   vehicle_no: '',
@@ -428,7 +473,9 @@ const itemForm = reactive({
   category_name: '',
   group_name: '',
   warehouse_id: null,
+  warehouse_name: '',
   rack_id: null,
+  rack_name: '',
   quantity: 1,
   brand_origin: '',
   specification: '',
@@ -439,14 +486,20 @@ const itemForm = reactive({
   unit_name: 'Pcs',
   current_stock: '0.0000',
   priority: null,
-  reference_type: null,
+  reference_type: 'Purchase Requisition',
   required_date: dayjs().format('YYYY-MM-DD'),
   has_date: true
 })
 
 const itemErrors = reactive({
-  item_id: ''
+  item_id: '',
+  warehouse_id: '',
+  quantity: '',
+  required_date: '',
+  priority: ''
 })
+
+const formErrors = reactive({})
 
 onMounted(async () => {
   if (route.params.id) {
@@ -644,7 +697,7 @@ const normalizeCompareValue = (value) => String(value ?? '').trim().toLowerCase(
 
 const isSameItemLine = (left = {}, right = {}) => (
   normalizeId(firstValue(left, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID'])) === normalizeId(firstValue(right, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
-  && normalizeId(firstValue(left, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])) === normalizeId(firstValue(right, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId']))
+  && normalizeId(firstValue(left, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId'])) === normalizeId(firstValue(right, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']))
   && normalizeId(firstValue(left, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])) === normalizeId(firstValue(right, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
   && normalizeCompareValue(firstValue(left, ['category_name', 'categoryName', 'CategoryName'])) === normalizeCompareValue(firstValue(right, ['category_name', 'categoryName', 'CategoryName']))
   && normalizeCompareValue(firstValue(left, ['group_name', 'groupName', 'GroupName'])) === normalizeCompareValue(firstValue(right, ['group_name', 'groupName', 'GroupName']))
@@ -652,6 +705,7 @@ const isSameItemLine = (left = {}, right = {}) => (
 
 const mergeItemLine = (target, source) => {
   target.quantity = Number(target.quantity || 0) + Number(source.quantity || 0)
+  target.priority = normalizePriority(source.priority)
   target.brand_origin = source.brand_origin
   target.specification = source.specification
   target.item_remarks = source.item_remarks
@@ -669,21 +723,49 @@ const mergeDuplicateItemLines = (rows = []) => rows.reduce((mergedRows, row) => 
   return mergedRows
 }, [])
 
-const addItem = () => {
+const addItem = async () => {
   itemErrors.item_id = ''
+  itemErrors.warehouse_id = ''
+  itemErrors.quantity = ''
+  itemErrors.required_date = ''
+  itemErrors.priority = ''
+  const valid = await itemFormRef.value?.validate?.().catch(() => false)
+  if (!valid) return
   if (!itemForm.item_id) {
     itemErrors.item_id = 'Please select item name'
     ElMessage.warning('Please select item name')
     return
   }
-  const warehouse = warehouses.value.find(w => w.id === itemForm.warehouse_id)
-  const rack = racks.value.find(r => r.id === itemForm.rack_id)
+  if (!normalizeId(itemForm.warehouse_id)) {
+    itemErrors.warehouse_id = 'Please select warehouse'
+    ElMessage.warning('Please select warehouse')
+    return
+  }
+  if (Number(itemForm.quantity || 0) <= 0) {
+    itemErrors.quantity = 'Req Quantity must be greater than 0'
+    ElMessage.warning('Req Quantity must be greater than 0')
+    return
+  }
+  if (!isPriorityValid(itemForm.priority)) {
+    itemErrors.priority = 'Please select priority'
+    ElMessage.warning('Please select priority')
+    return
+  }
+  if (!itemForm.required_date || !dayjs(itemForm.required_date).isValid()) {
+    itemErrors.required_date = 'Please select required date'
+    ElMessage.warning('Please select required date')
+    return
+  }
+  const warehouse = warehouses.value.find(w => String(w.id) === String(itemForm.warehouse_id))
+  const rack = racks.value.find(r => String(r.id) === String(itemForm.rack_id))
   
   const row = {
     ...itemForm,
-    warehouse_name: warehouse?.name || '',
-    rack_name: rack?.name || '',
-    required_date: itemForm.has_date ? dayjs(itemForm.required_date).format('YYYY-MM-DD') : ''
+    priority: normalizePriority(itemForm.priority),
+    warehouse_name: warehouse?.name || itemForm.warehouse_name || '',
+    rack_name: rack?.name || itemForm.rack_name || '',
+    required_date: dayjs(itemForm.required_date).format('YYYY-MM-DD'),
+    has_date: true
   }
 
   const duplicateIndex = form.items.findIndex((item, index) => (
@@ -711,9 +793,16 @@ const removeItem = (idx) => form.items.splice(idx, 1)
 const editItem = (idx) => {
   const item = form.items[idx]
   if (!item) return
+  const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']))
+  const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
   editingItemIndex.value = idx
   Object.assign(itemForm, {
     ...item,
+    warehouse_id: warehouseId,
+    warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName', 'locationName', 'LocationName'], item.warehouse_name || ''),
+    rack_id: rackId,
+    rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName'], item.rack_name || ''),
+    priority: normalizePriority(item.priority),
     required_date: item.required_date || dayjs().format('YYYY-MM-DD'),
     has_date: !!item.required_date,
   })
@@ -727,7 +816,9 @@ const resetItemForm = () => {
     category_name: '',
     group_name: '',
     warehouse_id: null,
+    warehouse_name: '',
     rack_id: null,
+    rack_name: '',
     quantity: 1,
     brand_origin: '',
     specification: '',
@@ -738,15 +829,21 @@ const resetItemForm = () => {
     unit_name: 'Pcs',
     current_stock: '0.0000',
     priority: null,
-    reference_type: null,
+    reference_type: 'Purchase Requisition',
     required_date: dayjs().format('YYYY-MM-DD'),
     has_date: true
   })
   itemErrors.item_id = ''
+  itemErrors.warehouse_id = ''
+  itemErrors.quantity = ''
+  itemErrors.required_date = ''
+  itemErrors.priority = ''
+  itemFormRef.value?.clearValidate?.()
   editingItemIndex.value = null
 }
 
 const formRef = ref(null)
+const itemFormRef = ref(null)
 
 const getError = (field) => {
   const aliases = [
@@ -756,6 +853,7 @@ const getError = (field) => {
   ]
 
   for (const key of aliases) {
+    if (formErrors[key]) return formErrors[key]
     const value = store.errors?.[key]
     if (Array.isArray(value)) return value[0]
     if (value) return value
@@ -790,7 +888,7 @@ const firstArray = (row = {}, keys = []) => {
 const buildDetailPayload = (item) => {
   const invItemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
   const invUnitId = resolveUnitId(item)
-  const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId']))
+  const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']))
   const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
   const quantity = Number(item.quantity || 0)
   const requiredDate = normalizeDate(item.required_date)
@@ -818,6 +916,8 @@ const buildDetailPayload = (item) => {
     GroupName: item.group_name,
     warehouse_id: warehouseId,
     warehouseId,
+    wareHouseId: warehouseId,
+    WareHouseId: warehouseId,
     WarehouseId: warehouseId,
     invWarehouseId: warehouseId,
     InvWarehouseId: warehouseId,
@@ -853,8 +953,8 @@ const buildDetailPayload = (item) => {
     UnitName: item.unit_name,
     current_stock: Number(item.current_stock || 0),
     CurrentStock: Number(item.current_stock || 0),
-    priority: item.priority,
-    Priority: item.priority,
+    priority: normalizePriority(item.priority),
+    Priority: normalizePriority(item.priority),
     reference_type: item.reference_type,
     ReferenceType: item.reference_type,
     referenceTypeId: 1,
@@ -866,13 +966,13 @@ const buildDetailPayload = (item) => {
 }
 
 const buildPayload = () => ({
-  id: normalizeId(form.id) || 0,
+  ...(normalizeId(form.id) ? { id: normalizeId(form.id) } : {}),
   refNo: form.pr_no || '',
 
   cmnCompanyId: normalizeId(form.company_id) || getCurrentCompanyId() || 0,
-  anfCostCenterId: normalizeId(form.cost_center_id) || 0,
+  anfCostCenterId: normalizeId(form.cost_center_id),
   hrmCompanyDepartmentId: normalizeId(form.department_id) || 0,
-  cmnProjectSegmentId: normalizeId(form.project_segment_id || form.project_id || form.cost_center_id) || 0,
+  cmnProjectSegmentId: normalizeId(form.project_segment_id || form.project_id),
 
   requisitor: normalizeId(form.requisitor) || getCurrentUserId() || 0,
 
@@ -885,9 +985,9 @@ const buildPayload = () => ({
   isDirect: !!form.is_direct,
   isLocal: form.is_local ?? true,
 
-  useTransactionTypeId: normalizeId(form.use_transaction_type_id) || 0,
-  equipmentItemId: normalizeId(form.equipment_item_id) || 0,
-  invVehicalId: normalizeId(form.inv_vehicle_id) || normalizeId(form.vehicle_no) || 0,
+  useTransactionTypeId: normalizeId(form.use_transaction_type_id),
+  equipmentItemId: normalizeId(form.equipment_item_id),
+  invVehicalId: normalizeId(form.inv_vehicle_id) || normalizeId(form.vehicle_no),
 
   isCancelled: !!form.isCancelled,
   cancelReason: form.cancelReason || '',
@@ -924,18 +1024,19 @@ const loadPRToForm = (data = {}) => {
     id: record.id ?? record.Id ?? record.prId ?? record.PrId ?? record.purchaseRequisitionId ?? record.PurchaseRequisitionId ?? record.invPurchaseRequisitionId ?? record.InvPurchaseRequisitionId ?? route.params.id,
     pr_no: firstValue(record, ['pr_no', 'prNo', 'PrNo', 'PRNo', 'refNo', 'RefNo', 'referenceNo', 'ReferenceNo']),
     company_id: normalizeId(firstValue(record, ['company_id', 'companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'], getCurrentCompanyId())),
-    department_id: normalizeId(firstValue(record, ['department_id', 'departmentId', 'DepartmentId', 'deptId', 'DeptId'])),
+    department_id: normalizeId(firstValue(record, ['department_id', 'departmentId', 'DepartmentId', 'deptId', 'DeptId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])),
+    department_name: firstValue(record, ['department_name', 'departmentName', 'DepartmentName', 'deptName', 'DeptName', 'hrmCompanyDepartmentName', 'HrmCompanyDepartmentName']),
     date: normalizeDate(firstValue(record, ['date', 'Date', 'requisitionDate', 'RequisitionDate', 'prDate', 'PrDate'])) || dayjs().format('YYYY-MM-DD'),
-    delivery_date: normalizeDate(firstValue(record, ['delivery_date', 'deliveryDate', 'DeliveryDate', 'requiredDeliveryDate', 'RequiredDeliveryDate'])) || dayjs().format('YYYY-MM-DD'),
+    delivery_date: normalizeDate(firstValue(record, ['delivery_date', 'deliveryDate', 'DeliveryDate', 'requiredDeliveryDate', 'RequiredDeliveryDate', 'prefferedDate', 'PrefferedDate', 'preferredDate', 'PreferredDate'])) || dayjs().format('YYYY-MM-DD'),
     vehicle_no: firstValue(record, ['vehicle_no', 'vehicleNo', 'VehicleNo', 'vehNo', 'VehNo']),
     is_direct: !!firstValue(record, ['is_direct', 'isDirect', 'IsDirect'], true),
     remarks: firstValue(record, ['remarks', 'Remarks', 'remark', 'Remark']),
     status: getStatusText(firstValue(record, ['status', 'Status'], 1)),
     approval_status: 'Pending',
     requisitor: normalizeId(firstValue(record, ['requisitor', 'Requisitor', 'requisitorId', 'RequisitorId', 'userId', 'UserId'], getCurrentUserId())) || getCurrentUserId(),
-    project_id: normalizeId(firstValue(record, ['project_id', 'projectId', 'ProjectId', 'projectSegmentId', 'ProjectSegmentId'])),
+    project_id: normalizeId(firstValue(record, ['project_id', 'projectId', 'ProjectId', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
     project_segment_id: normalizeId(firstValue(record, ['project_segment_id', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
-    cost_center_id: normalizeId(firstValue(record, ['cost_center_id', 'costCenterId', 'CostCenterId'])),
+    cost_center_id: normalizeId(firstValue(record, ['cost_center_id', 'costCenterId', 'CostCenterId', 'anfCostCenterId', 'AnfCostCenterId'])),
     is_local: firstValue(record, ['is_local', 'isLocal', 'IsLocal'], true),
     use_transaction_type_id: normalizeId(firstValue(record, ['use_transaction_type_id', 'useTransactionTypeId', 'UseTransactionTypeId'])),
     equipment_item_id: normalizeId(firstValue(record, ['equipment_item_id', 'equipmentItemId', 'EquipmentItemId'])),
@@ -951,7 +1052,7 @@ const loadPRToForm = (data = {}) => {
       code: getItemCode(item),
       category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName']),
       group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName']),
-      warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+      warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId'])),
       rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
       quantity: Number(firstValue(item, ['quantity', 'Quantity', 'reqQuantity', 'ReqQuantity'], 1)) || 1,
       brand_origin: firstValue(item, ['brand_origin', 'brandOrigin', 'BrandOrigin']),
@@ -962,21 +1063,51 @@ const loadPRToForm = (data = {}) => {
       unit_id: resolveUnitId(item),
       unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName', 'uomName', 'UomName', 'unit'], 'Pcs'),
       current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
-      priority: firstValue(item, ['priority', 'Priority'], 'Low'),
+      priority: normalizePriority(firstValue(item, ['priority', 'Priority'])),
       reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Purchase Requisition'),
       required_date: normalizeDate(firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'])),
       has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
-      warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
+      warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName', 'locationName', 'LocationName']),
       rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
     }))),
   })
 }
 
+const setFormError = (field, message) => {
+  formErrors[field] = message
+}
+
+const clearFormErrors = () => {
+  Object.keys(formErrors).forEach((key) => delete formErrors[key])
+}
+
+const validateBeforeSubmit = () => {
+  clearFormErrors()
+
+  if (!form.pr_no) setFormError('pr_no', 'Please enter PR no')
+  if (!form.department_id) setFormError('department_id', 'Please select department')
+  if (!form.date) setFormError('date', 'Please select date')
+  if (!form.delivery_date) setFormError('delivery_date', 'Please select delivery date')
+  if (!form.items.length) setFormError('items', 'Please add at least one item')
+
+  form.items.forEach((item, index) => {
+    if (!normalizeId(item.item_id)) setFormError(`details.${index}.invItemId`, 'Item is required')
+    if (!normalizeId(item.warehouse_id)) setFormError(`details.${index}.invWarehouseId`, 'Warehouse is required')
+    if (Number(item.quantity || 0) <= 0) setFormError(`details.${index}.quantity`, 'Req Quantity must be greater than 0')
+    if (!resolveUnitId(item)) setFormError(`details.${index}.invUnitId`, 'Unit is required')
+    if (!isPriorityValid(item.priority)) setFormError(`details.${index}.priority`, 'Priority is required')
+    if (!item.required_date || !dayjs(item.required_date).isValid()) setFormError(`details.${index}.requiredDate`, 'Required Date is required')
+  })
+
+  return Object.keys(formErrors).length === 0
+}
+
 const handleSave = async () => {
   const valid = await formRef.value?.validate?.().catch(() => false)
   if (!valid) return
-  if (form.items.length === 0) {
-    ElMessage.warning('Please add at least one item')
+  if (!validateBeforeSubmit()) {
+    const firstError = Object.values(formErrors)[0] || 'Please check required fields'
+    ElMessage.warning(firstError)
     return
   }
 
