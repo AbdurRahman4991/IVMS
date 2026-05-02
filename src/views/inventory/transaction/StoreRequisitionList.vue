@@ -261,7 +261,7 @@ const getCostCenterId = (row = {}) => firstValue(row, ['anfCostCenterId', 'AnfCo
 const getRequisitor = (row = {}) => firstValue(row, ['requisitor', 'Requisitor', 'requisitorName', 'RequisitorName'], 'N/A')
 const getRemarks = (row = {}) => firstValue(row, ['remarks', 'Remarks'], '---')
 const getStatusValue = (row = {}) => firstValue(row, ['status', 'Status'], null)
-const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval'], null)
+const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval', 'approvalStatus', 'ApprovalStatus', 'approval_status', 'approved', 'Approved'], null)
 
 const getItemsCount = (row = {}) => {
   if (row.items_count != null) return row.items_count

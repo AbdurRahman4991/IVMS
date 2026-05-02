@@ -10,12 +10,12 @@ const store = useIRStore()
 
 const statusText = (value) => {
   if ([1, '1', 'Open', 'open'].includes(value)) return 'Open'
-  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Closed'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Close'
   if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
   return value || 'Open'
 }
 
-const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(value) ? 'Approved' : (value || 'Pending')
+const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(value) ? 'Approved' : 'Pending'
 
 const config = {
   pageClass: 'issue-requisition-view',

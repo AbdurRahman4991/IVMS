@@ -61,20 +61,20 @@
             <tbody>
               <tr
                 v-for="row in store.modalSRs"
-                :key="row.id"
+                :key="getSrId(row)"
                 class="hover:bg-blue-50/50 transition-all group cursor-pointer"
                 @click="handleRowClick(row)"
               >
                 <td class="td text-center border-none">
-                  <el-checkbox v-model="selectedIds" :label="row.id" @click.stop @change="handleRowSelect(row)">{{ '' }}</el-checkbox>
+                  <el-checkbox v-model="selectedIds" :value="getSrId(row)" @click.stop @change="handleRowSelect(row)">{{ '' }}</el-checkbox>
                 </td>
-                <td class="td font-bold text-blue-700">{{ row.refNo || row.srNo || row.transNo }}</td>
-                <td class="td font-bold text-gray-600">{{ formatDate(row.requisitionDate || row.date) }}</td>
-                <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName || 'N/A' }}</td>
-                <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.costCenterName || '---' }}</td>
-                <td class="td text-slate-500 italic text-[10px]">{{ row.requisitorName || row.originator || '---' }}</td>
+                <td class="td font-bold text-blue-700">{{ row.refNo || row.RefNo || row.srNo || row.SrNo || row.transNo }}</td>
+                <td class="td font-bold text-gray-600">{{ formatDate(row.requisitionDate || row.RequisitionDate || row.date || row.Date) }}</td>
+                <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName || row.DepartmentName || 'N/A' }}</td>
+                <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.costCenterName || row.CostCenterName || '---' }}</td>
+                <td class="td text-slate-500 italic text-[10px]">{{ row.requisitorName || row.RequisitorName || row.originator || '---' }}</td>
                 <td class="td text-center">
-                  <span :class="getStatusClass(row.approvalStatus)" class="status-pill">{{ row.approvalStatus }}</span>
+                  <span :class="getStatusClass(row.approvalStatus || row.ApprovalStatus)" class="status-pill">{{ row.approvalStatus || row.ApprovalStatus || 'Approved' }}</span>
                 </td>
               </tr>
               <tr v-if="!store.modalSRs.length && !store.loading">
@@ -142,16 +142,25 @@ const selectedIds = ref([])
 const selectedSRs = ref([])
 const processing = ref(false)
 
+const getSrId = (row = {}) => row.id
+  ?? row.Id
+  ?? row.srId
+  ?? row.SrId
+  ?? row.invStoreRequisitionId
+  ?? row.InvStoreRequisitionId
+  ?? row.storeRequisitionId
+  ?? row.StoreRequisitionId
+
 const isAllSelected = computed({
   get: () => {
     if (!store.modalSRs.length) return false
-    return store.modalSRs.every(row => selectedIds.value.includes(row.id))
+    return store.modalSRs.every(row => selectedIds.value.includes(getSrId(row)))
   },
   set: (val) => handleSelectAll(val)
 })
 
 const isIndeterminate = computed(() => {
-  const pageIds = store.modalSRs.map(row => row.id)
+  const pageIds = store.modalSRs.map(row => getSrId(row)).filter(Boolean)
   const selectedOnPage = pageIds.filter(id => selectedIds.value.includes(id))
   return selectedOnPage.length > 0 && selectedOnPage.length < pageIds.length
 })
@@ -190,29 +199,30 @@ const handlePageSizeChange = (size) => {
 }
 
 const handleSelectAll = (val) => {
-  const pageIds = store.modalSRs.map(r => r.id)
+  const pageIds = store.modalSRs.map(r => getSrId(r)).filter(Boolean)
   if (val) {
     // Add only missing IDs from current page
     pageIds.forEach(id => {
       if (!selectedIds.value.includes(id)) {
         selectedIds.value.push(id)
-        const row = store.modalSRs.find(r => r.id === id)
-        if (row && !selectedSRs.value.some(sr => sr.id === id)) selectedSRs.value.push(row)
+        const row = store.modalSRs.find(r => getSrId(r) === id)
+        if (row && !selectedSRs.value.some(sr => getSrId(sr) === id)) selectedSRs.value.push(row)
       }
     })
   } else {
     // Remove only IDs from current page
     selectedIds.value = selectedIds.value.filter(id => !pageIds.includes(id))
-    selectedSRs.value = selectedSRs.value.filter(sr => !pageIds.includes(sr.id))
+    selectedSRs.value = selectedSRs.value.filter(sr => !pageIds.includes(getSrId(sr)))
   }
 }
 
 const handleRowSelect = (row) => {
-  const isSelected = selectedIds.value.includes(row.id)
+  const id = getSrId(row)
+  const isSelected = selectedIds.value.includes(id)
   if (isSelected) {
-    if (!selectedSRs.value.some(sr => sr.id === row.id)) selectedSRs.value.push(row)
+    if (!selectedSRs.value.some(sr => getSrId(sr) === id)) selectedSRs.value.push(row)
   } else {
-    selectedSRs.value = selectedSRs.value.filter(sr => sr.id !== row.id)
+    selectedSRs.value = selectedSRs.value.filter(sr => getSrId(sr) !== id)
   }
 }
 
@@ -225,7 +235,7 @@ const toggleSelection = (id) => {
 }
 
 const handleRowClick = (row) => {
-  toggleSelection(row.id)
+  toggleSelection(getSrId(row))
   handleRowSelect(row)
 }
 
@@ -247,12 +257,8 @@ const handleSubmit = async () => {
 
   processing.value = true
   try {
-    const allItems = []
-    for (const id of selectedIds.value) {
-      const items = await store.fetchApprovalSRItems(id)
-      allItems.push(...items)
-    }
-    emit('selected', allItems)
+    const items = await store.fetchApprovalSRItems(selectedIds.value)
+    emit('selected', items)
     visible.value = false
   } catch (err) {
     ElMessage.error('Failed to fetch items for selected requisitions')

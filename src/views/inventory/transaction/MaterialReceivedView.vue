@@ -10,10 +10,12 @@ const store = useMRRStore()
 
 const statusText = (value) => {
   if ([1, '1', 'Open', 'open'].includes(value)) return 'Open'
-  if ([2, '2', 'Received', 'received', 'Closed', 'closed'].includes(value)) return 'Received'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close', 'Received', 'received'].includes(value)) return 'Close'
   if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
   return value || 'Open'
 }
+
+const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value) ? 'Approved' : 'Pending'
 
 const config = {
   pageClass: 'mrr-view',
@@ -36,6 +38,7 @@ const config = {
     { label: 'Gate Pass No', keys: ['gate_pass_no', 'gatePassNo', 'GatePassNo'] },
     { label: 'Gate Pass Date', keys: ['gate_pass_date', 'gatePassDate', 'GatePassDate'], type: 'date' },
     { label: 'Status', keys: ['status', 'Status', 'mrrstatusId'], map: statusText, class: 'font-bold' },
+    { label: 'Approval', keys: ['approvalStatus', 'ApprovalStatus', 'approval_status', 'isApproved', 'IsApproved'], map: approvalText },
     { label: 'Cost Center', keys: ['cost_center_name', 'costCenterName', 'anfCostCenterId'] },
   ],
   detailColumns: [

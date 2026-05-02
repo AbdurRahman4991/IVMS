@@ -44,16 +44,59 @@ const extractData = (response) => response?.data?.data
   || response?.data
   || {}
 
+const extractItems = (response) => {
+  const root = response?.data || {}
+  const data = extractData(response)
+
+  if (Array.isArray(data?.items)) return data.items
+  if (Array.isArray(data?.Items)) return data.Items
+  if (Array.isArray(data?.details)) return data.details
+  if (Array.isArray(data?.Details)) return data.Details
+  if (Array.isArray(root?.items)) return root.items
+  if (Array.isArray(root?.Items)) return root.Items
+  if (Array.isArray(data)) return data
+  if (Array.isArray(root)) return root
+
+  return []
+}
+
+const extractPagination = (response, fallbackPerPage = 10, fallbackPage = 1) => {
+  const data = extractData(response)
+  const rows = extractItems(response)
+  const total = data.totalCount ?? data.TotalCount ?? data.total ?? data.Total ?? rows.length
+  const pageNumber = data.pageNumber ?? data.PageNumber ?? data.current_page ?? data.currentPage ?? fallbackPage
+  const pageSize = data.pageSize ?? data.PageSize ?? data.per_page ?? data.perPage ?? fallbackPerPage
+  const totalPages = data.totalPages ?? data.TotalPages ?? data.last_page ?? data.lastPage ?? Math.max(Math.ceil(Number(total || 0) / Number(pageSize || fallbackPerPage || 1)), 1)
+
+  return {
+    current_page: Number(pageNumber || fallbackPage || 1),
+    last_page: Number(totalPages || 1),
+    per_page: Number(pageSize || fallbackPerPage || 10),
+    total: Number(total || 0),
+  }
+}
+
 const extractRecord = (response) => {
   const data = extractData(response)
-  if (data?.issue || data?.header || data?.master) {
-    const header = data.issue || data.header || data.master
+  const details = data?.details
+    || data?.Details
+    || data?.items
+    || data?.Items
+    || data?.issueDetails
+    || data?.IssueDetails
+    || data?.invIssueDetails
+    || data?.InvIssueDetails
+    || []
+
+  if (data?.issue || data?.Issue || data?.header || data?.Header || data?.master || data?.Master) {
+    const header = data.issue || data.Issue || data.header || data.Header || data.master || data.Master
     return {
       ...header,
-      items: header?.details || header?.items || data?.details || data?.items || []
+      details: header?.details || header?.Details || header?.items || header?.Items || details,
+      items: header?.items || header?.Items || header?.details || header?.Details || details,
     }
   }
-  return data?.item || data?.record || data
+  return data?.item || data?.Item || data?.record || data?.Record || data
 }
 
 const findRefNo = (payload) => {
@@ -192,43 +235,37 @@ export const useIRStore = defineStore('irStore', {
     },
 
     async fetchApprovalSRs(page = 1) {
-        this.loading = true
-        try {
-            const params = {
-                PageNumber: page,
-                PageSize: this.modalPagination.per_page,
-                IncludeSR: true,
-                ...buildFilterParams(this.modalFilters)
-            }
-            const res = await api.get('inv-issues', { params })
-            const data = extractData(res)
-            this.modalSRs = data.items || data.Items || []
-            this.modalPagination = {
-                current_page: data.pageNumber || 1,
-                last_page: data.totalPages || 1,
-                per_page: data.pageSize || 10,
-                total: data.totalCount || 0
-            }
-        } catch (err) {
-            console.error('Fetch approval SRs failed:', err)
-        } finally {
-            this.loading = false
+      this.loading = true
+      try {
+        const params = {
+          PageNumber: page,
+          PageSize: this.modalPagination.per_page,
+          ...buildFilterParams(this.modalFilters),
         }
+        const res = await api.get('inv-issues/approved-sr', { params })
+        this.modalSRs = extractItems(res)
+        this.modalPagination = extractPagination(res, this.modalPagination.per_page, page)
+      } catch (err) {
+        console.error('Fetch approved SRs failed:', err)
+        toastr.error(err.response?.data?.message || 'Failed to fetch approved SRs')
+      } finally {
+        this.loading = false
+      }
     },
 
-    async fetchApprovalSRItems(srId) {
-        try {
-            const params = {
-                IncludeSR: true,
-                IncludeItems: true,
-                SrIds: Array.isArray(srId) ? srId : [srId]
-            }
-            const res = await api.get('inv-issues', { params })
-            return extractData(res) || []
-        } catch (err) {
-            console.error('Fetch approval SR items failed:', err)
-            return []
+    async fetchApprovalSRItems(srIds = []) {
+      try {
+        const ids = Array.isArray(srIds) ? srIds : [srIds]
+        const params = {
+          SrIds: ids.filter(Boolean).join(','),
         }
+        const res = await api.get('inv-issues/approved-sr-items', { params })
+        return extractItems(res)
+      } catch (err) {
+        console.error('Fetch approved SR items failed:', err)
+        toastr.error(err.response?.data?.message || 'Failed to fetch approved SR items')
+        return []
+      }
     },
 
     async saveIR(payload) {

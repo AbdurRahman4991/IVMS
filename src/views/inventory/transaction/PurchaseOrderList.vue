@@ -150,8 +150,8 @@
               </span>
             </td>
             <td class="td text-center">
-              <span :class="getApprovalValue(row) ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-600'" class="status-badge">
-                {{ getApprovalValue(row) ? 'Yes' : 'No' }}
+              <span :class="isApproved(row) ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-600'" class="status-badge">
+                {{ isApproved(row) ? 'Yes' : 'No' }}
               </span>
             </td>
             <td class="td text-right font-mono font-bold">{{ Number(getTotalPrice(row) || 0).toLocaleString() }}</td>
@@ -177,7 +177,7 @@
                     @click="$router.push(`/purchase-order-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Purchase Order" placement="top">
+                <el-tooltip content="Edit Purchase Order" placement="top" v-if="!isApproved(row)">
                   <el-button
                     v-can:edit="'purchaseOrderTSMI'"
                     size="small"
@@ -322,10 +322,18 @@ const getDeliveryDate = (row = {}) => row.deliveryDate || row.delivery_date || '
 const getStatusValue = (row = {}) => row.status ?? row.poStatus ?? row.po_status ?? null
 const getApprovalValue = (row = {}) => {
   if (row.isApproved != null) return row.isApproved
+  if (row.IsApproved != null) return row.IsApproved
   if (row.is_approved != null) return row.is_approved
-  if (row.approvalStatus != null) return row.approvalStatus === 'Approved' || row.approvalStatus === 1
-  if (row.approval_status != null) return row.approval_status === 'Approved' || row.approval_status === 1
-  return false
+  if (row.approved != null) return row.approved
+  if (row.Approved != null) return row.Approved
+  if (row.approvalStatus != null) return row.approvalStatus
+  if (row.ApprovalStatus != null) return row.ApprovalStatus
+  if (row.approval_status != null) return row.approval_status
+  return null
+}
+const isApproved = (row = {}) => {
+  const status = getApprovalValue(row)
+  return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
 }
 const getTotalPrice = (row = {}) => row.totalPrice ?? row.total_price ?? row.totalAmount ?? row.total_amount ?? 0
 const getRemarks = (row = {}) => row.remarks || row.remark || 'N/A'

@@ -55,14 +55,25 @@ const extractItems = (response) => {
 
 const extractRecord = (response) => {
   const data = extractData(response)
-  if (data?.storeRequisition || data?.header || data?.master) {
-    const header = data.storeRequisition || data.header || data.master
+  const details = data?.details
+    || data?.Details
+    || data?.items
+    || data?.Items
+    || data?.storeRequisitionDetails
+    || data?.StoreRequisitionDetails
+    || data?.invStoreRequisitionDetails
+    || data?.InvStoreRequisitionDetails
+    || []
+
+  if (data?.storeRequisition || data?.StoreRequisition || data?.header || data?.Header || data?.master || data?.Master) {
+    const header = data.storeRequisition || data.StoreRequisition || data.header || data.Header || data.master || data.Master
     return {
       ...header,
-      items: header?.details || header?.items || data?.details || data?.items || []
+      details: header?.details || header?.Details || header?.items || header?.Items || details,
+      items: header?.items || header?.Items || header?.details || header?.Details || details,
     }
   }
-  return data?.item || data?.record || data
+  return data?.item || data?.Item || data?.record || data?.Record || data
 }
 
 const findRefNo = (payload) => {

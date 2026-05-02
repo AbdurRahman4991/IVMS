@@ -43,11 +43,80 @@ const extractData = (res) => {
   return root?.data || root?.Data || root
 }
 
+const extractListItems = (res) => {
+  const data = extractData(res)
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.items)) return data.items
+  if (Array.isArray(data?.Items)) return data.Items
+  if (Array.isArray(data?.records)) return data.records
+  if (Array.isArray(data?.Records)) return data.Records
+  if (Array.isArray(data?.data)) return data.data
+  if (Array.isArray(data?.Data)) return data.Data
+  return []
+}
+
+const extractPagination = (res, fallback = {}) => {
+  const data = extractData(res)
+  const pagination = data?.pagination || data?.Pagination || data
+  const currentPage = pagination?.pageNumber
+    ?? pagination?.PageNumber
+    ?? pagination?.currentPage
+    ?? pagination?.CurrentPage
+    ?? pagination?.current_page
+    ?? fallback.current_page
+    ?? 1
+  const pageSize = pagination?.pageSize
+    ?? pagination?.PageSize
+    ?? pagination?.perPage
+    ?? pagination?.PerPage
+    ?? pagination?.per_page
+    ?? fallback.per_page
+    ?? 10
+  const total = pagination?.totalCount
+    ?? pagination?.TotalCount
+    ?? pagination?.total
+    ?? pagination?.Total
+    ?? fallback.total
+    ?? 0
+  const totalPages = pagination?.totalPages
+    ?? pagination?.TotalPages
+    ?? pagination?.lastPage
+    ?? pagination?.LastPage
+    ?? pagination?.last_page
+    ?? Math.max(1, Math.ceil(Number(total || 0) / Number(pageSize || 10)))
+
+  return {
+    current_page: Number(currentPage) || 1,
+    last_page: Number(totalPages) || 1,
+    per_page: Number(pageSize) || 10,
+    total: Number(total) || 0,
+  }
+}
+
 const extractRecord = (res) => {
   const data = extractData(res)
   if (Array.isArray(data)) return data[0] || {}
-  if (data?.item) return data.item
-  if (data?.record) return data.record
+  const details = data?.details
+    || data?.Details
+    || data?.items
+    || data?.Items
+    || data?.mrrDetails
+    || data?.MrrDetails
+    || data?.invMrrDetails
+    || data?.InvMrrDetails
+    || []
+
+  if (data?.mrr || data?.Mrr || data?.materialReceived || data?.MaterialReceived || data?.header || data?.Header || data?.master || data?.Master) {
+    const header = data.mrr || data.Mrr || data.materialReceived || data.MaterialReceived || data.header || data.Header || data.master || data.Master
+    return {
+      ...header,
+      details: header?.details || header?.Details || header?.items || header?.Items || details,
+      items: header?.items || header?.Items || header?.details || header?.Details || details,
+    }
+  }
+
+  if (data?.item || data?.Item) return data.item || data.Item
+  if (data?.record || data?.Record) return data.record || data.Record
   return data || {}
 }
 
@@ -111,6 +180,7 @@ export const useMRRStore = defineStore('mrrStore', {
 
     async fetchMRRs(page = 1) {
       this.loading = true
+      this.clearErrors()
       try {
         const params = {
           PageNumber: page,
@@ -118,17 +188,15 @@ export const useMRRStore = defineStore('mrrStore', {
           ...buildFilterParams(this.filters),
         }
         const res = await api.get(ENDPOINT, { params })
-        const data = extractData(res)
-        this.mrrs = data.items || data.Items || []
-        this.pagination = {
-          current_page: data.pageNumber || 1,
-          last_page: data.totalPages || 1,
-          per_page: data.pageSize || this.pagination.per_page || 10,
-          total: data.totalCount || 0,
-        }
+        this.mrrs = extractListItems(res)
+        this.pagination = extractPagination(res, {
+          ...this.pagination,
+          current_page: page,
+        })
       } catch (err) {
         console.error('Fetch MRRs failed:', err)
-        toastr.error('Failed to fetch MRRs')
+        this.error = err.response?.data?.message || err.response?.data?.Message || 'Failed to fetch MRRs'
+        toastr.error(this.error)
       } finally {
         this.loading = false
       }
@@ -219,14 +287,11 @@ export const useMRRStore = defineStore('mrrStore', {
         params.PageSize = this.modalPagination.per_page
 
         const res = await api.get(`${ENDPOINT}/approval-mrr`, { params })
-        const data = extractData(res)
-        this.modalMRRs = data.items || []
-        this.modalPagination = {
-          current_page: data.pageNumber || 1,
-          last_page: data.totalPages || 1,
-          per_page: data.pageSize || this.modalPagination.per_page || 10,
-          total: data.totalCount || 0,
-        }
+        this.modalMRRs = extractListItems(res)
+        this.modalPagination = extractPagination(res, {
+          ...this.modalPagination,
+          current_page: page,
+        })
         return this.modalMRRs
       } catch (err) {
         console.error('Fetch approval MRRs failed:', err)
