@@ -315,7 +315,6 @@ import { useItemStore } from '@/stores/inventory/setup/itemStore'
 import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import SRSelectionModal from './SRSelectionModal.vue'
-import { watch } from 'vue'
 import { ElMessage } from 'element-plus'
 
 const router = useRouter()
@@ -382,6 +381,9 @@ const itemForm = reactive({
   rackId: null,
   invRackId: null,
   quantity: 1,
+  requestedQty: 0,
+  alreadyIssuedQty: 0,
+  openQty: 0,
   brand_origin: '',
   specification: '',
   item_remarks: '',
@@ -477,9 +479,9 @@ const validateItemForm = () => {
     ElMessage.warning('Quantity must be greater than 0')
     return false
   }
-  const availableStock = Number(itemForm.current_stock || 0)
-  if (availableStock > 0 && Number(itemForm.quantity || 0) > availableStock) {
-    ElMessage.warning('Quantity cannot exceed available stock')
+  const openQty = Number(itemForm.openQty || itemForm.open_qty || itemForm.pending_qty || 0)
+  if (openQty > 0 && Number(itemForm.quantity || 0) > openQty) {
+    ElMessage.warning('Quantity cannot exceed open quantity')
     return false
   }
   return true
@@ -579,8 +581,11 @@ const resetItemForm = () => {
     rack_id: null,
     rackId: null,
     invRackId: null,
-    quantity: 1,
-    brand_origin: '',
+  quantity: 1,
+  requestedQty: 0,
+  alreadyIssuedQty: 0,
+  openQty: 0,
+  brand_origin: '',
     specification: '',
     item_remarks: '',
     batch: null,
@@ -595,41 +600,45 @@ const resetItemForm = () => {
 
 const normalizeItemRow = (item = {}) => ({
   ...item,
-  id: normalizeId(firstValue(item, ['id', 'detailId'], 0)) || 0,
-  srId: normalizeId(firstValue(item, ['srId', 'invStoreRequisitionId', 'referenceId'], null)),
-  srDetailId: normalizeId(firstValue(item, ['srDetailId', 'invStoreRequisitionDetailId', 'storeRequisitionDetailId', 'referenceDetailId'], null)),
+  id: normalizeId(firstValue(item, ['id', 'Id', 'detailId', 'DetailId'], 0)) || 0,
+  srId: normalizeId(firstValue(item, ['srId', 'SrId', 'invStoreRequisitionId', 'InvStoreRequisitionId', 'storeRequisitionId', 'StoreRequisitionId', 'referenceId', 'ReferenceId'], null)),
+  srDetailId: normalizeId(firstValue(item, ['srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId', 'referenceDetailId', 'ReferenceDetailId'], null)),
   referenceTypeId: 6,
-  referenceId: normalizeId(firstValue(item, ['referenceId', 'srId', 'invStoreRequisitionId'], null)),
-  referenceDetailId: normalizeId(firstValue(item, ['referenceDetailId', 'srDetailId', 'invStoreRequisitionDetailId', 'storeRequisitionDetailId'], null)),
-  invItemId: normalizeId(firstValue(item, ['invItemId', 'itemId', 'item_id', 'invItemID'], null)),
-  itemId: normalizeId(firstValue(item, ['itemId', 'invItemId', 'item_id', 'invItemID'], null)),
-  item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'invItemId', 'invItemID'], null)),
-  item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'name'], ''),
-  code: firstValue(item, ['code', 'itemCode', 'ItemCode'], ''),
-  category_id: normalizeId(firstValue(item, ['category_id', 'categoryId', 'invCategoryId'], null)),
+  referenceId: normalizeId(firstValue(item, ['referenceId', 'ReferenceId', 'srId', 'SrId', 'invStoreRequisitionId', 'InvStoreRequisitionId', 'storeRequisitionId', 'StoreRequisitionId'], null)),
+  referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'refNo', 'RefNo', 'srNo', 'SrNo', 'transNo', 'TransNo'], ''),
+  referenceDetailId: normalizeId(firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId'], null)),
+  invItemId: normalizeId(firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId', 'item_id', 'invItemID'], null)),
+  itemId: normalizeId(firstValue(item, ['itemId', 'ItemId', 'invItemId', 'InvItemId', 'item_id', 'invItemID'], null)),
+  item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId', 'invItemID'], null)),
+  item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'name', 'Name'], ''),
+  code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode'], ''),
+  category_id: normalizeId(firstValue(item, ['category_id', 'categoryId', 'CategoryId', 'invCategoryId', 'InvCategoryId'], null)),
   category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName'], ''),
-  group_id: normalizeId(firstValue(item, ['group_id', 'groupId', 'invGroupId'], null)),
+  group_id: normalizeId(firstValue(item, ['group_id', 'groupId', 'GroupId', 'invGroupId', 'InvGroupId'], null)),
   group_name: firstValue(item, ['group_name', 'groupName', 'GroupName'], ''),
-  department_id: normalizeId(firstValue(item, ['department_id', 'departmentId'], null)),
-  departmentId: normalizeId(firstValue(item, ['departmentId', 'department_id'], null)),
-  warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'wareHouseId'], null)),
-  warehouseId: normalizeId(firstValue(item, ['warehouseId', 'wareHouseId', 'warehouse_id'], null)),
-  wareHouseId: normalizeId(firstValue(item, ['wareHouseId', 'warehouseId', 'warehouse_id'], null)),
-  warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'wareHouseName'], ''),
-  rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'invRackId'], null)),
-  rackId: normalizeId(firstValue(item, ['rackId', 'invRackId', 'rack_id'], null)),
-  invRackId: normalizeId(firstValue(item, ['invRackId', 'rackId', 'rack_id'], null)),
-  rack_name: firstValue(item, ['rack_name', 'rackName'], ''),
-  quantity: Number(firstValue(item, ['quantity', 'reqQuantity', 'issueQuantity'], 0)) || 0,
-  pending_qty: Number(firstValue(item, ['pending_qty', 'pendingQty', 'open_qty', 'openQty'], 0)) || 0,
-  current_stock: firstValue(item, ['current_stock', 'currentStock', 'stock'], '0.0'),
-  brand_origin: firstValue(item, ['brand_origin', 'brandOrigin', 'brand'], ''),
+  department_id: normalizeId(firstValue(item, ['department_id', 'departmentId', 'DepartmentId'], null)),
+  departmentId: normalizeId(firstValue(item, ['departmentId', 'DepartmentId', 'department_id'], null)),
+  warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId'], null)),
+  warehouseId: normalizeId(firstValue(item, ['warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'warehouse_id'], null)),
+  wareHouseId: normalizeId(firstValue(item, ['wareHouseId', 'WareHouseId', 'warehouseId', 'WarehouseId', 'warehouse_id'], null)),
+  warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName'], ''),
+  rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'], null)),
+  rackId: normalizeId(firstValue(item, ['rackId', 'RackId', 'invRackId', 'InvRackId', 'rack_id'], null)),
+  invRackId: normalizeId(firstValue(item, ['invRackId', 'InvRackId', 'rackId', 'RackId', 'rack_id'], null)),
+  rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName'], ''),
+  quantity: Number(firstValue(item, ['openQty', 'OpenQty', 'quantity', 'Quantity', 'reqQuantity', 'ReqQuantity', 'issueQuantity', 'IssueQuantity', 'pendingQty', 'PendingQty'], 0)) || 0,
+  requestedQty: Number(firstValue(item, ['requestedQty', 'RequestedQty', 'reqQuantity', 'ReqQuantity', 'quantity', 'Quantity'], 0)) || 0,
+  alreadyIssuedQty: Number(firstValue(item, ['alreadyIssuedQty', 'AlreadyIssuedQty', 'issuedQty', 'IssuedQty'], 0)) || 0,
+  openQty: Number(firstValue(item, ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'open_qty', 'balanceQty', 'BalanceQty'], 0)) || 0,
+  pending_qty: Number(firstValue(item, ['pending_qty', 'pendingQty', 'PendingQty', 'open_qty', 'openQty', 'OpenQty', 'balanceQty', 'BalanceQty'], 0)) || 0,
+  current_stock: firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], '0.0'),
+  brand_origin: firstValue(item, ['brand_origin', 'brandOrigin', 'BrandOrigin', 'brand', 'Brand', 'origin', 'Origin'], ''),
   specification: firstValue(item, ['specification', 'Specification'], ''),
-  item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'remarks'], ''),
-  batch: firstValue(item, ['batch', 'batchNo', 'batch_no'], null),
-  unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'invUnitId'], null)),
-  unitId: normalizeId(firstValue(item, ['unitId', 'invUnitId', 'unit_id'], null)),
-  invUnitId: normalizeId(firstValue(item, ['invUnitId', 'unitId', 'unit_id'], null)),
+  item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'ItemRemarks', 'remarks', 'Remarks'], ''),
+  batch: firstValue(item, ['batch', 'Batch', 'batchNo', 'BatchNo', 'batch_no'], null),
+  unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'], null)),
+  unitId: normalizeId(firstValue(item, ['unitId', 'UnitId', 'invUnitId', 'InvUnitId', 'unit_id'], null)),
+  invUnitId: normalizeId(firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId', 'unit_id'], null)),
   unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName'], 'Pcs'),
 })
 
@@ -652,59 +661,33 @@ const onRefTypeChange = (val) => {
   }
 }
 
-const handleSRSelected = (items) => {
-  items.forEach(item => {
-    const exists = form.items.find(i => i.referenceDetailId === (item.id || item.srDetailId))
+const handleSRSelected = (items = []) => {
+  const rows = Array.isArray(items) ? items : []
+  let addedCount = 0
+
+  rows.forEach(item => {
+    const normalized = normalizeItemRow(item)
+    const detailId = normalized.referenceDetailId || normalized.srDetailId || normalized.id
+    const exists = detailId && form.items.find(i => String(i.referenceDetailId || i.srDetailId || i.id) === String(detailId))
+
     if (!exists) {
-      const srId = item.srId || item.invStoreRequisitionId || item.referenceId
-      const srDetailId = item.srDetailId || item.referenceDetailId || item.id
-      const itemId = item.invItemId || item.itemId
-      const unitId = item.invUnitId || item.unitId
-      const warehouseId = item.warehouseId || item.wareHouseId
-      const rackId = item.rackId || item.invRackId
-      form.items.push(normalizeItemRow({
+      form.items.push({
+        ...normalized,
         id: 0,
-        srId,
-        srDetailId,
-        item_id: itemId,
-        itemId,
-        invItemId: itemId,
-        item_name: item.itemName,
-        code: item.itemCode,
-        quantity: item.quantity,
-        unitId,
-        invUnitId: unitId,
-        unit_name: item.unitName,
-        brand_origin: item.brandOrigin,
-        specification: item.specification,
-        item_remarks: item.remarks,
         referenceTypeId: 6,
-        referenceId: srId,
-        referenceNo: item.refNo || item.srNo,
-        referenceDetailId: srDetailId,
-        warehouse_id: warehouseId,
-        warehouseId,
-        wareHouseId: warehouseId,
-        warehouse_name: item.warehouseName,
-        rack_id: rackId,
-        rackId,
-        invRackId: rackId,
-        rack_name: item.rackName,
-        category_id: item.categoryId,
-        group_id: item.groupId,
-        department_id: item.departmentId || form.department_id,
-        departmentId: item.departmentId || form.department_id,
-        open_qty: item.quantity
-      }))
+        department_id: normalized.department_id || form.department_id,
+        departmentId: normalized.departmentId || form.department_id,
+      })
+      addedCount += 1
     }
   })
-  ElMessage.success(`Integrated ${items.length} items from SR`)
+  if (addedCount) {
+    form.ref_type = 'Store Requisition'
+    ElMessage.success(`Integrated ${addedCount} items from SR`)
+  } else {
+    ElMessage.warning('Selected SR items are already added')
+  }
 }
-
-// Watch for modal close to unselect Ref Type
-watch(isSRModalOpen, (newVal) => {
-  if (!newVal) form.ref_type = null
-})
 
 const validateBeforeSave = () => {
   if (!form.items.length) {
@@ -725,11 +708,11 @@ const validateBeforeSave = () => {
   }
 
   const overStockItem = form.items.find(item => {
-    const stock = Number(item.current_stock || 0)
-    return stock > 0 && Number(item.quantity || 0) > stock
+    const openQty = Number(item.openQty || item.open_qty || item.pending_qty || 0)
+    return openQty > 0 && Number(item.quantity || 0) > openQty
   })
   if (overStockItem) {
-    ElMessage.warning(`${overStockItem.item_name || 'Item'} quantity cannot exceed available stock`)
+    ElMessage.warning(`${overStockItem.item_name || 'Item'} quantity cannot exceed open quantity`)
     return false
   }
 
@@ -761,7 +744,10 @@ const handleSave = async (status) => {
         referenceId: item.referenceId || item.srId || null,
         referenceDetailId: item.referenceDetailId || item.srDetailId || null,
         quantity: Number(item.quantity || 0),
-        remarks: item.item_remarks,
+        requestedQty: Number(item.requestedQty || item.reqQuantity || item.quantity || 0),
+        alreadyIssuedQty: Number(item.alreadyIssuedQty || item.issuedQty || 0),
+        openQty: Number(item.openQty || item.open_qty || item.pending_qty || 0),
+        remarks: item.item_remarks || item.remarks,
       })),
     }
     await store.saveIR(payload)

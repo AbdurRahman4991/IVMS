@@ -9,14 +9,23 @@ import { usePOStore } from '@/stores/inventory/transaction/poStore'
 const store = usePOStore()
 
 const statusText = (value) => {
-  if ([0, '0', 'Draft', 'draft'].includes(value)) return 'Draft'
   if ([1, '1', 'Open', 'open'].includes(value)) return 'Open'
-  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Closed'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Close'
   if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
   return value || 'Open'
 }
 
-const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value) ? 'Approved' : (value || 'Pending')
+const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value) ? 'Approved' : 'Pending'
+const paymentModeText = (value) => {
+  if ([1, '1', 'Cash', 'cash'].includes(value)) return 'Cash'
+  if ([2, '2', 'Cheque', 'cheque', 'Check', 'check'].includes(value)) return 'Cheque'
+  return value || 'N/A'
+}
+const currencyText = (value) => {
+  if ([1, '1', 'BD', 'bd', 'BDT', 'bdt'].includes(value)) return 'BD'
+  if ([2, '2', 'USD', 'usd'].includes(value)) return 'USD'
+  return value || 'N/A'
+}
 const amount = (row = {}) => Number(row.quantity || 0) * Number(row.rate || row.unitPrice || row.unit_price || 0)
 
 const config = {
@@ -36,8 +45,8 @@ const config = {
     { label: 'PO Date', keys: ['date', 'orderDate', 'OrderDate'], type: 'date' },
     { label: 'Supplier', keys: ['supplierName', 'SupplierName', 'supplier_name', 'partyName', 'PartyName', 'invSupplierId'] },
     { label: 'Delivery Date', keys: ['delivery_date', 'deliveryDate', 'DeliveryDate'], type: 'date' },
-    { label: 'Payment Mode', keys: ['paymentMode', 'payment_mode', 'PaymentMode'] },
-    { label: 'Currency', keys: ['currency', 'currencyName', 'CurrencyName', 'currencyId'] },
+    { label: 'Mode Of Payment', keys: ['paymentMode', 'payment_mode', 'PaymentMode'], map: paymentModeText },
+    { label: 'Currency', keys: ['currency', 'currencyName', 'CurrencyName', 'currencyId'], map: currencyText },
     { label: 'Status', keys: ['status', 'Status'], map: statusText, class: 'font-bold' },
     { label: 'Approval', keys: ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus'], map: approvalText },
     { label: 'Total Price', keys: ['totalPrice', 'total_price', 'TotalPrice'], type: 'number', digits: 2 },

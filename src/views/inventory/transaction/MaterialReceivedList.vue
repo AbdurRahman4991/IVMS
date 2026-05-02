@@ -56,9 +56,8 @@
 
         <el-form-item label="Status" class="!mb-1">
           <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-28">
-            <el-option label="Pending" :value="0" />
-            <el-option label="Received" :value="1" />
-            <el-option label="Cancelled" :value="2" />
+            <el-option label="Open" :value="1" />
+            <el-option label="Close" :value="2" />
           </el-select>
         </el-form-item>
 
@@ -162,7 +161,7 @@
                     @click="$router.push(`/material-received-view/${getRowId(row)}`)" 
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit MRR" placement="top">
+                <el-tooltip content="Edit MRR" placement="top" v-if="!isApproved(row)">
                   <el-button 
                     v-can:edit="'materialReceiveReportTSMI'"
                     size="small" 
@@ -280,47 +279,65 @@ const handlePageSizeChange = (size) => {
   handlePageChange(1)
 }
 
-const getRowId = (row = {}) => row.id || row.mrr_id || row.mrrId || row.inv_mrr_id || row.invMrrId || null
+const getRowId = (row = {}) => row.id || row.Id || row.mrr_id || row.mrrId || row.MrrId || row.inv_mrr_id || row.invMrrId || row.InvMrrId || null
 
-const getMrrNo = (row = {}) => row.mrr_no || row.mrrNo || row.ref_no || row.refNo || 'Pending'
+const getMrrNo = (row = {}) => row.mrr_no || row.mrrNo || row.MrrNo || row.ref_no || row.refNo || row.RefNo || row.mrrNumber || row.MrrNumber || 'Pending'
 
-const getDate = (row = {}) => row.date || row.mrr_date || row.mrrDate || row.received_date || row.receivedDate || ''
+const getDate = (row = {}) => row.date || row.Date || row.mrr_date || row.mrrDate || row.MrrDate || row.received_date || row.receivedDate || row.ReceivedDate || ''
 
 const getSupplierName = (row = {}) => {
-  return row.supplier_name || row.supplierName || row.supplier?.name || row.vendor_name || row.vendorName || 'N/A'
+  return row.supplier_name
+    || row.supplierName
+    || row.SupplierName
+    || row.supplier?.name
+    || row.Supplier?.Name
+    || row.vendor_name
+    || row.vendorName
+    || row.VendorName
+    || 'N/A'
 }
 
 const getItemsCount = (row = {}) => {
   if (row.items_count != null) return row.items_count
   if (row.itemsCount != null) return row.itemsCount
+  if (row.ItemsCount != null) return row.ItemsCount
   if (Array.isArray(row.items)) return row.items.length
+  if (Array.isArray(row.Items)) return row.Items.length
   if (Array.isArray(row.mrr_items)) return row.mrr_items.length
+  if (Array.isArray(row.MrrItems)) return row.MrrItems.length
+  if (Array.isArray(row.details)) return row.details.length
+  if (Array.isArray(row.Details)) return row.Details.length
   return 0
 }
 
 const getStatusValue = (row = {}) => {
-  const v = row.status ?? row.mrr_status ?? row.mrrStatus ?? row.receipt_status ?? row.receiptStatus
+  const v = row.status ?? row.Status ?? row.mrr_status ?? row.mrrStatus ?? row.MrrStatus ?? row.receipt_status ?? row.receiptStatus ?? row.ReceiptStatus
   if (v === '' || v === undefined) return null
   return v
 }
 
 const getApprovalValue = (row = {}) => {
-  const v = row.approval_status ?? row.approvalStatus ?? row.is_approved ?? row.isApproved ?? row.approved
+  const v = row.approval_status ?? row.approvalStatus ?? row.ApprovalStatus ?? row.is_approved ?? row.isApproved ?? row.IsApproved ?? row.approved ?? row.Approved
   if (v === '' || v === undefined) return null
   return v
 }
 
+const isApproved = (row = {}) => {
+  const status = getApprovalValue(row)
+  return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
+}
+
 const getStatusText = (status) => {
   if (status === 0 || status === '0' || status === 'Pending') return 'Pending'
-  if (status === 1 || status === '1' || status === 'Received' || status === 'Open') return 'Received'
-  if (status === 2 || status === '2' || status === 'Cancelled') return 'Cancelled'
+  if (status === 1 || status === '1' || status === 'Open' || status === 'Received') return 'Open'
+  if (status === 2 || status === '2' || status === 'Close' || status === 'Closed' || status === 'Cancelled') return 'Close'
   return status == null ? 'Pending' : String(status)
 }
 
 const getStatusClass = (status) => {
-  if (status === 0 || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === 'Received' || status === 'Open') return 'bg-green-100 text-green-700 border border-green-200'
-  if (status === 2 || status === 'Cancelled') return 'bg-red-50 text-red-500 border border-red-100'
+  if (status === 0 || status === '0' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === 'Open' || status === 'Received') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || status === 'Close' || status === 'Closed' || status === 'Cancelled') return 'bg-gray-100 text-gray-600 border border-gray-200'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 
@@ -332,9 +349,9 @@ const getApprovalText = (status) => {
 }
 
 const getApprovalClass = (status) => {
-  if (status === 0 || status === false || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === true || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
-  if (status === 2 || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
+  if (status === 0 || status === '0' || status === false || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === true || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 

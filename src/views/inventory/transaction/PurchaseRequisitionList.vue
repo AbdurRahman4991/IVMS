@@ -169,7 +169,7 @@
                     @click="$router.push(`/purchase-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Requisition" placement="top">
+                <el-tooltip content="Edit Requisition" placement="top" v-if="!isApproved(row)">
                   <el-button
                     v-can:edit="'purchaseRequisitionTSMI'"
                     size="small"
@@ -279,16 +279,16 @@ const getReqStatusClass = (status) => {
 }
 
 const getApprovalClass = (status) => {
-  if (status === 0 || status === false || status === 'Pending') return 'bg-orange-100 text-orange-600'
-  if (status === 1 || status === true || status === 'Approved') return 'bg-green-100 text-green-600'
-  if (status === 2 || status === 'Rejected') return 'bg-red-100 text-red-600'
+  if (status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'bg-orange-100 text-orange-600'
+  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'bg-green-100 text-green-600'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'bg-red-100 text-red-600'
   return 'bg-blue-100 text-blue-600'
 }
 
 const getApprovalText = (status) => {
-  if (status === 0 || status === false || status === 'Pending') return 'Pending'
-  if (status === 1 || status === true || status === 'Approved') return 'Approved'
-  if (status === 2 || status === 'Rejected') return 'Rejected'
+  if (status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'Pending'
+  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'Approved'
+  if (status === 2 || status === '2' || status === 'Rejected') return 'Rejected'
   return 'N/A'
 }
 
@@ -311,8 +311,13 @@ const getRefNo = (row = {}) => row.refNo || row.RefNo || row.ref_no || row.prNo 
 const getReqDate = (row = {}) => row.requisitionDate || row.requisition_date || row.date || ''
 const getDepartmentName = (row = {}) => row.departmentName || row.department_name || row.department?.name || 'N/A'
 const getStatusValue = (row = {}) => row.status ?? row.prStatus ?? row.pr_status ?? null
-const getApprovalValue = (row = {}) => row.approvalStatus ?? row.approval_status ?? row.isApproved ?? row.is_approved ?? null
+const getApprovalValue = (row = {}) => row.approvalStatus ?? row.ApprovalStatus ?? row.approval_status ?? row.isApproved ?? row.IsApproved ?? row.is_approved ?? row.approved ?? row.Approved ?? null
 const getRemarks = (row = {}) => row.remarks || row.remarks100 || row.remark || 'N/A'
+
+const isApproved = (row = {}) => {
+  const status = getApprovalValue(row)
+  return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
+}
 
 const handlePageChange = (page) => store.fetchPRs(page)
 const handlePageSizeChange = (size) => {

@@ -280,7 +280,7 @@ const getStoreRequisitionNo = (row = {}) => {
 const getRemarks = (row = {}) => firstValue(row, ['remarks', 'Remarks'], '---')
 const getCloseReason = (row = {}) => firstValue(row, ['closeReason', 'CloseReason', 'close_reason'], '---')
 const getStatusValue = (row = {}) => firstValue(row, ['status', 'Status'], null)
-const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval'], null)
+const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval', 'approvalStatus', 'ApprovalStatus', 'approval_status', 'approved', 'Approved'], null)
 
 const getItemsCount = (row = {}) => {
   if (row.items_count != null) return row.items_count
