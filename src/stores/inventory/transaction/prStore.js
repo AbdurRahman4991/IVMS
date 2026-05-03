@@ -56,7 +56,17 @@ const normalizeValidationErrors = (backendErrors) => {
   if (!backendErrors || typeof backendErrors !== 'object') return {}
 
   return Object.entries(backendErrors).reduce((acc, [key, value]) => {
-    acc[key] = Array.isArray(value) ? value : [value]
+    const normalizedKey = String(key)
+      .replace(/\[(\d+)\]/g, '.$1')
+      .split('.')
+      .filter((part, index) => {
+        const lower = part.toLowerCase()
+        return !(index === 0 && ['createdto', 'patchdto', 'dto', 'request'].includes(lower))
+      })
+      .map((part) => part ? part.charAt(0).toLowerCase() + part.slice(1) : part)
+      .join('.')
+
+    acc[normalizedKey] = Array.isArray(value) ? value : [value]
     return acc
   }, {})
 }
@@ -304,8 +314,9 @@ export const usePRStore = defineStore('prStore', {
       this.clearErrors()
       try {
         let res
-        if (payload.id) {
-          res = await api.patch(`inv-purchase-requisitions/${payload.id}`, { patchDto: payload })
+        const recordId = payload.id || payload.Id
+        if (recordId) {
+          res = await api.patch(`inv-purchase-requisitions/${recordId}`, { patchDto: payload })
           toastr.success('PR updated successfully')
         } else {
           res = await api.post('inv-purchase-requisitions', payload)
@@ -313,10 +324,14 @@ export const usePRStore = defineStore('prStore', {
         }
         return res.data.data
       } catch (err) {
+        const apiErrors = err.response?.data?.errors
         this.errors = normalizeValidationErrors(
           err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
         )
-        this.error = err.response?.data?.message || 'Failed to save PR'
+        this.error = [
+          err.response?.data?.message || 'Failed to save PR',
+          ...(Array.isArray(apiErrors) ? apiErrors : []),
+        ].filter(Boolean).join(' ')
         toastr.error(this.error)
         throw err
       } finally {

@@ -115,13 +115,13 @@
         </el-form-item>
       </el-form>
     </div>
-
     <div v-loading="store.loading" class="list-loading-wrap max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-1">
           <tr>
             <th class="th w-[50px] text-center">SL</th>
             <th class="th w-[130px]">MRR Number</th>
+            <th class="th w-[110px]">Challan No</th>
             <th class="th w-[100px]">Date</th>
             <th class="th min-w-[200px]">Supplier</th>
             <th class="th w-[100px] text-center">Items</th>
@@ -134,6 +134,7 @@
           <tr v-for="(row, index) in store.mrrs" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
             <td class="td text-center">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</td>
             <td class="td font-bold">{{ getMrrNo(row) }}</td>
+            <td class="td">{{ getChallanNo(row) }}</td>
             <td class="td">{{ formatDate(getDate(row)) }}</td>
             <td class="td font-semibold italic">{{ getSupplierName(row) }}</td>
             <td class="td text-center">
@@ -182,8 +183,11 @@
               </div>
             </td>
           </tr>
-          <tr v-if="!store.loading && store.mrrs.length === 0">
-            <td colspan="8" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
+          <tr v-if="!store.loading && store.error">
+            <td colspan="9" class="td text-center text-red-500 py-10 bg-red-50">{{ store.error }}</td>
+          </tr>
+          <tr v-else-if="!store.loading && store.mrrs.length === 0">
+            <td colspan="9" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
@@ -279,16 +283,20 @@ const handlePageSizeChange = (size) => {
   handlePageChange(1)
 }
 
-const getRowId = (row = {}) => row.id || row.Id || row.mrr_id || row.mrrId || row.MrrId || row.inv_mrr_id || row.invMrrId || row.InvMrrId || null
+const getRowId = (row = {}) => row.id || row.Id || row.mrr_id || row.mrrId || row.MrrId || row.inv_mrr_id || row.invMrrid || row.invMrrId || row.InvMrrId || null
 
-const getMrrNo = (row = {}) => row.mrr_no || row.mrrNo || row.MrrNo || row.ref_no || row.refNo || row.RefNo || row.mrrNumber || row.MrrNumber || 'Pending'
+const getMrrNo = (row = {}) => row.refNo || row.RefNo || row.mrr_no || row.mrrNo || row.MrrNo || row.MRRNo || row.ref_no || row.transNo || row.TransNo || row.mrrNumber || row.MrrNumber || 'Pending'
 
-const getDate = (row = {}) => row.date || row.Date || row.mrr_date || row.mrrDate || row.MrrDate || row.received_date || row.receivedDate || row.ReceivedDate || ''
+const getChallanNo = (row = {}) => row.challanNo || row.ChallanNo || row.challan_no || row.ChallanNO || 'N/A'
+
+const getDate = (row = {}) => row.date || row.Date || row.mrr_date || row.mrrDate || row.MrrDate || row.transDate || row.TransDate || row.received_date || row.receivedDate || row.ReceivedDate || ''
 
 const getSupplierName = (row = {}) => {
   return row.supplier_name
     || row.supplierName
     || row.SupplierName
+    || row.partyName
+    || row.PartyName
     || row.supplier?.name
     || row.Supplier?.Name
     || row.vendor_name
@@ -298,6 +306,8 @@ const getSupplierName = (row = {}) => {
 }
 
 const getItemsCount = (row = {}) => {
+  if (row.totalItems != null) return row.totalItems
+  if (row.TotalItems != null) return row.TotalItems
   if (row.items_count != null) return row.items_count
   if (row.itemsCount != null) return row.itemsCount
   if (row.ItemsCount != null) return row.ItemsCount
@@ -311,7 +321,7 @@ const getItemsCount = (row = {}) => {
 }
 
 const getStatusValue = (row = {}) => {
-  const v = row.status ?? row.Status ?? row.mrr_status ?? row.mrrStatus ?? row.MrrStatus ?? row.receipt_status ?? row.receiptStatus ?? row.ReceiptStatus
+  const v = row.mrrStatusTitle ?? row.MrrStatusTitle ?? row.statusTitle ?? row.StatusTitle ?? row.status ?? row.Status ?? row.mrr_status ?? row.mrrStatus ?? row.MrrStatus ?? row.mrrstatusId ?? row.MrrstatusId ?? row.MrrStatusId ?? row.receipt_status ?? row.receiptStatus ?? row.ReceiptStatus
   if (v === '' || v === undefined) return null
   return v
 }
