@@ -40,29 +40,70 @@ const buildFilterParams = (filters = {}) => {
 // Data extraction helpers (Gold Standard)
 const extractData = (res) => {
   const root = res?.data || {}
-  return root?.data || root?.Data || root
+  return root?.data || root?.Data || root?.result || root?.Result || root
+}
+
+const isRecordList = (value) => {
+  if (!Array.isArray(value)) return false
+  if (value.length === 0) return true
+  return value.some((item) => item && typeof item === 'object' && !Array.isArray(item))
+}
+
+const findRecordList = (source, depth = 0) => {
+  if (!source || depth > 4) return null
+  if (isRecordList(source)) return source
+  if (typeof source !== 'object') return null
+
+  for (const value of Object.values(source)) {
+    if (isRecordList(value)) return value
+  }
+
+  for (const value of Object.values(source)) {
+    const nested = findRecordList(value, depth + 1)
+    if (nested) return nested
+  }
+
+  return null
 }
 
 const extractListItems = (res) => {
+  const directItems = res?.data?.data?.items
+  if (Array.isArray(directItems)) return directItems
+
+  const root = res?.data || {}
   const data = extractData(res)
+  const nested = data?.data?.data || data?.Data?.Data || data?.result?.result || data?.Result?.Result || data
+  const sources = [nested, data, root]
+  const listKeys = [
+    'items',
+  ]
+
+  for (const source of sources) {
+    if (Array.isArray(source)) return source
+    const key = listKeys.find((itemKey) => Array.isArray(source?.[itemKey]))
+    if (key) return source[key]
+  }
+
+  const recursiveList = findRecordList(root)
+  if (recursiveList) return recursiveList
   if (Array.isArray(data)) return data
-  if (Array.isArray(data?.items)) return data.items
-  if (Array.isArray(data?.Items)) return data.Items
-  if (Array.isArray(data?.records)) return data.records
-  if (Array.isArray(data?.Records)) return data.Records
-  if (Array.isArray(data?.data)) return data.data
-  if (Array.isArray(data?.Data)) return data.Data
   return []
 }
 
 const extractPagination = (res, fallback = {}) => {
+  const root = res?.data || {}
   const data = extractData(res)
-  const pagination = data?.pagination || data?.Pagination || data
+  const nested = res?.data?.data || data?.data || data?.Data || data?.result || data?.Result || data
+  const pagination = nested?.pagination || nested?.Pagination || data?.pagination || data?.Pagination || nested || data || root
   const currentPage = pagination?.pageNumber
     ?? pagination?.PageNumber
     ?? pagination?.currentPage
     ?? pagination?.CurrentPage
     ?? pagination?.current_page
+    ?? data?.pageNumber
+    ?? data?.PageNumber
+    ?? root?.pageNumber
+    ?? root?.PageNumber
     ?? fallback.current_page
     ?? 1
   const pageSize = pagination?.pageSize
@@ -70,12 +111,22 @@ const extractPagination = (res, fallback = {}) => {
     ?? pagination?.perPage
     ?? pagination?.PerPage
     ?? pagination?.per_page
+    ?? data?.pageSize
+    ?? data?.PageSize
+    ?? root?.pageSize
+    ?? root?.PageSize
     ?? fallback.per_page
     ?? 10
   const total = pagination?.totalCount
     ?? pagination?.TotalCount
     ?? pagination?.total
     ?? pagination?.Total
+    ?? pagination?.recordsTotal
+    ?? pagination?.RecordsTotal
+    ?? data?.totalCount
+    ?? data?.TotalCount
+    ?? root?.totalCount
+    ?? root?.TotalCount
     ?? fallback.total
     ?? 0
   const totalPages = pagination?.totalPages
@@ -83,6 +134,10 @@ const extractPagination = (res, fallback = {}) => {
     ?? pagination?.lastPage
     ?? pagination?.LastPage
     ?? pagination?.last_page
+    ?? data?.totalPages
+    ?? data?.TotalPages
+    ?? root?.totalPages
+    ?? root?.TotalPages
     ?? Math.max(1, Math.ceil(Number(total || 0) / Number(pageSize || 10)))
 
   return {
@@ -90,6 +145,26 @@ const extractPagination = (res, fallback = {}) => {
     last_page: Number(totalPages) || 1,
     per_page: Number(pageSize) || 10,
     total: Number(total) || 0,
+  }
+}
+
+const normalizeListResponse = (res, fallback = {}) => {
+  const data = res?.data?.data || {}
+  const items = Array.isArray(data.items) ? data.items : extractListItems(res)
+  const pageSize = data.pageSize ?? data.PageSize ?? fallback.per_page ?? 10
+  const total = data.totalCount ?? data.TotalCount ?? items.length
+  const totalPages = data.totalPages
+    ?? data.TotalPages
+    ?? Math.max(1, Math.ceil(Number(total || 0) / Number(pageSize || 10)))
+
+  return {
+    items,
+    pagination: {
+      current_page: Number(data.pageNumber ?? data.PageNumber ?? fallback.current_page ?? 1) || 1,
+      last_page: Number(totalPages) || 1,
+      per_page: Number(pageSize) || 100,
+      total: Number(total) || 0,
+    },
   }
 }
 
@@ -182,17 +257,19 @@ export const useMRRStore = defineStore('mrrStore', {
       this.loading = true
       this.clearErrors()
       try {
+        const filterParams = buildFilterParams(this.filters)
         const params = {
           PageNumber: page,
           PageSize: this.pagination.per_page,
-          ...buildFilterParams(this.filters),
+          ...filterParams,
         }
         const res = await api.get(ENDPOINT, { params })
-        this.mrrs = extractListItems(res)
-        this.pagination = extractPagination(res, {
+        const normalized = normalizeListResponse(res, {
           ...this.pagination,
           current_page: page,
         })
+        this.mrrs = normalized.items
+        this.pagination = normalized.pagination
       } catch (err) {
         console.error('Fetch MRRs failed:', err)
         this.error = err.response?.data?.message || err.response?.data?.Message || 'Failed to fetch MRRs'
