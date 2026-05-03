@@ -443,7 +443,7 @@ const activeTab = ref('general')
 /** fallback lists (store না থাকলে এগুলো চলবে) */
 const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
 const grades = ['A', 'B', 'C']
-const origins = ['Bangladesh', 'China', 'India', 'Japan']
+const origins = []
 
 const form = reactive({
   id: null,
@@ -603,7 +603,7 @@ async function openModal(item = null) {
 
     form.size = detail.size ?? detail.size_id ?? null
     form.grade = detail.grade ?? detail.grade_id ?? null
-    form.origin = detail.origin ?? detail.origin_id ?? null
+    form.origin = null
     form.barcode = detail.barcode ?? ''
 
     form.active = statusToActive(detail.status)
@@ -639,6 +639,7 @@ async function saveItem() {
   try {
     const payload = {
       ...form,
+      origin: null,
       status: activeToStatus(form.active), // backend expects 1/0
     }
 
@@ -691,7 +692,6 @@ onMounted(async () => {
   await store.fetchTypeStyles?.()
   await store.fetchSizes?.()
   await store.fetchGrades?.()
-  await store.fetchOrigins?.()
   await store.fetchModels?.()
 })
 

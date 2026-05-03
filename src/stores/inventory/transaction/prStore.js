@@ -316,7 +316,7 @@ export const usePRStore = defineStore('prStore', {
         let res
         const recordId = payload.id || payload.Id
         if (recordId) {
-          res = await api.patch(`inv-purchase-requisitions/${recordId}`, { patchDto: payload })
+          res = await api.patch(`inv-purchase-requisitions/${recordId}`, payload)
           toastr.success('PR updated successfully')
         } else {
           res = await api.post('inv-purchase-requisitions', payload)

@@ -486,7 +486,7 @@ const brandOptions = computed(() => brandStore.brands || [])
 const modelOptions = computed(() => modelStore.models || [])
 const sizeOptions = computed(() => sizeStore.sizes || [])
 const gradeOptions = computed(() => gradeStore.grades || [])
-const originOptions = computed(() => originStore.origins || [])
+const originOptions = computed(() => [])
 
 const getOptionId = (item = {}) => item.id ?? item.Id
 
@@ -820,6 +820,7 @@ async function saveItem() {
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
   ensureBarcode()
+  form.origin_id = null
 
   saving.value = true
   try {
@@ -850,7 +851,6 @@ onMounted(async () => {
     modelStore.fetchModels(),
     sizeStore.fetchSizes(),
     gradeStore.fetchGrades(),
-    originStore.fetchOrigins(),
   ])
 })
 

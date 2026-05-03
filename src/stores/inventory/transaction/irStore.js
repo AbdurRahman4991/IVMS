@@ -274,7 +274,7 @@ export const useIRStore = defineStore('irStore', {
       try {
         let res
         if (payload.id) {
-          res = await api.patch(`inv-issues/${payload.id}`, { patchDto: payload })
+          res = await api.patch(`inv-issues/${payload.id}`, payload)
           toastr.success('Issue updated successfully')
         } else {
           res = await api.post('inv-issues', payload)

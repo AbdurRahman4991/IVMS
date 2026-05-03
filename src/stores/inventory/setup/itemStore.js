@@ -4,6 +4,18 @@ import toastr from "toastr";
 
 const ENDPOINT = "inv-items";
 
+const LOOKUP_ENDPOINTS = {
+    categories: "item-categories",
+    groups: "inv-item-groups",
+    units: "inv-units",
+    brands: "inv-item-brands",
+    typeStyles: "inv-item-styles",
+    sizes: "inv-item-sizes",
+    grades: "inv-item-grades",
+    origins: "invitemorigins",
+    models: "inv-item-models",
+};
+
 const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
@@ -29,23 +41,45 @@ const buildFilterParams = (filters = {}) => {
     return params;
 };
 
+const toNullableNumber = (value) => {
+    if (value === "" || value === null || value === undefined) return null;
+
+    const numberValue = Number(value);
+    return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : null;
+};
+
+const normalizeStatus = (status) => {
+    if (typeof status === "boolean") return status;
+    return String(status ?? "1") === "1" || String(status).toLowerCase() === "true";
+};
+
+const cleanString = (value) => {
+    if (value === null || value === undefined) return null;
+    const stringValue = String(value).trim();
+    return stringValue || null;
+};
+
 const cleanPayload = (payload = {}) => {
-    const preparedPayload = {
-        ...payload,
-        status: payload.status ?? (payload.active === true ? "1" : payload.active === false ? "0" : undefined),
+    return {
+        name: cleanString(payload.name ?? payload.Name) ?? "",
+        code: cleanString(payload.code ?? payload.Code),
+        invItemCategoryId: toNullableNumber(payload.invItemCategoryId ?? payload.InvItemCategoryId ?? payload.category_id ?? payload.categoryId ?? payload.CategoryId),
+        invItemGroupId: toNullableNumber(payload.invItemGroupId ?? payload.InvItemGroupId ?? payload.group_id ?? payload.groupId ?? payload.GroupId),
+        invUnitId: toNullableNumber(payload.invUnitId ?? payload.InvUnitId ?? payload.unit_id ?? payload.unitId ?? payload.UnitId),
+        brandId: toNullableNumber(payload.brandId ?? payload.BrandId ?? payload.brand_id ?? payload.itemBrandId ?? payload.ItemBrandId),
+        itemColorId: toNullableNumber(payload.itemColorId ?? payload.ItemColorId ?? payload.color_id ?? payload.colorId),
+        itemStyleId: toNullableNumber(payload.itemStyleId ?? payload.ItemStyleId ?? payload.style_id ?? payload.styleId ?? payload.type_style),
+        itemModelId: toNullableNumber(payload.itemModelId ?? payload.ItemModelId ?? payload.model_id ?? payload.modelId ?? payload.model),
+        itemSizeId: toNullableNumber(payload.itemSizeId ?? payload.ItemSizeId ?? payload.size_id ?? payload.sizeId ?? payload.size),
+        itemGradeId: toNullableNumber(payload.itemGradeId ?? payload.ItemGradeId ?? payload.grade_id ?? payload.gradeId ?? payload.grade),
+        originId: null,
+        description: cleanString(payload.description ?? payload.Description),
+        specification: cleanString(payload.specification ?? payload.Specification),
+        barcode: cleanString(payload.barcode ?? payload.Barcode),
+        salesPrice: payload.salesPrice ?? payload.SalesPrice ?? null,
+        status: normalizeStatus(payload.status ?? payload.Status ?? payload.active),
+        isServiceItem: payload.isServiceItem ?? payload.IsServiceItem ?? payload.is_service_item ?? false,
     };
-    const data = {};
-
-    Object.entries(preparedPayload).forEach(([key, value]) => {
-        const isEmptyString = typeof value === "string" && value.trim() === "";
-        const isNullish = value === null || value === undefined;
-
-        if (!isEmptyString && !isNullish && key !== "active") {
-            data[key] = value;
-        }
-    });
-
-    return data;
 };
 
 const extractItems = (response) => {
@@ -74,10 +108,7 @@ const extractPagination = (response, fallbackPerPage = 100) => {
     };
 };
 
-const normalizeStatus = (status) => {
-    if (typeof status === "boolean") return status ? "1" : "0";
-    return String(status ?? "1") === "1" || String(status).toLowerCase() === "true" ? "1" : "0";
-};
+const normalizeStatusLabel = (status) => normalizeStatus(status) ? "1" : "0";
 
 const normalizeBoolean = (value) => value === true || String(value).toLowerCase() === "true" || String(value) === "1";
 
@@ -86,16 +117,16 @@ const normalizeItem = (item = {}) => ({
     id: item.id ?? item.Id ?? null,
     code: item.code ?? item.Code ?? item.custom_code ?? item.customCode ?? "",
     name: item.name ?? item.Name ?? item.item_name ?? item.itemName ?? item.ItemName ?? "",
-    category_id: item.category_id ?? item.categoryId ?? item.CategoryId ?? null,
-    group_id: item.group_id ?? item.groupId ?? item.GroupId ?? null,
-    unit_id: item.unit_id ?? item.unitId ?? item.UnitId ?? null,
-    brand_id: item.brand_id ?? item.brandId ?? item.BrandId ?? null,
-    color_id: item.color_id ?? item.colorId ?? item.ColorId ?? null,
-    style_id: item.style_id ?? item.styleId ?? item.StyleId ?? item.type_style ?? null,
-    model_id: item.model_id ?? item.modelId ?? item.ModelId ?? null,
-    size_id: item.size_id ?? item.sizeId ?? item.SizeId ?? null,
-    grade_id: item.grade_id ?? item.gradeId ?? item.GradeId ?? null,
-    origin_id: item.origin_id ?? item.originId ?? item.OriginId ?? null,
+    category_id: toNullableNumber(item.category_id ?? item.categoryId ?? item.CategoryId ?? item.invItemCategoryId ?? item.InvItemCategoryId),
+    group_id: toNullableNumber(item.group_id ?? item.groupId ?? item.GroupId ?? item.invItemGroupId ?? item.InvItemGroupId),
+    unit_id: toNullableNumber(item.unit_id ?? item.unitId ?? item.UnitId ?? item.invUnitId ?? item.InvUnitId),
+    brand_id: toNullableNumber(item.brand_id ?? item.brandId ?? item.BrandId ?? item.itemBrandId ?? item.ItemBrandId),
+    color_id: toNullableNumber(item.color_id ?? item.colorId ?? item.ColorId ?? item.itemColorId ?? item.ItemColorId),
+    style_id: toNullableNumber(item.style_id ?? item.styleId ?? item.StyleId ?? item.itemStyleId ?? item.ItemStyleId ?? item.type_style),
+    model_id: toNullableNumber(item.model_id ?? item.modelId ?? item.ModelId ?? item.itemModelId ?? item.ItemModelId),
+    size_id: toNullableNumber(item.size_id ?? item.sizeId ?? item.SizeId ?? item.itemSizeId ?? item.ItemSizeId),
+    grade_id: toNullableNumber(item.grade_id ?? item.gradeId ?? item.GradeId ?? item.itemGradeId ?? item.ItemGradeId),
+    origin_id: null,
     category_name: item.category_name ?? item.categoryName ?? item.CategoryName ?? item.category?.name ?? "",
     group_name: item.group_name ?? item.groupName ?? item.GroupName ?? item.group?.name ?? "",
     unit_name: item.unit_name ?? item.unitName ?? item.UnitName ?? item.unit?.name ?? "",
@@ -107,12 +138,46 @@ const normalizeItem = (item = {}) => ({
     grade_name: item.grade_name ?? item.gradeName ?? item.GradeName ?? item.grade?.name ?? "",
     origin_name: item.origin_name ?? item.originName ?? item.OriginName ?? item.origin?.name ?? "",
     barcode: item.barcode ?? item.Barcode ?? "",
-    specification: item.specification ?? item.Specification ?? "",
-    status: normalizeStatus(item.status ?? item.active ?? item.isActive),
+    specification: item.specification ?? item.Specification ?? item.itemSpecification ?? item.ItemSpecification ?? "",
+    description: item.description ?? item.Description ?? "",
+    status: normalizeStatusLabel(item.status ?? item.Status ?? item.active ?? item.isActive),
     is_service_item: normalizeBoolean(item.is_service_item ?? item.isServiceItem ?? item.IsServiceItem),
 });
 
+const normalizeLookup = (item = {}, type = "") => ({
+    ...item,
+    id: item.id ?? item.Id ?? null,
+    name:
+        item.name ??
+        item.Name ??
+        item.groupName ??
+        item.GroupName ??
+        item.brandName ??
+        item.BrandName ??
+        item.styleName ??
+        item.StyleName ??
+        item.sizeName ??
+        item.SizeName ??
+        item.gradeName ??
+        item.GradeName ??
+        item.modelName ??
+        item.ModelName ??
+        item.originName ??
+        item.OriginName ??
+        item.shortName ??
+        item.ShortName ??
+        `${type} #${item.id ?? item.Id ?? ""}`,
+});
+
 const extractEntity = (response) => normalizeItem(response?.data?.data || response?.data?.Data || response?.data || response);
+
+const extractErrors = (err) => (
+    err.response?.data?.validationErrors ||
+    err.response?.data?.ValidationErrors ||
+    err.response?.data?.errors ||
+    err.response?.data?.Errors ||
+    {}
+);
 
 export const useItemStore = defineStore("item", {
     state: () => ({
@@ -121,6 +186,15 @@ export const useItemStore = defineStore("item", {
         submitting: false,
         error: null,
         errors: {},
+        categories: [],
+        groups: [],
+        units: [],
+        brands: [],
+        typeStyles: [],
+        sizes: [],
+        grades: [],
+        origins: [],
+        models: [],
         pagination: {
             current_page: 1,
             last_page: 1,
@@ -194,7 +268,7 @@ export const useItemStore = defineStore("item", {
                 toastr.success("Item created successfully");
                 return newItem;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
+                this.errors = extractErrors(err);
                 this.error = err.response?.data?.message || "Failed to create Item";
                 toastr.error(this.error);
                 throw err;
@@ -219,7 +293,7 @@ export const useItemStore = defineStore("item", {
                 toastr.success("Item updated successfully");
                 return updatedItem;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
+                this.errors = extractErrors(err);
                 this.error = err.response?.data?.message || "Update failed";
                 toastr.error(this.error);
                 throw err;
@@ -248,6 +322,53 @@ export const useItemStore = defineStore("item", {
 
         resetFilters() {
             this.filters = getDefaultFilters();
+        },
+
+        async fetchLookup(key, endpoint) {
+            const res = await api.get(endpoint, {
+                params: {
+                    PageNumber: 1,
+                    PageSize: 1000,
+                },
+            });
+            this[key] = extractItems(res).map((item) => normalizeLookup(item, key));
+            return this[key];
+        },
+
+        fetchCategories() {
+            return this.fetchLookup("categories", LOOKUP_ENDPOINTS.categories);
+        },
+
+        fetchGroups() {
+            return this.fetchLookup("groups", LOOKUP_ENDPOINTS.groups);
+        },
+
+        fetchUnits() {
+            return this.fetchLookup("units", LOOKUP_ENDPOINTS.units);
+        },
+
+        fetchBrands() {
+            return this.fetchLookup("brands", LOOKUP_ENDPOINTS.brands);
+        },
+
+        fetchTypeStyles() {
+            return this.fetchLookup("typeStyles", LOOKUP_ENDPOINTS.typeStyles);
+        },
+
+        fetchSizes() {
+            return this.fetchLookup("sizes", LOOKUP_ENDPOINTS.sizes);
+        },
+
+        fetchGrades() {
+            return this.fetchLookup("grades", LOOKUP_ENDPOINTS.grades);
+        },
+
+        fetchOrigins() {
+            return this.fetchLookup("origins", LOOKUP_ENDPOINTS.origins);
+        },
+
+        fetchModels() {
+            return this.fetchLookup("models", LOOKUP_ENDPOINTS.models);
         },
     },
 });

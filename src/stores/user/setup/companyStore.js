@@ -2,13 +2,35 @@ import { defineStore } from 'pinia'
 import api from '../../../plugins/axios' // তোমার axios instance (baseURL, headers সহ)
 import toastr from 'toastr'
 
+function toNullableNumber(value) {
+  if (value === '' || value === null || value === undefined) return null
+
+  const numberValue = Number(value)
+  return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : null
+}
+
 const normalizeCompany = (company = {}) => ({
   ...company,
   id: company.id ?? company.companyId ?? company.cId ?? null,
   name: company.name ?? company.companyName ?? '',
+  cmnGroupId: toNullableNumber(company.cmnGroupId ?? company.CmnGroupId ?? company.groupId ?? company.GroupId),
   contactNo: company.contactNo ?? company.phone ?? company.ContactNo ?? company.Phone ?? '',
   phone: company.phone ?? company.contactNo ?? company.Phone ?? company.ContactNo ?? '',
 })
+
+function buildCompanyPayload(payload = {}) {
+  return {
+    name: payload.name ?? '',
+    address: payload.address ?? null,
+    cmnGroupId: toNullableNumber(payload.cmnGroupId ?? payload.CmnGroupId ?? payload.groupId ?? payload.GroupId),
+    factoryAddress: payload.factoryAddress ?? null,
+    contactNo: payload.contactNo ?? payload.phone ?? null,
+    email: payload.email ?? null,
+    web: payload.web ?? null,
+    remarks: payload.remarks ?? null,
+    prefix: payload.prefix ?? null,
+  }
+}
 
 const defaultFilters = () => ({
   SearchTerm: '',
@@ -78,7 +100,7 @@ export const useCompanyStore = defineStore('company', {
 
 async addCompany(payload) {
   try {
-    const res = await api.post('cmn-companies', payload) // ✅ FIXED
+    const res = await api.post('cmn-companies', buildCompanyPayload(payload)) // ✅ FIXED
 
     const newCompany = normalizeCompany(res.data.data)
     this.companies.unshift(newCompany)
@@ -95,7 +117,7 @@ async addCompany(payload) {
     async updateCompany(payload) {
      console.log("Update payload:", payload)
       try {
-        const res = await api.patch(`cmn-companies/${payload.id}`, payload)
+        const res = await api.patch(`cmn-companies/${payload.id}`, buildCompanyPayload(payload))
 
         const updatedCompany = normalizeCompany(res.data.data)
 
@@ -108,6 +130,7 @@ async addCompany(payload) {
       } catch (err) {
         console.error('Update failed:', err)
         toastr.error(err.response?.data?.message || 'Update failed')
+        throw err
       }
     },
 
