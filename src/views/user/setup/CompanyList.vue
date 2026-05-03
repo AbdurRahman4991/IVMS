@@ -222,10 +222,12 @@
                   clearable
                   filterable
                 >
-                  <el-option label="Group A" :value="1" />
-                  <el-option label="Group B" :value="2" />
-                  <el-option label="Group C" :value="3" />
-                  <el-option label="Group D" :value="4" />
+                  <el-option
+                    v-for="group in companyGroupOptions"
+                    :key="group.id"
+                    :label="group.name"
+                    :value="group.id"
+                  />
                 </el-select>
               </el-form-item>
                 <p v-if="store.errors?.cmnGroupId" class="text-xs text-red-500 mt-1"> {{ store.errors.cmnGroupId[0] }} </p>
@@ -346,9 +348,11 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import { useCompanyStore } from '@/stores/user/setup/companyStore'
+import { useCompanyGroupStore } from '@/stores/user/setup/companyGroupStore'
 import { issueReturnRules } from '@/validation/Rules'
 
 const store = useCompanyStore()
+const groupStore = useCompanyGroupStore()
 const title = 'Company'
 
 const isModalOpen = ref(false)
@@ -428,6 +432,22 @@ const filteredCompanies = computed(() => {
   return rows
 })
 
+const companyGroupOptions = computed(() => {
+  return (groupStore.groups || [])
+    .map((group) => ({
+      id: toNullableNumber(group.id ?? group.Id),
+      name: group.name ?? group.Name ?? group.groupName ?? group.GroupName ?? `Group #${group.id ?? group.Id}`,
+    }))
+    .filter((group) => group.id !== null && group.name)
+})
+
+function toNullableNumber(value) {
+  if (value === '' || value === null || value === undefined) return null
+
+  const numberValue = Number(value)
+  return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : null
+}
+
 function beforeUpload(file) {
   const isImage = !!file?.type?.startsWith?.('image/')
   const isLt5M = (file?.size ?? 0) / 1024 / 1024 < 5
@@ -464,7 +484,7 @@ function resetForm() {
   form.web = ''
   form.remarks = ''
   form.prefix = ''
-  form.cmnGroupId = ''
+  form.cmnGroupId = null
   // form.icon = null
   // form.status = '1'
   previewIcon.value = ''
@@ -483,12 +503,12 @@ function openModal(item = null) {
   if (item) {
     isEdit.value = true
     form.id = item.id ?? null
-    form.cmnGroupId = item.cmnGroupId ?? ''
+    form.cmnGroupId = toNullableNumber(item.cmnGroupId ?? item.CmnGroupId ?? item.groupId ?? item.GroupId)
     form.name = item.name ?? ''
     form.prefix = item.prefix ?? ''
     form.address = item.address ?? ''
     form.factoryAddress = item.factoryAddress ?? ''
-    form.contactNo  = item.phone ?? ''
+    form.contactNo  = item.contactNo ?? item.phone ?? ''
     form.email = item.email ?? ''
     form.web = item.web ?? ''
     form.remarks = item.remarks ?? ''
@@ -529,7 +549,7 @@ async function saveCompany() {
     const payload = {
       name: form.name,
       address: form.address,
-      cmnGroupId: Number(form.cmnGroupId), // ✅ important
+      cmnGroupId: toNullableNumber(form.cmnGroupId),
       factoryAddress: form.factoryAddress,
       contactNo: form.contactNo,
       email: form.email,
@@ -560,6 +580,7 @@ async function saveCompany() {
 
 onMounted(() => {
   store.fetchCompanies(1)
+  groupStore.fetchGroups(1).catch(() => {})
 })
 
 onBeforeUnmount(() => {
