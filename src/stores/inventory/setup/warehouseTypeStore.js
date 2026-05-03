@@ -2,6 +2,8 @@ import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
 
+const ENDPOINT = "inv-ware-house-types";
+
 const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
@@ -51,12 +53,24 @@ const extractPagination = (response, fallbackPerPage = 100) => {
     };
 };
 
+const extractEntity = (response) => response?.data?.data || response?.data?.Data || response?.data || response;
+
+const cleanWarehouseTypePayload = (payload = {}) => ({
+    name: payload.name,
+    accountCode: payload.accountCode === "" || payload.accountCode === null || payload.accountCode === undefined
+        ? null
+        : Number(payload.accountCode),
+    description: payload.description ?? "",
+    status: payload.status === true,
+});
+
 export const useWarehouseTypeStore = defineStore("warehouseType", {
     state: () => ({
         warehouseTypes: [],
         loading: false,
         error: null,
         errors: {},
+        submitting: false,
         pagination: {
             current_page: 1,
             last_page: 1,
@@ -67,9 +81,14 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
     }),
 
     actions: {
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
+
         async fetchWarehouseTypes(page = 1) {
             this.loading = true;
-            this.error = null;
+            this.clearErrors();
 
             const params = {
                 PageNumber: page,
@@ -78,9 +97,10 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
             };
 
             try {
-                const res = await api.get("inv-ware-house-types", { params });
+                const res = await api.get(ENDPOINT, { params });
                 this.warehouseTypes = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
+                return this.warehouseTypes;
             } catch (err) {
                 this.error = "Failed to load warehouse types";
                 toastr.error(err.response?.data?.message || "Failed to load Warehouse Types");
@@ -96,11 +116,12 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
             }
         },
 
-        async addWarehouseType(payload) {
-            this.errors = {};
+        async createWarehouseType(payload) {
+            this.submitting = true;
+            this.clearErrors();
             try {
-                const res = await api.post("inv-ware-house-types", payload);
-                const newWarehouseType = res.data?.data || res.data?.Data || res.data;
+                const res = await api.post(ENDPOINT, cleanWarehouseTypePayload(payload));
+                const newWarehouseType = extractEntity(res);
 
                 this.warehouseTypes.unshift(newWarehouseType);
                 toastr.success("Warehouse Type created successfully");
@@ -111,32 +132,39 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
                 this.errors = err.response?.data?.errors || {};
                 toastr.error(err.response?.data?.message || "Failed to create Warehouse Type");
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
-        async updateWarehouseType(payload) {
-            this.errors = {};
+        async updateWarehouseType(id, payload) {
+            this.submitting = true;
+            this.clearErrors();
             try {
-                const res = await api.patch(`inv-ware-house-types/${payload.id}`, payload);
-                const updatedWarehouseType = res.data?.data || res.data?.Data || res.data;
+                const res = await api.patch(`${ENDPOINT}/${id}`, cleanWarehouseTypePayload(payload));
+                const updatedWarehouseType = extractEntity(res);
 
-                const index = this.warehouseTypes.findIndex(b => b.id === payload.id);
+                const index = this.warehouseTypes.findIndex(b => String(b.id) === String(id));
                 if (index !== -1) {
                     this.warehouseTypes.splice(index, 1, updatedWarehouseType);
                 }
 
                 toastr.success("Warehouse Type updated successfully");
+                return updatedWarehouseType;
             } catch (err) {
                 console.error("Update failed:", err);
                 this.errors = err.response?.data?.errors || {};
                 toastr.error(err.response?.data?.message || "Update failed");
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
         async deleteWarehouseType(id) {
+            this.clearErrors();
             try {
-                await api.delete(`inv-ware-house-types/${id}`);
+                await api.delete(`${ENDPOINT}/${id}`);
                 this.warehouseTypes = this.warehouseTypes.filter(t => t.id !== id);
                 toastr.success("Warehouse Type deleted successfully");
             } catch (err) {
@@ -144,6 +172,10 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
                 toastr.error(err.response?.data?.message || "Delete failed");
                 throw err;
             }
+        },
+
+        addWarehouseType(payload) {
+            return this.createWarehouseType(payload);
         },
 
         resetFilters() {

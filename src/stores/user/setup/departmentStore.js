@@ -15,6 +15,13 @@ const cleanParams = (params = {}) => Object.fromEntries(
 );
 
 const extractData = (response) => response?.data?.data ?? response?.data?.Data ?? response?.data ?? {};
+const normalizeDepartment = (department = {}) => ({
+    ...department,
+    id: department.id ?? department.Id ?? department.departmentId ?? department.DepartmentId ?? null,
+    name: department.name ?? department.Name ?? department.departmentName ?? department.DepartmentName ?? "",
+    shortName: department.shortName ?? department.ShortName ?? department.short_name ?? department.code ?? department.Code ?? "",
+    companyIds: department.companyIds ?? department.CompanyIds ?? department.company_ids ?? [],
+});
 const extractItems = (response) => {
     const root = response?.data || {};
     const data = extractData(response);
@@ -29,12 +36,35 @@ const extractItems = (response) => {
     return [];
 };
 
+const getErrorMessage = (err, fallback) => err.response?.data?.message || err.message || fallback;
+
+const extractErrors = (err) => err.response?.data?.errors || {};
+
+const cleanCreatePayload = (payload = {}) => ({
+    name: payload.name,
+    shortName: payload.shortName,
+});
+
+const cleanUpdatePayload = (payload = {}) => {
+    const data = {
+        name: payload.name,
+        shortName: payload.shortName,
+    };
+
+    if (Array.isArray(payload.companyIds)) {
+        data.companyIds = payload.companyIds.map(Number).filter(Number.isFinite);
+    }
+
+    return data;
+};
+
 export const useDepartmentStore = defineStore("department", {
     state: () => ({
         departments: [],
         loading: false,
         error: null,
         filters: defaultFilters(),
+        errors: {},
         pagination: {
             current_page: 1,
             last_page: 1,
@@ -45,9 +75,14 @@ export const useDepartmentStore = defineStore("department", {
     }),
 
     actions: {
+        clearErrors() {
+            this.errors = {};
+            this.error = null;
+        },
+
         async fetchDepartments(page = 1) {
             this.loading = true;
-            this.error = null;
+            this.clearErrors();
 
             const params = cleanParams({
                 PageNumber: page,
@@ -59,7 +94,7 @@ export const useDepartmentStore = defineStore("department", {
                 const res = await departmentService.getDepartments(params);
                 const data = extractData(res);
 
-                this.departments = extractItems(res);
+                this.departments = extractItems(res).map(normalizeDepartment);
                 this.pagination = {
                     current_page: data.pageNumber || data.PageNumber || 1,
                     last_page: data.totalPages || data.TotalPages || 1,
@@ -67,7 +102,7 @@ export const useDepartmentStore = defineStore("department", {
                     total: data.totalCount || data.TotalCount || this.departments.length || 0,
                 };
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to fetch departments";
+                this.error = getErrorMessage(err, "Failed to fetch departments");
                 console.error("Fetch failed:", err);
                 toastr.error(this.error);
             } finally {
@@ -107,7 +142,7 @@ export const useDepartmentStore = defineStore("department", {
             this.loading = true;
             try {
                 const res = await departmentService.getDepartmentById(id);
-                return extractData(res);
+                return normalizeDepartment(extractData(res));
             } catch (err) {
                 console.error("Fetch department failed:", err);
                 toastr.error(err.response?.data?.message || "Failed to fetch department");
@@ -122,9 +157,11 @@ export const useDepartmentStore = defineStore("department", {
         },
 
         async addDepartment(payload) {
+            this.submitting = true;
+            this.clearErrors();
             try {
-                const res = await departmentService.createDepartment(payload);
-                const newDepartment = extractData(res);
+                const res = await departmentService.createDepartment(cleanCreatePayload(payload));
+                const newDepartment = normalizeDepartment(extractData(res));
 
                 this.departments.unshift(newDepartment);
                 toastr.success("Department created successfully");
@@ -132,26 +169,37 @@ export const useDepartmentStore = defineStore("department", {
                 return newDepartment;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create department");
+                this.errors = extractErrors(err);
+                this.error = getErrorMessage(err, "Failed to create department");
+                toastr.error(this.error);
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 
         async updateDepartment(id, payload) {
+            this.submitting = true;
+            this.clearErrors();
             try {
-                const res = await departmentService.updateDepartment(id, payload);
-                const updatedDepartment = extractData(res);
+                const res = await departmentService.updateDepartment(id, cleanUpdatePayload(payload));
+                const updatedDepartment = normalizeDepartment(extractData(res));
 
-                const index = this.departments.findIndex((department) => department.id === id);
+                const index = this.departments.findIndex((department) => String(department.id) === String(id));
                 if (index !== -1) {
                     this.departments.splice(index, 1, updatedDepartment);
                 }
 
                 toastr.success("Department updated successfully");
+                return updatedDepartment;
             } catch (err) {
                 console.error("Update failed:", err);
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = extractErrors(err);
+                this.error = getErrorMessage(err, "Update failed");
+                toastr.error(this.error);
                 throw err;
+            } finally {
+                this.submitting = false;
             }
         },
 

@@ -24,7 +24,7 @@
         <el-form-item label="Search" class="!mb-1">
           <el-input
             v-model="store.filters.SearchTerm"
-            placeholder="Name / Code / Description"
+            placeholder="Name / Account Code / Description"
             clearable
             class="!w-56"
           />
@@ -33,7 +33,7 @@
         <el-form-item label="Sort By" class="!mb-1">
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
             <el-option label="Warehouse Type" value="name" />
-            <el-option label="Code" value="code" />
+            <el-option label="Account Code" value="accountCode" />
             <el-option label="Description" value="description" />
             <el-option label="Status" value="status" />
           </el-select>
@@ -94,6 +94,10 @@
                 <span class="font-semibold text-slate-800">{{ row?.[f.key] || 'N/A' }}</span>
               </template>
 
+              <template v-else-if="f.key === 'accountCode'">
+                {{ getAccountCode(row) || 'N/A' }}
+              </template>
+
               <template v-else>
                 {{ row?.[f.key] ?? 'N/A' }}
               </template>
@@ -145,7 +149,7 @@
 
         <div class="flex flex-col">
           <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ row?.name }}</h3>
-          <p v-if="row?.code" class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">{{ row.code }}</p>
+          <p v-if="getAccountCode(row)" class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">{{ getAccountCode(row) }}</p>
           <p v-if="row?.description" class="text-xs text-gray-500 line-clamp-2 mt-1">{{ row.description }}</p>
         </div>
 
@@ -194,9 +198,10 @@
       :title="isEdit ? 'Edit Warehouse Type' : 'Add Warehouse Type'"
       v-model="isModalOpen"
       width="95%"
-      :style="{ maxWidth: '760px' }"
-      class="warehouse-type-dialog"
+      :style="{ maxWidth: '500px' }"
+      class="warehouse-type-dialog !rounded-xl"
       :close-on-click-modal="false"
+      destroy-on-close
       @close="handleDialogClose"
     >
       <el-form
@@ -213,12 +218,19 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter warehouse type name" />
               </el-form-item>
-              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ getStoreError('name') }} </p>
 
-              <el-form-item label="Code" prop="code">
-                <el-input v-model="form.code" placeholder="Enter warehouse type code" />
+              <el-form-item label="Account Code" prop="accountCode">
+                <el-input-number
+                  v-model="form.accountCode"
+                  :min="0"
+                  :precision="0"
+                  :controls="false"
+                  class="!w-full"
+                  placeholder="Enter account code"
+                />
               </el-form-item>
-              <p v-if="store.errors?.code" class="text-xs text-red-500 mt-1"> {{ store.errors.code[0] }} </p>
+              <p v-if="store.errors?.accountCode" class="text-xs text-red-500 mt-1"> {{ getStoreError('accountCode') }} </p>
 
               <el-form-item label="Description" prop="description">
                 <el-input
@@ -230,24 +242,28 @@
                 />
               </el-form-item>
 
-              <el-form-item label="Active ?" prop="status">
-                <el-checkbox v-model="form.active"></el-checkbox>
+              <el-form-item label="Status" prop="status">
+                <div class="w-full rounded-xl border border-blue-100 bg-white px-4 py-2 flex items-center justify-between shadow-sm">
+                  <div>
+                    <p class="font-bold text-slate-800 text-sm">{{ form.status ? 'Active' : 'Inactive' }}</p>
+                    <p class="text-[10px] text-slate-500">Enable or disable this warehouse type.</p>
+                  </div>
+                  <el-switch v-model="form.status" inline-prompt active-text="ON" inactive-text="OFF" />
+                </div>
               </el-form-item>
-              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
+              <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ getStoreError('status') }} </p>
             </el-col>
           </el-row>
         </div>
       </el-form>
 
       <template #footer>
-        <el-tooltip content="Cancel and Close" placement="top">
+        <div class="flex justify-end gap-2">
           <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="isModalOpen = false">Cancel</el-button>
-        </el-tooltip>
-        <el-tooltip :content="isEdit ? 'Update Warehouse Type' : 'Save Warehouse Type'" placement="top">
-          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveWarehouseType" :loading="saving">
+          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveWarehouseType" :loading="saving || store.submitting">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
-        </el-tooltip>
+        </div>
       </template>
     </el-dialog>
 
@@ -271,7 +287,6 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useWarehouseTypeStore } from '@/stores/inventory/setup/warehouseTypeStore'
-import { issueReturnRules } from '@/validation/Rules'
 
 const store = useWarehouseTypeStore()
 const title = 'Warehouse Type'
@@ -280,27 +295,55 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
-const rules = issueReturnRules
+const rules = {
+  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  accountCode: [
+    { required: true, message: 'Account Code is required', trigger: 'change' },
+    {
+      validator: (_rule, value, callback) => {
+        const numericValue = Number(value)
+        if (value === null || value === undefined || value === '') callback(new Error('Account Code is required'))
+        else if (!Number.isFinite(numericValue)) callback(new Error('Account Code must be a number'))
+        else callback()
+      },
+      trigger: 'change',
+    },
+  ],
+  status: [{
+    validator: (_rule, value, callback) => {
+      if (typeof value !== 'boolean') callback(new Error('Status must be true or false'))
+      else callback()
+    },
+    trigger: 'change',
+  }],
+}
 let liveSearchTimer = null
 let suppressNextFilterFetch = false
 
 const form = reactive({
   id: null,
   name: '',
-  code: '',
+  accountCode: null,
   description: '',
-  active: true,
+  status: true,
 })
 
-function activeToStatus(active) {
-  return active ? '1' : '0'
-}
 function statusToActive(status) {
   return String(status ?? '1') === '1' || status === true
 }
 
+function getAccountCode(row = {}) {
+  return row.accountCode ?? row.AccountCode ?? row.account_code ?? row.code ?? ''
+}
+
+function getStoreError(key) {
+  const error = store.errors?.[key]
+  return Array.isArray(error) ? error[0] : error
+}
+
 const warehouseTypeFields = [
   { key: 'name', label: 'Warehouse Type' },
+  { key: 'accountCode', label: 'Account Code' },
   { key: 'description', label: 'Description' },
   { key: 'status', label: 'Status' },
 ]
@@ -317,7 +360,7 @@ const filteredWarehouseTypes = computed(() => {
       const statusText = String(row?.status) === '1' || row?.status === true ? 'active' : 'inactive'
       return [
         row?.name,
-        row?.code,
+        getAccountCode(row),
         row?.description,
         statusText,
       ].some((value) => String(value ?? '').toLowerCase().includes(search))
@@ -326,8 +369,12 @@ const filteredWarehouseTypes = computed(() => {
 
   if (sortColumn && sortDirection) {
     rows.sort((a, b) => {
-      const aValue = sortColumn === 'status' ? (statusToActive(a?.status) ? 'active' : 'inactive') : a?.[sortColumn]
-      const bValue = sortColumn === 'status' ? (statusToActive(b?.status) ? 'active' : 'inactive') : b?.[sortColumn]
+      const aValue = sortColumn === 'status'
+        ? (statusToActive(a?.status) ? 'active' : 'inactive')
+        : sortColumn === 'accountCode' ? getAccountCode(a) : a?.[sortColumn]
+      const bValue = sortColumn === 'status'
+        ? (statusToActive(b?.status) ? 'active' : 'inactive')
+        : sortColumn === 'accountCode' ? getAccountCode(b) : b?.[sortColumn]
       const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
         numeric: true,
         sensitivity: 'base',
@@ -343,10 +390,11 @@ const filteredWarehouseTypes = computed(() => {
 function resetForm() {
   form.id = null
   form.name = ''
-  form.code = ''
+  form.accountCode = null
   form.description = ''
-  form.active = true
+  form.status = true
   formRef.value?.clearValidate?.()
+  store.clearErrors()
 }
 
 function handleDialogClose() {
@@ -361,9 +409,9 @@ function openModal(item = null) {
     isEdit.value = true
     form.id = item.id ?? null
     form.name = item.name ?? ''
-    form.code = item.code ?? ''
+    form.accountCode = getAccountCode(item) === '' ? null : Number(getAccountCode(item))
     form.description = item.description ?? ''
-    form.active = statusToActive(item.status)
+    form.status = statusToActive(item.status)
   } else {
     isEdit.value = false
   }
@@ -394,18 +442,17 @@ async function saveWarehouseType() {
   saving.value = true
   try {
     const payload = {
-      id: form.id,
       name: form.name,
-      code: form.code,
+      accountCode: Number(form.accountCode),
       description: form.description,
-      status: activeToStatus(form.active),
+      status: !!form.status,
     }
 
     if (isEdit.value) {
-      await store.updateWarehouseType(payload)
+      await store.updateWarehouseType(form.id, payload)
       ElMessage.success('Warehouse Type updated successfully!')
     } else {
-      await store.addWarehouseType(payload)
+      await store.createWarehouseType(payload)
       ElMessage.success('Warehouse Type added successfully!')
     }
 

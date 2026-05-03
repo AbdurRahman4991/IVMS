@@ -193,7 +193,7 @@
             <el-form-item label="Name" prop="name">
               <el-input v-model="form.name" placeholder="Enter department name" />
             </el-form-item>
-            <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
+            <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ getStoreError('name') }} </p>
 
             <el-form-item label="Short Name" prop="shortName">
               <el-input v-model="form.shortName" placeholder="e.g. DPT" />
@@ -265,7 +265,7 @@
       <template #footer>
         <div class="flex justify-end gap-2">
           <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
-          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveDepartment" :loading="saving">
+          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveDepartment" :loading="saving || store.submitting">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </div>
@@ -443,6 +443,11 @@ function isCompanyActive(c) {
   return String(c.status) === '1' || c.isActive === true || c.status === true || c.status === undefined
 }
 
+function getStoreError(key) {
+  const error = store.errors?.[key]
+  return Array.isArray(error) ? error[0] : error
+}
+
 // Handlers
 function resetForm() {
   form.id = null
@@ -488,6 +493,10 @@ async function openModal(item = null) {
       const detail = await store.getDepartmentById(item.id)
       if (detail && detail.companies) {
         selectedCompanyIds.value = detail.companies.map(c => c.id || c.companyId).filter(Boolean)
+      } else if (Array.isArray(detail?.companyIds)) {
+        selectedCompanyIds.value = detail.companyIds.map(Number).filter(Number.isFinite)
+      } else if (Array.isArray(item.companyIds)) {
+        selectedCompanyIds.value = item.companyIds.map(Number).filter(Number.isFinite)
       }
     } catch (e) {
       console.error("Failed to load department details", e)
@@ -556,7 +565,7 @@ async function saveDepartment() {
 
     isModalOpen.value = false
     resetForm()
-    store.fetchDepartments(store.pagination?.current_page ?? 1)
+    await store.fetchDepartments(store.pagination?.current_page ?? 1)
   } catch (e) {
     console.error("Save error:", e)
     // Error toast is already handled by store/interceptor
