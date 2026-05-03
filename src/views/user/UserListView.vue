@@ -233,8 +233,8 @@
             </el-col>
 
             <el-col :span="24">
-              <el-form-item label="Email" prop="email">
-                <el-input v-model="form.email" placeholder="Enter email address" clearable />
+              <el-form-item label="Email " prop="email">
+                <el-input v-model="form.email" placeholder="Enter email address" clearable :readonly="isEdit" />
               </el-form-item>
               <p v-if="store.errors.email" class="text-xs text-red-500 -mt-2 mb-2">{{ store.errors.email }}</p>
             </el-col>
@@ -309,18 +309,18 @@
             <tr>
               <th class="th w-[60px] text-center border-gray-100">SL</th>
               <th class="th border-gray-100">Company Name</th>
-              <th class="th w-[150px] text-center border-gray-100">Code</th>
+              <!-- <th class="th w-[150px] text-center border-gray-100">Code</th> -->
             </tr>
           </thead>
           <tbody class="text-xs">
             <tr v-for="(c, idx) in assignedCompanies" :key="c.id || idx" class="mapping-table-row">
               <td class="td text-center font-semibold text-gray-500">{{ idx + 1 }}</td>
               <td class="td font-medium text-gray-700">{{ c.name || c.companyName || 'N/A' }}</td>
-              <td class="td text-center">
+              <!-- <td class="td text-center">
                 <span class="text-[10px] font-bold bg-gray-50 px-2 py-0.5 rounded border border-gray-100 text-gray-600">
                   {{ c.code || c.companyCode || '-' }}
                 </span>
-              </td>
+              </td> -->
             </tr>
             <tr v-if="!assignedCompanies.length">
               <td colspan="3" class="td text-center py-10 text-gray-400 italic">No companies assigned</td>
