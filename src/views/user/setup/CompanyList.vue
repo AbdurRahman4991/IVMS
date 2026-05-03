@@ -60,7 +60,7 @@
       <table class="company-list-table min-w-full table-fixed border-collapse">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black">
           <tr>
-            <th class="th">SL</th>
+            <th class="th w-[70px] ">SL</th>
             <th v-for="f in companyFields" :key="f.key" class="th">
               {{ f.label }}
             </th>
