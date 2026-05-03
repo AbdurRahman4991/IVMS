@@ -21,17 +21,6 @@ export default [
       action: 'readOnly'
     },
   },
-   {
-    path: '/approval-test',
-    name: 'approvalTest',
-    component: () => import('../../views/user/setup/ApprovalMatrixTestList.vue'),
-    meta: {
-      title: 'Approval Test - Aman Group Ltd.',
-      requiresAuth: true,
-      permission: 'approvalToolStripMenuItem',
-      action: 'readOnly'
-    },
-  },
   {
     path: '/company-group-list',
     name: 'companyGroupList',

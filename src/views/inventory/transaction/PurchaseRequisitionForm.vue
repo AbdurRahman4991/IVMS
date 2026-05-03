@@ -340,10 +340,35 @@ const rules = {
   delivery_date: [{ required: true, message: 'Delivery Date is required', trigger: 'change' }],
 }
 const itemRules = {
-  item_id: [{ required: true, message: 'Item Name is required', trigger: 'change' }],
-  warehouse_id: [{ required: true, message: 'Ware House is required', trigger: 'change' }],
-  priority: [{ required: true, message: 'Priority is required', trigger: 'change' }],
-  required_date: [{ required: true, message: 'Required Date is required', trigger: 'change' }],
+  item_id: [{
+    validator: (_rule, _value, callback) => {
+      if (!normalizeId(getItemPayloadValues(itemForm).invItemId)) callback(new Error('Item Name is required'))
+      else callback()
+    },
+    trigger: 'change',
+  }],
+  warehouse_id: [{
+    validator: (_rule, _value, callback) => {
+      if (!normalizeId(getItemPayloadValues(itemForm).wareHouseId)) callback(new Error('Ware House is required'))
+      else callback()
+    },
+    trigger: 'change',
+  }],
+  priority: [{
+    validator: (_rule, _value, callback) => {
+      if (!isPriorityValid(getItemPayloadValues(itemForm).priorityLevel)) callback(new Error('Priority is required'))
+      else callback()
+    },
+    trigger: 'change',
+  }],
+  required_date: [{
+    validator: (_rule, _value, callback) => {
+      const requiredDate = getItemPayloadValues(itemForm).requiredDate
+      if (!requiredDate || !dayjs(requiredDate).isValid()) callback(new Error('Required Date is required'))
+      else callback()
+    },
+    trigger: 'change',
+  }],
   quantity: [
     { required: true, message: 'Req Quantity is required', trigger: 'change' },
     {
@@ -378,6 +403,13 @@ const normalizePriority = (priority) => {
   return allowedPriorities.includes(numericPriority) ? numericPriority : null
 }
 const isPriorityValid = (priority) => normalizePriority(priority) !== null
+const getItemPayloadValues = (item = {}) => ({
+  invItemId: firstValue(item, ['invItemId', 'InvItemId', 'InvItemID', 'item_id', 'itemId', 'ItemId', 'itemID', 'ItemID', 'inv_item_id']),
+  wareHouseId: firstValue(item, ['wareHouseId', 'WareHouseId', 'wareHouseID', 'warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']),
+  priorityLevel: firstValue(item, ['priorityLevel', 'PriorityLevel', 'priority', 'Priority']),
+  requiredDate: firstValue(item, ['requiredDate', 'RequiredDate', 'required_date', 'requiredDate']),
+  quantity: firstValue(item, ['quantity', 'Quantity', 'reqQuantity', 'ReqQuantity']),
+})
 
 const getStoredUser = () => {
   try {
@@ -731,12 +763,17 @@ const addItem = async () => {
   itemErrors.priority = ''
   const valid = await itemFormRef.value?.validate?.().catch(() => false)
   if (!valid) return
-  if (!itemForm.item_id) {
+  const payloadValues = getItemPayloadValues(itemForm)
+  const invItemId = normalizeId(payloadValues.invItemId)
+  const wareHouseId = normalizeId(payloadValues.wareHouseId)
+  const priorityLevel = normalizePriority(payloadValues.priorityLevel)
+  const requiredDateValue = payloadValues.requiredDate
+  if (!invItemId) {
     itemErrors.item_id = 'Please select item name'
     ElMessage.warning('Please select item name')
     return
   }
-  if (!normalizeId(itemForm.warehouse_id)) {
+  if (!wareHouseId) {
     itemErrors.warehouse_id = 'Please select warehouse'
     ElMessage.warning('Please select warehouse')
     return
@@ -746,25 +783,31 @@ const addItem = async () => {
     ElMessage.warning('Req Quantity must be greater than 0')
     return
   }
-  if (!isPriorityValid(itemForm.priority)) {
+  if (priorityLevel === null) {
     itemErrors.priority = 'Please select priority'
     ElMessage.warning('Please select priority')
     return
   }
-  if (!itemForm.required_date || !dayjs(itemForm.required_date).isValid()) {
+  if (!requiredDateValue || !dayjs(requiredDateValue).isValid()) {
     itemErrors.required_date = 'Please select required date'
     ElMessage.warning('Please select required date')
     return
   }
-  const warehouse = warehouses.value.find(w => String(w.id) === String(itemForm.warehouse_id))
+  const warehouse = warehouses.value.find(w => String(w.id) === String(wareHouseId))
   const rack = racks.value.find(r => String(r.id) === String(itemForm.rack_id))
   
   const row = {
     ...itemForm,
-    priority: normalizePriority(itemForm.priority),
+    item_id: invItemId,
+    invItemId,
+    warehouse_id: wareHouseId,
+    wareHouseId,
+    priority: priorityLevel,
+    priorityLevel: String(priorityLevel),
     warehouse_name: warehouse?.name || itemForm.warehouse_name || '',
     rack_name: rack?.name || itemForm.rack_name || '',
-    required_date: dayjs(itemForm.required_date).format('YYYY-MM-DD'),
+    required_date: dayjs(requiredDateValue).format('YYYY-MM-DD'),
+    requiredDate: normalizeDate(requiredDateValue),
     has_date: true
   }
 
@@ -802,9 +845,9 @@ const editItem = (idx) => {
     warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName', 'locationName', 'LocationName'], item.warehouse_name || ''),
     rack_id: rackId,
     rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName'], item.rack_name || ''),
-    priority: normalizePriority(item.priority),
-    required_date: item.required_date || dayjs().format('YYYY-MM-DD'),
-    has_date: !!item.required_date,
+    priority: normalizePriority(firstValue(item, ['priorityLevel', 'PriorityLevel', 'priority', 'Priority'])),
+    required_date: firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'], dayjs().format('YYYY-MM-DD')),
+    has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
   })
 }
 
@@ -886,12 +929,15 @@ const firstArray = (row = {}, keys = []) => {
 }
 
 const buildDetailPayload = (item) => {
-  const invItemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
+  const payloadValues = getItemPayloadValues(item)
+  const invItemId = normalizeId(payloadValues.invItemId)
   const invUnitId = resolveUnitId(item)
-  const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']))
+  const warehouseId = normalizeId(payloadValues.wareHouseId)
   const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
-  const quantity = Number(item.quantity || 0)
-  const requiredDate = normalizeDate(item.required_date)
+  const quantity = Number(payloadValues.quantity || 0)
+  const requiredDate = normalizeDate(payloadValues.requiredDate)
+  const proposedRate = Number(item.proposed_rate || 0) || null
+  const priorityLevel = normalizePriority(payloadValues.priorityLevel)
 
   return {
     id: item.id || null,
@@ -918,6 +964,7 @@ const buildDetailPayload = (item) => {
     warehouseId,
     wareHouseId: warehouseId,
     WareHouseId: warehouseId,
+    wareHouseID: warehouseId,
     WarehouseId: warehouseId,
     invWarehouseId: warehouseId,
     InvWarehouseId: warehouseId,
@@ -926,11 +973,13 @@ const buildDetailPayload = (item) => {
     RackId: rackId,
     invRackId: rackId,
     InvRackId: rackId,
+    InvRackID: rackId,
     quantity,
     Quantity: quantity,
     reqQuantity: quantity,
     ReqQuantity: quantity,
     brand_origin: item.brand_origin,
+    brandOrigin: item.brand_origin,
     BrandOrigin: item.brand_origin,
     specification: item.specification,
     Specification: item.specification,
@@ -940,8 +989,10 @@ const buildDetailPayload = (item) => {
     Remarks: item.item_remarks,
     last_purchase_price: Number(item.last_purchase_price || 0),
     LastPurchasePrice: Number(item.last_purchase_price || 0),
-    proposed_rate: Number(item.proposed_rate || 0),
-    ProposedRate: Number(item.proposed_rate || 0),
+    proposed_rate: proposedRate,
+    ProposedRate: proposedRate,
+    rate: proposedRate,
+    Rate: proposedRate,
     unit_id: invUnitId,
     unitId: invUnitId,
     UnitId: invUnitId,
@@ -953,14 +1004,20 @@ const buildDetailPayload = (item) => {
     UnitName: item.unit_name,
     current_stock: Number(item.current_stock || 0),
     CurrentStock: Number(item.current_stock || 0),
-    priority: normalizePriority(item.priority),
-    Priority: normalizePriority(item.priority),
+    priority: priorityLevel,
+    Priority: priorityLevel,
+    priorityLevel: priorityLevel !== null ? String(priorityLevel) : null,
+    PriorityLevel: priorityLevel !== null ? String(priorityLevel) : null,
     reference_type: item.reference_type,
     ReferenceType: item.reference_type,
     referenceTypeId: 1,
+    referenceTypeID: 1,
     referenceId: null,
+    referenceID: null,
     referenceDetailId: null,
+    referenceDetailID: null,
     required_date: requiredDate,
+    requiredDate,
     RequiredDate: requiredDate,
   }
 }
@@ -1063,7 +1120,7 @@ const loadPRToForm = (data = {}) => {
       unit_id: resolveUnitId(item),
       unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName', 'uomName', 'UomName', 'unit'], 'Pcs'),
       current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
-      priority: normalizePriority(firstValue(item, ['priority', 'Priority'])),
+      priority: normalizePriority(firstValue(item, ['priorityLevel', 'PriorityLevel', 'priority', 'Priority'])),
       reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Purchase Requisition'),
       required_date: normalizeDate(firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'])),
       has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
@@ -1091,12 +1148,13 @@ const validateBeforeSubmit = () => {
   if (!form.items.length) setFormError('items', 'Please add at least one item')
 
   form.items.forEach((item, index) => {
-    if (!normalizeId(item.item_id)) setFormError(`details.${index}.invItemId`, 'Item is required')
-    if (!normalizeId(item.warehouse_id)) setFormError(`details.${index}.invWarehouseId`, 'Warehouse is required')
-    if (Number(item.quantity || 0) <= 0) setFormError(`details.${index}.quantity`, 'Req Quantity must be greater than 0')
+    const payloadValues = getItemPayloadValues(item)
+    if (!normalizeId(payloadValues.invItemId)) setFormError(`details.${index}.invItemId`, 'Item is required')
+    if (!normalizeId(payloadValues.wareHouseId)) setFormError(`details.${index}.wareHouseId`, 'Warehouse is required')
+    if (Number(payloadValues.quantity || 0) <= 0) setFormError(`details.${index}.quantity`, 'Req Quantity must be greater than 0')
     if (!resolveUnitId(item)) setFormError(`details.${index}.invUnitId`, 'Unit is required')
-    if (!isPriorityValid(item.priority)) setFormError(`details.${index}.priority`, 'Priority is required')
-    if (!item.required_date || !dayjs(item.required_date).isValid()) setFormError(`details.${index}.requiredDate`, 'Required Date is required')
+    if (!isPriorityValid(payloadValues.priorityLevel)) setFormError(`details.${index}.priorityLevel`, 'Priority is required')
+    if (!payloadValues.requiredDate || !dayjs(payloadValues.requiredDate).isValid()) setFormError(`details.${index}.requiredDate`, 'Required Date is required')
   })
 
   return Object.keys(formErrors).length === 0

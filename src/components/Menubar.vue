@@ -253,11 +253,6 @@ const menuGroups = [
       },
       // { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'companyDepartmentToolStripMenuItem' },
       {
-        name: 'Approval Setup',
-        path: '/approval-setup/workflows',
-        permission: 'approvalToolStripMenuItem',
-      },
-      {
         name: 'Approval Process Levels',
         path: '/setup/approval/process-levels',
         permission: 'approvalToolStripMenuItem',
@@ -277,7 +272,6 @@ const menuGroups = [
         path: '/setup/approval/approval-processes',
         permission: 'approvalToolStripMenuItem',
       },
-      { name: 'Approval Test', path: '/approval-test', permission: 'approvalToolStripMenuItem' },
     ],
   },
 
