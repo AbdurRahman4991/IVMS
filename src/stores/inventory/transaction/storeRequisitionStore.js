@@ -197,7 +197,7 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       try {
         let res
         if (payload.id) {
-          res = await api.patch(`inv-store-requisitions/${payload.id}`, { patchDto: payload })
+          res = await api.patch(`inv-store-requisitions/${payload.id}`, payload)
           toastr.success('Store Requisition updated successfully')
         } else {
           res = await api.post('inv-store-requisitions', payload)

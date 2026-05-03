@@ -79,7 +79,7 @@
         </thead>
 
         <tbody>
-          <tr v-for="(row, index) in store.resources" :key="row.rId || row.id" class="permission-table-row">
+          <tr v-for="(row, index) in filteredResources" :key="row.rId || row.id" class="permission-table-row">
             <td class="td text-center font-semibold text-gray-600">
               {{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
             </td>
@@ -135,7 +135,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.loading && store.resources.length === 0">
+          <tr v-if="!store.loading && filteredResources.length === 0">
             <td colspan="7" class="td text-center text-gray-500 py-10 italic">
               No permissions found.
             </td>
@@ -146,7 +146,7 @@
 
     <!-- Mobile Card View -->
     <div v-loading="store.loading" class="md:hidden mt-6 space-y-4 pb-20">
-      <div v-for="(row, index) in store.resources" :key="'card-'+(row.rId || row.id)"
+      <div v-for="(row, index) in filteredResources" :key="'card-'+(row.rId || row.id)"
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         
         <div class="flex justify-between items-start">
@@ -188,7 +188,7 @@
             </el-button>
         </div>
       </div>
-      <div v-if="!store.loading && store.resources.length === 0" class="text-center text-gray-500 py-10 italic">
+      <div v-if="!store.loading && filteredResources.length === 0" class="text-center text-gray-500 py-10 italic">
         No permissions found.
       </div>
     </div>
@@ -320,7 +320,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { usePermissionStore } from '@/stores/user/setup/permissionStore'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
@@ -345,6 +345,54 @@ const form = reactive({
   rResourceName: '',
   rTag: '',
   rStatus: true
+})
+
+const getResourceValue = (row = {}, key) => {
+  const pascalKey = key.charAt(0).toUpperCase() + key.slice(1)
+  return row[key] ?? row[pascalKey]
+}
+
+const filteredResources = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+
+  let rows = [...(store.resources || [])]
+
+  if (search) {
+    rows = rows.filter((row) => {
+      const moduleName = getModuleName(getResourceValue(row, 'rmId'))
+      const statusText = getResourceValue(row, 'rStatus') ? 'active' : 'inactive'
+
+      return [
+        getResourceValue(row, 'rResourceName'),
+        getResourceValue(row, 'rDisplayName'),
+        getResourceValue(row, 'rTag'),
+        getResourceValue(row, 'rmId'),
+        moduleName,
+        statusText,
+      ].some((value) => String(value ?? '').toLowerCase().includes(search))
+    })
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const aValue = sortColumn === 'rmId'
+        ? getModuleName(getResourceValue(a, 'rmId'))
+        : getResourceValue(a, sortColumn)
+      const bValue = sortColumn === 'rmId'
+        ? getModuleName(getResourceValue(b, 'rmId'))
+        : getResourceValue(b, sortColumn)
+
+      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
 })
 
 function getModuleName(id) {

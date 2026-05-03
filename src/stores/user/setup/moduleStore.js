@@ -14,20 +14,22 @@ const normalizeValidationErrors = (backendErrors) => {
 
 const normalizeModule = (item = {}) => ({
     ...item,
-    id: item.id ?? item.smId ?? item.moduleId ?? null,
-    moduleName: item.moduleName ?? item.name ?? item.sModuleName ?? "",
-    displayName: item.displayName ?? item.moduleDisplayName ?? item.sModuleDisplayName ?? "",
-    status: item.status ?? item.isActive ?? item.sStatus ?? true,
-    initialDate: item.initialDate ?? item.initDate ?? item.createdAt ?? null,
-    remarks: item.remarks ?? item.remark ?? item.note ?? "",
+    id: item.id ?? item.Id ?? item.smId ?? item.SmId ?? item.moduleId ?? item.ModuleId ?? null,
+    moduleName: item.moduleName ?? item.ModuleName ?? item.name ?? item.Name ?? item.sModuleName ?? item.SModuleName ?? "",
+    displayName: item.displayName ?? item.DisplayName ?? item.moduleDisplayName ?? item.ModuleDisplayName ?? item.sModuleDisplayName ?? item.SModuleDisplayName ?? "",
+    status: item.status ?? item.Status ?? item.isActive ?? item.IsActive ?? item.sStatus ?? item.SStatus ?? true,
+    initialDate: item.initialDate ?? item.InitialDate ?? item.initDate ?? item.InitDate ?? item.createdAt ?? item.CreatedAt ?? null,
+    remarks: item.remarks ?? item.Remarks ?? item.remark ?? item.Remark ?? item.note ?? item.Note ?? "",
 });
 
 const extractModuleItems = (response) => {
     const root = response?.data ?? {};
-    const data = root?.data ?? root;
+    const data = root?.data ?? root?.Data ?? root;
 
     if (Array.isArray(data?.items)) return data.items.map(normalizeModule);
+    if (Array.isArray(data?.Items)) return data.Items.map(normalizeModule);
     if (Array.isArray(root?.items)) return root.items.map(normalizeModule);
+    if (Array.isArray(root?.Items)) return root.Items.map(normalizeModule);
     if (Array.isArray(data)) return data.map(normalizeModule);
     if (Array.isArray(root)) return root.map(normalizeModule);
 
@@ -36,13 +38,13 @@ const extractModuleItems = (response) => {
 
 const extractPagination = (response, fallbackPerPage = 10) => {
     const root = response?.data ?? {};
-    const data = root?.data ?? {};
+    const data = root?.data ?? root?.Data ?? {};
 
     return {
-        current_page: data.pageNumber || root.pageNumber || 1,
-        last_page: data.totalPages || root.totalPages || 1,
-        per_page: data.pageSize || root.pageSize || fallbackPerPage,
-        total: data.totalCount || root.totalCount || 0,
+        current_page: data.pageNumber || data.PageNumber || root.pageNumber || root.PageNumber || 1,
+        last_page: data.totalPages || data.TotalPages || root.totalPages || root.TotalPages || 1,
+        per_page: data.pageSize || data.PageSize || root.pageSize || root.PageSize || fallbackPerPage,
+        total: data.totalCount || data.TotalCount || root.totalCount || root.TotalCount || 0,
     };
 };
 
@@ -59,8 +61,7 @@ const cleanParams = (params = {}) => {
 };
 
 const normalizePayload = (payload = {}) => ({
-    // REVERTED to match the user's provided schema (No 's' prefix in request body)
-    moduleName: payload.moduleName?.trim?.() ?? "",
+    name: payload.moduleName?.trim?.() ?? payload.name?.trim?.() ?? "",
     displayName: payload.displayName?.trim?.() ?? "",
     status: !!payload.status,
     initialDate: payload.initialDate || new Date().toISOString(),

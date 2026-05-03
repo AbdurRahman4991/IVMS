@@ -46,16 +46,10 @@ const cleanCreatePayload = (payload = {}) => ({
 });
 
 const cleanUpdatePayload = (payload = {}) => {
-    const data = {
+    return {
         name: payload.name,
         shortName: payload.shortName,
     };
-
-    if (Array.isArray(payload.companyIds)) {
-        data.companyIds = payload.companyIds.map(Number).filter(Number.isFinite);
-    }
-
-    return data;
 };
 
 export const useDepartmentStore = defineStore("department", {
