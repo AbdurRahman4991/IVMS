@@ -14,7 +14,7 @@ function normalizeGroup(group = {}) {
   return {
     ...group,
     id: group.id ?? group.Id ?? null,
-    code: group.code ?? group.Code ?? group.group_code ?? group.groupCode ?? group.GroupCode ?? '',
+    code: group.code ?? group.Code ?? group.shortName ?? group.ShortName ?? group.group_code ?? group.groupCode ?? group.GroupCode ?? '',
     name: group.name ?? group.Name ?? group.group_name ?? group.groupName ?? group.GroupName ?? '',
     address: group.address ?? group.Address ?? '',
     remarks: group.remarks ?? group.Remarks ?? group.note ?? group.Note ?? '',
@@ -25,6 +25,31 @@ function normalizeGroup(group = {}) {
     description: group.description ?? group.Description ?? '',
     status: normalizeStatus(group.status ?? group.Status ?? group.active ?? group.Active ?? group.isActive ?? group.IsActive),
   }
+}
+
+function buildGroupPayload(payload = {}) {
+  const body = {
+    name: String(payload.name ?? '').trim(),
+    address: String(payload.address ?? '').trim() || null,
+    contactNo: String(payload.contactNo ?? payload.phone ?? '').trim() || null,
+    email: String(payload.email ?? '').trim() || null,
+    logo: payload.logo ?? payload.icon ?? null,
+    remarks: String(payload.remarks ?? payload.description ?? '').trim() || null,
+    web: String(payload.web ?? '').trim() || null,
+  }
+
+  const shortName = String(payload.shortName ?? payload.code ?? '').trim()
+  const description = String(payload.description ?? '').trim()
+
+  if (shortName) body.shortName = shortName
+  if (description) body.description = description
+  if (payload.status !== undefined && payload.status !== null) {
+    body.status = normalizeStatus(payload.status) === '1'
+  }
+
+  return Object.fromEntries(
+    Object.entries(body).filter(([, value]) => value !== undefined)
+  )
 }
 
 function unwrapPayload(payload) {
@@ -181,7 +206,7 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
       this.clearErrors()
 
       try {
-        const res = await api.post(ENDPOINT, payload)
+        const res = await api.post(ENDPOINT, buildGroupPayload(payload))
         const newGroup = extractEntity(res.data)
         if (newGroup.id || newGroup.name) {
           this.setGroups([newGroup, ...this.groups])
@@ -204,13 +229,14 @@ export const useCompanyGroupStore = defineStore('companyGroup', {
       this.clearErrors()
 
       try {
-        const { id, ...body } = payload
+        const { id } = payload
+        const body = buildGroupPayload(payload)
         const res = await api.patch(`${ENDPOINT}/${id}`, body)
         const responseGroup = extractEntity(res.data)
         const updatedGroup = responseGroup.id || responseGroup.name
           ? { ...normalizeGroup(body), ...responseGroup, id: responseGroup.id ?? id }
           : { ...normalizeGroup(body), id }
-        const index = this.groups.findIndex((group) => group.id === id)
+        const index = this.groups.findIndex((group) => String(group.id) === String(id))
 
         if (index !== -1) {
           const nextGroups = [...this.groups]

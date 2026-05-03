@@ -558,22 +558,21 @@ async function saveGroup() {
   saving.value = true
   try {
     const payload = {
-      id: form.id,
       name: form.name.trim(),
       status: String(form.status ?? '1') === '1',
     }
 
-    if (form.code?.trim()) payload.code = form.code.trim()
+    if (form.code?.trim()) payload.shortName = form.code.trim()
     if (form.address?.trim()) payload.address = form.address.trim()
     if (form.remarks?.trim()) payload.remarks = form.remarks.trim()
-    if (form.phone?.trim()) payload.phone = form.phone.trim()
+    if (form.phone?.trim()) payload.contactNo = form.phone.trim()
     if (form.email?.trim()) payload.email = form.email.trim()
     if (form.web?.trim()) payload.web = form.web.trim()
     if (form.description?.trim()) payload.description = form.description.trim()
-    if (form.icon) payload.icon = form.icon
+    if (form.icon) payload.logo = form.icon
 
     if (isEdit.value) {
-      await store.updateGroup(payload)
+      await store.updateGroup({ id: form.id, ...payload })
       ElMessage.success('Company Group updated successfully!')
     } else {
       await store.addGroup(payload)

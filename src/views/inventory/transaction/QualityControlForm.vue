@@ -682,6 +682,7 @@ const clampQcQuantities = (item = {}, changed = 'accept') => {
   }
   item.acceptQty = item.accept_qty
   item.rejectQty = item.reject_qty
+  item.receivedQuantity = toNumber(item.accept_qty) + toNumber(item.reject_qty)
 }
 
 const onRowAcceptChange = (item) => clampQcQuantities(item, 'accept')
@@ -768,53 +769,54 @@ const toApiDetail = (item = {}) => {
     wareHouseId: numberOrZero(item.wareHouseId || item.warehouseId || item.warehouse_id),
     invRackId: numberOrZero(item.invRackId || item.rackId || item.rack_id),
     invUnitId,
-    receivedQuantity: getDetailReceivedQuantity(item),
-    acceptedQuantity,
+    receivedQuantity: toNumber(item.accept_qty) + toNumber(item.reject_qty),
+    acceptedQuantity: acceptedQuantity,
     rejectedQuantity: getDetailRejectedQuantity(item),
     reasons: stringOrEmpty(item.reason || item.reasons),
-    invPurchaseRequisitionId: 0,
-    prcPurchaseOrderId: numberOrZero(item.poId || item.prcPurchaseOrderId),
+    invPurchaseRequisitionId: numberOrNull(item.invPurchaseRequisitionId),
+    prcPurchaseOrderId: numberOrNull(item.prcPurchaseOrderId || item.poId),
     referenceTypeId: 4,
     referenceId: numberOrNull(item.mrrId || item.invMrrId || item.referenceId || invMrrId),
     referenceDetailId: numberOrNull(item.mrrDetailId || item.invMrrDetailId || item.referenceDetailId),
-    batchId: numberOrZero(item.batchId),
-    currencyId: numberOrZero(item.currencyId),
-    currencyRate: numberOrZero(item.currencyRate || 1),
+    batchId: numberOrNull(item.batchId),
+    currencyId: numberOrNull(item.currencyId),
+    currencyRate: numberOrNull(item.currencyRate),
     baseQuantity: acceptedQuantity,
-    baseUnitId: numberOrZero(item.unitId || item.invUnitId)
+    baseUnitId: numberOrNull(item.unitId || item.invUnitId)
   }
 }
 
 const buildPayload = () => {
   const basePayload = {
-    receivedDate: toIsoDate(form.receivedDate || form.date),
+    receivedDate: toIsoDate(form.date),
     qualityController: stringOrEmpty(form.qualityController),
     remarks: stringOrEmpty(form.remarks),
     attachment: stringOrEmpty(form.attachment),
     invMrrId: getInvMrrId(),
-    invGateInfoId: numberOrZero(form.invGateInfoId),
+    invGateInfoId: numberOrNull(form.invGateInfoId),
+    details: form.items.map(toApiDetail)
   }
 
   if (!isEdit.value) {
     return {
-      refNo: stringOrEmpty(form.refNo || form.qc_no),
-      ...basePayload,
-      details: form.items.map(toApiDetail)
+      refNo: stringOrEmpty(form.qc_no),
+      ...basePayload
     }
   }
 
   return {
+    id: numberOrZero(form.id || route.params.id),
+    refNo: stringOrEmpty(form.qc_no),
     ...basePayload,
     isApproved: Boolean(form.isApproved || false),
-    approvedBy: numberOrZero(form.approvedBy || 0),
+    approvedBy: numberOrNull(form.approvedBy),
     approvedDate: form.approvedDate || null,
     approvedRemarks: stringOrEmpty(form.approvedRemarks || ''),
     qcstatus: numberOrZero(form.qcstatus || 0),
     isCancelled: Boolean(form.isCancelled || false),
     cancelReason: stringOrEmpty(form.cancelReason || form.cancel_reason || ''),
     isClose: Boolean(form.isClose || false),
-    closeReason: stringOrEmpty(form.closeReason || ''),
-    details: form.items.map(toApiDetail)
+    closeReason: stringOrEmpty(form.closeReason || '')
   }
 }
 

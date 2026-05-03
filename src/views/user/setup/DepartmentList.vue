@@ -89,7 +89,7 @@
                   class="!bg-blue-50 !text-blue-700 !border-blue-200 hover:!bg-blue-100 font-bold px-3 rounded-full"
                   @click="openViewCompaniesModal(row)"
                 >
-                  {{ row.companyCount || row.companies?.length || 0 }} Cos
+                  {{ getCompanyCount(row) }} Cos
                 </el-button>
               </el-tooltip>
             </td>
@@ -127,7 +127,7 @@
               class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 cursor-pointer"
               @click="openViewCompaniesModal(row)"
             >
-              {{ row.companies?.length || 0 }} Cos
+              {{ getCompanyCount(row) }} Cos
             </span>
             <span :class="String(row?.status) === '1' ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700'">
               {{ String(row?.status) === '1' ? 'Active' : 'Inactive' }}
@@ -174,7 +174,7 @@
       :title="isEdit ? 'Edit Department' : 'Add Department'"
       v-model="isModalOpen"
       width="95%"
-      :style="{ maxWidth: '900px' }"
+      :style="{ maxWidth: '500px' }"
       class="department-dialog !rounded-xl"
       :close-on-click-modal="false"
       destroy-on-close
@@ -188,84 +188,28 @@
         label-position="top"
         class="department-form"
       >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="form-card">
-            <el-form-item label="Name" prop="name">
-              <el-input v-model="form.name" placeholder="Enter department name" />
-            </el-form-item>
-            <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
+        <div class="form-card">
+          <el-row :gutter="16">
+            <el-col :span="24">
+              <el-form-item label="Name" prop="name">
+                <el-input v-model="form.name" placeholder="Enter department name" />
+              </el-form-item>
+              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ getStoreError('name') }} </p>
+            </el-col>
 
-            <el-form-item label="Short Name" prop="shortName">
-              <el-input v-model="form.shortName" placeholder="e.g. DPT" />
-            </el-form-item>
-          </div>
-
-          <div class="form-card" v-if="isEdit">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold text-gray-800">Assign Companies</h3>
-              <span class="text-[10px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full border border-blue-100">
-                Selected: {{ selectedCompanyIds.length }}
-              </span>
-            </div>
-
-            <el-input
-              v-model="companySearch"
-              placeholder="Search companies..."
-              clearable
-              size="small"
-              class="mb-2"
-            >
-              <template #prefix>
-                <el-icon><Search /></el-icon>
-              </template>
-            </el-input>
-
-            <div class="bg-white rounded border border-blue-100 overflow-hidden">
-              <div class="max-h-[300px] overflow-y-auto">
-                <table class="mapping-list-table min-w-full table-fixed border-collapse">
-                  <thead class="bg-gray-50 text-gray-700 uppercase font-bold sticky top-0 z-20 text-[10px]">
-                    <tr>
-                      <th class="th-small w-[40px] text-center border-gray-100">
-                        <el-checkbox v-model="isAllSelected" class="!h-auto" />
-                      </th>
-                      <th class="th-small border-gray-100">Company Name</th>
-                      <th class="th-small w-[60px] text-center border-gray-100">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="company in filteredCompanies" :key="company.id" class="mapping-table-row text-[11px]" :class="!company.isActive ? 'opacity-60 bg-gray-50' : ''">
-                      <td class="td-small text-center">
-                        <el-checkbox 
-                          :model-value="selectedCompanyIds.includes(company.id)" 
-                          @change="(val) => toggleSelection(company.id, val)"
-                          class="!h-auto !mr-0"
-                          :disabled="!isCompanyActive(company)"
-                        />
-                      </td>
-                      <td class="td-small font-medium text-gray-700">{{ company.name }}</td>
-                      <td class="td-small text-center">
-                        <span :class="isCompanyActive(company) ? 'text-green-600' : 'text-red-500'" class="text-[9px] font-bold uppercase">
-                          {{ isCompanyActive(company) ? 'Act' : 'Inact' }}
-                        </span>
-                      </td>
-                    </tr>
-                    <tr v-if="filteredCompanies.length === 0">
-                      <td colspan="3" class="td-small text-center py-4 text-gray-400 italic">
-                        No matches.
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
+            <el-col :span="24">
+              <el-form-item label="Short Name" prop="shortName">
+                <el-input v-model="form.shortName" placeholder="e.g. DPT" />
+              </el-form-item>
+            </el-col>
+          </el-row>
         </div>
       </el-form>
 
       <template #footer>
         <div class="flex justify-end gap-2">
           <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
-          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveDepartment" :loading="saving">
+          <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveDepartment" :loading="saving || store.submitting">
             {{ isEdit ? 'Update' : 'Save' }}
           </el-button>
         </div>
@@ -298,7 +242,7 @@
             </tr>
           </thead>
           <tbody class="text-xs">
-            <tr v-for="(c, idx) in selectedRowForView?.companies || []" :key="c.id || idx" class="mapping-table-row">
+            <tr v-for="(c, idx) in selectedCompaniesForView" :key="c.id || c.companyId || idx" class="mapping-table-row">
               <td class="td text-center font-semibold text-gray-500">{{ idx + 1 }}</td>
               <td class="td font-medium text-gray-700">{{ c.name || c.companyName || 'N/A' }}</td>
               <td class="td text-center">
@@ -307,7 +251,7 @@
                 </span>
               </td>
             </tr>
-            <tr v-if="!(selectedRowForView?.companies?.length)">
+            <tr v-if="selectedCompaniesForView.length === 0">
               <td colspan="3" class="td text-center py-10 text-gray-400 italic">No companies assigned</td>
             </tr>
           </tbody>
@@ -321,7 +265,7 @@
             class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm"
             @click="handleEditFromView"
           >
-            Edit Assignment
+            Edit Department
           </el-button>
         </div>
       </template>
@@ -344,14 +288,10 @@
 
 <script setup>
 import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
-import { issueReturnRules } from '@/validation/Rules'
-import { Search } from '@element-plus/icons-vue'
 
 const store = useDepartmentStore()
-const companyStore = useCompanyStore()
 const title = 'Department'
 
 const isModalOpen = ref(false)
@@ -359,12 +299,11 @@ const isEdit = ref(false)
 const saving = ref(false)
 const viewCompaniesModalOpen = ref(false)
 const selectedRowForView = ref(null)
-const selectedCompanyIds = ref([])
-const rules = issueReturnRules
+const rules = {
+  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  shortName: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
+}
 const formRef = ref()
-
-const companySearch = ref('')
-const assignLoading = ref(false)
 
 let liveSearchTimer = null
 let suppressNextFilterFetch = false
@@ -374,11 +313,6 @@ const form = reactive({
   name: '',
   shortName: '',
 })
-
-const departmentFields = [
-  { key: 'name', label: 'Name' },
-  { key: 'shortName', label: 'Short Name' },
-]
 
 const filteredDepartments = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
@@ -411,36 +345,21 @@ const filteredDepartments = computed(() => {
   return rows
 })
 
-// Company Filtering & Selection
-const filteredCompanies = computed(() => {
-  const all = companyStore.companies || []
-  if (!companySearch.value) return all
-  const q = companySearch.value.toLowerCase()
-  return all.filter(c => 
-    c.name.toLowerCase().includes(q) || 
-    (c.code && c.code.toLowerCase().includes(q))
-  )
+function getCompanyCount(row = {}) {
+  if (Array.isArray(row.companies)) return row.companies.length
+  if (Number.isFinite(Number(row.companyCount))) return Number(row.companyCount)
+  if (Array.isArray(row.companyIds)) return row.companyIds.length
+  return 0
+}
+
+const selectedCompaniesForView = computed(() => {
+  const row = selectedRowForView.value || {}
+  return Array.isArray(row.companies) ? row.companies : []
 })
 
-const isAllSelected = computed({
-  get: () => {
-    const active = filteredCompanies.value.filter(c => isCompanyActive(c))
-    if (active.length === 0) return false
-    return active.every(c => selectedCompanyIds.value.includes(c.id))
-  },
-  set: (val) => {
-    const activeIds = filteredCompanies.value.filter(c => isCompanyActive(c)).map(c => c.id)
-    if (val) {
-      const newIds = activeIds.filter(id => !selectedCompanyIds.value.includes(id))
-      selectedCompanyIds.value = [...selectedCompanyIds.value, ...newIds]
-    } else {
-      selectedCompanyIds.value = selectedCompanyIds.value.filter(id => !activeIds.includes(id))
-    }
-  }
-})
-
-function isCompanyActive(c) {
-  return String(c.status) === '1' || c.isActive === true || c.status === true || c.status === undefined
+function getStoreError(key) {
+  const error = store.errors?.[key]
+  return Array.isArray(error) ? error[0] : error
 }
 
 // Handlers
@@ -448,7 +367,6 @@ function resetForm() {
   form.id = null
   form.name = ''
   form.shortName  = ''
-  selectedCompanyIds.value = []
   formRef.value?.clearValidate?.()
 }
 
@@ -470,49 +388,16 @@ function handleEditFromView() {
 
 async function openModal(item = null) {
   resetForm()
-  selectedCompanyIds.value = []
-  companySearch.value = ''
   
   if (item) {
     isEdit.value = true
     form.id = item.id ?? null
     form.name = item.name ?? ''
     form.shortName = item.shortName ?? ''
-    
-    // Fetch full department detail for edit to get assigned companies
-    try {
-      if (companyStore.companies.length === 0) {
-        await companyStore.fetchCompanies(1)
-      }
-      
-      const detail = await store.getDepartmentById(item.id)
-      if (detail && detail.companies) {
-        selectedCompanyIds.value = detail.companies.map(c => c.id || c.companyId).filter(Boolean)
-      }
-    } catch (e) {
-      console.error("Failed to load department details", e)
-    }
   } else {
     isEdit.value = false
-    if (companyStore.companies.length === 0) {
-      companyStore.fetchCompanies(1)
-    }
   }
   isModalOpen.value = true
-}
-
-// Removed redundant openAssignModal
-
-// Removed redundant handleAssignSave
-
-function toggleSelection(id, checked) {
-  if (checked) {
-    if (!selectedCompanyIds.value.includes(id)) {
-      selectedCompanyIds.value.push(id)
-    }
-  } else {
-    selectedCompanyIds.value = selectedCompanyIds.value.filter(item => item !== id)
-  }
 }
 
 function onPageChange(page) {
@@ -540,8 +425,7 @@ async function saveDepartment() {
     if (isEdit.value) {
       const payload = {
         name: form.name,
-        shortName: form.shortName,
-        companyIds: selectedCompanyIds.value.map(Number)
+        shortName: form.shortName
       }
       await store.updateDepartment(form.id, payload)
       ElMessage.success('Department updated successfully!')
@@ -556,7 +440,7 @@ async function saveDepartment() {
 
     isModalOpen.value = false
     resetForm()
-    store.fetchDepartments(store.pagination?.current_page ?? 1)
+    await store.fetchDepartments(store.pagination?.current_page ?? 1)
   } catch (e) {
     console.error("Save error:", e)
     // Error toast is already handled by store/interceptor
@@ -598,24 +482,6 @@ watch(
 .department-dialog :deep(.el-dialog__body) {
   padding-top: 8px;
   padding-bottom: 12px;
-}
-
-.th-small {
-  border: 1px solid #e2e8f0;
-  padding: 4px 6px;
-  background-color: #f8fafc;
-  color: #475569;
-  text-transform: uppercase;
-  font-weight: 700;
-  position: sticky;
-  top: 0;
-  z-index: 20;
-}
-
-.td-small {
-  border: 1px solid #f1f5f9;
-  padding: 4px 6px;
-  vertical-align: middle;
 }
 
 .form-card {

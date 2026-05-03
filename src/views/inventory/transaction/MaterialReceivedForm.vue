@@ -563,7 +563,7 @@ onMounted(async () => {
         form.useTransactionTypeId = firstValue(data, ['useTransactionTypeId', 'UseTransactionTypeId'])
         form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
         form.mrrstatusId = firstValue(data, ['mrrstatusId', 'MrrstatusId', 'mrrStatusId', 'MrrStatusId'])
-        form.items = (data.items || data.details || []).map(normalizeExistingDetail)
+        form.items = (data.items || data.details || []).map(item => normalizeExistingDetail({ ...item, referenceTypeId: item.referenceTypeId || 3 }))
       }
     } catch (e) {
       ElMessage.error('Failed to load MRR')
@@ -1019,7 +1019,7 @@ const normalizeApprovedPOItem = (item = {}) => {
     remarks: firstValue(item, ['remarks', 'Remarks']) || '',
     department_id: departmentId,
     department_name: firstValue(item, ['departmentName', 'DepartmentName']) || '',
-    referenceTypeId: 2,
+    referenceTypeId: 3,
     referenceId: poId,
     referenceNo: firstValue(item, ['poNo', 'PoNo']),
     referenceDetailId: poDetailId,
@@ -1166,7 +1166,7 @@ const buildPayload = () => ({
   challanNo: stringOrEmpty(getFormValue(['challanNo', 'challan_no'])),
   refNo: stringOrEmpty(getFormValue(['refNo', 'mrr_no'])),
   receivedDate: toIsoDate(getFormValue(['receivedDate', 'date'])),
-  receivedBy: numberOrZero(getFormValue(['receivedBy', 'received_by']) || getCurrentUserId()),
+  receivedBy: numberOrZero(getFormValue(['supplier_id', 'supplierId', 'receivedBy', 'received_by']) || getCurrentUserId()),
   serialNo: numberOrZero(getFormValue(['serialNo', 'serial_no'])),
   gatePassNo: stringOrEmpty(getFormValue(['gatePassNo', 'gate_pass_no'])),
   remarks: stringOrEmpty(getFormValue(['remarks'])),

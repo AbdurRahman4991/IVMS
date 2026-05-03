@@ -237,8 +237,8 @@
               <el-form-item label="Module Name" prop="moduleName">
                 <el-input v-model="form.moduleName" placeholder="Enter module name" />
               </el-form-item>
-              <p v-if="store.errors.moduleName || store.errors.ModuleName || store.errors.sModuleName" class="text-xs text-red-500 -mt-2 mb-2">
-                {{ store.errors.moduleName || store.errors.ModuleName || store.errors.sModuleName }}
+              <p v-if="store.errors.moduleName || store.errors.ModuleName || store.errors.name || store.errors.Name || store.errors.sModuleName" class="text-xs text-red-500 -mt-2 mb-2">
+                {{ store.errors.moduleName || store.errors.ModuleName || store.errors.name || store.errors.Name || store.errors.sModuleName }}
               </p>
             </el-col>
 

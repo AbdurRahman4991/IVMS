@@ -725,29 +725,28 @@ const handleSave = async (status) => {
   saving.value = true
   try {
     const payload = {
-      ...form,
+      id: isEdit.value ? numberOrZero(form.id || route.params.id) : 0,
+      refNo: stringOrEmpty(form.ir_no),
+      date: toIsoDate(form.date),
+      remarks: stringOrEmpty(form.reason),
       status: 1,
-      approvalStatus: 0,
-      approval_status: 0,
-      items: form.items.map(item => ({
-        ...item,
+      isCancel: false,
+      isClose: false,
+      invStoreRequisitionId: normalizeId(form.items.find(i => i.referenceId)?.referenceId || null),
+      details: form.items.map(item => ({
+        id: isEdit.value ? numberOrZero(item.id) : 0,
+        invIssueId: isEdit.value ? numberOrZero(form.id || route.params.id) : 0,
         invItemId: item.item_id || item.itemId || item.invItemId,
-        itemId: item.item_id || item.itemId || item.invItemId,
         invUnitId: item.unit_id || item.unitId || item.invUnitId,
-        unitId: item.unit_id || item.unitId || item.invUnitId,
         wareHouseId: item.warehouse_id || item.warehouseId || item.wareHouseId,
-        warehouseId: item.warehouse_id || item.warehouseId || item.wareHouseId,
         invRackId: item.rack_id || item.rackId || item.invRackId,
-        rackId: item.rack_id || item.rackId || item.invRackId,
-        departmentId: item.department_id || item.departmentId || form.department_id,
+        quantity: Number(item.quantity || 0),
+        remarks: item.item_remarks || item.remarks,
         referenceTypeId: 6,
         referenceId: item.referenceId || item.srId || null,
         referenceDetailId: item.referenceDetailId || item.srDetailId || null,
-        quantity: Number(item.quantity || 0),
-        requestedQty: Number(item.requestedQty || item.reqQuantity || item.quantity || 0),
-        alreadyIssuedQty: Number(item.alreadyIssuedQty || item.issuedQty || 0),
-        openQty: Number(item.openQty || item.open_qty || item.pending_qty || 0),
-        remarks: item.item_remarks || item.remarks,
+        batchId: normalizeId(item.batchId),
+        rate: Number(item.rate || 0),
       })),
     }
     await store.saveIR(payload)
