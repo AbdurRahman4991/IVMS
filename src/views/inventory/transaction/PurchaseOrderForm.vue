@@ -642,7 +642,7 @@ const normalizeRowForInlineEdit = (row = {}) => {
   return {
     id: row.id ?? 0,
     prcPurchaseOrderId: row.prcPurchaseOrderId ?? row.purchaseOrderId ?? null,
-    invItemId: row.invItemId ?? row.item_id ?? row.itemId ?? null,
+    invItemId: normalizeId(row.invItemId ?? row.item_id ?? row.itemId ?? row.ItemId),
     quantity,
     rate,
     netAmount: Number(row.netAmount ?? row.net_amount ?? (quantity * rate)),
@@ -1092,11 +1092,11 @@ const addItem = () => {
   const row = createDefaultDetail({
     id: 0,
     prcPurchaseOrderId: null,
-    invItemId: itemForm.item_id,
+    invItemId: normalizeId(itemForm.item_id),
+    invUnitId: normalizeId(itemForm.invUnitId || itemForm.unitId),
     quantity,
     rate,
     netAmount: quantity * rate,
-    invUnitId: itemForm.invUnitId || itemForm.unitId,
     specification: itemForm.specification || '',
     remarks: itemForm.item_remarks || '',
     brandOrigin: itemForm.brand || '',
