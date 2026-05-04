@@ -441,9 +441,12 @@ import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
+import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
 import api from '@/plugins/axios'
 import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
+import toastr from 'toastr'
+import { showApiError } from '@/utils/errorHandler'
 import PRSelectionModal from './PRSelectionModal.vue'
 
 const router = useRouter()
@@ -454,6 +457,7 @@ const warehouseStore = useWarehouseStore()
 const categoryStore = useItemCategoryStore()
 const groupStore = useItemGroupStore()
 const itemStore = useItemStore()
+const itemUnitStore = useItemUnitStore()
 
 const isEdit = ref(false)
 const isTCModalOpen = ref(false)
@@ -613,26 +617,69 @@ const getItemCode = (row = {}) => {
     ?? ''
 }
 
-const resolveInvUnitId = (row = {}) => (
-  row.invUnitId
-  ?? row.InvUnitId
-  ?? row.invUnitID
-  ?? row.InvUnitID
-  ?? row.unitId
-  ?? row.UnitId
-  ?? row.unitID
-  ?? row.UnitID
-  ?? row.unit_id
-  ?? row.inv_unit_id
-  ?? row.invItemUnitId
-  ?? row.InvItemUnitId
-  ?? row.item?.invUnitId
-  ?? row.item?.InvUnitId
-  ?? row.item?.unitId
-  ?? row.item?.UnitId
-  ?? row.item?.unit_id
-  ?? null
-)
+const firstValue = (row = {}, keys = [], fallback = null) => {
+  for (const key of keys) {
+    const value = row?.[key]
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return fallback
+}
+
+const itemUnits = computed(() => (itemUnitStore.uoms || itemUnitStore.items_units || []).map((unit) => ({
+  id: normalizeId(firstValue(unit, ['id', 'Id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'])),
+  name: firstValue(unit, ['name', 'Name', 'unitName', 'UnitName'], ''),
+  shortName: firstValue(unit, ['short_name', 'shortName', 'ShortName', 'code', 'Code'], ''),
+})).filter((unit) => unit.id))
+
+const resolveUnitIdByName = (row = {}) => {
+  const unitName = String(firstValue(row, [
+    'unit_name',
+    'unitName',
+    'UnitName',
+    'uomName',
+    'UomName',
+    'unit',
+    'Unit'
+  ], '') || '').trim().toLowerCase()
+
+  if (!unitName || typeof firstValue(row, ['unit', 'Unit']) === 'object') return null
+
+  return itemUnits.value.find((unit) => {
+    const name = String(unit.name || '').trim().toLowerCase()
+    const shortName = String(unit.shortName || '').trim().toLowerCase()
+    return name === unitName || shortName === unitName
+  })?.id || null
+}
+
+const resolveInvUnitId = (row = {}) => {
+  const directUnitId = normalizeId(firstValue(row, [
+    'invUnitId',
+    'InvUnitId',
+    'unitId',
+    'UnitId',
+    'inv_unit_id',
+    'unit_id',
+    'invItemUnitId',
+    'itemUnitId',
+    'item_unit_id',
+    'uomId',
+    'UomId',
+    'baseUnitId',
+    'BaseUnitId',
+  ]))
+  if (directUnitId) return directUnitId
+
+  const itemUnitId = normalizeId(firstValue(row.item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId', 'inv_unit_id', 'unit_id']))
+  if (itemUnitId) return itemUnitId
+
+  const unitObjectId = normalizeId(row.unit?.id ?? row.unit?.Id ?? row.Unit?.id ?? row.Unit?.Id)
+  if (unitObjectId) return unitObjectId
+
+  const nameUnitId = normalizeId(resolveUnitIdByName(row))
+  if (nameUnitId) return nameUnitId
+
+  return normalizeId(detailMeta(row).unitId)
+}
 
 const normalizeRowForInlineEdit = (row = {}) => {
   const rate = Number(row.unit_price ?? row.unitPrice ?? row.rate ?? 0)
@@ -651,6 +698,7 @@ const normalizeRowForInlineEdit = (row = {}) => {
     discount: Number(row.discount ?? 0),
     discountPercentage: Number(row.discountPercentage ?? row.discount_percent ?? 0),
     invUnitId: resolveInvUnitId(row),
+    unitId: resolveInvUnitId(row),
     specification: row.specification ?? '',
     remarks: row.item_remarks ?? row.remarks ?? '',
     brandOrigin: row.brandOrigin ?? row.brand ?? '',
@@ -667,9 +715,13 @@ const getDetailKey = (row = {}) => row.referenceDetailId || row.invItemId || row
 const setDetailMeta = (row = {}, meta = {}) => {
   const key = getDetailKey(row)
   if (key) {
+    const unitId = meta.unitId ?? resolveInvUnitId(row)
     detailMetaByKey[key] = {
       ...detailMetaByKey[key],
       ...meta
+    }
+    if (unitId) {
+      detailMetaByKey[key].unitId = unitId
     }
   }
 }
@@ -703,6 +755,51 @@ const getApiError = (key) => apiErrors.value[key] || ''
 
 const setApiError = (key, message) => {
   apiErrors.value[key] = message || 'Invalid value'
+}
+
+const getValidationFieldLabel = (key = '') => {
+  const detailMatch = String(key).match(/^details\.(\d+)\.(.+)$/)
+  if (detailMatch) {
+    const rowNumber = Number(detailMatch[1]) + 1
+    const fieldLabels = {
+      invItemId: 'Item',
+      invUnitId: 'Unit',
+      quantity: 'Quantity',
+      locationId: 'Location',
+      referenceId: 'Reference',
+      referenceDetailId: 'Reference Detail',
+    }
+    return `Item ${rowNumber} ${fieldLabels[detailMatch[2]] || detailMatch[2]}`
+  }
+
+  const labels = {
+    refNo: 'Ref No',
+    invSupplierId: 'Supplier',
+    supplierId: 'Supplier',
+    orderDate: 'Order Date',
+    deliveryDate: 'Delivery Date',
+    paymentMode: 'Mode Of Payment',
+    termsAndConditions: 'Terms and Conditions',
+    details: 'Item List',
+    totalPrice: 'Total Price',
+    purchaseValue: 'Purchase Value',
+    currencyId: 'Currency',
+    currencyRate: 'Currency Rate',
+  }
+
+  return labels[key] || key
+}
+
+const showValidationToastr = (title = 'Validation failed') => {
+  const messages = Object.entries(apiErrors.value || {})
+    .map(([key, message]) => `${getValidationFieldLabel(key)}: ${Array.isArray(message) ? message[0] : message}`)
+    .filter(Boolean)
+
+  toastr.error(messages.length ? messages.join('<br>') : title, title, {
+    closeButton: true,
+    timeOut: 7000,
+    extendedTimeOut: 3000,
+  })
 }
 
 const mapValidationErrors = (validationErrors) => {
@@ -752,10 +849,14 @@ const validateRequiredBeforeSubmit = () => {
 
 onMounted(async () => {
   // Fetch initial lookups
-  supplierStore.fetchSuppliers(1)
-  warehouseStore.fetchWarehouses(1)
-  categoryStore.fetchCategories(1)
-  groupStore.fetchGroups(1)
+  itemUnitStore.pagination.per_page = 1000
+  await Promise.allSettled([
+    supplierStore.fetchSuppliers(1),
+    warehouseStore.fetchWarehouses(1),
+    categoryStore.fetchCategories(1),
+    groupStore.fetchGroups(1),
+    itemUnitStore.fetchItemUnits(1),
+  ])
 
   if (route.params.id) {
     isEdit.value = true
@@ -781,7 +882,8 @@ onMounted(async () => {
           setDetailMeta(detail, {
             itemCode: getItemCode(row),
             itemName: row.item_name ?? row.itemName ?? row.item?.name ?? '',
-            unitName: row.unit_name ?? row.unitName ?? '',
+            unitName: row.unit_name ?? row.unitName ?? row.uomName ?? row.item?.unit_name ?? row.item?.unitName ?? '',
+            unitId: resolveInvUnitId(row),
             categoryId: row.category_id ?? row.categoryId ?? row.itemCategoryId ?? row.invItemCategoryId ?? row.item?.category_id ?? row.item?.categoryId ?? null,
             categoryName: row.category_name ?? row.categoryName ?? row.item?.category_name ?? row.item?.categoryName ?? row.item?.category?.name ?? '',
             groupId: row.group_id ?? row.groupId ?? row.itemGroupId ?? row.invItemGroupId ?? row.item?.group_id ?? row.item?.groupId ?? null,
@@ -1008,9 +1110,9 @@ const onItemChange = (val) => {
   if (selected) {
     itemForm.item_name = selected.name
     itemForm.code = selected.code
-    itemForm.unit_name = selected.unit_name || 'Pcs'
+    itemForm.unit_name = selected.unit_name || selected.unitName || selected.uomName || 'Pcs'
     itemForm.unit_price = selected.last_purchase_price || 0
-    itemForm.invUnitId = selected.invUnitId || selected.unitId || selected.unit_id || selected.inv_unit_id || null
+    itemForm.invUnitId = normalizeId(resolveInvUnitId({ ...selected, unit_name: itemForm.unit_name }))
     itemForm.unitId = itemForm.invUnitId
     itemForm.category_id = selected.category_id
     itemForm.group_id = selected.group_id
@@ -1061,7 +1163,7 @@ const handleRowClick = (item, idx) => {
     locationId: item.locationId || item.warehouse_id || null,
     departmentId: item.departmentId || null,
     invUnitId: item.invUnitId || null,
-    unitId: item.invUnitId || null,
+    unitId: resolveInvUnitId(item),
     referenceNo: detailMeta(item).referenceNo || '',
     pending_qty: detailMeta(item).pendingQty || 0,
     openQty: detailMeta(item).pendingQty || 0
@@ -1112,6 +1214,7 @@ const addItem = () => {
     itemCode: itemForm.code,
     itemName: itemForm.item_name,
     unitName: itemForm.unit_name,
+    unitId: normalizeId(itemForm.invUnitId || itemForm.unitId),
     categoryId: itemForm.category_id,
     categoryName: itemForm.category_name,
     groupId: itemForm.group_id,
@@ -1193,7 +1296,8 @@ const addItemsToTable = (apiItems = []) => {
       setDetailMeta(row, {
         itemCode,
         itemName: item.itemName || '',
-        unitName: item.unitName || '',
+    unitName: item.unitName || item.unit_name || item.uomName || item.unit || '',
+        unitId: resolveInvUnitId(item),
         categoryId: item.categoryId || item.itemCategoryId || item.invItemCategoryId || null,
         categoryName: item.categoryName || '',
         groupId: item.groupId || item.itemGroupId || item.invItemGroupId || null,
@@ -1245,6 +1349,7 @@ const updateRowLocation = (item, warehouseId) => {
 
 const handleSave = async () => {
   if (!validateRequiredBeforeSubmit()) {
+    showValidationToastr()
     ElMessage.error('Validation failed')
     return
   }
@@ -1252,13 +1357,16 @@ const handleSave = async () => {
   const zeroQuantityItem = findZeroQuantityItem()
   if (zeroQuantityItem) {
     const rowIndex = purchaseOrderForm.details.indexOf(zeroQuantityItem)
-    ElMessage.warning(`${getItemLabel(zeroQuantityItem, rowIndex)} quantity cannot be zero`)
+    const message = `${getItemLabel(zeroQuantityItem, rowIndex)} quantity cannot be zero`
+    toastr.warning(message)
+    ElMessage.warning(message)
     return
   }
 
   try {
     await formRef.value.validate()
     if (!resolveSupplierId()) {
+      toastr.warning('Please select a valid supplier')
       ElMessage.warning('Please select a valid supplier')
       return
     }
@@ -1273,16 +1381,25 @@ const handleSave = async () => {
   } catch (error) {
     console.error('Validation or Save failed', error)
     const res = error.response?.data
+    const validationErrors = getResponseValidationErrors(error)
 
-    if (res?.validationErrors) {
-      mapValidationErrors(res.validationErrors)
+    if (validationErrors && Object.keys(validationErrors).length) {
+      mapValidationErrors(validationErrors)
+      showValidationToastr(res.message || 'Validation failed')
       ElMessage.error(res.message || 'Validation failed')
       return
     }
 
-    ElMessage.error(res?.message || 'Something went wrong')
+    showApiError(error)
   }
 }
+
+const getResponseValidationErrors = (error) => (
+  error.response?.data?.validationErrors
+  || error.response?.data?.errors
+  || error.response?.data?.Errors
+  || store.errors
+)
 
 const createPO = async () => {
   console.log('createPO', buildPayload())
@@ -1302,27 +1419,31 @@ const normalizeNullableString = (value) => {
   return stringValue ? stringValue : null
 }
 
-const toApiDetailPayload = (row = {}) => ({
-  id: normalizeId(row.id) || 0,
-  prcPurchaseOrderId: normalizeId(row.prcPurchaseOrderId),
-  invItemId: normalizeId(row.invItemId),
-  invUnitId: normalizeId(resolveInvUnitId(row)),
-  quantity: toNumber(row.quantity),
-  rate: toNumber(row.rate),
-  netAmount: toNumber(row.netAmount),
-  vat: toNumber(row.vat),
-  deliveryCharge: toNumber(row.deliveryCharge),
-  discount: toNumber(row.discount),
-  discountPercentage: toNumber(row.discountPercentage),
-  specification: row.specification || null,
-  remarks: row.remarks || null,
-  brandOrigin: row.brandOrigin || null,
-  referenceTypeId: 2,
-  referenceId: normalizeId(row.referenceId),
-  referenceDetailId: normalizeId(row.referenceDetailId),
-  locationId: normalizeId(row.locationId),
-  departmentId: normalizeId(row.departmentId)
-})
+const toApiDetailPayload = (row = {}) => {
+  const unitId = normalizeId(resolveInvUnitId(row))
+
+  return {
+    id: normalizeId(row.id) || 0,
+    prcPurchaseOrderId: normalizeId(row.prcPurchaseOrderId),
+    invItemId: normalizeId(row.invItemId),
+    invUnitId: unitId,
+    quantity: toNumber(row.quantity),
+    rate: toNumber(row.rate),
+    netAmount: toNumber(row.netAmount),
+    vat: toNumber(row.vat),
+    deliveryCharge: toNumber(row.deliveryCharge),
+    discount: toNumber(row.discount),
+    discountPercentage: toNumber(row.discountPercentage),
+    specification: row.specification || null,
+    remarks: row.remarks || null,
+    brandOrigin: row.brandOrigin || null,
+    referenceTypeId: normalizeId(row.referenceTypeId),
+    referenceId: normalizeId(row.referenceId),
+    referenceDetailId: normalizeId(row.referenceDetailId),
+    locationId: normalizeId(row.locationId),
+    departmentId: normalizeId(row.departmentId)
+  }
+}
 
 const toApiPayload = (source = {}) => ({
   refNo: source.refNo || '',
@@ -1430,7 +1551,7 @@ const openTCModal = async () => {
 
     isTCModalOpen.value = true
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to load terms and conditions')
+    showApiError(error, 'Failed to load terms and conditions')
   }
 }
 

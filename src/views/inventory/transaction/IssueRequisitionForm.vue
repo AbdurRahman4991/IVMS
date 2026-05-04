@@ -318,6 +318,7 @@ import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import SRSelectionModal from './SRSelectionModal.vue'
 import { ElMessage } from 'element-plus'
+import { showApiError } from '@/utils/errorHandler'
 
 const router = useRouter()
 const route = useRoute()
@@ -448,7 +449,7 @@ const fetchItems = async (query = '') => {
     await itemStore.fetchItems(1)
   } catch (e) {
     console.error(e)
-    ElMessage.error('Failed to load items')
+    showApiError(e, 'Failed to load items')
   }
 }
 
@@ -755,7 +756,7 @@ const handleSave = async (status) => {
     router.push('/issue-requisition-lists')
   } catch (err) {
     console.error('Save IR failed:', err)
-    ElMessage.error('Failed to save issue requisition')
+    showApiError(err, 'Failed to save issue requisition')
   } finally {
     saving.value = false
   }

@@ -303,6 +303,7 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { useFinancialYearStore } from '@/stores/inventory/setup/financialYearStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useFinancialYearStore()
 const title = 'Financial Year'
@@ -484,7 +485,7 @@ async function saveFinancialYear() {
     resetForm()
     await store.fetchFinancialYears(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
@@ -502,7 +503,7 @@ const handleDelete = async (id) => {
     store.fetchFinancialYears(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

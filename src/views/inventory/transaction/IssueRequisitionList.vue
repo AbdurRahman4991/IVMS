@@ -192,6 +192,7 @@
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
+import { showApiError } from '@/utils/errorHandler'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -357,7 +358,7 @@ const handleDelete = async (id) => {
     ElMessage.success('Issue deleted successfully!')
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

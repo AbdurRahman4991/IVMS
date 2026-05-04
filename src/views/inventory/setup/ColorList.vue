@@ -216,6 +216,7 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useColorStore } from '@/stores/inventory/setup/colorStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useColorStore()
 const title = 'Color'
@@ -338,7 +339,7 @@ async function openModal(item = null) {
       form.colorCode = getColorCode(details) === 'N/A' ? '' : getColorCode(details)
       form.active = statusToActive(details.status)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load color')
+      showApiError(error, 'Failed to load color')
       return
     }
   } else {
@@ -391,7 +392,7 @@ async function saveColor() {
     resetForm()
     await store.fetchColors(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }

@@ -179,6 +179,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useQCReturnStore } from '@/stores/inventory/transaction/qcReturnStore'
 import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
+import { showApiError } from '@/utils/errorHandler'
 
 const router = useRouter()
 const route = useRoute()
@@ -209,8 +210,12 @@ const itemForm = reactive({
 
 onMounted(async () => {
   if (isEdit.value) {
-    const data = await store.fetchReturn(route.params.id)
-    if (data) Object.assign(form, data)
+    try {
+      const data = await store.fetchReturn(route.params.id)
+      if (data) Object.assign(form, data)
+    } catch (err) {
+      showApiError(err, 'Failed to load QC Return')
+    }
   }
 })
 
@@ -236,6 +241,7 @@ const handleSave = async (status) => {
     router.push('/quality-control-return-lists')
   } catch (err) {
     console.error('Save QC Return failed:', err)
+    showApiError(err, 'Failed to save QC Return')
   } finally {
     saving.value = false
   }

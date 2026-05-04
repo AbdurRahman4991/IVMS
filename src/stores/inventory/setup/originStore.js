@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "invitemorigins";
 
@@ -76,7 +77,7 @@ export const useOriginStore = defineStore("origin", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.origins;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Origins";
+                this.error = getApiErrorMessage(err, "Failed to load Origins");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -102,8 +103,8 @@ export const useOriginStore = defineStore("origin", {
                 toastr.success("Origin created successfully");
                 return newOrigin;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Origin";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Origin");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -127,8 +128,8 @@ export const useOriginStore = defineStore("origin", {
                 toastr.success("Origin updated successfully");
                 return updatedOrigin;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -146,7 +147,7 @@ export const useOriginStore = defineStore("origin", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Origin deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler'
 
 const getDefaultFilters = () => ({
   FromDate: '',
@@ -164,7 +165,7 @@ export const useIRStore = defineStore('irStore', {
         }
       } catch (err) {
         console.error('Fetch IRs failed:', err)
-        toastr.error('Failed to fetch Issues')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Issues'))
       } finally {
         this.loading = false
       }
@@ -179,7 +180,7 @@ export const useIRStore = defineStore('irStore', {
         return record
       } catch (err) {
         console.error('Fetch IR failed:', err)
-        toastr.error('Failed to load Issue details')
+        toastr.error(getApiErrorMessage(err, 'Failed to load Issue details'))
         throw err
       } finally {
         this.loading = false
@@ -247,7 +248,7 @@ export const useIRStore = defineStore('irStore', {
         this.modalPagination = extractPagination(res, this.modalPagination.per_page, page)
       } catch (err) {
         console.error('Fetch approved SRs failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to fetch approved SRs')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch approved SRs'))
       } finally {
         this.loading = false
       }
@@ -263,7 +264,7 @@ export const useIRStore = defineStore('irStore', {
         return extractItems(res)
       } catch (err) {
         console.error('Fetch approved SR items failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to fetch approved SR items')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch approved SR items'))
         return []
       }
     },
@@ -282,11 +283,8 @@ export const useIRStore = defineStore('irStore', {
         }
         return extractData(res)
       } catch (err) {
-        this.errors = normalizeValidationErrors(
-          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
-        )
-        this.error = err.response?.data?.message || 'Failed to save Issue'
-        toastr.error(this.error)
+        this.errors = normalizeValidationErrors(getApiValidationErrors(err))
+        this.error = getApiErrorMessage(err, 'Failed to save Issue')
         throw err
       } finally {
         this.submitting = false
@@ -299,7 +297,8 @@ export const useIRStore = defineStore('irStore', {
         toastr.success('Issue deleted successfully')
         await this.fetchIRs(this.pagination.current_page)
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to delete Issue')
+        toastr.error(getApiErrorMessage(err, 'Failed to delete Issue'))
+        throw err
       }
     },
 

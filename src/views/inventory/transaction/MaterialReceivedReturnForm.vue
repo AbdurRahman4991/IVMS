@@ -204,6 +204,7 @@ import { RefreshLeft, Plus, Delete, ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import api from '@/plugins/axios'
 import { ElMessage } from 'element-plus'
+import { showApiError } from '@/utils/errorHandler'
 
 const router = useRouter()
 const route = useRoute()
@@ -250,7 +251,7 @@ onMounted(async () => {
         form.items = data.details || data.items || []
       }
     } catch (e) {
-      ElMessage.error('Failed to load Return record')
+      showApiError(e, 'Failed to load Return record')
       router.push('/material-received-return-lists')
     }
   } else {
@@ -271,7 +272,10 @@ const fetchLookups = async () => {
         projects.value = pros.data?.data || []
         warehouses.value = whs.data?.data || []
         items.value = prods.data?.data?.items || prods.data?.Data?.Items || []
-    } catch (e) { console.error('Lookup fetch failed', e) }
+    } catch (e) {
+        console.error('Lookup fetch failed', e)
+        showApiError(e, 'Failed to load lookups')
+    }
 }
 
 const onItemChange = (val) => {
@@ -320,6 +324,7 @@ const handleSave = async () => {
     router.push('/material-received-return-lists')
   } catch (err) {
     console.error('Save failed', err)
+    showApiError(err, 'Failed to save Material Received Return')
   }
 }
 </script>

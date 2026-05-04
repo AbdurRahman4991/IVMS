@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "inv-item-sizes";
 
@@ -134,7 +135,7 @@ export const useSizeStore = defineStore("size", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.sizes;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Sizes";
+                this.error = getApiErrorMessage(err, "Failed to load Sizes");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -150,7 +151,7 @@ export const useSizeStore = defineStore("size", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Size";
+                this.error = getApiErrorMessage(err, "Failed to load Size");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -176,8 +177,8 @@ export const useSizeStore = defineStore("size", {
                 toastr.success("Size created successfully");
                 return newSize;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Size";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Size");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -201,8 +202,8 @@ export const useSizeStore = defineStore("size", {
                 toastr.success("Size updated successfully");
                 return updatedSize;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -220,7 +221,7 @@ export const useSizeStore = defineStore("size", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Size deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

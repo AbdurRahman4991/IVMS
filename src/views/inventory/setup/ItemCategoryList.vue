@@ -258,6 +258,7 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemCategoryStore()
 const title = 'Item Category'
@@ -379,7 +380,7 @@ async function openModal(item = null) {
       form.remarks = detail.remarks ?? ''
       form.active = statusToActive(detail.status)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load category')
+      showApiError(error, 'Failed to load category')
       return
     }
   } else {
@@ -432,7 +433,7 @@ async function saveCategory() {
     resetForm()
     await store.fetchCategories(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
@@ -450,7 +451,7 @@ const handleDelete = async (id) => {
     store.fetchCategories(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

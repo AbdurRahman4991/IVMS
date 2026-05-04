@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler'
 
 const getDefaultFilters = () => ({
   FromDate: '',
@@ -221,7 +222,7 @@ export const usePRStore = defineStore('prStore', {
         }
       } catch (err) {
         console.error('Fetch PRs failed:', err)
-        toastr.error('Failed to fetch Purchase Requisitions')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Purchase Requisitions'))
       } finally {
         this.loading = false
       }
@@ -247,7 +248,7 @@ export const usePRStore = defineStore('prStore', {
         return record
       } catch (err) {
         console.error('Fetch PR failed:', err)
-        toastr.error('Failed to fetch PR details')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch PR details'))
         throw err
       } finally {
         this.loading = false
@@ -324,15 +325,8 @@ export const usePRStore = defineStore('prStore', {
         }
         return res.data.data
       } catch (err) {
-        const apiErrors = err.response?.data?.errors
-        this.errors = normalizeValidationErrors(
-          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
-        )
-        this.error = [
-          err.response?.data?.message || 'Failed to save PR',
-          ...(Array.isArray(apiErrors) ? apiErrors : []),
-        ].filter(Boolean).join(' ')
-        toastr.error(this.error)
+        this.errors = normalizeValidationErrors(getApiValidationErrors(err))
+        this.error = getApiErrorMessage(err, 'Failed to save PR')
         throw err
       } finally {
         this.submitting = false
@@ -346,7 +340,8 @@ export const usePRStore = defineStore('prStore', {
             toastr.success('PR submitted successfully')
             await this.fetchPRs(this.pagination.current_page)
         } catch (err) {
-            toastr.error(err.response?.data?.message || 'Failed to submit PR')
+            toastr.error(getApiErrorMessage(err, 'Failed to submit PR'))
+            throw err
         } finally {
             this.submitting = false
         }
@@ -358,7 +353,8 @@ export const usePRStore = defineStore('prStore', {
         toastr.success('PR cancelled successfully')
         await this.fetchPRs(this.pagination.current_page)
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to cancel PR')
+        toastr.error(getApiErrorMessage(err, 'Failed to cancel PR'))
+        throw err
       }
     },
 
@@ -368,7 +364,8 @@ export const usePRStore = defineStore('prStore', {
             toastr.success('PR deleted successfully')
             await this.fetchPRs(this.pagination.current_page)
         } catch (err) {
-            toastr.error(err.response?.data?.message || 'Failed to delete PR')
+            toastr.error(getApiErrorMessage(err, 'Failed to delete PR'))
+            throw err
         }
     },
 

@@ -245,6 +245,7 @@ import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRe
 import { ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
+import { showApiError } from '@/utils/errorHandler'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useProjectSegmentStore } from '@/stores/inventory/setup/projectSegmentStore'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
@@ -714,6 +715,8 @@ const handleSave = async (status) => {
     form.approvalStatus = 0
     await store.saveStoreRequisition(buildPayload())
     router.push('/store-requisition-lists')
+  } catch (err) {
+    showApiError(err, 'Failed to save Store Requisition')
   } finally {
     saving.value = false
   }

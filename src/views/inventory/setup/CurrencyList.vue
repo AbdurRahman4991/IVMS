@@ -264,6 +264,7 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, ArrowLeft, Check, Delete } from '@element-plus/icons-vue'
 import { useCurrencyStore } from '@/stores/inventory/setup/currencyStore'
+import { showApiError } from '@/utils/errorHandler'
 import { issueReturnRules } from '@/validation/Rules'
 
 const store = useCurrencyStore()
@@ -372,7 +373,7 @@ async function openModal(item = null) {
       form.symbol = details.symbol ?? ''
       form.active = statusToActive(details.status)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load currency')
+      showApiError(error, 'Failed to load currency')
       return
     }
   } else {
@@ -424,7 +425,7 @@ async function saveCurrency() {
     resetForm()
     await store.fetchCurrencies(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
@@ -442,7 +443,7 @@ const handleDelete = async (id) => {
     store.fetchCurrencies(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

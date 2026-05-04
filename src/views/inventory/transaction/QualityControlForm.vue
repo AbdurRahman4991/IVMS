@@ -246,6 +246,7 @@ import { ArrowLeft, Search, Filter } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
+import { showApiError } from '@/utils/errorHandler'
 
 const router = useRouter()
 const route = useRoute()
@@ -539,7 +540,7 @@ const loadFilterLookups = async () => {
       userStore.fetchUserFilter(''),
     ])
   } catch (err) {
-    ElMessage.error(err.response?.data?.message || 'Failed to load filter options')
+    showApiError(err, 'Failed to load filter options')
   } finally {
     lookupLoading.value = false
   }
@@ -599,7 +600,7 @@ const fetchPendingMRRs = async (page = pendingPagination.pageNumber) => {
     pendingPagination.pageNumber = result.pageNumber || page
     pendingPagination.pageSize = result.pageSize || pendingPagination.pageSize
   } catch (err) {
-    ElMessage.error(err.response?.data?.message || 'Failed to load pending MRR list')
+    showApiError(err, 'Failed to load pending MRR list')
     pendingMRRs.value = []
   } finally {
     pendingLoading.value = false
@@ -649,7 +650,7 @@ const fetchApprovedMRRItems = async (mrrId) => {
       ElMessage.warning('No approved MRR items found')
     }
   } catch (err) {
-    ElMessage.error(err.response?.data?.message || 'Failed to load approved MRR items')
+    showApiError(err, 'Failed to load approved MRR items')
     form.items = []
   } finally {
     itemsLoading.value = false
@@ -837,6 +838,7 @@ const handleSave = async (status) => {
       router.push('/quality-control-lists')
     } catch (err) {
       console.error('Save QC failed:', err)
+      showApiError(err, 'Failed to save Quality Control')
     } finally {
       saving.value = false
     }

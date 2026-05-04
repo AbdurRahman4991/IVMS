@@ -287,6 +287,7 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useWarehouseTypeStore } from '@/stores/inventory/setup/warehouseTypeStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useWarehouseTypeStore()
 const title = 'Warehouse Type'
@@ -460,7 +461,7 @@ async function saveWarehouseType() {
     resetForm()
     await store.fetchWarehouseTypes(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
@@ -478,7 +479,7 @@ const handleDelete = async (id) => {
     store.fetchWarehouseTypes(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

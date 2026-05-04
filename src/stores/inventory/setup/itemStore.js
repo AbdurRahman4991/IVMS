@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from "@/utils/errorHandler";
 
 const ENDPOINT = "inv-items";
 
@@ -172,11 +173,7 @@ const normalizeLookup = (item = {}, type = "") => ({
 const extractEntity = (response) => normalizeItem(response?.data?.data || response?.data?.Data || response?.data || response);
 
 const extractErrors = (err) => (
-    err.response?.data?.validationErrors ||
-    err.response?.data?.ValidationErrors ||
-    err.response?.data?.errors ||
-    err.response?.data?.Errors ||
-    {}
+    getApiValidationErrors(err) || {}
 );
 
 export const useItemStore = defineStore("item", {
@@ -226,7 +223,7 @@ export const useItemStore = defineStore("item", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.items;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Items";
+                this.error = getApiErrorMessage(err, "Failed to load Items");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -242,7 +239,7 @@ export const useItemStore = defineStore("item", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Item";
+                this.error = getApiErrorMessage(err, "Failed to load Item");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -269,8 +266,7 @@ export const useItemStore = defineStore("item", {
                 return newItem;
             } catch (err) {
                 this.errors = extractErrors(err);
-                this.error = err.response?.data?.message || "Failed to create Item";
-                toastr.error(this.error);
+                this.error = getApiErrorMessage(err, "Failed to create Item");
                 throw err;
             } finally {
                 this.submitting = false;
@@ -294,8 +290,7 @@ export const useItemStore = defineStore("item", {
                 return updatedItem;
             } catch (err) {
                 this.errors = extractErrors(err);
-                this.error = err.response?.data?.message || "Update failed";
-                toastr.error(this.error);
+                this.error = getApiErrorMessage(err, "Update failed");
                 throw err;
             } finally {
                 this.submitting = false;
@@ -312,7 +307,7 @@ export const useItemStore = defineStore("item", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Item deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

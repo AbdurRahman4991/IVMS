@@ -257,6 +257,7 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useBrandStore } from '@/stores/inventory/setup/brandStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useBrandStore()
 const title = 'Brand'
@@ -362,7 +363,7 @@ async function openModal(item = null) {
       form.manufacturer = details.manufacturer ?? ''
       form.active = statusToActive(details.status)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load brand')
+      showApiError(error, 'Failed to load brand')
       return
     }
   } else {
@@ -411,7 +412,7 @@ async function saveBrand() {
     isModalOpen.value = false
     await store.fetchBrands(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }

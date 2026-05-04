@@ -298,6 +298,7 @@ import { computed, reactive, ref, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Plus } from '@element-plus/icons-vue'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemGroupStore()
 const title = 'Item Group'
@@ -462,7 +463,7 @@ async function saveGroup() {
     await store.fetchItemGroups(targetPage)
     resetForm()
   } catch (error) {
-    ElMessage.error(store.error || error?.response?.data?.message || error?.message || 'Something went wrong!')
+    showApiError(error, 'Something went wrong!')
   } finally {
     saving.value = false
   }
@@ -485,7 +486,7 @@ async function handleDelete(id) {
     await store.fetchItemGroups(nextPage)
   } catch (error) {
     if (error !== 'cancel' && error !== 'close') {
-      ElMessage.error(store.error || error?.response?.data?.message || error?.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }
@@ -494,7 +495,7 @@ onMounted(async () => {
   try {
     await store.fetchItemGroups(1)
   } catch (error) {
-    ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load item groups')
+    showApiError(error, 'Failed to load item groups')
   }
 })
 

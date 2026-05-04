@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "inv-ware-house-types";
 
@@ -103,7 +104,7 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
                 return this.warehouseTypes;
             } catch (err) {
                 this.error = "Failed to load warehouse types";
-                toastr.error(err.response?.data?.message || "Failed to load Warehouse Types");
+                toastr.error(getApiErrorMessage(err, "Failed to load Warehouse Types"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -129,8 +130,8 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
                 return newWarehouseType;
             } catch (err) {
                 console.error("Add failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Failed to create Warehouse Type");
+                this.errors = getApiValidationErrors(err) || {};
+                toastr.error(getApiErrorMessage(err, "Failed to create Warehouse Type"));
                 throw err;
             } finally {
                 this.submitting = false;
@@ -153,8 +154,8 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
                 return updatedWarehouseType;
             } catch (err) {
                 console.error("Update failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = getApiValidationErrors(err) || {};
+                toastr.error(getApiErrorMessage(err, "Update failed"));
                 throw err;
             } finally {
                 this.submitting = false;
@@ -169,7 +170,7 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
                 toastr.success("Warehouse Type deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || "Delete failed");
+                toastr.error(getApiErrorMessage(err, "Delete failed"));
                 throw err;
             }
         },

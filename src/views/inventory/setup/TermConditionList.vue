@@ -423,6 +423,7 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, Delete, Back, Document, Close, Check, Search, Refresh } from '@element-plus/icons-vue'
 import { usePrcPurchaseOrderTcStore } from '@/stores/prcPurchaseOrderTcStore'
+import { showApiError } from '@/utils/errorHandler'
 
 /** Quill */
 import { QuillEditor } from '@vueup/vue-quill'
@@ -563,7 +564,7 @@ async function saveTerms() {
     resetForm()
     await store.fetchItems(store.params.PageNumber ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
@@ -585,7 +586,7 @@ const handleDelete = async (id) => {
     store.fetchItems(store.params.PageNumber ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

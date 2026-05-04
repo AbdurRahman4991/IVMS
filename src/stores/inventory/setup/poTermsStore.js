@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "prc-purchase-order-tcs";
 const USER_COMPANY_ENDPOINT = `${ENDPOINT}/user-company-po-tc-list`;
@@ -138,7 +139,7 @@ export const usePoTermsStore = defineStore("poTerms", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.poTerms;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load PO Terms";
+                this.error = getApiErrorMessage(err, "Failed to load PO Terms");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -162,7 +163,7 @@ export const usePoTermsStore = defineStore("poTerms", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.poTerms;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load user company PO Terms";
+                this.error = getApiErrorMessage(err, "Failed to load user company PO Terms");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -179,7 +180,7 @@ export const usePoTermsStore = defineStore("poTerms", {
                 this.selectedPoTerm = extractEntity(res);
                 return this.selectedPoTerm;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load PO Terms";
+                this.error = getApiErrorMessage(err, "Failed to load PO Terms");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -195,7 +196,7 @@ export const usePoTermsStore = defineStore("poTerms", {
                 this.companies = extractItems(res).map(normalizeCompany);
                 return this.companies;
             } catch (err) {
-                toastr.error(err.response?.data?.message || "Failed to load companies");
+                toastr.error(getApiErrorMessage(err, "Failed to load companies"));
                 throw err;
             }
         },
@@ -218,8 +219,8 @@ export const usePoTermsStore = defineStore("poTerms", {
                 toastr.success("PO Terms created successfully");
                 return newPoTerm;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create PO Terms";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create PO Terms");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -243,8 +244,8 @@ export const usePoTermsStore = defineStore("poTerms", {
                 toastr.success("PO Terms updated successfully");
                 return updatedPoTerms;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -262,7 +263,7 @@ export const usePoTermsStore = defineStore("poTerms", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("PO Terms deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

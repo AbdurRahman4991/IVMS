@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler'
 
 const getDefaultFilters = () => ({
   FromDate: '',
@@ -105,7 +106,7 @@ export const useIssueReturnStore = defineStore('issueReturnStore', {
         }
       } catch (err) {
         console.error('Fetch Returns failed:', err)
-        toastr.error('Failed to fetch Item Returns')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Item Returns'))
       } finally {
         this.loading = false
       }
@@ -120,7 +121,7 @@ export const useIssueReturnStore = defineStore('issueReturnStore', {
         return record
       } catch (err) {
         console.error('Fetch Return failed:', err)
-        toastr.error('Failed to load Return details')
+        toastr.error(getApiErrorMessage(err, 'Failed to load Return details'))
         throw err
       } finally {
         this.loading = false
@@ -151,11 +152,8 @@ export const useIssueReturnStore = defineStore('issueReturnStore', {
         }
         return extractData(res)
       } catch (err) {
-        this.errors = normalizeValidationErrors(
-          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
-        )
-        this.error = err.response?.data?.message || 'Failed to save Return'
-        toastr.error(this.error)
+        this.errors = normalizeValidationErrors(getApiValidationErrors(err))
+        this.error = getApiErrorMessage(err, 'Failed to save Return')
         throw err
       } finally {
         this.submitting = false
@@ -168,7 +166,8 @@ export const useIssueReturnStore = defineStore('issueReturnStore', {
         toastr.success('Return deleted successfully')
         await this.fetchReturns(this.pagination.current_page)
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to delete Return')
+        toastr.error(getApiErrorMessage(err, 'Failed to delete Return'))
+        throw err
       }
     },
 

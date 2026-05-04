@@ -96,11 +96,7 @@
               <div class="flex gap-1 items-center">
                 <el-input v-model="form.contact_no" class="flex-1" size="small" />
                 <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Status:</span>
-                <el-select v-model="form.status" class="!w-24" size="small">
-                   <el-option label="Open" value="Open" />
-                   <el-option label="Partial" value="Partial" />
-                   <el-option label="Closed" value="Closed" />
-                </el-select>
+                <el-input :model-value="getStatusLabel(form.status)" class="!w-24" size="small" readonly />
               </div>
             </el-form-item>
             <el-form-item label="Address:">
@@ -343,6 +339,7 @@ import { useRackStore } from '@/stores/inventory/setup/rackStore'
 import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
+import { showApiError } from '@/utils/errorHandler'
 import api from '@/plugins/axios'
 import PRSelectionModal from './PRSelectionModal.vue'
 import POSelectionModal from './POSelectionModal.vue'
@@ -382,7 +379,7 @@ const form = reactive({
   gate_pass_date: new Date().toISOString().split('T')[0],
   has_gate_pass_date: false,
   contact_no: '',
-  status: 'Open',
+  status: 0,
   address: '',
   remarks: '',
   cost_center_id: null,
@@ -490,12 +487,21 @@ const getStoredUser = () => {
 const getCurrentUserId = () => numberOrNull(firstValue(getStoredUser(), ['id', 'Id', 'userId', 'UserId', 'user_id', 'employeeId', 'EmployeeId']))
 
 const resolveMrrStatusId = () => {
-  const explicitStatusId = numberOrNull(form.mrrstatusId || form.mrr_status_id || form.statusId)
+  const explicitStatusId = numberOrNull(firstValue(form, ['mrrstatusId', 'mrr_status_id', 'statusId']))
   if (explicitStatusId !== null) return explicitStatusId
+  if (typeof form.status === 'number') return form.status
   const normalizedStatus = String(form.status || '').toLowerCase()
+  if (normalizedStatus === '0' || normalizedStatus === 'open') return 0
   if (normalizedStatus === 'partial' || normalizedStatus === 'received') return 1
   if (normalizedStatus === 'closed' || normalizedStatus === 'close') return 2
   return 0
+}
+
+const getStatusLabel = (status) => {
+  const statusId = numberOrNull(status)
+  if (statusId === 1) return 'Partial'
+  if (statusId === 2) return 'Closed'
+  return 'Open'
 }
 
 const firstValue = (source = {}, keys = []) => {
@@ -566,6 +572,7 @@ onMounted(async () => {
         form.useTransactionTypeId = firstValue(data, ['useTransactionTypeId', 'UseTransactionTypeId'])
         form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
         form.mrrstatusId = firstValue(data, ['mrrstatusId', 'MrrstatusId', 'mrrStatusId', 'MrrStatusId'])
+        form.status = resolveMrrStatusId()
         form.items = (data.items || data.details || []).map(item => normalizeExistingDetail({ ...item, referenceTypeId: item.referenceTypeId || 3 }))
       }
     } catch (e) {
@@ -1070,7 +1077,7 @@ const handlePOSelected = async (items = []) => {
     if (supplierId && !form.supplier_id) form.supplier_id = supplierId
     ElMessage.success(`Integrated ${added} items from PO`)
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to load approved PO items')
+    showApiError(error, 'Failed to load approved PO items')
   } finally {
     poItemsLoading.value = false
   }
@@ -1126,6 +1133,7 @@ const handleSave = async () => {
     router.push('/material-received-lists')
   } catch (err) {
     console.error('Validation or Save failed', err)
+    showApiError(err, 'Failed to save Material Received')
   }
 }
 
@@ -1177,6 +1185,7 @@ const buildPayload = () => ({
   useTransactionTypeId: numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
   invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
   mrrstatusId: resolveMrrStatusId(),
+  status: resolveMrrStatusId(),
   challanDate: form.has_challan_date ? toIsoDate(getFormValue(['challanDate', 'challan_date'])) : null,
   gatePassDate: form.has_gate_pass_date ? toIsoDate(getFormValue(['gatePassDate', 'gate_pass_date'])) : null,
   details: form.items.map(toApiDetail)

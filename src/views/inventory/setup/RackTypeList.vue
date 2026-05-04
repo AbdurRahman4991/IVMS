@@ -284,6 +284,7 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useRackTypeStore } from '@/stores/inventory/setup/rackTypeStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useRackTypeStore()
 const title = 'Rack Type'
@@ -452,7 +453,7 @@ async function saveRackType() {
     resetForm()
     await store.fetchRackTypes(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
@@ -470,7 +471,7 @@ const handleDelete = async (id) => {
     store.fetchRackTypes(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

@@ -245,6 +245,7 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useStyleStore } from '@/stores/inventory/setup/styleStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useStyleStore()
 const title = 'Style'
@@ -346,7 +347,7 @@ async function openModal(item = null) {
       form.style = details.style ?? details.name ?? ''
       form.active = statusToActive(details.status)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load style')
+      showApiError(error, 'Failed to load style')
       return
     }
   } else {
@@ -397,7 +398,7 @@ async function saveStyle() {
     resetForm()
     await store.fetchStyles(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
@@ -415,7 +416,7 @@ const handleDelete = async (id) => {
     store.fetchStyles(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

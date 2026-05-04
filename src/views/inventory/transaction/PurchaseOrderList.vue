@@ -226,6 +226,7 @@ import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
+import { showApiError } from '@/utils/errorHandler'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -269,7 +270,7 @@ const handleDelete = async (id) => {
     store.fetchPOs(pagination.value?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

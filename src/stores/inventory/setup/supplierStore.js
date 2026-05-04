@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from "@/utils/errorHandler";
 
 const ENDPOINT = "inv-suppliers";
 
@@ -176,7 +177,7 @@ export const useSupplierStore = defineStore("supplier", {
                 this.pagination = extractPagination(res, this.pagination.per_page, page);
                 return this.suppliers;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Suppliers";
+                this.error = getApiErrorMessage(err, "Failed to load Suppliers");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -192,7 +193,7 @@ export const useSupplierStore = defineStore("supplier", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Supplier";
+                this.error = getApiErrorMessage(err, "Failed to load Supplier");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -218,9 +219,8 @@ export const useSupplierStore = defineStore("supplier", {
                 toastr.success("Supplier created successfully");
                 return newSupplier;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Supplier";
-                toastr.error(this.error);
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Supplier");
                 throw err;
             } finally {
                 this.submitting = false;
@@ -243,9 +243,8 @@ export const useSupplierStore = defineStore("supplier", {
                 toastr.success("Supplier updated successfully");
                 return updatedSupplier;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
-                toastr.error(this.error);
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 throw err;
             } finally {
                 this.submitting = false;
@@ -262,7 +261,7 @@ export const useSupplierStore = defineStore("supplier", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Supplier deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

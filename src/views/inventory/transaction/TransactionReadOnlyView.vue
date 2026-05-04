@@ -109,6 +109,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Edit, Printer } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
+import { showApiError } from '@/utils/errorHandler'
 
 const props = defineProps({
   config: {
@@ -210,7 +211,7 @@ onMounted(async () => {
     record.value = data
   } catch (err) {
     error.value = 'Failed to load record.'
-    ElMessage.error(err.response?.data?.message || error.value)
+    showApiError(err, error.value)
   } finally {
     loading.value = false
   }

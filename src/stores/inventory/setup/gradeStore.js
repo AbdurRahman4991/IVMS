@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "inv-item-grades";
 
@@ -104,7 +105,7 @@ export const useGradeStore = defineStore("grade", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load grades";
-                toastr.error(err.response?.data?.message || "Failed to load Grades");
+                toastr.error(getApiErrorMessage(err, "Failed to load Grades"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -120,7 +121,7 @@ export const useGradeStore = defineStore("grade", {
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
                 this.error = "Failed to load grade";
-                toastr.error(err.response?.data?.message || "Failed to load Grade");
+                toastr.error(getApiErrorMessage(err, "Failed to load Grade"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -147,9 +148,9 @@ export const useGradeStore = defineStore("grade", {
                 return newGrade;
             } catch (err) {
                 console.error("Add failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Grade";
-                toastr.error(err.response?.data?.message || "Failed to create Grade");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Grade");
+                toastr.error(getApiErrorMessage(err, "Failed to create Grade"));
                 throw err;
             } finally {
                 this.submitting = false;
@@ -172,9 +173,9 @@ export const useGradeStore = defineStore("grade", {
                 toastr.success("Grade updated successfully");
             } catch (err) {
                 console.error("Update failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
+                toastr.error(getApiErrorMessage(err, "Update failed"));
                 throw err;
             } finally {
                 this.submitting = false;
@@ -192,8 +193,8 @@ export const useGradeStore = defineStore("grade", {
                 toastr.success("Grade deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                this.error = err.response?.data?.message || "Delete failed";
-                toastr.error(err.response?.data?.message || "Delete failed");
+                this.error = getApiErrorMessage(err, "Delete failed");
+                toastr.error(getApiErrorMessage(err, "Delete failed"));
                 throw err;
             } finally {
                 this.submitting = false;

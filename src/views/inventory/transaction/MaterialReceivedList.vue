@@ -213,6 +213,7 @@
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
+import { showApiError } from '@/utils/errorHandler'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
 import { useUserStore } from '@/stores/user/userStore'
@@ -273,7 +274,7 @@ const handleDelete = async (id) => {
     ElMessage.success('MRR deleted successfully!')
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }
