@@ -73,7 +73,7 @@
                     @click="$router.push(`/material-received-return-view/${row.id}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit MRR Return" placement="top">
+                <el-tooltip content="Edit MRR Return" placement="top" v-if="isStatusZero(row)">
                   <el-button 
                     v-can:edit="'toolStripMenuItemReturnToParty'"
                     size="small" 
@@ -128,6 +128,11 @@ const getStatusClass = (status) => {
   return 'bg-gray-100 text-gray-500'
 }
 
+const isStatusZero = (row = {}) => {
+  const status = row.status ?? row.Status
+  return status === 0 || status === '0'
+}
+
 const handleSearch = () => store.fetchReturns(1)
 const resetFilters = () => {
   store.filters = { search: '', status: '' }
@@ -162,4 +167,3 @@ const getItemsCount = (row = {}) => {
   border: 1px solid #e5e7eb; padding: 0.5rem 0.6rem; 
 }
 </style>
-

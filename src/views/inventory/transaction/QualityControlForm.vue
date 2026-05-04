@@ -152,6 +152,8 @@
             <el-form-item label="Status:" prop="status">
               <el-select v-model="form.status" class="w-full" size="small">
                  <el-option label="Open" value="Open" />
+                 <el-option label="Partial" value="Partial" />
+                 <el-option label="Closed" value="Closed" />
               </el-select>
             </el-form-item>
             <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] }} </p>  
@@ -788,6 +790,7 @@ const toApiDetail = (item = {}) => {
 
 const buildPayload = () => {
   const basePayload = {
+    status: 0,
     receivedDate: toIsoDate(form.date),
     qualityController: stringOrEmpty(form.qualityController),
     remarks: stringOrEmpty(form.remarks),
@@ -812,7 +815,7 @@ const buildPayload = () => {
     approvedBy: numberOrNull(form.approvedBy),
     approvedDate: form.approvedDate || null,
     approvedRemarks: stringOrEmpty(form.approvedRemarks || ''),
-    qcstatus: numberOrZero(form.qcstatus || 0),
+    qcstatus: 0,
     isCancelled: Boolean(form.isCancelled || false),
     cancelReason: stringOrEmpty(form.cancelReason || form.cancel_reason || ''),
     isClose: Boolean(form.isClose || false),

@@ -48,10 +48,9 @@
 
         <el-form-item label="Status" class="!mb-1">
           <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-28">
-            <el-option label="Draft" :value="0" />
-            <el-option label="Open" :value="1" />
+            <el-option label="Open" :value="0" />
+            <el-option label="Partial" :value="1" />
             <el-option label="Closed" :value="2" />
-            <el-option label="Cancelled" :value="3" />
           </el-select>
         </el-form-item>
 
@@ -177,7 +176,7 @@
                     @click="$router.push(`/purchase-order-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Purchase Order" placement="top" v-if="!isApproved(row)">
+                <el-tooltip content="Edit Purchase Order" placement="top" v-if="isStatusZero(row)">
                   <el-button
                     v-can:edit="'purchaseOrderTSMI'"
                     size="small"
@@ -276,18 +275,16 @@ const handleDelete = async (id) => {
 }
 
 const getStatusText = (status) => {
-  if (status === 0 || status === 'Draft') return 'Draft'
-  if (status === 1 || status === 'Open') return 'Open'
-  if (status === 2 || status === 'Closed') return 'Closed'
-  if (status === 3 || status === 'Cancelled') return 'Cancelled'
+  if (status === 0 || status === '0' || status === 'Open') return 'Open'
+  if (status === 1 || status === '1' || status === 'Partial') return 'Partial'
+  if (status === 2 || status === '2' || status === 'Closed') return 'Closed'
   return String(status ?? 'N/A')
 }
 
 const getStatusClass = (status) => {
-  if (status === 0 || status === 'Draft') return 'bg-gray-100 text-gray-500 border border-gray-200'
-  if (status === 1 || status === 'Open') return 'bg-blue-100 text-blue-700 border border-blue-200'
-  if (status === 2 || status === 'Closed') return 'bg-slate-100 text-slate-700 border border-slate-200'
-  if (status === 3 || status === 'Cancelled') return 'bg-red-50 text-red-500 border border-red-100'
+  if (status === 0 || status === '0' || status === 'Open') return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (status === 1 || status === '1' || status === 'Partial') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 2 || status === '2' || status === 'Closed') return 'bg-slate-100 text-slate-700 border border-slate-200'
   return 'bg-blue-50 text-blue-600'
 }
 
@@ -320,6 +317,10 @@ const getSupplierName = (row = {}) => row.supplierName || row.supplier_name || r
 const getOrderDate = (row = {}) => row.orderDate || row.order_date || row.date || ''
 const getDeliveryDate = (row = {}) => row.deliveryDate || row.delivery_date || ''
 const getStatusValue = (row = {}) => row.status ?? row.poStatus ?? row.po_status ?? null
+const isStatusZero = (row = {}) => {
+  const status = getStatusValue(row)
+  return status === 0 || status === '0' || status === 'Open'
+}
 const getApprovalValue = (row = {}) => {
   if (row.isApproved != null) return row.isApproved
   if (row.IsApproved != null) return row.IsApproved

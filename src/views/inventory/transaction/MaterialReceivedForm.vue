@@ -98,7 +98,8 @@
                 <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Status:</span>
                 <el-select v-model="form.status" class="!w-24" size="small">
                    <el-option label="Open" value="Open" />
-                   <el-option label="Received" value="Received" />
+                   <el-option label="Partial" value="Partial" />
+                   <el-option label="Closed" value="Closed" />
                 </el-select>
               </div>
             </el-form-item>
@@ -491,8 +492,10 @@ const getCurrentUserId = () => numberOrNull(firstValue(getStoredUser(), ['id', '
 const resolveMrrStatusId = () => {
   const explicitStatusId = numberOrNull(form.mrrstatusId || form.mrr_status_id || form.statusId)
   if (explicitStatusId !== null) return explicitStatusId
-  if (String(form.status || '').toLowerCase() === 'received') return 2
-  return 1
+  const normalizedStatus = String(form.status || '').toLowerCase()
+  if (normalizedStatus === 'partial' || normalizedStatus === 'received') return 1
+  if (normalizedStatus === 'closed' || normalizedStatus === 'close') return 2
+  return 0
 }
 
 const firstValue = (source = {}, keys = []) => {

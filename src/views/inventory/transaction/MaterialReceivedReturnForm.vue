@@ -305,6 +305,7 @@ const handleSave = async () => {
   try {
     const payload = {
         ...form,
+        status: 0,
         refNo: form.return_no,
         returnDate: form.date,
         details: form.items.map(i => ({
