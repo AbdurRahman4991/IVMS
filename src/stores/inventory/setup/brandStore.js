@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "inv-item-brands";
 
@@ -135,7 +136,7 @@ export const useBrandStore = defineStore("brand", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.brands;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Brands";
+                this.error = getApiErrorMessage(err, "Failed to load Brands");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -151,7 +152,7 @@ export const useBrandStore = defineStore("brand", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Brand";
+                this.error = getApiErrorMessage(err, "Failed to load Brand");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -177,8 +178,8 @@ export const useBrandStore = defineStore("brand", {
                 toastr.success("Brand created successfully");
                 return newBrand;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Brand";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Brand");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -202,8 +203,8 @@ export const useBrandStore = defineStore("brand", {
                 toastr.success("Brand updated successfully");
                 return updatedBrand;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -221,7 +222,7 @@ export const useBrandStore = defineStore("brand", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Brand deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

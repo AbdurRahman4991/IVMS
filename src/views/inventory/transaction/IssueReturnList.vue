@@ -119,6 +119,7 @@
 import { onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useIssueReturnStore } from '@/stores/inventory/transaction/issueReturnStore'
+import { showApiError } from '@/utils/errorHandler'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -162,7 +163,7 @@ const handleDelete = async (id) => {
     store.fetchReturns(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

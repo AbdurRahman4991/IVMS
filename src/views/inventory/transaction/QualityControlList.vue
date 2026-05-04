@@ -180,6 +180,7 @@
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useQCStore } from '@/stores/inventory/transaction/qcStore'
+import { showApiError } from '@/utils/errorHandler'
 import { Plus, View, Edit, Delete, Paperclip } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -224,7 +225,7 @@ const handleDelete = async (id) => {
     ElMessage.success('Quality Control deleted successfully!')
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

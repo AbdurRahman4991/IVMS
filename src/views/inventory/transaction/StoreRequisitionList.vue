@@ -206,6 +206,7 @@
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRequisitionStore'
+import { showApiError } from '@/utils/errorHandler'
 import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -338,7 +339,7 @@ const handleDelete = async (id) => {
     ElMessage.success('Store requisition deleted successfully!')
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

@@ -135,7 +135,7 @@ export const useItemGroupStore = defineStore('itemGroup', {
         this.pagination = extractPagination(res.data, this.pagination.per_page)
         return this.groups
       } catch (err) {
-        this.error = err.response?.data?.message || err.message || 'Failed to fetch item groups'
+        this.error = getApiErrorMessage(err, 'Failed to fetch item groups')
         toastr.error(this.error)
         throw err
       } finally {
@@ -159,7 +159,7 @@ export const useItemGroupStore = defineStore('itemGroup', {
         const res = await api.get(`${ENDPOINT}/${id}`)
         return extractEntity(res.data)
       } catch (err) {
-        this.error = err.response?.data?.message || err.message || 'Failed to load item group'
+        this.error = getApiErrorMessage(err, 'Failed to load item group')
         toastr.error(this.error)
         throw err
       }
@@ -177,8 +177,8 @@ export const useItemGroupStore = defineStore('itemGroup', {
         toastr.success('Item Group created successfully')
         return newGroup
       } catch (err) {
-        this.errors = err.response?.data?.errors || {}
-        this.error = err.response?.data?.message || err.message || 'Failed to create Item Group'
+        this.errors = getApiValidationErrors(err) || {}
+        this.error = getApiErrorMessage(err, 'Failed to create Item Group')
         toastr.error(this.error)
         throw err
       } finally {
@@ -206,8 +206,8 @@ export const useItemGroupStore = defineStore('itemGroup', {
         toastr.success('Item Group updated successfully')
         return updatedGroup
       } catch (err) {
-        this.errors = err.response?.data?.errors || {}
-        this.error = err.response?.data?.message || err.message || 'Failed to update Item Group'
+        this.errors = getApiValidationErrors(err) || {}
+        this.error = getApiErrorMessage(err, 'Failed to update Item Group')
         toastr.error(this.error)
         throw err
       } finally {
@@ -225,8 +225,8 @@ export const useItemGroupStore = defineStore('itemGroup', {
         this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0)
         toastr.success('Item Group deleted successfully')
       } catch (err) {
-        this.errors = err.response?.data?.errors || {}
-        this.error = err.response?.data?.message || err.message || 'Failed to delete Item Group'
+        this.errors = getApiValidationErrors(err) || {}
+        this.error = getApiErrorMessage(err, 'Failed to delete Item Group')
         toastr.error(this.error)
         throw err
       } finally {

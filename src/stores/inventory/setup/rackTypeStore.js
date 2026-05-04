@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from "@/utils/errorHandler";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
@@ -83,8 +84,8 @@ export const useRackTypeStore = defineStore("rackType", {
                 this.rackTypes = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
-                this.error = "Failed to load rack types";
-                toastr.error(err.response?.data?.message || "Failed to load Rack Types");
+                this.error = getApiErrorMessage(err, "Failed to load Rack Types");
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.loading = false;
@@ -100,8 +101,8 @@ export const useRackTypeStore = defineStore("rackType", {
                 this.selectedRackType = res.data?.data || res.data?.Data || res.data;
                 return this.selectedRackType;
             } catch (err) {
-                this.error = "Failed to load rack type";
-                toastr.error(err.response?.data?.message || "Failed to load Rack Type");
+                this.error = getApiErrorMessage(err, "Failed to load Rack Type");
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.loading = false;
@@ -126,8 +127,8 @@ export const useRackTypeStore = defineStore("rackType", {
                 return newRackType;
             } catch (err) {
                 console.error("Add failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Failed to create Rack Type");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Rack Type");
                 throw err;
             }
         },
@@ -146,8 +147,8 @@ export const useRackTypeStore = defineStore("rackType", {
                 toastr.success("Rack Type updated successfully");
             } catch (err) {
                 console.error("Update failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 throw err;
             }
         },
@@ -159,7 +160,7 @@ export const useRackTypeStore = defineStore("rackType", {
                 toastr.success("Rack Type deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || "Delete failed");
+                toastr.error(getApiErrorMessage(err, "Delete failed"));
                 throw err;
             }
         },

@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "cmn-project-segments";
 
@@ -58,7 +59,7 @@ export const useProjectSegmentStore = defineStore("projectSegment", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.projectSegments;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Project Segments";
+                this.error = getApiErrorMessage(err, "Failed to load Project Segments");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -75,7 +76,7 @@ export const useProjectSegmentStore = defineStore("projectSegment", {
                 return newItem;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create Project Segment");
+                toastr.error(getApiErrorMessage(err, "Failed to create Project Segment"));
                 throw err;
             }
         },
@@ -91,7 +92,7 @@ export const useProjectSegmentStore = defineStore("projectSegment", {
                 toastr.success('Project Segment updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
+                toastr.error(getApiErrorMessage(err, 'Update failed'));
             }
         },
 
@@ -102,7 +103,7 @@ export const useProjectSegmentStore = defineStore("projectSegment", {
                 toastr.success('Project Segment deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
+                toastr.error(getApiErrorMessage(err, 'Delete failed'));
             }
         },
     },

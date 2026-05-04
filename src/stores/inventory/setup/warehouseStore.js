@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from "@/utils/errorHandler";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
@@ -98,8 +99,8 @@ export const useWarehouseStore = defineStore("warehouse", {
                 this.warehouses = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
-                this.error = "Failed to load warehouses";
-                toastr.error(err.response?.data?.message || "Failed to load Warehouses");
+                this.error = getApiErrorMessage(err, "Failed to load Warehouses");
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.loading = false;
@@ -114,8 +115,8 @@ export const useWarehouseStore = defineStore("warehouse", {
                 const res = await api.get(`inv-warehouses/${id}`);
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
-                this.error = "Failed to load warehouse";
-                toastr.error(err.response?.data?.message || "Failed to load Warehouse");
+                this.error = getApiErrorMessage(err, "Failed to load Warehouse");
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.loading = false;
@@ -131,7 +132,7 @@ export const useWarehouseStore = defineStore("warehouse", {
                 this.warehouseTypesForDropdown = extractItems(res);
             } catch (err) {
                 console.error("Fetch warehouse types failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to load Warehouse Types");
+                toastr.error(getApiErrorMessage(err, "Failed to load Warehouse Types"));
             } finally {
                 this.dropdownLoading = false;
             }
@@ -146,7 +147,7 @@ export const useWarehouseStore = defineStore("warehouse", {
                 this.locations = extractItems(res);
             } catch (err) {
                 console.error("Fetch locations failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to load Locations");
+                toastr.error(getApiErrorMessage(err, "Failed to load Locations"));
             } finally {
                 this.dropdownLoading = false;
             }
@@ -170,8 +171,8 @@ export const useWarehouseStore = defineStore("warehouse", {
                 return newWarehouse;
             } catch (err) {
                 console.error("Add failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Failed to create Warehouse");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Warehouse");
                 throw err;
             }
         },
@@ -190,8 +191,8 @@ export const useWarehouseStore = defineStore("warehouse", {
                 toastr.success("Warehouse updated successfully");
             } catch (err) {
                 console.error("Update failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 throw err;
             }
         },
@@ -203,7 +204,7 @@ export const useWarehouseStore = defineStore("warehouse", {
                 toastr.success("Warehouse deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || "Delete failed");
+                toastr.error(getApiErrorMessage(err, "Delete failed"));
                 throw err;
             }
         },

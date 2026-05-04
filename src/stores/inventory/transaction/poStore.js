@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler'
 
 const getDefaultFilters = () => ({
   FromDate: '',
@@ -155,7 +156,7 @@ export const usePOStore = defineStore('poStore', {
         }
       } catch (err) {
         console.error('Fetch POs failed:', err)
-        toastr.error('Failed to fetch Purchase Orders')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Purchase Orders'))
       } finally {
         this.loading = false
       }
@@ -180,7 +181,7 @@ export const usePOStore = defineStore('poStore', {
         return record
       } catch (err) {
         console.error('Fetch PO failed:', err)
-        toastr.error('Failed to fetch PO details')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch PO details'))
         throw err
       } finally {
         this.loading = false
@@ -197,16 +198,15 @@ export const usePOStore = defineStore('poStore', {
           res = await api.patch(`prc-purchase-orders/${id}`, payload)
           toastr.success('PO updated successfully')
         } else {
+          payload.TransNo = await this.generatePoNo()
+          console.log('Generated PO Noedfefefeffrfer:', payload)
           res = await api.post('prc-purchase-orders', payload)
           toastr.success('PO created successfully')
         }
         return extractData(res)
       } catch (err) {
-        this.errors = normalizeValidationErrors(
-          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
-        )
-        this.error = err.response?.data?.message || 'Failed to save PO'
-        toastr.error(this.error)
+        this.errors = normalizeValidationErrors(getApiValidationErrors(err))
+        this.error = getApiErrorMessage(err, 'Failed to save PO')
         throw err
       } finally {
         this.submitting = false
@@ -219,7 +219,7 @@ export const usePOStore = defineStore('poStore', {
         toastr.success('PO deleted successfully')
         await this.fetchPOs(this.pagination.current_page)
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to delete PO')
+        toastr.error(getApiErrorMessage(err, 'Failed to delete PO'))
         throw err
       }
     },
@@ -253,7 +253,7 @@ export const usePOStore = defineStore('poStore', {
         return this.modalPOs
       } catch (err) {
         console.error('Fetch approval POs failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to fetch approved purchase orders')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch approved purchase orders'))
         this.modalPOs = []
         this.modalPagination = {
           ...this.modalPagination,

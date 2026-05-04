@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from "@/utils/errorHandler";
 
 const ENDPOINT = "inv-units";
 
@@ -134,7 +135,7 @@ export const useItemUnitStore = defineStore("itemUnit", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.uoms;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Item Units";
+                this.error = getApiErrorMessage(err, "Failed to load Item Units");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -150,7 +151,7 @@ export const useItemUnitStore = defineStore("itemUnit", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Item Unit";
+                this.error = getApiErrorMessage(err, "Failed to load Item Unit");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -176,9 +177,8 @@ export const useItemUnitStore = defineStore("itemUnit", {
                 toastr.success("Item Unit created successfully");
                 return newItemUnit;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Item Unit";
-                toastr.error(this.error);
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Item Unit");
                 throw err;
             } finally {
                 this.submitting = false;
@@ -203,9 +203,8 @@ export const useItemUnitStore = defineStore("itemUnit", {
                 toastr.success("Item Unit updated successfully");
                 return updatedItemUnit;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
-                toastr.error(this.error);
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 throw err;
             } finally {
                 this.submitting = false;
@@ -222,7 +221,7 @@ export const useItemUnitStore = defineStore("itemUnit", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Item Unit deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

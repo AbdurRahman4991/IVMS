@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler'
 
 const getDefaultFilters = () => ({
   FromDate: '',
@@ -107,7 +108,7 @@ export const useQCStore = defineStore('qcStore', {
         }
       } catch (err) {
         console.error('Fetch QCs failed:', err)
-        toastr.error('Failed to fetch Quality Controls')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Quality Controls'))
       } finally {
         this.loading = false
       }
@@ -122,7 +123,7 @@ export const useQCStore = defineStore('qcStore', {
         return record
       } catch (err) {
         console.error('Fetch QC failed:', err)
-        toastr.error('Failed to load QC details')
+        toastr.error(getApiErrorMessage(err, 'Failed to load QC details'))
         throw err
       } finally {
         this.loading = false
@@ -154,11 +155,8 @@ export const useQCStore = defineStore('qcStore', {
         }
         return extractData(res)
       } catch (err) {
-        this.errors = normalizeValidationErrors(
-          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
-        )
-        this.error = err.response?.data?.message || 'Failed to save QC'
-        toastr.error(this.error)
+        this.errors = normalizeValidationErrors(getApiValidationErrors(err))
+        this.error = getApiErrorMessage(err, 'Failed to save QC')
         throw err
       } finally {
         this.submitting = false
@@ -183,7 +181,7 @@ export const useQCStore = defineStore('qcStore', {
             }
         } catch (err) {
             console.error('Fetch approved MRRs failed:', err)
-            toastr.error(err.response?.data?.message || 'Failed to fetch approved MRRs')
+            toastr.error(getApiErrorMessage(err, 'Failed to fetch approved MRRs'))
             return { items: [], totalCount: 0, pageNumber: 1, pageSize: params.PageSize }
         } finally {
             this.loading = false
@@ -200,7 +198,7 @@ export const useQCStore = defineStore('qcStore', {
             return extractData(res) || []
         } catch (err) {
             console.error('Fetch approved MRR items failed:', err)
-            toastr.error(err.response?.data?.message || 'Failed to fetch approved MRR items')
+            toastr.error(getApiErrorMessage(err, 'Failed to fetch approved MRR items'))
             return []
         } finally {
             this.loading = false

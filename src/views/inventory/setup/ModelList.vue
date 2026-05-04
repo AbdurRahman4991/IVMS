@@ -251,6 +251,7 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useModelStore } from '@/stores/inventory/setup/modelStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useModelStore()
 const title = 'Model'
@@ -350,7 +351,7 @@ async function openModal(item = null) {
       form.model = details.model ?? ''
       form.active = statusToActive(details.status)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load model')
+      showApiError(error, 'Failed to load model')
       return
     }
   } else {
@@ -398,7 +399,7 @@ async function saveModel() {
     isModalOpen.value = false
     await store.fetchModels(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }

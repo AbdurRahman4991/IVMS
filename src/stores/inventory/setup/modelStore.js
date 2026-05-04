@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "inv-item-models";
 
@@ -123,7 +124,7 @@ export const useModelStore = defineStore("model", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.models;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Models";
+                this.error = getApiErrorMessage(err, "Failed to load Models");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -139,7 +140,7 @@ export const useModelStore = defineStore("model", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Model";
+                this.error = getApiErrorMessage(err, "Failed to load Model");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -165,8 +166,8 @@ export const useModelStore = defineStore("model", {
                 toastr.success("Model created successfully");
                 return newModel;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Model";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Model");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -190,8 +191,8 @@ export const useModelStore = defineStore("model", {
                 toastr.success("Model updated successfully");
                 return updatedModel;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -209,7 +210,7 @@ export const useModelStore = defineStore("model", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Model deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

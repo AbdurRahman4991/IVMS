@@ -45,7 +45,7 @@ export const useStatusStore = defineStore("status", {
                 return newItem;
             } catch (err) {
                 console.error("Add failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to create Status");
+                toastr.error(getApiErrorMessage(err, "Failed to create Status"));
                 throw err;
             }
         },
@@ -61,7 +61,7 @@ export const useStatusStore = defineStore("status", {
                 toastr.success('Status updated successfully');
             } catch (err) {
                 console.error('Update failed:', err);
-                toastr.error(err.response?.data?.message || 'Update failed');
+                toastr.error(getApiErrorMessage(err, 'Update failed'));
             }
         },
 
@@ -72,7 +72,7 @@ export const useStatusStore = defineStore("status", {
                 toastr.success('Status deleted successfully');
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || 'Delete failed');
+                toastr.error(getApiErrorMessage(err, 'Delete failed'));
             }
         },
     },

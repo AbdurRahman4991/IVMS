@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "inv-item-styles";
 
@@ -134,7 +135,7 @@ export const useStyleStore = defineStore("style", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.styles;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Styles";
+                this.error = getApiErrorMessage(err, "Failed to load Styles");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -150,7 +151,7 @@ export const useStyleStore = defineStore("style", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Style";
+                this.error = getApiErrorMessage(err, "Failed to load Style");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -176,8 +177,8 @@ export const useStyleStore = defineStore("style", {
                 toastr.success("Style created successfully");
                 return newStyle;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Style";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Style");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -201,8 +202,8 @@ export const useStyleStore = defineStore("style", {
                 toastr.success("Style updated successfully");
                 return updatedStyle;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -220,7 +221,7 @@ export const useStyleStore = defineStore("style", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Style deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

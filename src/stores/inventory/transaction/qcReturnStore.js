@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage } from '../../../utils/errorHandler'
 
 export const useQCReturnStore = defineStore('qcReturn', {
   state: () => ({
@@ -29,7 +30,7 @@ export const useQCReturnStore = defineStore('qcReturn', {
         }
       } catch (err) {
         console.error('Fetch Returns failed:', err)
-        toastr.error('Failed to fetch QC Returns')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch QC Returns'))
       } finally {
         this.loading = false
       }
@@ -41,7 +42,8 @@ export const useQCReturnStore = defineStore('qcReturn', {
         return res.data.data
       } catch (err) {
         console.error('Fetch Return failed:', err)
-        toastr.error('Failed to fetch Return details')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Return details'))
+        throw err
       } finally {
         this.loading = false
       }
@@ -58,7 +60,7 @@ export const useQCReturnStore = defineStore('qcReturn', {
         }
       } catch (err) {
         console.error('Save Return failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to save Return')
+        this.error = getApiErrorMessage(err, 'Failed to save Return')
         throw err
       } finally {
         this.loading = false

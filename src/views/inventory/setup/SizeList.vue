@@ -251,6 +251,7 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useSizeStore } from '@/stores/inventory/setup/SizeStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useSizeStore()
 const title = 'Size'
@@ -351,7 +352,7 @@ async function openModal(item = null) {
       form.size = details.size ?? details.name ?? ''
       form.active = statusToActive(details.status)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load size')
+      showApiError(error, 'Failed to load size')
       return
     }
   } else {
@@ -399,7 +400,7 @@ async function saveSize() {
     isModalOpen.value = false
     await store.fetchSizes(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }

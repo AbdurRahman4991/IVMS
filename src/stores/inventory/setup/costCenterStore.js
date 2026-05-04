@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "an-fcost-centers";
 
@@ -124,7 +125,7 @@ export const useCostCenterStore = defineStore("costCenter", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.costCenters;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load cost centers";
+                this.error = getApiErrorMessage(err, "Failed to load cost centers");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -141,7 +142,7 @@ export const useCostCenterStore = defineStore("costCenter", {
                 this.selectedCostCenter = extractEntity(res);
                 return this.selectedCostCenter;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load cost center";
+                this.error = getApiErrorMessage(err, "Failed to load cost center");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -167,8 +168,8 @@ export const useCostCenterStore = defineStore("costCenter", {
                 toastr.success("Cost Center created successfully");
                 return newCostCenter;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create cost center";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create cost center");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -192,8 +193,8 @@ export const useCostCenterStore = defineStore("costCenter", {
                 toastr.success("Cost Center updated successfully");
                 return updatedCostCenter;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -211,7 +212,7 @@ export const useCostCenterStore = defineStore("costCenter", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Cost Center deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

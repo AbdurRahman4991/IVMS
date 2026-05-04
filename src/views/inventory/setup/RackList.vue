@@ -349,6 +349,7 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useRackStore()
 const title = 'Rack'
@@ -562,7 +563,7 @@ async function saveRack() {
     resetForm()
     await store.fetchRacks(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e, 'Failed to save Rack')
   } finally {
     saving.value = false
   }
@@ -580,7 +581,7 @@ const handleDelete = async (id) => {
     store.fetchRacks(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from "@/utils/errorHandler";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
@@ -85,8 +86,8 @@ export const useRackStore = defineStore("rack", {
                 this.racks = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
-                this.error = "Failed to load racks";
-                toastr.error(err.response?.data?.message || "Failed to load Racks");
+                this.error = getApiErrorMessage(err, "Failed to load Racks");
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.loading = false;
@@ -101,8 +102,8 @@ export const useRackStore = defineStore("rack", {
                 const res = await api.get(`inv-racks/${id}`);
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
-                this.error = "Failed to load rack";
-                toastr.error(err.response?.data?.message || "Failed to load Rack");
+                this.error = getApiErrorMessage(err, "Failed to load Rack");
+                toastr.error(this.error);
                 throw err;
             } finally {
                 this.loading = false;
@@ -118,7 +119,7 @@ export const useRackStore = defineStore("rack", {
                 this.warehouses = extractItems(res);
             } catch (err) {
                 console.error("Fetch warehouses failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to load Warehouses");
+                toastr.error(getApiErrorMessage(err, "Failed to load Warehouses"));
             } finally {
                 this.dropdownLoading = false;
             }
@@ -156,8 +157,8 @@ export const useRackStore = defineStore("rack", {
                 return newRack;
             } catch (err) {
                 console.error("Add failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Failed to create Rack");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Rack");
                 throw err;
             }
         },
@@ -176,8 +177,8 @@ export const useRackStore = defineStore("rack", {
                 toastr.success("Rack updated successfully");
             } catch (err) {
                 console.error("Update failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 throw err;
             }
         },
@@ -189,7 +190,7 @@ export const useRackStore = defineStore("rack", {
                 toastr.success("Rack deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || "Delete failed");
+                toastr.error(getApiErrorMessage(err, "Delete failed"));
                 throw err;
             }
         },

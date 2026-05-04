@@ -343,6 +343,7 @@ import { useRackStore } from '@/stores/inventory/setup/rackStore'
 import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
+import { showApiError } from '@/utils/errorHandler'
 import api from '@/plugins/axios'
 import PRSelectionModal from './PRSelectionModal.vue'
 import POSelectionModal from './POSelectionModal.vue'
@@ -1070,7 +1071,7 @@ const handlePOSelected = async (items = []) => {
     if (supplierId && !form.supplier_id) form.supplier_id = supplierId
     ElMessage.success(`Integrated ${added} items from PO`)
   } catch (error) {
-    ElMessage.error(error.response?.data?.message || 'Failed to load approved PO items')
+    showApiError(error, 'Failed to load approved PO items')
   } finally {
     poItemsLoading.value = false
   }
@@ -1126,6 +1127,7 @@ const handleSave = async () => {
     router.push('/material-received-lists')
   } catch (err) {
     console.error('Validation or Save failed', err)
+    showApiError(err, 'Failed to save Material Received')
   }
 }
 

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import commonCancelService from '@/services/commonCancelService'
 import toastr from 'toastr'
+import { getApiErrorMessage } from '@/utils/errorHandler'
 
 const defaultFilters = () => ({
   ModuleType: 'PR',
@@ -70,7 +71,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
         }
       } catch (err) {
         console.error('Search documents failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to search documents')
+        toastr.error(getApiErrorMessage(err, 'Failed to search documents'))
         this.documents = []
       } finally {
         this.loading = false
@@ -86,7 +87,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
         return this.selectedDoc
       } catch (err) {
         console.error('Fetch details failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to load details')
+        toastr.error(getApiErrorMessage(err, 'Failed to load details'))
         this.selectedDoc = null
         return null
       } finally {
@@ -142,7 +143,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
         // If data is boolean true or object with success property
         return data === true || data?.success === true || (typeof data === 'object' && data !== null && !data.errors)
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Validation failed')
+        toastr.error(getApiErrorMessage(err, 'Validation failed'))
         return false
       }
     },
@@ -166,7 +167,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
         await this.fetchDocuments(this.pagination.current_page)
         return true
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Document cancel failed')
+        toastr.error(getApiErrorMessage(err, 'Document cancel failed'))
         return false
       } finally {
         this.submitting = false
@@ -192,7 +193,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
         await this.fetchDocuments(this.pagination.current_page)
         return true
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Item cancel failed')
+        toastr.error(getApiErrorMessage(err, 'Item cancel failed'))
         return false
       } finally {
         this.submitting = false

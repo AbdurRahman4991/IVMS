@@ -198,6 +198,7 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useGradeStore } from '@/stores/inventory/setup/gradeStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useGradeStore()
 const title = 'Grade'
@@ -310,7 +311,7 @@ async function openModal(item = null) {
       form.grade = getGradeName(details) === 'N/A' ? '' : getGradeName(details)
       form.active = statusToActive(details.status)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load grade')
+      showApiError(error, 'Failed to load grade')
       return
     }
   } else {
@@ -361,7 +362,7 @@ async function saveGrade() {
     resetForm()
     await store.fetchGrades(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }

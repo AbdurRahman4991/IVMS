@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler'
 
 const getDefaultFilters = () => ({
   FromDate: '',
@@ -105,7 +106,7 @@ export const useAdjustmentStore = defineStore('adjustmentStore', {
         }
       } catch (err) {
         console.error('Fetch Adjustments failed:', err)
-        toastr.error('Failed to fetch Stock Adjustments')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Stock Adjustments'))
       } finally {
         this.loading = false
       }
@@ -120,7 +121,7 @@ export const useAdjustmentStore = defineStore('adjustmentStore', {
         return record
       } catch (err) {
         console.error('Fetch Adjustment failed:', err)
-        toastr.error('Failed to load Adjustment details')
+        toastr.error(getApiErrorMessage(err, 'Failed to load Adjustment details'))
         throw err
       } finally {
         this.loading = false
@@ -151,11 +152,8 @@ export const useAdjustmentStore = defineStore('adjustmentStore', {
         }
         return extractData(res)
       } catch (err) {
-        this.errors = normalizeValidationErrors(
-          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
-        )
-        this.error = err.response?.data?.message || 'Failed to save Adjustment'
-        toastr.error(this.error)
+        this.errors = normalizeValidationErrors(getApiValidationErrors(err))
+        this.error = getApiErrorMessage(err, 'Failed to save Adjustment')
         throw err
       } finally {
         this.submitting = false
@@ -168,7 +166,8 @@ export const useAdjustmentStore = defineStore('adjustmentStore', {
         toastr.success('Adjustment deleted successfully')
         await this.fetchAdjustments(this.pagination.current_page)
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to delete Adjustment')
+        toastr.error(getApiErrorMessage(err, 'Failed to delete Adjustment'))
+        throw err
       }
     },
 

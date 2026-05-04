@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
@@ -104,7 +105,7 @@ export const useLocationStore = defineStore("location", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load locations";
-                toastr.error(err.response?.data?.message || "Failed to load Locations");
+                toastr.error(getApiErrorMessage(err, "Failed to load Locations"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -120,7 +121,7 @@ export const useLocationStore = defineStore("location", {
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
                 this.error = "Failed to load location";
-                toastr.error(err.response?.data?.message || "Failed to load Location");
+                toastr.error(getApiErrorMessage(err, "Failed to load Location"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -140,7 +141,7 @@ export const useLocationStore = defineStore("location", {
                 return this.countries;
             } catch (err) {
                 console.error("Fetch countries failed:", err);
-                toastr.error(err.response?.data?.message || "Failed to load Countries");
+                toastr.error(getApiErrorMessage(err, "Failed to load Countries"));
                 return [];
             } finally {
                 this.countriesLoading = false;
@@ -165,8 +166,8 @@ export const useLocationStore = defineStore("location", {
                 return newLocation;
             } catch (err) {
                 console.error("Add failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Failed to create Location");
+                this.errors = getApiValidationErrors(err) || {};
+                toastr.error(getApiErrorMessage(err, "Failed to create Location"));
                 throw err;
             }
         },
@@ -185,8 +186,8 @@ export const useLocationStore = defineStore("location", {
                 toastr.success("Location updated successfully");
             } catch (err) {
                 console.error("Update failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = getApiValidationErrors(err) || {};
+                toastr.error(getApiErrorMessage(err, "Update failed"));
                 throw err;
             }
         },
@@ -198,7 +199,7 @@ export const useLocationStore = defineStore("location", {
                 toastr.success("Location deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || "Delete failed");
+                toastr.error(getApiErrorMessage(err, "Delete failed"));
                 throw err;
             }
         },

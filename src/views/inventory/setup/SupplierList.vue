@@ -424,6 +424,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Search, Edit, Delete, Back, UserFilled, Close, Check, Refresh } from '@element-plus/icons-vue'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { issueReturnRules } from '@/validation/Rules'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useSupplierStore()
 const title = 'Supplier'
@@ -612,7 +613,7 @@ async function saveSupplier() {
     resetForm()
     await store.fetchSuppliers(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e, 'Failed to save Supplier')
   } finally {
     saving.value = false
   }
@@ -632,7 +633,7 @@ const handleDelete = async (id) => {
     store.fetchSuppliers(shouldGoPrevious ? currentPage - 1 : currentPage)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

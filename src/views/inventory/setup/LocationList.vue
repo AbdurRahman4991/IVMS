@@ -348,6 +348,7 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useLocationStore } from '@/stores/inventory/setup/locationStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useLocationStore()
 const title = 'Location'
@@ -561,7 +562,7 @@ async function saveLocation() {
     resetForm()
     await store.fetchLocations(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
@@ -579,7 +580,7 @@ const handleDelete = async (id) => {
     store.fetchLocations(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

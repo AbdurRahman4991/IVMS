@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler'
 
 const getDefaultFilters = () => ({
   FromDate: '',
@@ -126,7 +127,7 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
         }
       } catch (err) {
         console.error('Fetch SRs failed:', err)
-        toastr.error('Failed to fetch Store Requisitions')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Store Requisitions'))
       } finally {
         this.loading = false
       }
@@ -141,7 +142,7 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
         return record
       } catch (err) {
         console.error('Fetch SR failed:', err)
-        toastr.error('Failed to load Store Requisition details')
+        toastr.error(getApiErrorMessage(err, 'Failed to load Store Requisition details'))
         throw err
       } finally {
         this.loading = false
@@ -205,11 +206,8 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
         }
         return extractData(res)
       } catch (err) {
-        this.errors = normalizeValidationErrors(
-          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
-        )
-        this.error = err.response?.data?.message || 'Failed to save Store Requisition'
-        toastr.error(this.error)
+        this.errors = normalizeValidationErrors(getApiValidationErrors(err))
+        this.error = getApiErrorMessage(err, 'Failed to save Store Requisition')
         throw err
       } finally {
         this.submitting = false
@@ -222,7 +220,8 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
         toastr.success('Store Requisition deleted successfully')
         await this.fetchStoreRequisitions(this.pagination.current_page)
       } catch (err) {
-        toastr.error(err.response?.data?.message || 'Failed to delete Store Requisition')
+        toastr.error(getApiErrorMessage(err, 'Failed to delete Store Requisition'))
+        throw err
       }
     },
 

@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "cmn-currencies";
 
@@ -124,7 +125,7 @@ export const useCurrencyStore = defineStore("currency", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.currencies;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Currency";
+                this.error = getApiErrorMessage(err, "Failed to load Currency");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -140,7 +141,7 @@ export const useCurrencyStore = defineStore("currency", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Currency";
+                this.error = getApiErrorMessage(err, "Failed to load Currency");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -166,8 +167,8 @@ export const useCurrencyStore = defineStore("currency", {
                 toastr.success("Currency created successfully");
                 return newCurrency;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Currency";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Currency");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -191,8 +192,8 @@ export const useCurrencyStore = defineStore("currency", {
                 toastr.success("Currency updated successfully");
                 return updatedCurrency;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -210,7 +211,7 @@ export const useCurrencyStore = defineStore("currency", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Currency deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

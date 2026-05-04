@@ -188,6 +188,7 @@ import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import { useRoleStore } from '@/stores/user/setup/roleStore'
 import { storeToRefs } from 'pinia' 
 import { issueReturnRules } from '@/validation/Rules'
+import { showApiError } from '@/utils/errorHandler'
 
 
 const router = useRouter()
@@ -258,6 +259,7 @@ const handleSave = async (status) => {
       router.push('/issue-return-lists')
     } catch (err) {
       console.error('Save IR Return failed:', err)
+      showApiError(err, 'Failed to save Issue Return')
     } finally {
       saving.value = false
     }

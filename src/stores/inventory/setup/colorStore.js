@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "inv-item-colors";
 
@@ -104,7 +105,7 @@ export const useColorStore = defineStore("color", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load colors";
-                toastr.error(err.response?.data?.message || "Failed to load Colors");
+                toastr.error(getApiErrorMessage(err, "Failed to load Colors"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -120,7 +121,7 @@ export const useColorStore = defineStore("color", {
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
                 this.error = "Failed to load color";
-                toastr.error(err.response?.data?.message || "Failed to load Color");
+                toastr.error(getApiErrorMessage(err, "Failed to load Color"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -147,9 +148,9 @@ export const useColorStore = defineStore("color", {
                 return newColor;
             } catch (err) {
                 console.error("Add failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Color";
-                toastr.error(err.response?.data?.message || "Failed to create Color");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Color");
+                toastr.error(getApiErrorMessage(err, "Failed to create Color"));
                 throw err;
             } finally {
                 this.submitting = false;
@@ -172,9 +173,9 @@ export const useColorStore = defineStore("color", {
                 toastr.success("Color updated successfully");
             } catch (err) {
                 console.error("Update failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
+                toastr.error(getApiErrorMessage(err, "Update failed"));
                 throw err;
             } finally {
                 this.submitting = false;
@@ -192,8 +193,8 @@ export const useColorStore = defineStore("color", {
                 toastr.success("Color deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                this.error = err.response?.data?.message || "Delete failed";
-                toastr.error(err.response?.data?.message || "Delete failed");
+                this.error = getApiErrorMessage(err, "Delete failed");
+                toastr.error(getApiErrorMessage(err, "Delete failed"));
                 throw err;
             } finally {
                 this.submitting = false;

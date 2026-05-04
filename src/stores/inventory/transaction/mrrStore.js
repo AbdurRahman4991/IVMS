@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler'
 
 const ENDPOINT = 'inv-mrrs'
 
@@ -272,7 +273,7 @@ export const useMRRStore = defineStore('mrrStore', {
         this.pagination = normalized.pagination
       } catch (err) {
         console.error('Fetch MRRs failed:', err)
-        this.error = err.response?.data?.message || err.response?.data?.Message || 'Failed to fetch MRRs'
+        this.error = getApiErrorMessage(err, 'Failed to fetch MRRs')
         toastr.error(this.error)
       } finally {
         this.loading = false
@@ -299,7 +300,7 @@ export const useMRRStore = defineStore('mrrStore', {
         return record
       } catch (err) {
         console.error('Fetch MRR failed:', err)
-        toastr.error('Failed to fetch MRR details')
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch MRR details'))
         throw err
       } finally {
         this.loading = false
@@ -321,11 +322,8 @@ export const useMRRStore = defineStore('mrrStore', {
         }
         return extractData(res)
       } catch (err) {
-        this.errors = normalizeValidationErrors(
-          err.response?.data?.validationErrors || err.response?.data?.errors || err.response?.data?.Errors
-        )
-        this.error = err.response?.data?.message || 'Failed to save MRR'
-        toastr.error(this.error)
+        this.errors = normalizeValidationErrors(getApiValidationErrors(err))
+        this.error = getApiErrorMessage(err, 'Failed to save MRR')
         throw err
       } finally {
         this.submitting = false
@@ -339,7 +337,7 @@ export const useMRRStore = defineStore('mrrStore', {
         await this.fetchMRRs(this.pagination.current_page)
       } catch (err) {
         console.error('Delete MRR failed:', err)
-        toastr.error(err.response?.data?.message || 'Failed to delete MRR')
+        toastr.error(getApiErrorMessage(err, 'Failed to delete MRR'))
         throw err
       }
     },

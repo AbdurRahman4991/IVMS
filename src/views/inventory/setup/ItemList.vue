@@ -425,7 +425,7 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
-import { issueReturnRules } from '@/validation/Rules'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemStore()
 const title = 'Item'
@@ -434,7 +434,13 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
-const rules = issueReturnRules
+const rules = {
+  code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
+  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  category_id: [{ required: true, message: 'Category is required', trigger: 'change' }],
+  group_id: [{ required: true, message: 'Group is required', trigger: 'change' }],
+  unit_id: [{ required: true, message: 'Unit is required', trigger: 'change' }],
+}
 let liveSearchTimer = null
 let suppressNextFilterFetch = false
 
@@ -482,14 +488,6 @@ function isActiveStatus(status) {
 function isServiceItem(value) {
   return value === true || String(value).toLowerCase() === 'true' || String(value) === '1'
 }
-
-// const rules = {
-//   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-//   category_id: [{ required: true, message: 'Category is required', trigger: 'change' }],
-//   group_id: [{ required: true, message: 'Group is required', trigger: 'change' }],
-//   unit_id: [{ required: true, message: 'Unit is required', trigger: 'change' }],
-// }
 
 const itemFields = [
   { key: 'code', label: 'Code' },
@@ -584,7 +582,7 @@ async function openModal(item = null) {
     try {
       detail = await store.fetchItem(item.id)
     } catch (error) {
-      ElMessage.error(store.error || error?.response?.data?.message || 'Failed to load item')
+      showApiError(error, 'Failed to load item')
       return
     }
 
@@ -658,7 +656,7 @@ async function saveItem() {
     resetForm()
     await store.fetchItems(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e, 'Failed to save Item')
   } finally {
     saving.value = false
   }
@@ -676,7 +674,7 @@ const handleDelete = async (id) => {
     store.fetchItems(store.pagination?.current_page ?? 1)
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error(error.message || 'Delete failed')
+      showApiError(error, 'Delete failed')
     }
   }
 }

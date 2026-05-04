@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
@@ -96,7 +97,7 @@ export const useFinancialYearStore = defineStore("financialYear", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load financial years";
-                toastr.error(err.response?.data?.message || "Failed to load Financial Years");
+                toastr.error(getApiErrorMessage(err, "Failed to load Financial Years"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -112,7 +113,7 @@ export const useFinancialYearStore = defineStore("financialYear", {
                 return res.data?.data || res.data?.Data || res.data;
             } catch (err) {
                 this.error = "Failed to load financial year";
-                toastr.error(err.response?.data?.message || "Failed to load Financial Year");
+                toastr.error(getApiErrorMessage(err, "Failed to load Financial Year"));
                 throw err;
             } finally {
                 this.loading = false;
@@ -137,8 +138,8 @@ export const useFinancialYearStore = defineStore("financialYear", {
                 return newFinancialYear;
             } catch (err) {
                 console.error("Add failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Failed to create Financial Year");
+                this.errors = getApiValidationErrors(err) || {};
+                toastr.error(getApiErrorMessage(err, "Failed to create Financial Year"));
                 throw err;
             }
         },
@@ -157,8 +158,8 @@ export const useFinancialYearStore = defineStore("financialYear", {
                 toastr.success("Financial Year updated successfully");
             } catch (err) {
                 console.error("Update failed:", err);
-                this.errors = err.response?.data?.errors || {};
-                toastr.error(err.response?.data?.message || "Update failed");
+                this.errors = getApiValidationErrors(err) || {};
+                toastr.error(getApiErrorMessage(err, "Update failed"));
                 throw err;
             }
         },
@@ -170,7 +171,7 @@ export const useFinancialYearStore = defineStore("financialYear", {
                 toastr.success("Financial Year deleted successfully");
             } catch (err) {
                 console.error("Delete failed:", err);
-                toastr.error(err.response?.data?.message || "Delete failed");
+                toastr.error(getApiErrorMessage(err, "Delete failed"));
                 throw err;
             }
         },

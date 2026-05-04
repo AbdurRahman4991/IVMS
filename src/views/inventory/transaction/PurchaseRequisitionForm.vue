@@ -310,6 +310,7 @@ import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
+import { showApiError } from '@/utils/errorHandler'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useProjectSegmentStore } from '@/stores/inventory/setup/projectSegmentStore'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
@@ -1110,6 +1111,8 @@ const handleSave = async () => {
     await store.savePR(buildPayload())
     ElMessage({ message: isEdit.value ? 'Purchase Requisition updated successfully' : 'Purchase Requisition saved successfully', type: 'success', showClose: true })
     router.push('/purchase-requisition-lists')
+  } catch (err) {
+    showApiError(err, 'Failed to save Purchase Requisition')
   } finally {
     saving.value = false
   }

@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import api from "../../../plugins/axios";
 import toastr from "toastr";
+import { getApiErrorMessage, getApiValidationErrors } from '../../../utils/errorHandler';
 
 const ENDPOINT = "item-categories";
 
@@ -125,7 +126,7 @@ export const useItemCategoryStore = defineStore("category", {
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.categories;
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Categories";
+                this.error = getApiErrorMessage(err, "Failed to load Categories");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -141,7 +142,7 @@ export const useItemCategoryStore = defineStore("category", {
                 const res = await api.get(`${ENDPOINT}/${id}`);
                 return extractEntity(res);
             } catch (err) {
-                this.error = err.response?.data?.message || "Failed to load Category";
+                this.error = getApiErrorMessage(err, "Failed to load Category");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -167,8 +168,8 @@ export const useItemCategoryStore = defineStore("category", {
                 toastr.success("Category created successfully");
                 return newCategory;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Failed to create Category";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Failed to create Category");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -192,8 +193,8 @@ export const useItemCategoryStore = defineStore("category", {
                 toastr.success("Category updated successfully");
                 return updatedCategory;
             } catch (err) {
-                this.errors = err.response?.data?.errors || {};
-                this.error = err.response?.data?.message || "Update failed";
+                this.errors = getApiValidationErrors(err) || {};
+                this.error = getApiErrorMessage(err, "Update failed");
                 toastr.error(this.error);
                 throw err;
             } finally {
@@ -211,7 +212,7 @@ export const useItemCategoryStore = defineStore("category", {
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Category deleted successfully");
             } catch (err) {
-                this.error = err.response?.data?.message || "Delete failed";
+                this.error = getApiErrorMessage(err, "Delete failed");
                 toastr.error(this.error);
                 throw err;
             } finally {

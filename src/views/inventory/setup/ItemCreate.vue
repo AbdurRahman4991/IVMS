@@ -458,6 +458,7 @@ import { useModelStore } from '@/stores/inventory/setup/modelStore'
 import { useSizeStore } from '@/stores/inventory/setup/SizeStore'
 import { useGradeStore } from '@/stores/inventory/setup/gradeStore'
 import { useOriginStore } from '@/stores/inventory/setup/originStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const router = useRouter()
 const itemStore = useItemStore()
@@ -792,7 +793,7 @@ async function saveSubEntity() {
     ElMessage.success(`${subModal.title} added successfully!`)
     closeSubModal()
   } catch (e) {
-    ElMessage.error(e?.message || 'Failed to save sub-entity')
+    showApiError(e, 'Failed to save sub-entity')
   } finally {
     subModal.saving = false
   }
@@ -833,7 +834,7 @@ async function saveItem() {
     ElMessage.success('Item created successfully!')
     router.push('/item-lists')
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e, 'Failed to save Item')
   } finally {
     saving.value = false
   }

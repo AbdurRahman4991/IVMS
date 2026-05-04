@@ -228,6 +228,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useOriginStore } from '@/stores/inventory/setup/originStore'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useOriginStore()
 const title = 'Origin'
@@ -333,7 +334,7 @@ async function saveOrigin() {
     isModalOpen.value = false
     await store.fetchOrigins(store.pagination?.current_page ?? 1)
   } catch (e) {
-    ElMessage.error(e?.message || 'Something went wrong!')
+    showApiError(e)
   } finally {
     saving.value = false
   }
