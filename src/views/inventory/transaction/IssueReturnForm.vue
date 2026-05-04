@@ -254,7 +254,7 @@ const handleSave = async (status) => {
     saving.value = true
     try {
       form.status = status || form.status
-      await store.saveReturn(form)
+      await store.saveReturn({ ...form, status: 0 })
       router.push('/issue-return-lists')
     } catch (err) {
       console.error('Save IR Return failed:', err)

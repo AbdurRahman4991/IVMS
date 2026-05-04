@@ -41,9 +41,9 @@
 
         <el-form-item label="QC Status" class="!mb-1">
           <el-select v-model="store.filters.QcStatus" placeholder="All" clearable class="!w-32">
-            <el-option label="Pending" :value="0" />
-            <el-option label="Passed" :value="1" />
-            <el-option label="Failed" :value="2" />
+            <el-option label="Open" :value="0" />
+            <el-option label="Partial" :value="1" />
+            <el-option label="Closed" :value="2" />
           </el-select>
         </el-form-item>
 
@@ -132,7 +132,7 @@
                     @click="$router.push(`/quality-control-view/${getRowId(row)}`)" 
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit QC" placement="top" v-if="!isApproved(row)">
+                <el-tooltip content="Edit QC" placement="top" v-if="isStatusZero(row)">
                   <el-button 
                     v-can:edit="'qualityControlToolStripMenuItem'"
                     size="small" 
@@ -333,6 +333,11 @@ const getStatusValue = (row = {}) => {
   return value === '' ? null : value
 }
 
+const isStatusZero = (row = {}) => {
+  const status = getStatusValue(row)
+  return status === 0 || status === '0' || status === 'Open'
+}
+
 const getStatusTitle = (row = {}) => {
   return firstValue(row, [
     'qc_status_title',
@@ -414,16 +419,16 @@ const getItemsCount = (row = {}) => {
 }
 
 const getStatusText = (status) => {
-  if (status === 0 || status === '0' || status === 'Pending') return 'Pending'
-  if (status === 1 || status === '1' || status === 'Passed' || status === 'Verified' || status === 'Approved') return 'Passed'
-  if (status === 2 || status === '2' || status === 'Failed' || status === 'Rejected') return 'Failed'
-  return status == null ? 'Pending' : String(status)
+  if (status === 0 || status === '0' || status === 'Open' || status === 'Pending') return 'Open'
+  if (status === 1 || status === '1' || status === 'Partial' || status === 'Passed' || status === 'Verified' || status === 'Approved') return 'Partial'
+  if (status === 2 || status === '2' || status === 'Closed' || status === 'Failed' || status === 'Rejected') return 'Closed'
+  return status == null ? 'Open' : String(status)
 }
 
 const getStatusClass = (status) => {
-  if (status === 0 || status === '0' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === '1' || status === 'Passed' || status === 'Verified' || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
-  if (status === 2 || status === '2' || status === 'Failed' || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
+  if (status === 0 || status === '0' || status === 'Open' || status === 'Pending') return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (status === 1 || status === '1' || status === 'Partial' || status === 'Passed' || status === 'Verified' || status === 'Approved') return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 2 || status === '2' || status === 'Closed' || status === 'Failed' || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 
@@ -556,4 +561,3 @@ tbody tr:hover .td {
   line-height: 1.25;
 }
 </style>
-

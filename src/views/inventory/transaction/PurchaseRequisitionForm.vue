@@ -21,7 +21,7 @@
             size="small" 
             :loading="saving" 
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" 
-            @click="handleSave('Pending')"
+            @click="handleSave('Open')"
           >Update</el-button>
           <el-button 
             v-else
@@ -29,7 +29,7 @@
             size="small" 
             :loading="saving" 
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" 
-            @click="handleSave('Pending')"
+            @click="handleSave('Open')"
           >Save</el-button>
         </el-tooltip>
         <el-tooltip content="Cancel and Go Back" placement="top">
@@ -907,16 +907,16 @@ const getError = (field) => {
 
 const normalizeDate = (date) => date && dayjs(date).isValid() ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : null
 const normalizeStatusValue = (status) => {
-  if ([1, '1', 'Open', 'open'].includes(status)) return 1
+  if ([0, '0', 'Open', 'open'].includes(status)) return 0
+  if ([1, '1', 'Partial', 'partial'].includes(status)) return 1
   if ([2, '2', 'Close', 'Closed', 'close', 'closed'].includes(status)) return 2
-  if ([3, '3', 'Cancel', 'Cancelled', 'Canceled', 'cancel', 'cancelled', 'canceled'].includes(status)) return 3
-  return normalizeId(status) || 1
+  return normalizeId(status) ?? 0
 }
 
 const getStatusText = (status) => {
-  if ([1, '1', 'Open', 'open'].includes(status)) return 'Open'
+  if ([0, '0', 'Open', 'open'].includes(status)) return 'Open'
+  if ([1, '1', 'Partial', 'partial'].includes(status)) return 'Partial'
   if ([2, '2', 'Close', 'Closed', 'close', 'closed'].includes(status)) return 'Closed'
-  if ([3, '3', 'Cancel', 'Cancelled', 'Canceled', 'cancel', 'cancelled', 'canceled'].includes(status)) return 'Cancelled'
   return status || 'Open'
 }
 
@@ -972,7 +972,7 @@ const buildPayload = () => ({
   requisitionDate: normalizeDate(form.date),
   prefferedDate: normalizeDate(form.delivery_date || form.date),
 
-  status: normalizeStatusValue(form.status),
+  status: 0,
   remarks: form.remarks || '',
 
   isDirect: !!form.is_direct,

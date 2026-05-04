@@ -74,7 +74,7 @@
                     @click="$router.push(`/issue-return-view/${row.id}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Issue Return" placement="top">
+                <el-tooltip content="Edit Issue Return" placement="top" v-if="isStatusZero(row)">
                   <el-button 
                     size="small" 
                     :icon="Edit"
@@ -131,6 +131,11 @@ const getStatusClass = (status) => {
   if (status === 'Pending') return 'bg-orange-100 text-orange-600'
   if (status === 'Completed') return 'bg-green-100 text-green-700'
   return 'bg-gray-100 text-gray-500'
+}
+
+const isStatusZero = (row = {}) => {
+  const status = row.status ?? row.Status
+  return status === 0 || status === '0'
 }
 
 const handleSearch = () => store.fetchReturns(1)

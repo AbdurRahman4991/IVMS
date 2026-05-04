@@ -20,7 +20,7 @@
             v-can:edit="'storeRequisitionToolStripMenuItem'"
             size="small" 
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
-            @click="handleSave('Received')" 
+            @click="handleSave('Open')" 
             :loading="saving"
           >Update</el-button>
           <el-button 
@@ -28,7 +28,7 @@
             v-can:add="'storeRequisitionToolStripMenuItem'"
             size="small" 
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
-            @click="handleSave('Received')" 
+            @click="handleSave('Open')" 
             :loading="saving"
           >Save</el-button>
         </el-tooltip>
@@ -346,7 +346,7 @@ const form = reactive({
   remarks: '',
   doc_status: 'Open',
   approval_status: 'Pending',
-  status: 1,
+  status: 0,
   approvalStatus: 0,
   requisitor: getCurrentUserId(),
   cancel_reason: '',
@@ -651,6 +651,7 @@ const buildPayload = () => ({
   requisitor: normalizeId(form.requisitor) || getCurrentUserId() || 0,
   requisitionDate: normalizeDate(form.date),
   prefferedDeliveryDate: normalizeDate(form.preferred_delivery_date || form.date),
+  status: 0,
   remarks: form.remarks || '',
   details: (form.items || []).map(buildDetailPayload),
 })
@@ -670,7 +671,7 @@ const loadSRToForm = (data = {}) => {
     remarks: firstValue(data, ['remarks', 'Remarks'], ''),
     doc_status: 'Open',
     approval_status: 'Pending',
-    status: 1,
+    status: 0,
     approvalStatus: 0,
     requisitor: normalizeId(firstValue(data, ['requisitor', 'Requisitor', 'userId', 'UserId'], getCurrentUserId())),
     cancel_reason: firstValue(data, ['cancel_reason', 'cancelReason', 'CancelReason'], ''),
@@ -709,7 +710,7 @@ const handleSave = async (status) => {
 
   saving.value = true
   try {
-    form.status = 1
+    form.status = 0
     form.approvalStatus = 0
     await store.saveStoreRequisition(buildPayload())
     router.push('/store-requisition-lists')

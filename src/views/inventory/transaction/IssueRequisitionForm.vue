@@ -68,7 +68,9 @@
           <el-col :span="8">
             <el-form-item label=" Status:">
               <el-select v-model="docStatus" class="w-full" disabled>
-                <el-option label="Open" :value="1" />
+                <el-option label="Open" :value="0" />
+                <el-option label="Partial" :value="1" />
+                <el-option label="Closed" :value="2" />
               </el-select>
             </el-form-item>
             <el-form-item label="Approval :">
@@ -332,7 +334,7 @@ const isSRModalOpen = ref(false)
 const selectedItemIndex = ref(null)
 const editingItemIndex = selectedItemIndex
 const isItemEditMode = computed(() => selectedItemIndex.value !== null)
-const docStatus = ref(1)
+const docStatus = ref(0)
 const approvalStatus = ref(0)
 
 const departments = computed(() => {
@@ -350,7 +352,7 @@ const form = reactive({
   date: dayjs().format('YYYY-MM-DD'),
   department_id: null,
   reason: '',
-  status: 1,
+  status: 0,
   approval_status: 0,
   cancel_reason: '',
   ref_type: null,
@@ -648,7 +650,7 @@ const loadIRToForm = (data = {}) => {
   form.date = dayjs(firstValue(data, ['date', 'issueDate', 'receivedDate'], form.date)).format('YYYY-MM-DD')
   form.department_id = normalizeId(firstValue(data, ['department_id', 'departmentId', 'DepartmentId'], form.department_id))
   form.reason = firstValue(data, ['reason', 'remarks'], '')
-  form.status = 1
+  form.status = 0
   form.approval_status = 0
   form.cancel_reason = firstValue(data, ['cancel_reason', 'cancelReason'], '')
   form.ref_type = firstValue(data, ['ref_type', 'refType'], null)
@@ -729,7 +731,7 @@ const handleSave = async (status) => {
       refNo: stringOrEmpty(form.ir_no),
       date: toIsoDate(form.date),
       remarks: stringOrEmpty(form.reason),
-      status: 1,
+      status: 0,
       isCancel: false,
       isClose: false,
       invStoreRequisitionId: normalizeId(form.items.find(i => i.referenceId)?.referenceId || null),

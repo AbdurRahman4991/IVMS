@@ -48,9 +48,9 @@
 
         <el-form-item label="Status" class="!mb-1">
           <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-28">
-            <el-option label="Open" :value="1" />
+            <el-option label="Open" :value="0" />
+            <el-option label="Partial" :value="1" />
             <el-option label="Closed" :value="2" />
-            <el-option label="Cancelled" :value="3" />
           </el-select>
         </el-form-item>
 
@@ -169,7 +169,7 @@
                     @click="$router.push(`/purchase-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Requisition" placement="top" v-if="!isApproved(row)">
+                <el-tooltip content="Edit Requisition" placement="top" v-if="isStatusZero(row)">
                   <el-button
                     v-can:edit="'purchaseRequisitionTSMI'"
                     size="small"
@@ -265,16 +265,16 @@ onBeforeUnmount(() => {
 })
 
 const getReqStatusText = (status) => {
-  if (status === 1 || status === 'Open') return 'Open'
-  if (status === 2 || status === 'Closed') return 'Closed'
-  if (status === 3 || status === 'Cancelled' || status === 'Canceled') return 'Cancelled'
-  return String(status ?? 'N/A')
+  if (status === 0 || status === '0' || status === 'Open') return 'Open'
+  if (status === 1 || status === '1' || status === 'Partial') return 'Partial'
+  if (status === 2 || status === '2' || status === 'Closed') return 'Closed'
+  return String(status ?? 'Open')
 }
 
 const getReqStatusClass = (status) => {
-  if (status === 1 || status === 'Open') return 'bg-blue-100 text-blue-700'
-  if (status === 2 || status === 'Closed') return 'bg-slate-100 text-slate-700'
-  if (status === 3 || status === 'Cancelled' || status === 'Canceled') return 'bg-red-100 text-red-600'
+  if (status === 0 || status === '0' || status === 'Open') return 'bg-blue-100 text-blue-700'
+  if (status === 1 || status === '1' || status === 'Partial') return 'bg-orange-100 text-orange-600'
+  if (status === 2 || status === '2' || status === 'Closed') return 'bg-slate-100 text-slate-700'
   return 'bg-gray-100 text-gray-600'
 }
 
@@ -313,6 +313,10 @@ const getDepartmentName = (row = {}) => row.departmentName || row.department_nam
 const getStatusValue = (row = {}) => row.status ?? row.prStatus ?? row.pr_status ?? null
 const getApprovalValue = (row = {}) => row.approvalStatus ?? row.ApprovalStatus ?? row.approval_status ?? row.isApproved ?? row.IsApproved ?? row.is_approved ?? row.approved ?? row.Approved ?? null
 const getRemarks = (row = {}) => row.remarks || row.remarks100 || row.remark || 'N/A'
+const isStatusZero = (row = {}) => {
+  const status = getStatusValue(row)
+  return status === 0 || status === '0' || status === 'Open'
+}
 
 const isApproved = (row = {}) => {
   const status = getApprovalValue(row)

@@ -89,7 +89,9 @@
           <el-col :span="8">
             <el-form-item label=" Status:">
               <el-select v-model="docStatus" class="w-full" disabled>
-                <el-option label="Open" :value="1" />
+                <el-option label="Open" :value="0" />
+                <el-option label="Partial" :value="1" />
+                <el-option label="Closed" :value="2" />
               </el-select>
             </el-form-item>
             <el-form-item label="Approval :">
@@ -239,7 +241,7 @@
         </el-row>
       </el-form>
     </fieldset>
-
+<!-- {{  purchaseOrderForm.details }} -->
     <!-- PO Item Table (PR Style) -->
     <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
       <el-tabs type="border-card" class="po-tabs">
@@ -557,7 +559,7 @@ const purchaseOrderForm = reactive({
 
 const detailMetaByKey = reactive({})
 const selectedReferenceType = ref(null)
-const docStatus = ref(1)
+const docStatus = ref(0)
 const approvalStatus = ref(0)
 
 const itemForm = reactive({
@@ -611,6 +613,27 @@ const getItemCode = (row = {}) => {
     ?? ''
 }
 
+const resolveInvUnitId = (row = {}) => (
+  row.invUnitId
+  ?? row.InvUnitId
+  ?? row.invUnitID
+  ?? row.InvUnitID
+  ?? row.unitId
+  ?? row.UnitId
+  ?? row.unitID
+  ?? row.UnitID
+  ?? row.unit_id
+  ?? row.inv_unit_id
+  ?? row.invItemUnitId
+  ?? row.InvItemUnitId
+  ?? row.item?.invUnitId
+  ?? row.item?.InvUnitId
+  ?? row.item?.unitId
+  ?? row.item?.UnitId
+  ?? row.item?.unit_id
+  ?? null
+)
+
 const normalizeRowForInlineEdit = (row = {}) => {
   const rate = Number(row.unit_price ?? row.unitPrice ?? row.rate ?? 0)
   const quantity = Number(row.quantity ?? 0)
@@ -627,7 +650,7 @@ const normalizeRowForInlineEdit = (row = {}) => {
     deliveryCharge: Number(row.deliveryCharge ?? row.delivery_charge ?? 0),
     discount: Number(row.discount ?? 0),
     discountPercentage: Number(row.discountPercentage ?? row.discount_percent ?? 0),
-    invUnitId: row.invUnitId ?? row.unitId ?? row.unit_id ?? null,
+    invUnitId: resolveInvUnitId(row),
     specification: row.specification ?? '',
     remarks: row.item_remarks ?? row.remarks ?? '',
     brandOrigin: row.brandOrigin ?? row.brand ?? '',
@@ -719,7 +742,7 @@ const validateRequiredBeforeSubmit = () => {
       setApiError(`details.${index}.quantity`, 'Quantity is required.')
     }
 
-    if (!normalizeId(row.invUnitId)) {
+    if (!normalizeId(resolveInvUnitId(row))) {
       setApiError(`details.${index}.invUnitId`, 'Unit is required.')
     }
   })
@@ -811,17 +834,16 @@ const normalizeStatusValue = (value) => {
 
   const normalized = String(value || '').trim().toLowerCase()
   const statuses = {
-    draft: 0,
-    open: 1,
+    open: 0,
+    partial: 1,
     closed: 2,
-    cancelled: 3,
-    canceled: 3
+    close: 2
   }
 
   const numeric = Number(value)
   if (Number.isFinite(numeric)) return numeric
 
-  return statuses[normalized] ?? 1
+  return statuses[normalized] ?? 0
 }
 
 const normalizeApprovalStatus = (value) => {
@@ -1158,7 +1180,7 @@ const addItemsToTable = (apiItems = []) => {
         quantity: openQty > 0 ? openQty : 1,
         rate: 0,
         netAmount: 0,
-        invUnitId: item.unitId || item.invUnitId,
+        invUnitId: resolveInvUnitId(item),
         specification: item.specification || '',
         remarks: item.remarks || '',
         brandOrigin,
@@ -1263,6 +1285,7 @@ const handleSave = async () => {
 }
 
 const createPO = async () => {
+  console.log('createPO', buildPayload())
   return store.savePO(buildPayload())
 }
 
@@ -1283,6 +1306,7 @@ const toApiDetailPayload = (row = {}) => ({
   id: normalizeId(row.id) || 0,
   prcPurchaseOrderId: normalizeId(row.prcPurchaseOrderId),
   invItemId: normalizeId(row.invItemId),
+  invUnitId: normalizeId(resolveInvUnitId(row)),
   quantity: toNumber(row.quantity),
   rate: toNumber(row.rate),
   netAmount: toNumber(row.netAmount),
@@ -1290,7 +1314,6 @@ const toApiDetailPayload = (row = {}) => ({
   deliveryCharge: toNumber(row.deliveryCharge),
   discount: toNumber(row.discount),
   discountPercentage: toNumber(row.discountPercentage),
-  invUnitId: normalizeId(row.invUnitId),
   specification: row.specification || null,
   remarks: row.remarks || null,
   brandOrigin: row.brandOrigin || null,
@@ -1303,6 +1326,7 @@ const toApiDetailPayload = (row = {}) => ({
 
 const toApiPayload = (source = {}) => ({
   refNo: source.refNo || '',
+  status: 0,
   invSupplierId: normalizeId(source.invSupplierId),
   supplierId: normalizeId(source.supplierId),
   orderDate: source.orderDate || null,

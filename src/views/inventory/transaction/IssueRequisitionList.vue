@@ -39,8 +39,8 @@
 
         <el-form-item label="Status" class="!mb-1">
           <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-32">
-            <el-option label="Pending" :value="0" />
-            <el-option label="Open" :value="1" />
+            <el-option label="Open" :value="0" />
+            <el-option label="Partial" :value="1" />
             <el-option label="Closed" :value="2" />
           </el-select>
         </el-form-item>
@@ -145,7 +145,7 @@
                     @click="$router.push(`/issue-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Issue" placement="top" v-if="!isApproved(row)">
+                <el-tooltip content="Edit Issue" placement="top" v-if="isStatusZero(row)">
                   <el-button
                     v-can:edit="'issueToolStripMenuItem'"
                     size="small"
@@ -281,6 +281,10 @@ const getRemarks = (row = {}) => firstValue(row, ['remarks', 'Remarks'], '---')
 const getCloseReason = (row = {}) => firstValue(row, ['closeReason', 'CloseReason', 'close_reason'], '---')
 const getStatusValue = (row = {}) => firstValue(row, ['status', 'Status'], null)
 const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval', 'approvalStatus', 'ApprovalStatus', 'approval_status', 'approved', 'Approved'], null)
+const isStatusZero = (row = {}) => {
+  const status = getStatusValue(row)
+  return status === 0 || status === '0' || status === 'Open'
+}
 
 const getItemsCount = (row = {}) => {
   if (row.items_count != null) return row.items_count
@@ -305,15 +309,15 @@ const getStatusText = (row = {}) => {
   if (title) return title
 
   const status = getStatusValue(row)
-  if (status === 0 || status === '0' || status === 'Pending') return 'Pending'
-  if (status === 1 || status === '1' || status === 'Open') return 'Open'
+  if (status === 0 || status === '0' || status === 'Open') return 'Open'
+  if (status === 1 || status === '1' || status === 'Partial') return 'Partial'
   if (status === 2 || status === '2' || status === 'Closed') return 'Closed'
-  return status == null ? 'Pending' : String(status)
+  return status == null ? 'Open' : String(status)
 }
 
 const getStatusClass = (status) => {
-  if (status === 0 || status === '0' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === '1' || status === 'Open') return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 0 || status === '0' || status === 'Open') return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (status === 1 || status === '1' || status === 'Partial') return 'bg-orange-100 text-orange-600 border border-orange-200'
   if (status === 2 || status === '2' || status === 'Closed') return 'bg-red-50 text-red-500 border border-red-100'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
