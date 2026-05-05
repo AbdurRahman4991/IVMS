@@ -293,10 +293,46 @@
               <td class="td text-right">{{ Number(item.unit_price || 0).toFixed(2) }}</td>
               <td class="td text-right">{{ Number(item.quantity).toFixed(2) }}</td>
               <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
-              <td class="td">{{ item.department_name }}</td>
+              <td class="td" @click.stop>
+                <el-popover placement="top" :width="200" trigger="click">
+                  <template #reference>
+                    <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted flex items-center justify-between">
+                      <span>{{ item.department_name || 'Select...' }}</span>
+                      <el-icon class="ml-1"><Edit /></el-icon>
+                    </div>
+                  </template>
+                  <el-select v-model="item.departmentId" size="small" filterable clearable placeholder="Select Department" @change="(val) => { item.department_id = val; item.department_name = getOptionName(departmentStore.departments, val) }">
+                    <el-option v-for="d in departmentStore.departments" :key="d.id" :label="d.name" :value="d.id" />
+                  </el-select>
+                </el-popover>
+              </td>
               <td class="td">{{ item.brand_origin }}</td>
-              <td class="td text-slate-500">{{ item.warehouse_name }}</td>
-              <td class="td">{{ item.rack_name }}</td>
+              <td class="td text-slate-500" @click.stop>
+                <el-popover placement="top" :width="200" trigger="click">
+                  <template #reference>
+                    <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted flex items-center justify-between">
+                      <span>{{ item.warehouse_name || 'Select...' }}</span>
+                      <el-icon class="ml-1"><Edit /></el-icon>
+                    </div>
+                  </template>
+                  <el-select v-model="item.wareHouseId" size="small" filterable clearable placeholder="Select Ware House" @change="(val) => { item.warehouse_id = val; item.warehouse_name = getOptionName(warehouseStore.warehouses, val) }">
+                    <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
+                  </el-select>
+                </el-popover>
+              </td>
+              <td class="td" @click.stop>
+                <el-popover placement="top" :width="200" trigger="click">
+                  <template #reference>
+                    <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted flex items-center justify-between">
+                      <span>{{ item.rack_name || 'Select...' }}</span>
+                      <el-icon class="ml-1"><Edit /></el-icon>
+                    </div>
+                  </template>
+                  <el-select v-model="item.invRackId" size="small" filterable clearable placeholder="Select Rack" @change="(val) => { item.rack_id = val; item.rack_name = getOptionName(rackStore.racks, val) }">
+                    <el-option v-for="r in rackStore.racks" :key="r.id" :label="r.name" :value="r.id" />
+                  </el-select>
+                </el-popover>
+              </td>
               <td class="td text-right">{{ Number(item.open_qty || 0).toFixed(2) }}</td>
               <td class="td text-center p-0" @click.stop>
                 <el-tooltip content="Remove Item" placement="top">
@@ -336,7 +372,7 @@ import { useItemStore } from '@/stores/inventory/setup/itemStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
-import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
+import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
@@ -504,6 +540,24 @@ const getStatusLabel = (status) => {
   return 'Open'
 }
 
+const getMrrNo = () => stringOrEmpty(firstValue(form, ['mrr_no', 'mrrNo', 'MrrNo', 'MRRNo', 'refNo', 'RefNo', 'ref_no'])).trim()
+
+const ensureMrrNo = async () => {
+  const currentMrrNo = getMrrNo()
+  if (currentMrrNo) {
+    form.mrr_no = currentMrrNo
+    return currentMrrNo
+  }
+
+  const nextNo = await store.generateMrrNo()
+  if (nextNo) {
+    form.mrr_no = String(nextNo)
+    return form.mrr_no
+  }
+
+  return ''
+}
+
 const firstValue = (source = {}, keys = []) => {
   for (const key of keys) {
     if (source[key] !== null && source[key] !== undefined && source[key] !== '') return source[key]
@@ -555,7 +609,7 @@ onMounted(async () => {
       if (data) {
         Object.assign(form, data)
         form.id = data.id || data.mrrId || data.invMrrId
-        form.mrr_no = data.mrrNo || data.refNo || data.mrr_no
+        form.mrr_no = firstValue(data, ['mrr_no', 'mrrNo', 'MrrNo', 'MRRNo', 'refNo', 'RefNo', 'ref_no']) || form.mrr_no
         form.date = firstValue(data, ['date', 'receivedDate', 'ReceivedDate']) || form.date
         form.challan_no = firstValue(data, ['challan_no', 'challanNo', 'ChallanNo']) || ''
         form.challan_date = firstValue(data, ['challan_date', 'challanDate', 'ChallanDate']) || form.challan_date
@@ -633,7 +687,7 @@ const validateItemQuantity = () => {
 }
 
 const normalizeExistingDetail = (item = {}) => {
-  const warehouseId = firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'locationId', 'LocationId', 'invWarehouseId'])
+  const warehouseId = firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId'])
   const rackId = firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId'])
   const departmentId = firstValue(item, ['department_id', 'departmentId', 'DepartmentId'])
   const invItemId = firstValue(item, ['item_id', 'invItemId', 'InvItemId', 'itemId', 'ItemId'])
@@ -659,8 +713,10 @@ const normalizeExistingDetail = (item = {}) => {
     group_id: firstValue(item, ['group_id', 'groupId', 'itemGroupId', 'invItemGroupId']),
     group_name: firstValue(item, ['group_name', 'groupName', 'GroupName']) || '',
     warehouse_id: warehouseId,
-    warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'locationName', 'LocationName']) || '',
+    wareHouseId: warehouseId,
+    warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName']) || '',
     rack_id: rackId,
+    invRackId: rackId,
     rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']) || '',
     unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName']) || '',
     invUnitId,
@@ -674,6 +730,7 @@ const normalizeExistingDetail = (item = {}) => {
     specification: firstValue(item, ['specification', 'Specification']),
     item_remarks: firstValue(item, ['item_remarks', 'remarks', 'Remarks']) || '',
     department_id: departmentId,
+    departmentId: departmentId,
     department_name: firstValue(item, ['department_name', 'departmentName', 'DepartmentName']) || '',
     referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']),
     referenceId: firstValue(item, ['referenceId', 'ReferenceId']),
@@ -722,8 +779,10 @@ const buildItemRow = () => {
     group_id: itemForm.group_id,
     group_name: group?.name || itemForm.group_name || '',
     warehouse_id: itemForm.warehouse_id,
+    wareHouseId: itemForm.warehouse_id,
     warehouse_name: warehouse?.name || itemForm.warehouse_name || '',
     rack_id: itemForm.rack_id,
+    invRackId: itemForm.rack_id,
     rack_name: rack?.name || itemForm.rack_name || '',
     unit_name: itemForm.unit_name,
     invUnitId: itemForm.invUnitId,
@@ -741,6 +800,7 @@ const buildItemRow = () => {
     proposed_rate: itemForm.proposed_rate,
     current_stock: itemForm.current_stock,
     department_id: itemForm.department_id,
+    departmentId: itemForm.department_id,
     department_name: department?.name || itemForm.department_name || '',
     referenceTypeId: itemForm.referenceTypeId,
     referenceId: itemForm.referenceId,
@@ -930,10 +990,13 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
     prcPurchaseOrderId: poId,
     invPurchaseRequisitionId: prId,
     warehouse_id: warehouseId,
-    warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName', 'locationName']) || warehouse?.name || '',
+    wareHouseId: warehouseId,
+    warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName']) || warehouse?.name || '',
     rack_id: rackId,
+    invRackId: rackId,
     rack_name: firstValue(item, ['rackName', 'RackName']) || rack?.name || '',
     department_id: departmentId,
+    departmentId: departmentId,
     department_name: firstValue(item, ['departmentName', 'DepartmentName']) || department?.name || '',
     last_pur_price: rate,
     proposed_rate: rate,
@@ -1007,8 +1070,10 @@ const normalizeApprovedPOItem = (item = {}) => {
     group_id: groupId,
     group_name: firstValue(item, ['groupName', 'GroupName']) || '',
     warehouse_id: warehouseId,
+    wareHouseId: warehouseId,
     warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName']) || '',
     rack_id: rackId,
+    invRackId: rackId,
     rack_name: firstValue(item, ['rackName', 'RackName']) || '',
     unit_name: firstValue(item, ['unitName', 'UnitName']) || '',
     invUnitId: unitId,
@@ -1028,6 +1093,7 @@ const normalizeApprovedPOItem = (item = {}) => {
     item_remarks: firstValue(item, ['remarks', 'Remarks']) || '',
     remarks: firstValue(item, ['remarks', 'Remarks']) || '',
     department_id: departmentId,
+    departmentId: departmentId,
     department_name: firstValue(item, ['departmentName', 'DepartmentName']) || '',
     referenceTypeId: 3,
     referenceId: poId,
@@ -1108,6 +1174,12 @@ const handleSave = async () => {
     return
   }
 
+  const mrrNo = await ensureMrrNo()
+  if (!mrrNo) {
+    ElMessage.warning('MRR No is required')
+    return
+  }
+
   const invalidDetail = form.items.find(item => {
     const invItemId = numberOrZero(getRowValue(item, ['invItemId', 'itemId', 'item_id']))
     const invUnitId = numberOrZero(getRowValue(item, ['invUnitId', 'unitId', 'unit_id']))
@@ -1141,8 +1213,10 @@ const toApiDetail = (item = {}) => {
   const currentMrrId = isEdit.value ? numberOrZero(form.id || route.params.id) : 0
   const detailId = isEdit.value ? numberOrZero(item.id) : 0
   const invUnitId = numberOrZero(getRowValue(item, ['invUnitId', 'unitId', 'unit_id']))
-  const wareHouseId = numberOrZero(getRowValue(item, ['wareHouseId', 'warehouseId', 'warehouse_id']))
-  const invRackId = numberOrZero(getRowValue(item, ['invRackId', 'rackId', 'rack_id']))
+  const rawWareHouseId = numberOrNull(getRowValue(item, ['wareHouseId', 'warehouseId', 'warehouse_id']))
+  const wareHouseId = rawWareHouseId <= 0 ? null : rawWareHouseId
+  const rawRackId = numberOrNull(getRowValue(item, ['invRackId', 'rackId', 'rack_id']))
+  const invRackId = rawRackId <= 0 ? null : rawRackId
   const quantity = numberOrZero(item.quantity)
 
   return {
@@ -1165,7 +1239,7 @@ const toApiDetail = (item = {}) => {
     remarks: stringOrEmpty(item.item_remarks || item.remarks),
     batchId: numberOrZero(item.batchId),
     brandOrigin: stringOrEmpty(getRowValue(item, ['brandOrigin', 'brand_origin', 'brand', 'origin'])),
-    departmentId: numberOrZero(getRowValue(item, ['departmentId', 'department_id']) || getFormValue(['departmentId', 'department_id'])),
+    departmentId: null,
     currencyId: numberOrZero(item.currencyId || getFormValue(['currencyId'])),
     currencyRate: numberOrZero(item.currencyRate || 1),
     baseQuantity: numberOrZero(item.baseQuantity || quantity),
@@ -1173,23 +1247,29 @@ const toApiDetail = (item = {}) => {
   }
 }
 
-const buildPayload = () => ({
-  challanNo: stringOrEmpty(getFormValue(['challanNo', 'challan_no'])),
-  refNo: stringOrEmpty(getFormValue(['refNo', 'mrr_no'])),
-  receivedDate: toIsoDate(getFormValue(['receivedDate', 'date'])),
-  receivedBy: numberOrZero(getFormValue(['supplier_id', 'supplierId', 'receivedBy', 'received_by']) || getCurrentUserId()),
-  serialNo: numberOrZero(getFormValue(['serialNo', 'serial_no'])),
-  gatePassNo: stringOrEmpty(getFormValue(['gatePassNo', 'gate_pass_no'])),
-  remarks: stringOrEmpty(getFormValue(['remarks'])),
-  attachment: stringOrEmpty(getFormValue(['attachment'])),
-  useTransactionTypeId: numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
-  invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
-  mrrstatusId: resolveMrrStatusId(),
-  status: resolveMrrStatusId(),
-  challanDate: form.has_challan_date ? toIsoDate(getFormValue(['challanDate', 'challan_date'])) : null,
-  gatePassDate: form.has_gate_pass_date ? toIsoDate(getFormValue(['gatePassDate', 'gate_pass_date'])) : null,
-  details: form.items.map(toApiDetail)
-})
+const buildPayload = () => {
+  const mrrNo = getMrrNo()
+
+  return {
+    challanNo: stringOrEmpty(getFormValue(['challanNo', 'challan_no'])),
+    mrr_no: mrrNo,
+    mrrNo,
+    refNo: mrrNo,
+    receivedDate: toIsoDate(getFormValue(['receivedDate', 'date'])),
+    receivedBy: numberOrZero(getFormValue(['supplier_id', 'supplierId', 'receivedBy', 'received_by']) || getCurrentUserId()),
+    serialNo: numberOrZero(getFormValue(['serialNo', 'serial_no'])),
+    gatePassNo: stringOrEmpty(getFormValue(['gatePassNo', 'gate_pass_no'])),
+    remarks: stringOrEmpty(getFormValue(['remarks'])),
+    attachment: stringOrEmpty(getFormValue(['attachment'])),
+    useTransactionTypeId: numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
+    invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
+    mrrstatusId: resolveMrrStatusId(),
+    status: resolveMrrStatusId(),
+    challanDate: form.has_challan_date ? toIsoDate(getFormValue(['challanDate', 'challan_date'])) : null,
+    gatePassDate: form.has_gate_pass_date ? toIsoDate(getFormValue(['gatePassDate', 'gate_pass_date'])) : null,
+    details: form.items.map(toApiDetail)
+  }
+}
 </script>
 
 <style scoped>
