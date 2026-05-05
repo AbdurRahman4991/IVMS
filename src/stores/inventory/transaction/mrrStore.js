@@ -210,7 +210,7 @@ const normalizeValidationErrors = (errors) => {
 
 const findRefNo = (data) => {
   if (!data) return null
-  return data.refNo || data.mrrNo || data.mrr_no || data.ref_no || data.nextNo || data.next_no || null
+  return data.mrr_no || data.mrrNo || data.MrrNo || data.MRRNo || data.refNo || data.RefNo || data.ref_no || data.nextNo || data.NextNo || data.next_no || null
 }
 
 export const useMRRStore = defineStore('mrrStore', {
@@ -308,6 +308,7 @@ export const useMRRStore = defineStore('mrrStore', {
     },
 
     async saveMRR(payload, id = null) {
+      console.log('saveMRR', payload, id)
       this.submitting = true
       this.clearErrors()
       try {
