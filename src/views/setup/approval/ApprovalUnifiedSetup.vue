@@ -136,7 +136,8 @@ const addStep = () => {
     userName: '',
     processLevelId: null,
     processLevelName: '',
-    isActive: true
+    isActive: true,
+    isFinalApprover: 0
   })
 }
 
@@ -191,6 +192,7 @@ const saveSetup = async () => {
     approvalProcessId,
     isApprovalOn: setup.isApprovalOn,
     steps: setup.steps.map((s, idx) => ({
+      Id: Number(s.id || 0),
       ApprovalStage: idx + 1,
       userId: Number(s.userId),
       processLevelId: Number(s.processLevelId),

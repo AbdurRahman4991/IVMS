@@ -187,14 +187,15 @@ const activeTab = ref('modules') // Start on Modules as requested
  * Modular Setup
  */
 const modules = [
-  { id: 'PR', name: 'Purchase Requisition', description: 'Material requirements & project planning', icon: '🧾', color: '#6366f1', path: '/purchase-requisition-lists' },
-  { id: 'PO', name: 'Purchase Order', description: 'Supplier orders & tracking', icon: '🛒', color: '#3b82f6', path: '/purchase-order-lists' },
-  { id: 'MMR', name: 'Material Received (MRR)', description: 'Goods receipt & verification', icon: '🚚', color: '#10b981', path: '/material-received-lists' },
-  { id: 'QC', name: 'Quality Control (QC)', description: 'Technical inspections & certificates', icon: '🛡️', color: '#0ea5e9', path: '/quality-control-lists' },
-  { id: 'SR', name: 'Store Requisition', description: 'Internal inventory requests', icon: '📦', color: '#8b5cf6', path: '/store-requisition-lists' },
-  { id: 'IRR', name: 'Issue Return (IRR)', description: 'Returning issued stock to warehouse', icon: '🔄', color: '#f43f5e', path: '/issue-return-lists' },
-  { id: 'Supplier', name: 'Stock Supplier', description: 'Maintain vendor database', icon: '🏢', color: '#d946ef', path: '/supplier-lists' },
-  { id: 'Items', name: 'Items Master', description: 'Product catalog & dimensions', icon: '🏷️', color: '#14b8a6', path: '/item-lists' },
+  { id: 'PR', name: 'Purchase Requisition(PR)', description: 'Material requirements & project planning', icon: 'PR', color: '#6366f1', path: '/purchase-requisition-lists' },
+  { id: 'PO', name: 'Purchase Order(PO)', description: 'Supplier orders & tracking', icon: 'PO', color: '#3b82f6', path: '/purchase-order-lists' },
+  { id: 'MMR', name: 'Material Received (MR)', description: 'Goods receipt & verification', icon: 'MRR', color: '#10b981', path: '/material-received-lists' },
+  { id: 'QC', name: 'Quality Control (QC)', description: 'Technical inspections & certificates', icon: 'QC', color: '#0ea5e9', path: '/quality-control-lists' },
+  { id: 'SR', name: 'Store Requisition(SR)', description: 'Internal inventory requests', icon: 'SR', color: '#8b5cf6', path: '/store-requisition-lists' },
+  { id: 'IIS', name: 'Issue Requisition (IR)', description: 'Warehouse stock issue requests', icon: 'IR', color: '#f43f5e', path: '/issue-requisition-lists' },
+  { id: 'Return', name: 'Issue Return (IRR)', description: 'Returning issued stock to warehouse', icon: 'IRR', color: '#e11d48', path: '/issue-return-lists' },
+  { id: 'Supplier', name: 'Stock Supplier(SUP)', description: 'Maintain vendor database', icon: 'SUP', color: '#d946ef', path: '/supplier-lists' },
+  { id: 'Items', name: 'Items Master(ITM)', description: 'Product catalog & dimensions', icon: 'ITM', color: '#14b8a6', path: '/item-lists' },
 ]
 
 const isModuleEnabled = (id) => {
@@ -458,6 +459,12 @@ const history = ref([
   font-size: 28px;
   flex-shrink: 0;
   box-shadow: 0 8px 16px -4px rgba(0,0,0,0.1);
+}
+.tile-emoji {
+  color: white;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0;
 }
 .tile-body { flex: 1; }
 .tile-title { font-size: 1.1rem; font-weight: 800; color: #0f172a; margin-bottom: 4px; }
