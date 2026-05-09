@@ -242,8 +242,8 @@
           </el-col>
           <el-col :span="3">
             <el-form-item label="Department">
-              <el-select v-model="itemForm.department_id" class="w-full" placeholder="-Select-">
-                <el-option v-for="d in departmentStore.departments" :key="d.id" :label="d.name" :value="d.id" />
+              <el-select v-model="itemForm.hrmCompanyDepartmentId" class="w-full" placeholder="-Select-" filterable clearable>
+                <el-option v-for="d in departmentOptions" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -297,12 +297,12 @@
                 <el-popover placement="top" :width="200" trigger="click">
                   <template #reference>
                     <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted flex items-center justify-between">
-                      <span>{{ item.department_name || 'Select...' }}</span>
+                      <span>{{ getOptionName(departmentOptions, item.hrmCompanyDepartmentId) || 'Select...' }}</span>
                       <el-icon class="ml-1"><Edit /></el-icon>
                     </div>
                   </template>
-                  <el-select v-model="item.departmentId" size="small" filterable clearable placeholder="Select Department" @change="(val) => { item.department_id = val; item.department_name = getOptionName(departmentStore.departments, val) }">
-                    <el-option v-for="d in departmentStore.departments" :key="d.id" :label="d.name" :value="d.id" />
+                  <el-select v-model="item.hrmCompanyDepartmentId" size="small" filterable clearable placeholder="Select Department" @change="(val) => { item.department_id = val; item.department_name = getOptionName(departmentOptions, val) }">
+                    <el-option v-for="d in departmentOptions" :key="d.id" :label="d.name" :value="d.id" />
                   </el-select>
                 </el-popover>
               </td>
@@ -311,7 +311,7 @@
                 <el-popover placement="top" :width="200" trigger="click">
                   <template #reference>
                     <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted flex items-center justify-between">
-                      <span>{{ item.warehouse_name || 'Select...' }}</span>
+                      <span>{{ getOptionName(warehouseStore.warehouses, item.wareHouseId) || 'Select...' }}</span>
                       <el-icon class="ml-1"><Edit /></el-icon>
                     </div>
                   </template>
@@ -324,7 +324,7 @@
                 <el-popover placement="top" :width="200" trigger="click">
                   <template #reference>
                     <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted flex items-center justify-between">
-                      <span>{{ item.rack_name || 'Select...' }}</span>
+                      <span>{{ getOptionName(rackStore.racks, item.invRackId) || 'Select...' }}</span>
                       <el-icon class="ml-1"><Edit /></el-icon>
                     </div>
                   </template>
@@ -399,6 +399,7 @@ const rules = issueReturnRules
 const selectedItemIndex = ref(null)
 const showItemEditBox = ref(false)
 const poItemsLoading = ref(false)
+const companyDepartmentRows = ref([])
 const editingItemIndex = computed(() => selectedItemIndex.value)
 const isItemEditMode = computed(() => selectedItemIndex.value !== null && selectedItemIndex.value > -1)
 
@@ -448,6 +449,8 @@ const itemForm = reactive({
   rack_name: '',
   unit_name: '',
   invUnitId: null,
+  hrmCompanyDepartmentId: null,
+  department_name: '',
   quantity: 1,
   open_qty: 0,
   unit_price: 0,
@@ -570,6 +573,70 @@ const getOptionName = (collection, id, fallback = '') => {
   return row?.name || fallback || ''
 }
 
+const getCurrentCompanyId = () => {
+  const value = localStorage.getItem('companyId') || firstValue(getStoredUser(), ['companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'])
+  const companyId = Number(value)
+  return Number.isFinite(companyId) ? companyId : null
+}
+
+const extractItems = (response) => {
+  const root = response?.data || {}
+  const data = root.data || root.Data || root
+  if (Array.isArray(data.items)) return data.items
+  if (Array.isArray(data.Items)) return data.Items
+  if (Array.isArray(data)) return data
+  return []
+}
+
+const normalizeCompanyDepartment = (row = {}) => ({
+  id: normalizeId(firstValue(row, ['id', 'Id', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])),
+  departmentId: normalizeId(firstValue(row, ['hrmDepartmentId', 'HrmDepartmentId', 'departmentId', 'DepartmentId'])),
+  companyId: normalizeId(firstValue(row, ['cmnCompanyId', 'CmnCompanyId', 'companyId', 'CompanyId'])),
+  status: firstValue(row, ['status', 'Status']) !== false,
+  name: firstValue(row, ['name', 'Name', 'departmentName', 'DepartmentName', 'hrmDepartmentName', 'HrmDepartmentName']) || ''
+})
+
+const fetchCompanyDepartments = async () => {
+  try {
+    const res = await api.get('hrm-company-departments', { params: { PageNumber: 1, PageSize: 1000 } })
+    const currentCompanyId = getCurrentCompanyId()
+    companyDepartmentRows.value = extractItems(res)
+      .map(normalizeCompanyDepartment)
+      .filter(row => row.id && (!currentCompanyId || !row.companyId || Number(row.companyId) === Number(currentCompanyId)))
+  } catch (error) {
+    console.error('Fetch company departments failed:', error)
+    companyDepartmentRows.value = []
+  }
+}
+
+const departmentOptions = computed(() => {
+  if (companyDepartmentRows.value.length) {
+    return companyDepartmentRows.value
+      .filter(row => row.status)
+      .map(row => {
+        const department = departmentStore.departments.find(d => String(d.id) === String(row.departmentId))
+        return {
+          id: row.id,
+          departmentId: row.departmentId,
+          name: department?.name || row.name || `Department ${row.departmentId || row.id}`
+        }
+      })
+  }
+
+  return departmentStore.departments
+})
+
+const resolveCompanyDepartmentId = (value) => {
+  const id = numberOrNull(value)
+  if (id === null) return null
+
+  const direct = companyDepartmentRows.value.find(row => String(row.id) === String(id))
+  if (direct) return direct.id
+
+  const byDepartment = companyDepartmentRows.value.find(row => String(row.departmentId) === String(id))
+  return byDepartment?.id || id
+}
+
 const categoryOptions = computed(() => {
   if (!itemForm.group_id) return categoryStore.categories
   const filtered = categoryStore.categories.filter(c => {
@@ -595,13 +662,16 @@ const itemMaxQuantity = computed(() => {
 
 onMounted(async () => {
   // Fetch initial lookups
-  supplierStore.fetchSuppliers(1)
-  warehouseStore.fetchWarehouses(1)
-  costCenterStore.fetchCostCenters(1)
-  departmentStore.fetchDepartments(1)
-  categoryStore.fetchCategories(1)
-  groupStore.fetchGroups(1)
-  rackStore.fetchRacks(1)
+  await Promise.all([
+    supplierStore.fetchSuppliers(1),
+    warehouseStore.fetchWarehouses(1),
+    costCenterStore.fetchCostCenters(1),
+    departmentStore.fetchDepartments(1),
+    fetchCompanyDepartments(),
+    categoryStore.fetchCategories(1),
+    groupStore.fetchGroups(1),
+    rackStore.fetchRacks(1)
+  ])
 
   if (isEdit.value) {
     try {
@@ -614,7 +684,7 @@ onMounted(async () => {
         form.challan_no = firstValue(data, ['challan_no', 'challanNo', 'ChallanNo']) || ''
         form.challan_date = firstValue(data, ['challan_date', 'challanDate', 'ChallanDate']) || form.challan_date
         form.has_challan_date = !!firstValue(data, ['challan_date', 'challanDate', 'ChallanDate'])
-        form.supplier_id = firstValue(data, ['supplier_id', 'invSupplierId', 'InvSupplierId']) || form.supplier_id
+        form.supplier_id = firstValue(data, ['supplier_id', 'supplierId', 'SupplierId', 'receivedBy', 'ReceivedBy', 'invSupplierId', 'InvSupplierId']) || form.supplier_id
         form.gate_pass_no = firstValue(data, ['gate_pass_no', 'gatePassNo', 'GatePassNo']) || ''
         form.gate_pass_date = firstValue(data, ['gate_pass_date', 'gatePassDate', 'GatePassDate']) || form.gate_pass_date
         form.has_gate_pass_date = !!firstValue(data, ['gate_pass_date', 'gatePassDate', 'GatePassDate'])
@@ -687,9 +757,9 @@ const validateItemQuantity = () => {
 }
 
 const normalizeExistingDetail = (item = {}) => {
-  const warehouseId = firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId'])
+  const warehouseId = firstValue(item, ['warehouse_id', 'warehouseId', 'wareHouseId', 'WarehouseId', 'invWarehouseId'])
   const rackId = firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId'])
-  const departmentId = firstValue(item, ['department_id', 'departmentId', 'DepartmentId'])
+  const departmentId = resolveCompanyDepartmentId(firstValue(item, ['hrmCompanyDepartmentId', 'HrmCompanyDepartmentId', 'department_id', 'departmentId', 'DepartmentId', 'invDepartmentId', 'InvDepartmentId']))
   const invItemId = firstValue(item, ['item_id', 'invItemId', 'InvItemId', 'itemId', 'ItemId'])
   const invUnitId = firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId', 'unit_id'])
   const openQty = firstValue(item, ['open_qty', 'openQty', 'OpenQty', 'pendingQty', 'PendingQty'])
@@ -730,6 +800,7 @@ const normalizeExistingDetail = (item = {}) => {
     specification: firstValue(item, ['specification', 'Specification']),
     item_remarks: firstValue(item, ['item_remarks', 'remarks', 'Remarks']) || '',
     department_id: departmentId,
+    hrmCompanyDepartmentId: departmentId,
     departmentId: departmentId,
     department_name: firstValue(item, ['department_name', 'departmentName', 'DepartmentName']) || '',
     referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']),
@@ -751,9 +822,10 @@ const normalizeExistingDetail = (item = {}) => {
 
 const buildItemRow = () => {
   validateItemQuantity()
+  const companyDepartmentId = resolveCompanyDepartmentId(itemForm.hrmCompanyDepartmentId || itemForm.department_id)
   const warehouse = warehouseStore.warehouses.find(w => String(w.id) === String(itemForm.warehouse_id))
   const rack = rackStore.racks.find(r => String(r.id) === String(itemForm.rack_id))
-  const department = departmentStore.departments.find(d => String(d.id) === String(itemForm.department_id))
+  const department = departmentOptions.value.find(d => String(d.id) === String(companyDepartmentId))
   const category = categoryStore.categories.find(c => String(c.id) === String(itemForm.category_id))
   const group = groupStore.groups.find(g => String(g.id) === String(itemForm.group_id))
   const quantity = toNumber(itemForm.quantity, 1)
@@ -799,13 +871,14 @@ const buildItemRow = () => {
     last_pur_price: itemForm.last_pur_price,
     proposed_rate: itemForm.proposed_rate,
     current_stock: itemForm.current_stock,
-    department_id: itemForm.department_id,
-    departmentId: itemForm.department_id,
+    department_id: companyDepartmentId,
+    departmentId: companyDepartmentId,
     department_name: department?.name || itemForm.department_name || '',
     referenceTypeId: itemForm.referenceTypeId,
     referenceId: itemForm.referenceId,
     referenceNo: itemForm.referenceNo,
     referenceDetailId: itemForm.referenceDetailId,
+    hrmCompanyDepartmentId: companyDepartmentId,
     invPurchaseRequisitionId: itemForm.invPurchaseRequisitionId,
     prcPurchaseOrderId: itemForm.prcPurchaseOrderId,
     expiredDate: itemForm.expiredDate,
@@ -827,6 +900,11 @@ const addItem = () => {
     return
   }
   validateItemQuantity()
+  if (!resolveCompanyDepartmentId(itemForm.hrmCompanyDepartmentId || itemForm.department_id)) {
+    ElMessage.error('Please select a department')
+    return
+  }
+
   const row = buildItemRow()
   if (isItemEditMode.value) {
     form.items.splice(selectedItemIndex.value, 1, row)
@@ -846,6 +924,7 @@ const removeItem = (idx) => {
 const handleRowClick = (item, idx) => {
   selectedItemIndex.value = idx
   showItemEditBox.value = true
+  const companyDepartmentId = resolveCompanyDepartmentId(item.hrmCompanyDepartmentId || item.department_id || item.departmentId)
   if (item.item_id && !itemStore.items.some(i => String(i.id) === String(item.item_id))) {
     itemStore.items.push({
       id: item.item_id,
@@ -891,7 +970,8 @@ const handleRowClick = (item, idx) => {
     last_pur_price: item.last_pur_price || item.unit_price || 0,
     proposed_rate: item.proposed_rate || item.unit_price || 0,
     current_stock: item.current_stock || 0,
-    department_id: item.department_id,
+    department_id: companyDepartmentId,
+    hrmCompanyDepartmentId: companyDepartmentId,
     department_name: item.department_name || '',
     referenceTypeId: item.referenceTypeId || null,
     referenceId: item.referenceId || null,
@@ -916,7 +996,7 @@ const resetItemForm = () => {
     poQty: 0, alreadyMRRQty: 0, item_id: null, item_name: '', code: '', category_id: null, category_name: '', group_id: null, group_name: '',
     warehouse_id: null, warehouse_name: '', rack_id: null, rack_name: '', unit_name: '', invUnitId: null, quantity: 1, open_qty: 0, unit_price: 0,
     brand_origin: '', brand: '', origin: '', specification: '', item_remarks: '', last_pur_price: 0, proposed_rate: 0,
-    current_stock: 0, department_id: null, department_name: '', referenceTypeId: null, referenceId: null, referenceNo: '', referenceDetailId: null,
+    current_stock: 0, department_id: null, hrmCompanyDepartmentId: null, department_name: '', referenceTypeId: null, referenceId: null, referenceNo: '', referenceDetailId: null,
     invPurchaseRequisitionId: null, prcPurchaseOrderId: null, expiredDate: null, batchId: null, currencyId: null, currencyRate: 1,
     baseQuantity: null, baseUnitId: null
   })
@@ -955,7 +1035,7 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
 
   const warehouseId = firstValue(item, ['warehouseId', 'WarehouseId', 'locationId', 'LocationId', 'warehouse_id', 'invWarehouseId'])
   const rackId = firstValue(item, ['rackId', 'RackId', 'rack_id', 'invRackId'])
-  const departmentId = firstValue(item, ['departmentId', 'DepartmentId', 'department_id'])
+  const departmentId = resolveCompanyDepartmentId(firstValue(item, ['departmentId', 'DepartmentId', 'department_id']))
   const invItemId = firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId', 'item_id'])
   const invUnitId = firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId', 'unit_id'])
   const openQty = getOpenQty(item)
@@ -964,7 +1044,7 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
   const prId = getPRId(item)
   const warehouse = warehouseStore.warehouses.find(w => String(w.id) === String(warehouseId))
   const rack = rackStore.racks.find(r => String(r.id) === String(rackId))
-  const department = departmentStore.departments.find(d => String(d.id) === String(departmentId))
+  const department = departmentOptions.value.find(d => String(d.id) === String(departmentId))
 
   form.items.push({
     item_id: invItemId,
@@ -983,7 +1063,7 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
     invUnitId,
     brand_origin: firstValue(item, ['brandOrigin', 'BrandOrigin', 'brand']) || '',
     item_remarks: firstValue(item, ['remarks', 'Remarks']) || '',
-    referenceTypeId,
+    referenceTypeId: referenceTypeId === 2 ? 2 : referenceTypeId,
     referenceId: referenceTypeId === 2 ? poId : referenceIdResolver(item),
     referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'refNo', 'poNo', 'prNo']) || '',
     referenceDetailId,
@@ -997,6 +1077,7 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
     rack_name: firstValue(item, ['rackName', 'RackName']) || rack?.name || '',
     department_id: departmentId,
     departmentId: departmentId,
+    hrmCompanyDepartmentId: departmentId,
     department_name: firstValue(item, ['departmentName', 'DepartmentName']) || department?.name || '',
     last_pur_price: rate,
     proposed_rate: rate,
@@ -1045,7 +1126,7 @@ const normalizeApprovedPOItem = (item = {}) => {
   const openQty = toNumber(firstValue(item, ['openQty', 'OpenQty']), 0)
   const quantity = openQty > 0 ? openQty : poQty
   const rate = toNumber(firstValue(item, ['rate', 'Rate', 'unitPrice', 'UnitPrice']), 0)
-  const departmentId = firstValue(item, ['departmentId', 'DepartmentId', 'department_id'])
+  const departmentId = resolveCompanyDepartmentId(firstValue(item, ['departmentId', 'DepartmentId', 'department_id']))
   const brand = firstValue(item, ['brand', 'Brand'])
   const origin = firstValue(item, ['origin', 'Origin'])
   const brandOrigin = [brand, origin].filter(Boolean).join(' / ')
@@ -1094,8 +1175,9 @@ const normalizeApprovedPOItem = (item = {}) => {
     remarks: firstValue(item, ['remarks', 'Remarks']) || '',
     department_id: departmentId,
     departmentId: departmentId,
+    hrmCompanyDepartmentId: departmentId,
     department_name: firstValue(item, ['departmentName', 'DepartmentName']) || '',
-    referenceTypeId: 3,
+    referenceTypeId: 2,
     referenceId: poId,
     referenceNo: firstValue(item, ['poNo', 'PoNo']),
     referenceDetailId: poDetailId,
@@ -1179,17 +1261,17 @@ const handleSave = async () => {
     ElMessage.warning('MRR No is required')
     return
   }
-
   const invalidDetail = form.items.find(item => {
     const invItemId = numberOrZero(getRowValue(item, ['invItemId', 'itemId', 'item_id']))
     const invUnitId = numberOrZero(getRowValue(item, ['invUnitId', 'unitId', 'unit_id']))
     const wareHouseId = numberOrZero(getRowValue(item, ['wareHouseId', 'warehouseId', 'warehouse_id']))
     const quantity = numberOrZero(item.quantity)
-    return !invItemId || !invUnitId || !wareHouseId || quantity <= 0
+    const departmentId = numberOrZero(resolveCompanyDepartmentId(getRowValue(item, ['hrmCompanyDepartmentId', 'departmentId', 'department_id'])))
+    return !invItemId || !invUnitId || !wareHouseId || quantity <= 0 || !departmentId
   })
 
   if (invalidDetail) {
-    ElMessage.warning('Each item must have Item, Unit, Ware House and Quantity greater than 0')
+    ElMessage.warning('Each item must have Item, Unit, Ware House, Quantity > 0 and Department')
     return
   }
 
@@ -1233,13 +1315,13 @@ const toApiDetail = (item = {}) => {
     invPurchaseRequisitionId: numberOrZero(item.invPurchaseRequisitionId),
     prcPurchaseOrderId: numberOrZero(getRowValue(item, ['prcPurchaseOrderId', 'poId'])),
     anfCostCenterId: numberOrZero(item.anfCostCenterId || getFormValue(['anfCostCenterId', 'costCenterId', 'cost_center_id'])),
-    referenceTypeId: 3,
-    referenceId: numberOrNull(getPOReferenceId(item)),
-    referenceDetailId: numberOrNull(getPOReferenceDetailId(item)),
+    referenceTypeId: numberOrNull(item.referenceTypeId),
+    referenceId: numberOrNull(item.referenceId),
+    referenceDetailId: numberOrNull(item.referenceDetailId),
     remarks: stringOrEmpty(item.item_remarks || item.remarks),
-    batchId: numberOrZero(item.batchId),
+    batchId: numberOrNull(item.batchId) <= 0 ? null : numberOrNull(item.batchId),
     brandOrigin: stringOrEmpty(getRowValue(item, ['brandOrigin', 'brand_origin', 'brand', 'origin'])),
-    departmentId: null,
+    hrmCompanyDepartmentId: resolveCompanyDepartmentId(getRowValue(item, ['hrmCompanyDepartmentId', 'departmentId', 'department_id', 'DepartmentId'])),
     currencyId: numberOrZero(item.currencyId || getFormValue(['currencyId'])),
     currencyRate: numberOrZero(item.currencyRate || 1),
     baseQuantity: numberOrZero(item.baseQuantity || quantity),

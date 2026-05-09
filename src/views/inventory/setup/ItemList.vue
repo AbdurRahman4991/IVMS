@@ -250,25 +250,35 @@
                   <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1">{{ store.errors.name[0] }} </p>
 
                   <el-form-item label="Category" prop="category_id">
-                    <el-select v-model="form.category_id" class="w-full" placeholder="Select category" filterable>
-                      <el-option
-                        v-for="c in (store.categories ?? [])"
-                        :key="c.id"
-                        :label="c.name"
-                        :value="c.id"
-                      />
-                    </el-select>
+                    <div class="flex gap-2 w-full">
+                      <el-select v-model="form.category_id" class="flex-1" placeholder="Select category" filterable>
+                        <el-option
+                          v-for="c in (store.categories ?? [])"
+                          :key="c.id"
+                          :label="c.name"
+                          :value="c.id"
+                        />
+                      </el-select>
+                      <el-tooltip content="Add Category" placement="top">
+                        <el-button :icon="Plus" circle @click="openSubModal('category')" />
+                      </el-tooltip>
+                    </div>
                   </el-form-item>
 
                   <el-form-item label="Group" prop="group_id">
-                    <el-select v-model="form.group_id" class="w-full" placeholder="Select group" filterable>
-                      <el-option
-                        v-for="g in (store.groups ?? [])"
-                        :key="g.id"
-                        :label="g.name"
-                        :value="g.id"
-                      />
-                    </el-select>
+                    <div class="flex gap-2 w-full">
+                      <el-select v-model="form.group_id" class="flex-1" placeholder="Select group" filterable>
+                        <el-option
+                          v-for="g in (store.groups ?? [])"
+                          :key="g.id"
+                          :label="g.name"
+                          :value="g.id"
+                        />
+                      </el-select>
+                      <el-tooltip content="Add Group" placement="top">
+                        <el-button :icon="Plus" circle @click="openSubModal('group')" />
+                      </el-tooltip>
+                    </div>
                   </el-form-item>
 
                   <el-form-item label="Unit" prop="unit_id">
@@ -417,17 +427,82 @@
         </el-tooltip>
       </template>
     </el-dialog>
+
+    <el-dialog
+      v-model="subModal.isOpen"
+      :title="'Add New ' + subModal.title"
+      width="520px"
+      :close-on-click-modal="false"
+      @close="closeSubModal"
+    >
+      <el-form ref="subFormRef" :model="subModal.form" :rules="subModal.rules" label-width="110px">
+        <el-form-item v-if="subModal.type === 'category'" label="Prefix">
+          <el-input v-model="subModal.form.prefix" placeholder="Enter prefix" />
+        </el-form-item>
+
+        <el-form-item :label="subModal.nameLabel" prop="name">
+          <el-input v-model="subModal.form.name" :placeholder="'Enter ' + subModal.nameLabel.toLowerCase()" />
+        </el-form-item>
+
+        <el-form-item v-if="subModal.type === 'category'" label="Post Fix">
+          <el-input v-model="subModal.form.postFix" placeholder="Enter post fix" />
+        </el-form-item>
+
+        <el-form-item v-if="subModal.type === 'group'" label="Category">
+          <el-select v-model="subModal.form.category_id" placeholder="Select category" filterable clearable class="w-full">
+            <el-option
+              v-for="c in (store.categories ?? [])"
+              :key="c.id"
+              :label="c.name"
+              :value="c.id"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Active">
+          <el-switch
+            v-model="subModal.form.active"
+            inline-prompt
+            active-text="Yes"
+            inactive-text="No"
+            style="--el-switch-on-color: var(--primary-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button
+          class="border-none hover:opacity-90 font-bold px-6"
+          style="background-color: var(--cancel-btn-bg) !important; color: var(--cancel-btn-color) !important;"
+          @click="closeSubModal"
+        >
+          Cancel
+        </el-button>
+        <el-button
+          class="border-none hover:opacity-90 font-bold px-8"
+          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;"
+          :loading="subModal.saving"
+          @click="saveSubEntity"
+        >
+          Save
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Edit, Delete } from '@element-plus/icons-vue'
+import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
+import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
+import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemStore()
+const categoryStore = useItemCategoryStore()
+const groupStore = useItemGroupStore()
 const title = 'Item'
 
 const isModalOpen = ref(false)
@@ -445,6 +520,7 @@ let liveSearchTimer = null
 let suppressNextFilterFetch = false
 
 const activeTab = ref('general')
+const subFormRef = ref(null)
 
 /** fallback lists (store না থাকলে এগুলো চলবে) */
 const sizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
@@ -472,6 +548,24 @@ const form = reactive({
 
   active: true,          // UI checkbox -> status
   is_service_item: false // UI checkbox
+})
+
+const subModal = reactive({
+  isOpen: false,
+  type: '',
+  title: '',
+  nameLabel: 'Name',
+  saving: false,
+  form: {
+    name: '',
+    prefix: '',
+    postFix: '',
+    category_id: null,
+    active: true,
+  },
+  rules: {
+    name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  },
 })
 
 function activeToStatus(active) {
@@ -570,6 +664,81 @@ function resetForm() {
 function handleDialogClose() {
   resetForm()
   isEdit.value = false
+}
+
+function openSubModal(type) {
+  const config = {
+    category: { title: 'Category', nameLabel: 'Category Name' },
+    group: { title: 'Group', nameLabel: 'Group Name' },
+  }[type]
+
+  if (!config) return
+
+  subModal.type = type
+  subModal.title = config.title
+  subModal.nameLabel = config.nameLabel
+  subModal.form.name = ''
+  subModal.form.prefix = ''
+  subModal.form.postFix = ''
+  subModal.form.category_id = form.category_id
+  subModal.form.active = true
+  subModal.isOpen = true
+  subFormRef.value?.clearValidate?.()
+}
+
+function closeSubModal() {
+  subModal.isOpen = false
+  subFormRef.value?.clearValidate?.()
+}
+
+function getCreatedId(res, collection = []) {
+  return res?.id ?? res?.Id ?? res?.data?.id ?? res?.data?.Id ?? collection?.[0]?.id ?? null
+}
+
+async function refreshCategoryGroupLists() {
+  await Promise.all([
+    categoryStore.fetchCategories?.(),
+    groupStore.fetchItemGroups?.(),
+    store.fetchCategories?.(),
+    store.fetchGroups?.(),
+  ])
+}
+
+async function saveSubEntity() {
+  if (!subFormRef.value) return
+  const valid = await subFormRef.value.validate().catch(() => false)
+  if (!valid) return
+
+  subModal.saving = true
+  try {
+    let res = null
+
+    if (subModal.type === 'category') {
+      res = await categoryStore.addCategory({
+        name: subModal.form.name,
+        prefix: subModal.form.prefix,
+        postFix: subModal.form.postFix,
+        isActive: subModal.form.active,
+      })
+      await refreshCategoryGroupLists()
+      form.category_id = getCreatedId(res, categoryStore.categories)
+    } else if (subModal.type === 'group') {
+      res = await groupStore.addItemGroup({
+        groupName: subModal.form.name,
+        categoryId: subModal.form.category_id || form.category_id || null,
+        isActive: subModal.form.active,
+      })
+      await refreshCategoryGroupLists()
+      form.group_id = getCreatedId(res, groupStore.items_groups)
+    }
+
+    ElMessage.success(`${subModal.title} added successfully!`)
+    closeSubModal()
+  } catch (error) {
+    showApiError(error, `Failed to add ${subModal.title}`)
+  } finally {
+    subModal.saving = false
+  }
 }
 
 async function openModal(item = null) {

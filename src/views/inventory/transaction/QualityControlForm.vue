@@ -344,6 +344,22 @@ const formatDisplayDate = (value) => {
   return parsed.isValid() ? parsed.format('DD/MM/YYYY') : stringOrEmpty(value)
 }
 
+const statusToId = (value) => {
+  if (value === null || value === undefined || value === '') return 0
+  if (typeof value === 'number') return value
+  const normalized = String(value).trim().toLowerCase()
+  if (normalized === 'partial') return 1
+  if (normalized === 'closed' || normalized === 'close') return 2
+  return 0
+}
+
+const statusFromId = (value) => {
+  const id = numberOrZero(value)
+  if (id === 1) return 'Partial'
+  if (id === 2) return 'Closed'
+  return 'Open'
+}
+
 const normalizeLookupId = (value) => {
   if (value === null || value === undefined || value === '') return null
   return String(value)
@@ -381,10 +397,21 @@ const normalizePendingMRR = (item = {}) => ({
   status: firstValue(item, ['status', 'Status']) || '',
 })
 
+const extractDetailRows = (source = {}) => {
+  const direct = firstValue(source, ['items', 'Items', 'details', 'Details', 'invQualityControlDetails', 'InvQualityControlDetails'])
+  if (Array.isArray(direct)) return direct
+
+  const nested = firstValue(source, ['qualityControl', 'QualityControl', 'header', 'Header', 'master', 'Master', 'record', 'Record', 'item', 'Item'])
+  if (!nested || typeof nested !== 'object') return []
+
+  const nestedRows = firstValue(nested, ['items', 'Items', 'details', 'Details', 'invQualityControlDetails', 'InvQualityControlDetails'])
+  return Array.isArray(nestedRows) ? nestedRows : []
+}
+
 const normalizeApprovedMRRItem = (item = {}) => {
   const mrrId = firstValue(item, ['mrrId', 'MrrId', 'invMrrId', 'InvMrrId', 'referenceId', 'ReferenceId']) || form.mrr_id
   const mrrDetailId = firstValue(item, ['mrrDetailId', 'MrrDetailId', 'invMrrDetailId', 'InvMrrDetailId', 'referenceDetailId', 'ReferenceDetailId', 'id', 'Id'])
-  const mrQty = toNumber(firstValue(item, ['mrQty', 'MrQty', 'quantity', 'Quantity', 'receivedQuantity', 'ReceivedQuantity']), 0)
+  const mrQty = toNumber(firstValue(item, ['mrrQty', 'MrrQty', 'mrQty', 'MrQty', 'quantity', 'Quantity', 'receivedQuantity', 'ReceivedQuantity']), 0)
   const prevQcQty = toNumber(firstValue(item, ['prevQcQty', 'PrevQcQty', 'alreadyQCQty', 'AlreadyQCQty', 'alreadyQcQty', 'qcQty', 'QcQty']), 0)
   const pendingQty = toNumber(firstValue(item, ['pendingQty', 'PendingQty', 'openQty', 'OpenQty']), Math.max(mrQty - prevQcQty, 0))
   const itemId = firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId'])
@@ -435,7 +462,7 @@ const normalizeApprovedMRRItem = (item = {}) => {
     reject_qty: 0,
     rejectQty: 0,
     reason: firstValue(item, ['reason', 'Reason', 'reasons', 'Reasons', 'remarks', 'Remarks']) || '',
-    referenceTypeId: 4,
+    referenceTypeId: 3,
     referenceId: mrrId,
     referenceNo: selectedMRR.value?.transNo || selectedMRR.value?.mrr_no || firstValue(item, ['mrrNo', 'MrrNo', 'referenceNo', 'ReferenceNo']) || '',
     referenceDetailId: mrrDetailId,
@@ -465,18 +492,18 @@ const normalizeExistingDetail = (item = {}) => {
     invQualityControlId: firstValue(item, ['invQualityControlId', 'InvQualityControlId']),
     item_id: itemId,
     item_name: firstValue(item, ['itemName', 'ItemName', 'item_name', 'invItemName']) || '',
-    code: firstValue(item, ['itemCode', 'ItemCode', 'code']) || '',
-    unit_name: firstValue(item, ['unitName', 'UnitName', 'unit_name']) || '',
+    code: firstValue(item, ['itemCode', 'ItemCode', 'code', 'Code']) || '',
+    unit_name: firstValue(item, ['unitName', 'UnitName', 'unit_name', 'invUnitName', 'InvUnitName']) || '',
     invUnitId: unitId,
     unitId,
     warehouse_id: warehouseId,
     warehouseId,
     wareHouseId: warehouseId,
-    warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName', 'locationName', 'LocationName']) || '',
+    warehouse_name: firstValue(item, ['wareHouseName', 'WareHouseName', 'warehouseName', 'WarehouseName', 'locationName', 'LocationName']) || '',
     rack_id: rackId,
     rackId,
     invRackId: rackId,
-    rack_name: firstValue(item, ['rackName', 'RackName']) || '',
+    rack_name: firstValue(item, ['rackName', 'RackName', 'invRackName', 'InvRackName']) || '',
     batch: firstValue(item, ['batchNo', 'BatchNo', 'batch', 'batchId', 'BatchId']),
     batchNo: firstValue(item, ['batchNo', 'BatchNo', 'batch']),
     batchId: firstValue(item, ['batchId', 'BatchId']),
@@ -569,11 +596,12 @@ onMounted(async () => {
       form.approvedDate = firstValue(data, ['approvedDate', 'ApprovedDate']) || null
       form.approvedRemarks = firstValue(data, ['approvedRemarks', 'ApprovedRemarks']) || ''
       form.qcstatus = firstValue(data, ['qcstatus', 'Qcstatus', 'qcStatus', 'QcStatus']) || 0
+      form.status = firstValue(data, ['status', 'Status', 'qcStatusTitle', 'QcStatusTitle']) || statusFromId(form.qcstatus)
       form.isCancelled = Boolean(firstValue(data, ['isCancelled', 'IsCancelled']) || false)
       form.cancelReason = firstValue(data, ['cancelReason', 'CancelReason', 'cancel_reason']) || ''
       form.isClose = Boolean(firstValue(data, ['isClose', 'IsClose']) || false)
       form.closeReason = firstValue(data, ['closeReason', 'CloseReason']) || ''
-      form.items = (data.items || data.details || []).map(normalizeExistingDetail)
+      form.items = extractDetailRows(data).map(normalizeExistingDetail)
     }
   } else {
     const nextNo = await store.generateQcNo()
@@ -778,7 +806,7 @@ const toApiDetail = (item = {}) => {
     reasons: stringOrEmpty(item.reason || item.reasons),
     invPurchaseRequisitionId: numberOrNull(item.invPurchaseRequisitionId),
     prcPurchaseOrderId: numberOrNull(item.prcPurchaseOrderId || item.poId),
-    referenceTypeId: 4,
+    referenceTypeId: 3, // MRR
     referenceId: numberOrNull(item.mrrId || item.invMrrId || item.referenceId || invMrrId),
     referenceDetailId: numberOrNull(item.mrrDetailId || item.invMrrDetailId || item.referenceDetailId),
     batchId: numberOrNull(item.batchId),
@@ -791,7 +819,7 @@ const toApiDetail = (item = {}) => {
 
 const buildPayload = () => {
   const basePayload = {
-    status: 0,
+    qcstatus: statusToId(form.status || form.qcstatus),
     receivedDate: toIsoDate(form.date),
     qualityController: stringOrEmpty(form.qualityController),
     remarks: stringOrEmpty(form.remarks),
@@ -804,6 +832,7 @@ const buildPayload = () => {
   if (!isEdit.value) {
     return {
       refNo: stringOrEmpty(form.qc_no),
+      isApproved: Boolean(form.isApproved || false),
       ...basePayload
     }
   }
@@ -816,7 +845,6 @@ const buildPayload = () => {
     approvedBy: numberOrNull(form.approvedBy),
     approvedDate: form.approvedDate || null,
     approvedRemarks: stringOrEmpty(form.approvedRemarks || ''),
-    qcstatus: 0,
     isCancelled: Boolean(form.isCancelled || false),
     cancelReason: stringOrEmpty(form.cancelReason || form.cancel_reason || ''),
     isClose: Boolean(form.isClose || false),
@@ -833,7 +861,7 @@ const handleSave = async (status) => {
 
     saving.value = true
     try {
-      form.status = status || form.status
+      if (['Open', 'Partial', 'Closed'].includes(status)) form.status = status
       await store.saveQC(buildPayload(), isEdit.value ? route.params.id : null)
       router.push('/quality-control-lists')
     } catch (err) {
