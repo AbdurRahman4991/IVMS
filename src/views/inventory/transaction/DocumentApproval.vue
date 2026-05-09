@@ -56,12 +56,6 @@
               :value="warehouse.id"
             />
           </el-select>
-          <el-select v-model="store.filters.StatusId" placeholder="Status" clearable size="small" class="!w-32" @change="onSearch">
-            <el-option v-for="status in statusOptions" :key="status.value" :label="status.label" :value="status.value" />
-          </el-select>
-          <el-select v-model="store.filters.ApprovalStatus" placeholder="Approval Status" clearable size="small" class="!w-40" @change="onSearch">
-            <el-option v-for="status in approvalStatusOptions" :key="status.value" :label="status.label" :value="status.value" />
-          </el-select>
           <el-date-picker
             v-model="dateRange"
             type="daterange"
@@ -73,14 +67,6 @@
             value-format="YYYY-MM-DD"
           />
         </div>
-      </div>
-      <div class="flex items-center gap-3">
-        <el-input v-model="store.filters.SearchTerm" placeholder="Search..." size="small" class="!w-64">
-          <template #prefix><el-icon><Search /></el-icon></template>
-        </el-input>
-        <el-tooltip content="Search Pending Documents" placement="top">
-          <el-button size="small" class="!font-bold !bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none" @click="onSearch" :loading="store.loading">Search</el-button>
-        </el-tooltip>
       </div>
     </div>
 
@@ -297,7 +283,7 @@ import { useUserStore } from '@/stores/user/userStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
-import { Search, ArrowRight, Document, Check, Timer } from '@element-plus/icons-vue'
+import { ArrowRight, Document, Check } from '@element-plus/icons-vue'
 import commonApprovalService from '@/services/commonApprovalService'
 import toastr from 'toastr'
 
@@ -356,26 +342,6 @@ const warehouseOptions = computed(() => {
     name: w.name || w.Name || w.warehouseName || 'N/A'
   })).filter((w) => w.id)
 })
-
-const statusOptions = [
-  { label: 'Pending', value: 1 },
-  { label: 'In Review', value: 2 },
-  { label: 'Approved', value: 3 },
-  { label: 'Rejected', value: 4 },
-  { label: 'Sent Back', value: 5 },
-  { label: 'On Hold', value: 6 }
-]
-
-const approvalStatusOptions = [
-  { label: 'Pending', value: 'Pending' },
-  { label: 'In Review', value: 'In Review' },
-  { label: 'Partially Approved', value: 'Partially Approved' },
-  { label: 'Approved', value: 'Approved' },
-  { label: 'Rejected', value: 'Rejected' },
-  { label: 'Sent Back', value: 'Sent Back' },
-  { label: 'On Hold', value: 'On Hold' },
-  { label: 'Cancelled', value: 'Cancelled' }
-]
 
 const getMap = (row, field) => {
   if (!row) return ''
@@ -534,7 +500,6 @@ const submitAction = async () => {
         actionModal.open = false
         selectedDoc.value = null
         selectedDocId.value = null
-        await store.fetchSummary()
         onSearch()
     } catch (err) {
         console.error(err)
@@ -543,7 +508,6 @@ const submitAction = async () => {
 
 onMounted(() => {
     store.fetchTypes()
-    store.fetchSummary()
     departmentStore.fetchDepartments(1)
     supplierStore.fetchSuppliers(1)
     warehouseStore.fetchWarehouses(1)
@@ -557,8 +521,6 @@ watch(dateRange, (range) => {
   store.filters.ToDate = Array.isArray(range) && range[1] ? range[1] : ''
   onSearch()
 })
-
-watch(() => store.filters.SearchTerm, () => onSearch())
 </script>
 
 <style scoped lang="postcss">
