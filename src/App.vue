@@ -19,7 +19,7 @@
                   console.log('[UI] Manual Switch Change:', e.target.value);
                   auth.switchCompany(e.target.value);
               }"
-              class="bg-slate-50 border border-slate-200 text-slate-700 text-[9px] lg:text-xs font-bold rounded lg:rounded-xl focus:ring-1 focus:ring-primary focus:border-transparent block w-full py-1 lg:py-2.5 px-1 lg:px-2 transition-all outline-none cursor-pointer hover:bg-white shadow-sm"
+              class="bg-blue-50/70 border-2 border-primary/70 text-slate-800 text-[9px] lg:text-xs font-black rounded lg:rounded-xl focus:ring-2 focus:ring-primary/40 focus:border-primary block w-full py-1 lg:py-2.5 px-1 lg:px-2 transition-all outline-none cursor-pointer hover:bg-white hover:border-primary shadow-sm shadow-blue-100"
               :disabled="auth.Loading"
             >
               <option disabled value="">Switch</option>

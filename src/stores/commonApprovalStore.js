@@ -140,6 +140,8 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
                     issuePending: root.issuePending ?? root.IssuePending ?? 0,
                     typeWiseCounts: root.typeWiseCounts ?? root.TypeWiseCounts ?? []
                 };
+            } catch (err) {
+                console.error("fetchSummary failed:", err);
             } finally {
                 this.loading = false;
             }
@@ -176,6 +178,10 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
                 } else {
                     this.pagination = { current_page: 1, last_page: 1, per_page: this.pendingItems.length, total: this.pendingItems.length };
                 }
+            } catch (err) {
+                console.error("fetchPending failed:", err);
+                this.pendingItems = [];
+                this.pagination = { current_page: 1, last_page: 1, per_page: this.pagination.per_page, total: 0 };
             } finally {
                 this.loading = false;
             }

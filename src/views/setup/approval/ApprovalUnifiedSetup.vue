@@ -55,9 +55,12 @@
             <tr v-for="(step, index) in store.currentUnifiedSetup.steps" :key="index" class="hover:bg-gray-50">
               <td class="p-2 border border-gray-200 text-center font-bold text-gray-500">{{ index + 1 }}</td>
               <td class="p-2 border border-gray-200">
-                <el-select v-model="step.userId" placeholder="Select User" class="!w-full" filterable size="small" @change="(val) => updateUserName(step, val)">
-                  <el-option v-for="u in userStore.users" :key="u.id" :label="u.username || u.name" :value="u.id" />
-                </el-select>
+                <div class="flex items-center gap-2">
+                  <el-select v-model="step.userId" placeholder="Select User" class="!w-full" filterable size="small" @change="(val) => updateUserName(step, val)">
+                    <el-option v-for="u in userStore.users" :key="u.id" :label="u.username || u.name" :value="u.id" />
+                  </el-select>
+                  <el-tag v-if="isFinalStep(index)" type="success" size="small" effect="light">Final Approver</el-tag>
+                </div>
               </td>
               <td class="p-2 border border-gray-200">
                 <el-select v-model="step.processLevelId" placeholder="Select Level" class="!w-full" filterable size="small" @change="(val) => updateLevelName(step, val)">
@@ -165,6 +168,8 @@ const updateLevelName = (step, val) => {
   step.processLevelName = level ? level.name : ''
 }
 
+const isFinalStep = (index) => index === store.currentUnifiedSetup.steps.length - 1
+
 const saveSetup = async () => {
   const setup = store.currentUnifiedSetup
   const approvalProcessId = getSelectedApprovalProcessId()
@@ -189,6 +194,7 @@ const saveSetup = async () => {
       ApprovalStage: idx + 1,
       userId: Number(s.userId),
       processLevelId: Number(s.processLevelId),
+      IsFinalApprover: idx === setup.steps.length - 1 ? 1 : 0,
       isActive: s.isActive !== false
     }))
   }
