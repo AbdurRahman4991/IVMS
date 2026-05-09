@@ -9,9 +9,9 @@
           <el-select v-model="store.filters.TransactionType" size="small" class="!w-44" @change="onSearch" placeholder="Type" clearable>
             <el-option 
               v-for="t in store.types" 
-              :key="t.transactionType" 
-              :label="`${t.transactionName} (${t.transactionType})`" 
-              :value="t.transactionType" 
+              :key="getTypeCode(t)" 
+              :label="`${getTypeName(t)} (${getTypeCode(t)})`" 
+              :value="getTypeCode(t)" 
             />
           </el-select>
           <el-select
@@ -143,11 +143,10 @@
                 <!-- Action Buttons -->
                 <div class="flex gap-2">
                    <el-button-group>
-                      <el-button size="small" class="!bg-green-600 !text-white !border-none" @click="openActionModal('Approve')">Approve</el-button>
-                      <el-button size="small" class="!bg-red-600 !text-white !border-none" @click="openActionModal('Reject')">Reject</el-button>
-                      <el-button size="small" class="!bg-orange-500 !text-white !border-none" @click="openActionModal('SendBack')">Back</el-button>
-                      <el-button size="small" class="!bg-blue-600 !text-white !border-none" @click="openActionModal('Forward')">Forward</el-button>
-                      <el-button size="small" class="!bg-gray-600 !text-white !border-none" @click="openActionModal('Hold')">Hold</el-button>
+                      <el-button size="small" class="!bg-green-600 !text-white !border-none" :disabled="selectedDoc.canApprove === false" @click="openActionModal('Approve')">Approve</el-button>
+                      <el-button size="small" class="!bg-red-600 !text-white !border-none" :disabled="selectedDoc.canReject === false" @click="openActionModal('Reject')">Reject</el-button>
+                      <el-button size="small" class="!bg-orange-500 !text-white !border-none" :disabled="selectedDoc.canSendBack === false" @click="openActionModal('SendBack')">Back</el-button>
+                      <el-button size="small" class="!bg-blue-600 !text-white !border-none" @click="openActionModal('Reassign')">Reassign</el-button>
                    </el-button-group>
                 </div>
              </div>
@@ -182,18 +181,28 @@
                          <thead class="bg-[var(--table-header-bg)] font-black text-[var(--table-header-color)] uppercase tracking-tighter sticky top-0 z-10 border-b border-slate-100">
                             <tr>
                                <th class="p-3 text-center w-12">#</th>
-                               <th class="p-3 text-left">Property</th>
-                               <th class="p-3 text-left">Value</th>
+                               <th class="p-3 text-left">Code</th>
+                               <th class="p-3 text-left">Item Name</th>
+                               <th class="p-3 text-left">Unit</th>
+                               <th class="p-3 text-right">Qty</th>
+                               <th class="p-3 text-right">Rate</th>
+                               <th class="p-3 text-right">Amount</th>
+                               <th class="p-3 text-left">Remarks</th>
                             </tr>
                          </thead>
                           <tbody>
-                             <tr v-for="(val, key, idx) in detailsData" :key="idx" class="border-b last:border-0 hover:bg-gray-50">
+                             <tr v-for="(item, idx) in detailsData" :key="idx" class="border-b last:border-0 hover:bg-gray-50">
                                <td class="p-3 text-center text-slate-300 font-bold">{{ idx + 1 }}</td>
-                               <td class="p-3 font-bold text-slate-500 uppercase italic">{{ formatKey(key) }}</td>
-                               <td class="p-3 text-slate-800 font-semibold whitespace-normal break-words leading-snug">{{ val || 'N/A' }}</td>
+                               <td class="p-3 font-bold text-blue-600">{{ item.itemCode || 'N/A' }}</td>
+                               <td class="p-3 text-slate-800 font-semibold">{{ item.itemName || 'N/A' }}</td>
+                               <td class="p-3 text-slate-500">{{ item.unit || 'N/A' }}</td>
+                               <td class="p-3 text-right font-bold text-slate-700">{{ item.quantity || 0 }}</td>
+                               <td class="p-3 text-right text-slate-500">{{ item.rate || 0 }}</td>
+                               <td class="p-3 text-right font-black text-slate-800">{{ (item.quantity * item.rate).toFixed(2) }}</td>
+                               <td class="p-3 text-slate-400 italic italic whitespace-normal break-words max-w-[200px]">{{ item.remarks || '-' }}</td>
                             </tr>
-                            <tr v-if="Object.keys(detailsData).length === 0">
-                                <td colspan="3" class="p-10 text-center text-gray-400 italic">No detailed items found.</td>
+                            <tr v-if="!detailsData || detailsData.length === 0">
+                                <td colspan="8" class="p-10 text-center text-gray-400 italic">No detailed items found.</td>
                             </tr>
                          </tbody>
                       </table>
@@ -249,8 +258,8 @@
         </div>
 
         <el-form label-position="top">
-            <el-form-item v-if="actionModal.action === 'Forward'" label="Forward To User" required>
-                <el-select v-model="actionModal.forwardToUserId" placeholder="Select User" class="w-full" filterable>
+            <el-form-item v-if="actionModal.action === 'Reassign'" label="Reassign To User" required>
+                <el-select v-model="actionModal.reassignToUserId" placeholder="Select User" class="w-full" filterable>
                     <el-option v-for="u in userStore.users" :key="u.id" :label="u.username || u.name" :value="u.id" />
                 </el-select>
             </el-form-item>
@@ -304,20 +313,28 @@ const selectedDoc = ref(null)
 const selectedDocId = ref(null)
 
 const detailsLoading = ref(false)
-const detailsData = ref({})
+const detailsData = ref([])
 const historyLoading = ref(false)
 const historyList = ref([])
 
 const actionModal = reactive({ 
     open: false, action: '', title: '', btnClass: '', 
     remarks: '', error: '', refNo: '', typeName: '',
-    documentId: null, type: '', forwardToUserId: null 
+    approvalId: null, documentId: null, type: '', reassignToUserId: null 
 })
 
-const isRemarksRequired = computed(() => ['Reject', 'SendBack', 'Hold'].includes(actionModal.action))
+const isRemarksRequired = computed(() => ['Reject', 'SendBack', 'Reassign'].includes(actionModal.action))
 
 const showDepartmentFilter = computed(() => ['PR', 'SR', 'IS'].includes(store.filters.TransactionType))
-const showSupplierFilter = computed(() => ['PO', 'MRR', 'QC'].includes(store.filters.TransactionType))
+const showSupplierFilter = computed(() => ['PO', 'MR', 'MRR', 'QC'].includes(store.filters.TransactionType))
+
+const normalizeTypeCode = (type) => {
+  const value = String(type || '').trim().toUpperCase()
+  return value === 'MR' ? 'MRR' : value
+}
+
+const getTypeCode = (type = {}) => normalizeTypeCode(type.transactionType ?? type.TransactionType ?? type.type ?? type.Type)
+const getTypeName = (type = {}) => type.transactionName ?? type.TransactionName ?? type.name ?? type.Name ?? 'N/A'
 
 const departmentOptions = computed(() => {
   return departmentStore.departments.map((d) => ({
@@ -362,21 +379,24 @@ const approvalStatusOptions = [
 
 const getMap = (row, field) => {
   if (!row) return ''
-  const map = {
-    documentId: ['documentId', 'transactionPkid', 'refId', 'id', 'pkid'],
-    type: ['transactionType', 'type'],
-    refNo: ['refNo', 'RefNo', 'referenceNo', 'transactionNo', 'no'],
-    date: ['date', 'transactionDate', 'requisitionDate', 'entryDate', 'createdDate'],
-    department: ['departmentName', 'department', 'hrmCompanyDepartmentName'],
-    supplier: ['supplierName', 'supplier', 'vendorName'],
-    warehouse: ['warehouseName', 'warehouse'],
-    requestedBy: ['requestedByName', 'requestedBy', 'requisitorName', 'createdByName'],
-    status: ['statusTitle', 'statusName', 'status'],
+    const map = {
+    approvalId: ['transactionApprovalId', 'TransactionApprovalId', 'approvalId', 'masterId', 'id'],
+    documentId: ['documentId', 'DocumentId', 'transactionPKId', 'transactionPkid', 'TransactionPKId', 'TransactionPkid', 'transactionId', 'TransactionId', 'refId', 'RefId', 'pkid', 'PKId', 'id', 'Id'],
+    type: ['transactionType', 'TransactionType', 'type', 'Type'],
+    refNo: ['refNo', 'RefNo', 'referenceNo', 'ReferenceNo', 'transactionNo', 'TransactionNo', 'no', 'No'],
+    date: ['date', 'Date', 'transactionDate', 'TransactionDate', 'requisitionDate', 'RequisitionDate', 'entryDate', 'EntryDate', 'createdDate', 'CreatedDate'],
+    department: ['departmentName', 'DepartmentName', 'DeptName'],
+    supplier: ['supplierName', 'partyName', 'PartyName', 'SupplierName', 'partyCode', 'PartyCode'],
+    warehouse: ['warehouseName', 'WarehouseName'],
+    requestedBy: ['requestedByName', 'RequestedByName', 'originator', 'Originator', 'requestedBy'],
+    status: ['status', 'Status', 'approvalStatus', 'ApprovalStatus'],
     approvalStatus: ['approvalStatusTitle', 'approvalStatus', 'approvalStatusName']
   }
   const keys = map[field] || []
   for (const k of keys) {
-    if (row[k] !== undefined && row[k] !== null) return row[k]
+    if (row[k] !== undefined && row[k] !== null) {
+      return field === 'type' ? normalizeTypeCode(row[k]) : row[k]
+    }
   }
   return ''
 }
@@ -399,20 +419,30 @@ const selectDoc = async (doc) => {
   selectedDocId.value = getMap(doc, 'documentId')
   activeTab.value = 'items'
   
-  detailsLoading.ref = true
-  detailsData.value = {}
+  detailsLoading.value = true
+  historyLoading.value = true
+  detailsData.value = []
+  historyList.value = []
+  
   try {
     const type = getMap(doc, 'type')
     const id = getMap(doc, 'documentId')
-    const res = await commonApprovalService.getApprovalDetails(type, id)
-    detailsData.value = res.data?.data || res.data || {}
-  } catch {
+    const [detailsRes, historyRes] = await Promise.all([
+      commonApprovalService.getApprovalDetails(type, id),
+      commonApprovalService.getApprovalHistory(type, id)
+    ])
+    const data = detailsRes.data?.data || detailsRes.data
+    if (data) {
+      detailsData.value = data.items || []
+    }
+    historyList.value = historyRes.data?.data || historyRes.data || []
+  } catch (err) {
+    console.error('Error loading details:', err)
     toastr.error("Failed to load details")
   } finally {
-    detailsLoading.ref = false
+    detailsLoading.value = false
+    historyLoading.value = false
   }
-  
-  fetchHistory()
 }
 
 const fetchHistory = async () => {
@@ -450,14 +480,23 @@ const getActionTimelineType = (action) => {
     return 'primary'
 }
 
+const toApiAction = (action) => {
+  const value = String(action || '').toUpperCase()
+  if (value === 'APPROVE') return 'APPROVE'
+  if (value === 'REJECT') return 'REJECT'
+  if (value === 'SENDBACK' || value === 'BACK') return 'RETURN'
+  return value
+}
+
 const openActionModal = (action) => {
     if (!selectedDoc.value) return
     actionModal.action = action
     actionModal.remarks = ''
     actionModal.error = ''
-    actionModal.forwardToUserId = null
+    actionModal.reassignToUserId = null
     actionModal.refNo = getMap(selectedDoc.value, 'refNo')
     actionModal.typeName = getMap(selectedDoc.value, 'type')
+    actionModal.approvalId = getMap(selectedDoc.value, 'approvalId')
     actionModal.documentId = getMap(selectedDoc.value, 'documentId')
     actionModal.type = getMap(selectedDoc.value, 'type')
 
@@ -465,8 +504,7 @@ const openActionModal = (action) => {
         Approve: { title: 'Approve Transaction', btn: '!bg-green-600' },
         Reject: { title: 'Reject Transaction', btn: '!bg-red-600' },
         SendBack: { title: 'Send Back Transaction', btn: '!bg-orange-500' },
-        Forward: { title: 'Forward Transaction', btn: '!bg-blue-600' },
-        Hold: { title: 'Hold Transaction', btn: '!bg-gray-600' }
+        Reassign: { title: 'Reassign Transaction', btn: '!bg-blue-600' }
     }
     const c = configs[action]
     actionModal.title = c.title
@@ -479,22 +517,24 @@ const submitAction = async () => {
         actionModal.error = 'Remarks are required for this action'
         return
     }
-    if (actionModal.action === 'Forward' && !actionModal.forwardToUserId) {
+    if (actionModal.action === 'Reassign' && !actionModal.reassignToUserId) {
         actionModal.error = 'Please select a user'
         return
     }
 
     const payload = {
         type: actionModal.type,
-        documentId: actionModal.documentId,
-        action: actionModal.action,
-        remarks: actionModal.remarks,
-        forwardToUserId: actionModal.forwardToUserId
+        transactionId: actionModal.documentId,
+        action: toApiAction(actionModal.action),
+        remarks: actionModal.remarks
     }
 
     try {
         await store.submitAction(payload)
         actionModal.open = false
+        selectedDoc.value = null
+        selectedDocId.value = null
+        await store.fetchSummary()
         onSearch()
     } catch (err) {
         console.error(err)
@@ -503,6 +543,7 @@ const submitAction = async () => {
 
 onMounted(() => {
     store.fetchTypes()
+    store.fetchSummary()
     departmentStore.fetchDepartments(1)
     supplierStore.fetchSuppliers(1)
     warehouseStore.fetchWarehouses(1)

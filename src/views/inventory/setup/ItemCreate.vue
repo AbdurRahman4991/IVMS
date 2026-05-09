@@ -397,6 +397,18 @@
               <el-input v-model="subModal.form.conversion_value" placeholder="1.00" />
             </el-form-item>
           </template>
+          <template v-if="subModal.showCategory">
+            <el-form-item label="Category" prop="category_id">
+              <el-select v-model="subModal.form.category_id" placeholder="Select category" filterable class="w-full">
+                <el-option
+                  v-for="c in categoryOptions"
+                  :key="getOptionId(c)"
+                  :label="getOptionName(c)"
+                  :value="getOptionId(c)"
+                />
+              </el-select>
+            </el-form-item>
+          </template>
           <template v-if="subModal.showCountry">
             <el-form-item label="Country" prop="country">
               <el-select v-model="subModal.form.country" placeholder="Select country" filterable clearable class="w-full">
@@ -542,6 +554,7 @@ const subEntityConfigs = {
   group: {
     title: 'Group',
     nameLabel: 'Name',
+    showCategory: true,
   },
   unit: {
     title: 'Unit',
@@ -599,6 +612,7 @@ const subModal = reactive({
   showShortName: false,
   showColorCode: false,
   showConversionValue: false,
+  showCategory: false,
   showCountry: false,
   saving: false,
   form: {
@@ -607,6 +621,7 @@ const subModal = reactive({
     short_name: '',
     color_code: '',
     conversion_value: '1.00',
+    category_id: null,
     country: '',
     remarks: '',
     active: true,
@@ -630,6 +645,7 @@ function openSubModal(type) {
   subModal.showShortName = Boolean(config.showShortName)
   subModal.showColorCode = Boolean(config.showColorCode)
   subModal.showConversionValue = Boolean(config.showConversionValue)
+  subModal.showCategory = Boolean(config.showCategory)
   subModal.showCountry = Boolean(config.showCountry)
   subModal.isOpen = true
   subModal.form.code = ''
@@ -637,6 +653,7 @@ function openSubModal(type) {
   subModal.form.short_name = ''
   subModal.form.color_code = ''
   subModal.form.conversion_value = '1.00'
+  subModal.form.category_id = form.category_id
   subModal.form.country = ''
   subModal.form.remarks = ''
   subModal.form.active = true
@@ -664,20 +681,18 @@ function getSubEntityPayload() {
 
   if (subModal.type === 'category') {
     return {
-      code: subModal.form.code,
       name: subModal.form.name,
-      short_name: subModal.form.short_name,
-      remarks: subModal.form.remarks,
-      status: activeStatus,
+      isActive: subModal.form.active,
+      prefix: subModal.form.code,
+      postFix: subModal.form.short_name,
     }
   }
 
   if (subModal.type === 'group') {
     return {
-      code: subModal.form.code,
-      name: subModal.form.name,
-      remarks: subModal.form.remarks,
-      status: activeStatus,
+      groupName: subModal.form.name,
+      categoryId: subModal.form.category_id || form.category_id || null,
+      isActive: subModal.form.active,
     }
   }
 

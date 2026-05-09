@@ -83,7 +83,7 @@ const normalizeCategory = (category = {}) => ({
     name: category.name ?? category.Name ?? category.categoryName ?? category.CategoryName ?? "",
     short_name: category.short_name ?? category.shortName ?? category.ShortName ?? "",
     remarks: category.remarks ?? category.Remarks ?? category.note ?? category.description ?? "",
-    status: normalizeStatus(category.status ?? category.active ?? category.isActive),
+    status: normalizeStatus(category.status ?? category.Status ?? category.active ?? category.isActive ?? category.IsActive),
 });
 
 const extractEntity = (response) => normalizeCategory(response?.data?.data || response?.data?.Data || response?.data || response);

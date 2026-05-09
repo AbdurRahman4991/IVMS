@@ -209,7 +209,7 @@
               <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
               <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
               <td class="td text-right">{{ Number(item.quantity).toFixed(0) }}</td>
-              <td class="td text-right"></td>
+              <td class="td text-right font-bold text-blue-600">{{ Number(item.open_qty || item.quantity || 0).toFixed(0) }}</td>
               <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
               <td class="td">{{ item.warehouse_name }}</td>
               <td class="td italic text-slate-500">{{ item.item_remarks }}</td>
@@ -637,8 +637,8 @@ const buildDetailPayload = (item = {}) => {
     specification: item.specification || '',
     remarks: item.item_remarks || item.remarks || '',
     referenceTypeId: 5,
-    referenceId: null,
-    referenceDetailId: null,
+    referenceId: item.reference_id || item.referenceId || null,
+    referenceDetailId: item.reference_detail_id || item.referenceDetailId || null,
   }
 }
 
@@ -652,7 +652,7 @@ const buildPayload = () => ({
   requisitor: normalizeId(form.requisitor) || getCurrentUserId() || 0,
   requisitionDate: normalizeDate(form.date),
   prefferedDeliveryDate: normalizeDate(form.preferred_delivery_date || form.date),
-  status: 0,
+  status: Number(form.status || 0),
   remarks: form.remarks || '',
   details: (form.items || []).map(buildDetailPayload),
 })
@@ -670,10 +670,10 @@ const loadSRToForm = (data = {}) => {
     project_segment_id: normalizeId(firstValue(data, ['project_segment_id', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
     cost_center_id: normalizeId(firstValue(data, ['cost_center_id', 'costCenterId', 'CostCenterId', 'anfCostCenterId', 'AnfCostCenterId'])),
     remarks: firstValue(data, ['remarks', 'Remarks'], ''),
-    doc_status: 'Open',
-    approval_status: 'Pending',
-    status: 0,
-    approvalStatus: 0,
+    doc_status: firstValue(data, ['statusTitle', 'StatusTitle'], 'Open'),
+    approval_status: Boolean(firstValue(data, ['isApproved', 'IsApproved'])) ? 'Approved' : 'Pending',
+    status: normalizeId(firstValue(data, ['status', 'Status'], 0)),
+    approvalStatus: normalizeId(firstValue(data, ['approvalStatus', 'ApprovalStatus'], 0)),
     requisitor: normalizeId(firstValue(data, ['requisitor', 'Requisitor', 'userId', 'UserId'], getCurrentUserId())),
     cancel_reason: firstValue(data, ['cancel_reason', 'cancelReason', 'CancelReason'], ''),
     ref_type: firstValue(data, ['ref_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
@@ -688,13 +688,16 @@ const loadSRToForm = (data = {}) => {
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
       rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
       rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
-      quantity: Number(firstValue(item, ['quantity', 'Quantity', 'reqQuantity', 'ReqQuantity'], 1)) || 1,
+      quantity: Number(firstValue(item, ['quantity', 'Quantity'], 1)) || 1,
+      open_qty: Number(firstValue(item, ['openQty', 'OpenQty', 'open_qty'], 0)),
       specification: firstValue(item, ['specification', 'Specification']),
       item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'ItemRemarks', 'remarks', 'Remarks']),
       unit_id: resolveUnitId(item),
       unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName', 'uomName', 'UomName', 'unit'], 'Pcs'),
       current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
       reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
+      reference_id: firstValue(item, ['reference_id', 'referenceId', 'ReferenceId']),
+      reference_detail_id: firstValue(item, ['reference_detail_id', 'referenceDetailId', 'ReferenceDetailId']),
     })),
   })
 }

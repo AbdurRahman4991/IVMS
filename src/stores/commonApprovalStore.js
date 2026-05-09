@@ -11,6 +11,61 @@ const extractItems = (response) => {
     return [];
 };
 
+const normalizeTransactionType = (type) => {
+    const value = String(type || "").trim().toUpperCase();
+    return value === "MR" ? "MRR" : value;
+};
+
+const normalizeApprovalType = (type = {}) => ({
+    ...type,
+    transactionType: normalizeTransactionType(type.transactionType ?? type.TransactionType),
+    transactionName: type.transactionName ?? type.TransactionName ?? "",
+    approvalProcessId: type.approvalProcessId ?? type.ApprovalProcessId ?? null
+});
+
+const normalizePendingItem = (item = {}) => ({
+    ...item,
+    id: item.id ?? item.Id ?? null,
+    transactionApprovalId: item.transactionApprovalId ?? item.TransactionApprovalId ?? item.masterId ?? item.MasterId ?? item.id ?? item.Id ?? null,
+    transactionPKId: item.transactionPKId ?? item.transactionPkid ?? item.TransactionPKId ?? item.TransactionPkid ?? item.transactionId ?? item.TransactionId ?? null,
+    transactionType: normalizeTransactionType(item.transactionType ?? item.TransactionType ?? item.type ?? item.Type),
+    transactionNo: item.transactionNo ?? item.TransactionNo ?? item.refNo ?? item.RefNo ?? item.referenceNo ?? item.ReferenceNo ?? "",
+    transactionDate: item.transactionDate ?? item.TransactionDate ?? item.date ?? item.Date ?? null,
+    departmentName: item.departmentName ?? item.DepartmentName ?? item.deptName ?? item.DeptName ?? "",
+    supplierName: item.supplierName ?? item.SupplierName ?? item.partyName ?? item.PartyName ?? "",
+    warehouseName: item.warehouseName ?? item.WarehouseName ?? "",
+    requestedByName: item.requestedByName ?? item.RequestedByName ?? item.originator ?? item.Originator ?? "",
+    status: item.status ?? item.Status ?? "Pending",
+    approvalStatus: item.approvalStatus ?? item.ApprovalStatus ?? "Pending"
+});
+
+const cleanParams = (params = {}) => Object.fromEntries(
+    Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
+);
+
+const normalizeProcedureResult = (response, fallbackMessage) => {
+    const root = response?.data || {};
+    const data = root?.data || root?.Data || root;
+
+    if (typeof data === "boolean") {
+        return {
+            success: data,
+            message: data ? fallbackMessage : "Approval action failed",
+            transactionApprovalId: null
+        };
+    }
+
+    const success = data.success ?? data.Success ?? root.success ?? root.Success;
+    const message = data.message ?? data.Message ?? root.message ?? root.Message ?? fallbackMessage;
+    const transactionApprovalId = data.transactionApprovalId ?? data.TransactionApprovalId ?? root.transactionApprovalId ?? root.TransactionApprovalId ?? null;
+
+    return {
+        success: success === undefined ? true : Boolean(success),
+        message,
+        transactionApprovalId
+    };
+};
+
 const extractPagination = (response) => {
     const root = response?.data || {};
     const data = root?.data || root?.Data || {};
@@ -61,7 +116,7 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
         async fetchTypes() {
             try {
                 const res = await commonApprovalService.getApprovalTypes();
-                this.types = extractItems(res);
+                this.types = extractItems(res).map(normalizeApprovalType);
             } catch (err) {
                 console.error("fetchTypes failed:", err);
             }
@@ -71,7 +126,20 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
             this.loading = true;
             try {
                 const res = await commonApprovalService.getApprovalSummary();
-                this.summary = res.data?.data || res.data || this.summary;
+                const root = res.data?.data || res.data?.Data || res.data || {};
+                this.summary = {
+                    totalPending: root.totalPending ?? root.TotalPending ?? 0,
+                    approvedToday: root.approvedToday ?? root.ApprovedToday ?? root.totalApprovedToday ?? root.TotalApprovedToday ?? 0,
+                    rejectedToday: root.rejectedToday ?? root.RejectedToday ?? root.totalRejectedToday ?? root.TotalRejectedToday ?? 0,
+                    onHoldCount: root.onHoldCount ?? root.OnHoldCount ?? 0,
+                    prPending: root.prPending ?? root.PRPending ?? 0,
+                    poPending: root.poPending ?? root.POPending ?? 0,
+                    mrrPending: root.mrrPending ?? root.MRRPending ?? 0,
+                    qcPending: root.qcPending ?? root.QCPending ?? 0,
+                    srPending: root.srPending ?? root.SRPending ?? 0,
+                    issuePending: root.issuePending ?? root.IssuePending ?? 0,
+                    typeWiseCounts: root.typeWiseCounts ?? root.TypeWiseCounts ?? []
+                };
             } finally {
                 this.loading = false;
             }
@@ -93,13 +161,14 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
         async fetchPending(page = 1) {
             this.loading = true;
             try {
-                const params = {
+                const params = cleanParams({
                     ...this.filters,
+                    TransactionType: normalizeTransactionType(this.filters.TransactionType),
                     PageNumber: page,
                     PageSize: this.pagination.per_page
-                };
+                });
                 const res = await commonApprovalService.getPendingApprovals(params);
-                this.pendingItems = extractItems(res);
+                this.pendingItems = extractItems(res).map(normalizePendingItem);
                 
                 // Check if response is paginated or direct array
                 if (res.data?.data?.items || res.data?.items) {
@@ -116,10 +185,22 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
             this.submitting = true;
             try {
                 const res = await commonApprovalService.submitApprovalAction(payload);
-                toastr.success(`Action "${payload.action}" submitted successfully`);
-                return res.data;
+                const result = normalizeProcedureResult(res, `Action "${payload.action}" submitted successfully`);
+
+                if (!result.success) {
+                    toastr.error(result.message);
+                    const error = new Error(result.message);
+                    error.handled = true;
+                    throw error;
+                }
+
+                toastr.success(result.message);
+                return result;
             } catch (err) {
-                toastr.error(err.response?.data?.message || "Failed to submit approval action");
+                if (!err.handled) {
+                    const result = normalizeProcedureResult(err.response, "Failed to submit approval action");
+                    toastr.error(result.message);
+                }
                 throw err;
             } finally {
                 this.submitting = false;

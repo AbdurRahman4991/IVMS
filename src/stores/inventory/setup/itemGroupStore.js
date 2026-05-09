@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
+import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler'
 
 const ENDPOINT = 'inv-item-groups'
 
@@ -38,8 +39,9 @@ function normalizeGroup(group = {}) {
   return {
     ...group,
     id: group.id ?? group.Id ?? null,
-    code: group.code ?? group.group_code ?? group.groupCode ?? '',
-    name: group.name ?? group.group_name ?? group.groupName ?? '',
+    code: group.code ?? group.Code ?? group.group_code ?? group.groupCode ?? '',
+    name: group.name ?? group.Name ?? group.group_name ?? group.groupName ?? group.GroupName ?? '',
+    category_id: group.category_id ?? group.categoryId ?? group.CategoryId ?? null,
     address: group.address ?? '',
     phone: group.phone ?? group.contact ?? '',
     email: group.email ?? '',
@@ -47,7 +49,7 @@ function normalizeGroup(group = {}) {
     icon: group.icon ?? '',
     description: group.description ?? '',
     remarks: group.remarks ?? group.note ?? group.description ?? '',
-    status: normalizeStatus(group.status ?? group.active ?? group.isActive),
+    status: normalizeStatus(group.status ?? group.Status ?? group.active ?? group.isActive ?? group.IsActive),
   }
 }
 

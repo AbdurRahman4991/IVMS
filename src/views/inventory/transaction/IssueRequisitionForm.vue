@@ -331,12 +331,18 @@ const groupStore = useItemGroupStore()
 const itemStore = useItemStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
-const isSRModalOpen = ref(false)
-const selectedItemIndex = ref(null)
-const editingItemIndex = selectedItemIndex
-const isItemEditMode = computed(() => selectedItemIndex.value !== null)
-const docStatus = ref(0)
 const approvalStatus = ref(0)
+const isSRModalOpen = ref(false)
+
+// Helper functions
+const toIsoDate = (date) => date ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : null
+const stringOrEmpty = (val) => val === null || val === undefined ? '' : String(val)
+const numberOrZero = (val) => {
+  const n = Number(val)
+  return isNaN(n) ? 0 : n
+}
+const getCurrentCompanyId = () => normalizeId(localStorage.getItem('companyId')) || 0
+const getInvStoreRequisitionId = () => normalizeId(form.items.find(i => i.referenceId)?.referenceId || null)
 
 const departments = computed(() => {
   const source = Array.isArray(departmentStore.departments) ? departmentStore.departments : departmentStore.departments?.items || departmentStore.departments?.Items || []
@@ -730,12 +736,13 @@ const handleSave = async (status) => {
     const payload = {
       id: isEdit.value ? numberOrZero(form.id || route.params.id) : 0,
       refNo: stringOrEmpty(form.ir_no),
+      cmnCompanyId: getCurrentCompanyId(),
       date: toIsoDate(form.date),
       remarks: stringOrEmpty(form.reason),
       status: 0,
       isCancel: false,
       isClose: false,
-      invStoreRequisitionId: normalizeId(form.items.find(i => i.referenceId)?.referenceId || null),
+      invStoreRequisitionId: getInvStoreRequisitionId(),
       details: form.items.map(item => ({
         id: isEdit.value ? numberOrZero(item.id) : 0,
         invIssueId: isEdit.value ? numberOrZero(form.id || route.params.id) : 0,
@@ -745,7 +752,7 @@ const handleSave = async (status) => {
         invRackId: item.rack_id || item.rackId || item.invRackId,
         quantity: Number(item.quantity || 0),
         remarks: item.item_remarks || item.remarks,
-        referenceTypeId: 6,
+        referenceTypeId: 5, // SR
         referenceId: item.referenceId || item.srId || null,
         referenceDetailId: item.referenceDetailId || item.srDetailId || null,
         batchId: normalizeId(item.batchId),

@@ -52,10 +52,14 @@ const extractRecord = (response) => {
     const header = data.qualityControl || data.header || data.master
     return {
       ...header,
-      items: header?.details || header?.items || data?.details || data?.items || []
+      items: header?.details || header?.Details || header?.items || header?.Items || header?.invQualityControlDetails || header?.InvQualityControlDetails || data?.details || data?.Details || data?.items || data?.Items || []
     }
   }
-  return data?.item || data?.record || data
+  const record = data?.item || data?.Item || data?.record || data?.Record || data
+  return {
+    ...record,
+    items: record?.items || record?.Items || record?.details || record?.Details || record?.invQualityControlDetails || record?.InvQualityControlDetails || []
+  }
 }
 
 const findRefNo = (payload) => {

@@ -2,6 +2,23 @@ import { defineStore } from 'pinia'
 import api from '../../../plugins/axios'
 import toastr from 'toastr'
 
+const normalizeApprovalResult = (response) => {
+  const root = response?.data || {}
+  const data = root.data || root.Data || root
+
+  if (typeof data === 'boolean') {
+    return {
+      success: data,
+      message: data ? 'Documents processed successfully' : 'Approval process failed'
+    }
+  }
+
+  return {
+    success: data.success ?? data.Success ?? true,
+    message: data.message ?? data.Message ?? 'Documents processed successfully'
+  }
+}
+
 export const useApprovalStore = defineStore('approvalStore', {
   state: () => ({
     pendingDocs: [],
@@ -81,12 +98,24 @@ export const useApprovalStore = defineStore('approvalStore', {
     async processApproval(payload) {
       this.loading = true
       try {
-        await api.post('/common-approval/action', payload)
-        toastr.success('Documents processed successfully')
+        const res = await api.post('/common-approval/action', payload)
+        const result = normalizeApprovalResult(res)
+
+        if (!result.success) {
+          toastr.error(result.message)
+          const error = new Error(result.message)
+          error.handled = true
+          throw error
+        }
+
+        toastr.success(result.message)
         this.fetchPendingDocs()
         this.selectedDoc = null
       } catch (err) {
-        toastr.error('Approval process failed')
+        if (!err.handled) {
+          const result = normalizeApprovalResult(err.response)
+          toastr.error(result.message)
+        }
         throw err
       } finally {
         this.loading = false

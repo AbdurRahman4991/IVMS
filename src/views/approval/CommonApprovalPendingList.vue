@@ -79,11 +79,10 @@
               <div class="flex flex-wrap justify-center gap-1">
                 <el-button size="small" :icon="InfoFilled" @click="showDetails(row)" title="Details" />
                 <el-button size="small" :icon="Timer" @click="showHistory(row)" title="History" />
-                <el-button size="small" class="!bg-green-600 !text-white !border-none" @click="openActionModal(row, 'Approve')">Appr</el-button>
-                <el-button size="small" class="!bg-red-600 !text-white !border-none" @click="openActionModal(row, 'Reject')">Rej</el-button>
-                <el-button size="small" class="!bg-orange-500 !text-white !border-none" @click="openActionModal(row, 'SendBack')">Back</el-button>
-                <el-button size="small" class="!bg-blue-600 !text-white !border-none" @click="openActionModal(row, 'Forward')">Fwd</el-button>
-                <el-button size="small" class="!bg-gray-600 !text-white !border-none" @click="openActionModal(row, 'Hold')">Hold</el-button>
+                <el-button size="small" class="!bg-green-600 !text-white !border-none" :disabled="row.canApprove === false" @click="openActionModal(row, 'Approve')">Appr</el-button>
+                <el-button size="small" class="!bg-red-600 !text-white !border-none" :disabled="row.canReject === false" @click="openActionModal(row, 'Reject')">Rej</el-button>
+                <el-button size="small" class="!bg-orange-500 !text-white !border-none" :disabled="row.canSendBack === false" @click="openActionModal(row, 'SendBack')">Back</el-button>
+                <el-button size="small" class="!bg-blue-600 !text-white !border-none" @click="openActionModal(row, 'Reassign')">Reassign</el-button>
               </div>
             </td>
           </tr>
@@ -159,8 +158,8 @@
         </div>
 
         <el-form label-position="top">
-            <el-form-item v-if="actionModal.action === 'Forward'" label="Forward To User" required>
-                <el-select v-model="actionModal.forwardToUserId" placeholder="Select User" class="w-full" filterable>
+            <el-form-item v-if="actionModal.action === 'Reassign'" label="Reassign To User" required>
+                <el-select v-model="actionModal.reassignToUserId" placeholder="Select User" class="w-full" filterable>
                     <el-option v-for="u in userStore.users" :key="u.id" :label="u.username || u.name" :value="u.id" />
                 </el-select>
             </el-form-item>
@@ -208,10 +207,10 @@ const historyModal = reactive({ open: false, loading: false, list: [] })
 const actionModal = reactive({ 
     open: false, action: '', title: '', btnClass: '', 
     remarks: '', error: '', refNo: '', typeName: '',
-    documentId: null, type: '', forwardToUserId: null 
+    approvalId: null, documentId: null, type: '', reassignToUserId: null 
 })
 
-const isRemarksRequired = computed(() => ['Reject', 'SendBack', 'Hold'].includes(actionModal.action))
+const isRemarksRequired = computed(() => ['Reject', 'SendBack', 'Reassign'].includes(actionModal.action))
 
 // Methods
 const onSearch = () => store.fetchPending(1)
@@ -220,8 +219,9 @@ const onSizeChange = (s) => { store.pagination.per_page = s; onSearch(); }
 const resetFilters = () => { store.resetFilters(); onSearch(); }
 
 const getMap = (row, field) => {
-  const map = {
-    documentId: ['documentId', 'transactionPkid', 'refId', 'id', 'pkid'],
+    const map = {
+    approvalId: ['transactionApprovalId', 'TransactionApprovalId', 'approvalId', 'masterId', 'id'],
+    documentId: ['documentId', 'transactionPkid', 'TransactionPKId', 'transactionPKId', 'transactionId', 'TransactionId', 'refId', 'pkid', 'id'],
     type: ['transactionType', 'type'],
     refNo: ['refNo', 'RefNo', 'referenceNo', 'transactionNo', 'no'],
     date: ['date', 'transactionDate', 'requisitionDate', 'entryDate', 'createdDate'],
@@ -290,9 +290,10 @@ const openActionModal = (row, action) => {
     actionModal.action = action
     actionModal.remarks = ''
     actionModal.error = ''
-    actionModal.forwardToUserId = null
+    actionModal.reassignToUserId = null
     actionModal.refNo = getMap(row, 'refNo')
     actionModal.typeName = getMap(row, 'type')
+    actionModal.approvalId = getMap(row, 'approvalId')
     actionModal.documentId = getMap(row, 'documentId')
     actionModal.type = getMap(row, 'type')
 
@@ -300,8 +301,7 @@ const openActionModal = (row, action) => {
         Approve: { title: 'Approve Transaction', btn: '!bg-green-600' },
         Reject: { title: 'Reject Transaction', btn: '!bg-red-600' },
         SendBack: { title: 'Send Back Transaction', btn: '!bg-orange-500' },
-        Forward: { title: 'Forward Transaction', btn: '!bg-blue-600' },
-        Hold: { title: 'Hold Transaction', btn: '!bg-gray-600' }
+        Reassign: { title: 'Reassign Transaction', btn: '!bg-blue-600' }
     }
     const c = configs[action]
     actionModal.title = c.title
@@ -314,17 +314,19 @@ const submitAction = async () => {
         actionModal.error = 'Remarks are required for this action'
         return
     }
-    if (actionModal.action === 'Forward' && !actionModal.forwardToUserId) {
-        actionModal.error = 'Please select a user to forward to'
+    if (actionModal.action === 'Reassign' && !actionModal.reassignToUserId) {
+        actionModal.error = 'Please select a user to reassign to'
         return
     }
 
     const payload = {
         type: actionModal.type,
         documentId: actionModal.documentId,
+        transactionApprovalId: actionModal.approvalId,
         action: actionModal.action,
         remarks: actionModal.remarks,
-        forwardToUserId: actionModal.forwardToUserId
+        forwardToUserId: actionModal.reassignToUserId,
+        reassignToUserId: actionModal.reassignToUserId
     }
 
     try {
