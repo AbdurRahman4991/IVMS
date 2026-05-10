@@ -739,7 +739,7 @@ const handleSave = async (status) => {
       cmnCompanyId: getCurrentCompanyId(),
       date: toIsoDate(form.date),
       remarks: stringOrEmpty(form.reason),
-      status: 0,
+      status: isEdit.value ? Number(form.status || 0) : 0,
       isCancel: false,
       isClose: false,
       invStoreRequisitionId: getInvStoreRequisitionId(),

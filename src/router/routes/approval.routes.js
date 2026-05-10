@@ -10,19 +10,9 @@ export default [
     }
   },
   {
-    path: '/approvals/pending',
-    name: 'ApprovalPendingList',
-    component: () => import('../../views/approval/ApprovalPendingList.vue'),
-    meta: { 
-      title: 'Pending Approvals - Aman Group Ltd.', 
-      requiresAuth: true,
-      permission: 'approvalToolStripMenuItem' 
-    }
-  },
-  {
     path: '/common-approval/dashboard',
     name: 'CommonApprovalDashboard',
-    component: () => import('../../views/approval/CommonApprovalDashboard.vue'),
+    component: () => import('../../views/setup/approval/CommonApproval.vue'),
     meta: { 
       title: 'Common Approval Dashboard - Aman Group Ltd.', 
       requiresAuth: true,

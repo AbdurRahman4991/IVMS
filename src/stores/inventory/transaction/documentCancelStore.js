@@ -29,6 +29,19 @@ const cleanParams = (params = {}) => {
 
 const unwrapData = (res) => res?.data?.data ?? res?.data ?? res
 
+const unwrapApiResult = (res, fallbackMessage) => {
+  const root = res?.data ?? res ?? {}
+  const data = root.data ?? root.Data
+  const success = root.success ?? root.Success
+  const message = root.message ?? root.Message ?? fallbackMessage
+
+  return {
+    success: success === undefined ? data === true || root === true : Boolean(success),
+    data,
+    message
+  }
+}
+
 export const useDocumentCancelStore = defineStore('documentCancelStore', {
   state: () => ({
     documents: [],
@@ -56,6 +69,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
     async fetchDocuments(page = 1) {
       this.loading = true
       this.filters.PageNumber = page
+      this.filters.PageSize = this.pagination.per_page
 
       try {
         const res = await commonCancelService.searchDocuments(cleanParams(this.filters))
@@ -163,7 +177,13 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
 
         // Step 2: Cancel
         const res = await commonCancelService.cancelDocument(payload)
-        toastr.success(res.data?.message || 'Document cancelled successfully')
+        const result = unwrapApiResult(res, 'Document cancelled successfully')
+        if (!result.success) {
+          toastr.error(result.message || 'Document cancel failed')
+          return false
+        }
+
+        toastr.success(result.message || 'Document cancelled successfully')
         await this.fetchDocuments(this.pagination.current_page)
         return true
       } catch (err) {
@@ -189,7 +209,13 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
 
         // Step 2: Cancel
         const res = await commonCancelService.cancelItems(payload)
-        toastr.success(res.data?.message || 'Item cancellation saved successfully')
+        const result = unwrapApiResult(res, 'Item cancellation saved successfully')
+        if (!result.success) {
+          toastr.error(result.message || 'Item cancel failed')
+          return false
+        }
+
+        toastr.success(result.message || 'Item cancellation saved successfully')
         await this.fetchDocuments(this.pagination.current_page)
         return true
       } catch (err) {

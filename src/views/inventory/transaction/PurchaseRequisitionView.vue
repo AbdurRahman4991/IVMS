@@ -27,6 +27,7 @@ const config = {
   shortTitle: 'PR',
   subtitle: 'Aman Group Inventory System',
   permission: 'purchaseRequisitionTSMI',
+  approvalType: 'PR',
   listPath: '/purchase-requisition-lists',
   editPath: '/purchase-requisition-edit',
   fetchRecord: (id) => store.fetchPR(id),

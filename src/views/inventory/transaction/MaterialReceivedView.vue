@@ -23,6 +23,7 @@ const config = {
   shortTitle: 'MRR',
   subtitle: 'Aman Group Inventory System',
   permission: 'materialReceiveReportTSMI',
+  approvalType: 'MRR',
   listPath: '/material-received-lists',
   editPath: '/material-received-edit',
   fetchRecord: (id) => store.fetchMRR(id),

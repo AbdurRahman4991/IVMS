@@ -24,8 +24,10 @@ export const commonApprovalService = {
     return api.post('common-approval/action', payload);
   },
 
-  getApprovalConfiguration() {
-    return api.get('common-approval/configuration');
+  getApprovalConfiguration(type = null) {
+    return api.get('common-approval/configuration', {
+      params: type ? { type } : {}
+    });
   },
 
   getApprovalSummary() {

@@ -53,6 +53,14 @@
       </el-row>
     </div>
 
+    <ApprovalTimeline
+      v-if="config.approvalType && !error && Object.keys(record || {}).length"
+      :document-type="config.approvalType"
+      :document-id="recordId"
+      :record="record"
+      :config="config"
+    />
+
     <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
       <legend class="px-1">
         <span class="item-list-header">
@@ -110,6 +118,7 @@ import { ArrowLeft, Edit, Printer } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import { showApiError } from '@/utils/errorHandler'
+import ApprovalTimeline from '@/components/approval/ApprovalTimeline.vue'
 
 const props = defineProps({
   config: {

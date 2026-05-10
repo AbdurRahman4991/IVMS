@@ -959,7 +959,10 @@ const buildDetailPayload = (item) => {
   }
 }
 
-const buildPayload = () => ({
+const buildPayload = () => {
+  const documentStatus = isEdit.value ? normalizeStatusValue(form.status) : 0
+
+  return {
   id: normalizeId(form.id) || 0,
   refNo: form.pr_no || '',
 
@@ -973,7 +976,8 @@ const buildPayload = () => ({
   requisitionDate: normalizeDate(form.date),
   prefferedDate: normalizeDate(form.delivery_date || form.date),
 
-  status: 0,
+  status: documentStatus,
+  Status: documentStatus,
   remarks: form.remarks || '',
 
   isDirect: !!form.is_direct,
@@ -989,7 +993,8 @@ const buildPayload = () => ({
   closeReason: form.closeReason || '',
 
   details: (form.items || []).map(buildDetailPayload),
-})
+  }
+}
 
 const loadPRToForm = (data = {}) => {
   const record = firstValue(data, ['purchaseRequisition', 'PurchaseRequisition', 'header', 'Header', 'master', 'Master'], data)
@@ -1025,7 +1030,7 @@ const loadPRToForm = (data = {}) => {
     vehicle_no: firstValue(record, ['vehicle_no', 'vehicleNo', 'VehicleNo', 'vehNo', 'VehNo']),
     is_direct: !!firstValue(record, ['is_direct', 'isDirect', 'IsDirect'], true),
     remarks: firstValue(record, ['remarks', 'Remarks', 'remark', 'Remark']),
-    status: getStatusText(firstValue(record, ['status', 'Status'], 1)),
+    status: getStatusText(firstValue(record, ['status', 'Status'], 0)),
     approval_status: 'Pending',
     requisitor: normalizeId(firstValue(record, ['requisitor', 'Requisitor', 'requisitorId', 'RequisitorId', 'userId', 'UserId'], getCurrentUserId())) || getCurrentUserId(),
     project_id: normalizeId(firstValue(record, ['project_id', 'projectId', 'ProjectId', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
