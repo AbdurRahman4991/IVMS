@@ -130,9 +130,7 @@
                 <div class="flex gap-2">
                    <el-button-group>
                       <el-button size="small" class="!bg-green-600 !text-white !border-none" :disabled="selectedDoc.canApprove === false" @click="openActionModal('Approve')">Approve</el-button>
-                      <el-button size="small" class="!bg-red-600 !text-white !border-none" :disabled="selectedDoc.canReject === false" @click="openActionModal('Reject')">Reject</el-button>
                       <el-button size="small" class="!bg-orange-500 !text-white !border-none" :disabled="selectedDoc.canSendBack === false" @click="openActionModal('SendBack')">Back</el-button>
-                      <el-button size="small" class="!bg-blue-600 !text-white !border-none" @click="openActionModal('Reassign')">Reassign</el-button>
                    </el-button-group>
                 </div>
              </div>
@@ -167,8 +165,10 @@
                          <thead class="bg-[var(--table-header-bg)] font-black text-[var(--table-header-color)] uppercase tracking-tighter sticky top-0 z-10 border-b border-slate-100">
                             <tr>
                                <th class="p-3 text-center w-12">#</th>
+                               <th class="p-3 text-left">Category / Group</th>
                                <th class="p-3 text-left">Code</th>
                                <th class="p-3 text-left">Item Name</th>
+                               <th class="p-3 text-left">Warehouse / Rack</th>
                                <th class="p-3 text-left">Unit</th>
                                <th class="p-3 text-right">Qty</th>
                                <th class="p-3 text-right">Rate</th>
@@ -179,9 +179,17 @@
                           <tbody>
                              <tr v-for="(item, idx) in detailsData" :key="idx" class="border-b last:border-0 hover:bg-gray-50">
                                <td class="p-3 text-center text-slate-300 font-bold">{{ idx + 1 }}</td>
+                               <td class="p-3">
+                                   <div class="font-bold text-slate-700">{{ item.categoryName || '-' }}</div>
+                                   <div class="text-[9px] text-slate-400">{{ item.groupName || '-' }}</div>
+                               </td>
                                <td class="p-3 font-bold text-blue-600">{{ item.itemCode || 'N/A' }}</td>
                                <td class="p-3 text-slate-800 font-semibold">{{ item.itemName || 'N/A' }}</td>
-                               <td class="p-3 text-slate-500">{{ item.unit || 'N/A' }}</td>
+                               <td class="p-3">
+                                   <div class="font-medium text-slate-600">{{ item.warehouseName || '-' }}</div>
+                                   <div class="text-[9px] text-slate-400">{{ item.rackName || '-' }}</div>
+                               </td>
+                               <td class="p-3 text-slate-500">{{ item.unitName || item.unit || 'N/A' }}</td>
                                <td class="p-3 text-right font-bold text-slate-700">{{ item.quantity || 0 }}</td>
                                <td class="p-3 text-right text-slate-500">{{ item.rate || 0 }}</td>
                                <td class="p-3 text-right font-black text-slate-800">{{ (item.quantity * item.rate).toFixed(2) }}</td>
@@ -195,24 +203,14 @@
                    </div>
                 </el-tab-pane>
                 <el-tab-pane label="APPROVAL HISTORY" name="history">
-                   <div v-loading="historyLoading" class="max-w-3xl mx-auto py-10 overflow-y-auto h-full custom-scroll">
-                      <el-timeline v-if="historyList.length > 0">
-                        <el-timeline-item
-                          v-for="(log, index) in historyList"
-                          :key="index"
-                          :timestamp="formatDate(log.date || log.actionDate)"
-                          placement="top"
-                          :type="getActionTimelineType(log.action)"
-                        >
-                          <div class="card p-4 rounded-xl border border-slate-100 shadow-sm bg-white">
-                            <div class="flex justify-between items-center mb-2">
-                               <h4 class="font-black text-slate-800 uppercase tracking-tighter text-xs">{{ log.userName || log.user || 'N/A' }} ({{ log.processLevelName || log.level || 'N/A' }})</h4>
-                               <el-tag size="small" :type="getActionTagType(log.action)">{{ log.action || 'N/A' }}</el-tag>
-                            </div>
-                            <p class="text-xs text-slate-600 italic border-l-4 border-blue-400 pl-3 py-1 bg-blue-50/30 rounded-r">{{ log.remarks || 'No remarks' }}</p>
-                          </div>
-                        </el-timeline-item>
-                      </el-timeline>
+                   <div v-loading="historyLoading" class="approval-history-wrap h-full overflow-auto custom-scroll mt-2">
+                      <ApprovalTimeline
+                        v-if="selectedDoc"
+                        :key="`${getMap(selectedDoc, 'type')}-${getMap(selectedDoc, 'documentId')}`"
+                        :document-type="getMap(selectedDoc, 'type')"
+                        :document-id="getMap(selectedDoc, 'documentId')"
+                        :record="selectedTimelineRecord"
+                      />
                       <div v-else class="text-center py-10 text-gray-400 italic">No history available.</div>
                    </div>
                 </el-tab-pane>
@@ -247,6 +245,12 @@
             <el-form-item v-if="actionModal.action === 'Reassign'" label="Reassign To User" required>
                 <el-select v-model="actionModal.reassignToUserId" placeholder="Select User" class="w-full" filterable>
                     <el-option v-for="u in userStore.users" :key="u.id" :label="u.username || u.name" :value="u.id" />
+                </el-select>
+            </el-form-item>
+
+            <el-form-item v-if="actionModal.action === 'SendBack'" label="Send Back To Stage">
+                <el-select v-model="actionModal.toStage" placeholder="Default: previous stage" class="w-full" clearable>
+                    <el-option v-for="s in sendBackStageOptions" :key="s.level" :label="`Stage ${s.level}`" :value="s.level" />
                 </el-select>
             </el-form-item>
 
@@ -285,6 +289,7 @@ import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
 import { ArrowRight, Document, Check } from '@element-plus/icons-vue'
 import commonApprovalService from '@/services/commonApprovalService'
+import ApprovalTimeline from '@/components/approval/ApprovalTimeline.vue'
 import toastr from 'toastr'
 
 const store = useCommonApprovalStore()
@@ -306,13 +311,36 @@ const historyList = ref([])
 const actionModal = reactive({ 
     open: false, action: '', title: '', btnClass: '', 
     remarks: '', error: '', refNo: '', typeName: '',
-    approvalId: null, documentId: null, type: '', reassignToUserId: null 
+    approvalId: null, documentId: null, type: '', reassignToUserId: null,
+    currentLevel: 1, toStage: null
 })
 
 const isRemarksRequired = computed(() => ['Reject', 'SendBack', 'Reassign'].includes(actionModal.action))
+const defaultSendBackStage = computed(() => Math.max(Number(actionModal.currentLevel || 1) - 1, 1))
+const sendBackStageOptions = computed(() => Array.from(
+  { length: Math.max(Number(actionModal.currentLevel || 1) - 1, 0) },
+  (_, idx) => ({ level: idx + 1 })
+))
 
 const showDepartmentFilter = computed(() => ['PR', 'SR', 'IS'].includes(store.filters.TransactionType))
 const showSupplierFilter = computed(() => ['PO', 'MR', 'MRR', 'QC'].includes(store.filters.TransactionType))
+
+const selectedTimelineRecord = computed(() => {
+  if (!selectedDoc.value) return {}
+
+  return {
+    ...selectedDoc.value,
+    refNo: getMap(selectedDoc.value, 'refNo'),
+    transactionNo: getMap(selectedDoc.value, 'refNo'),
+    transactionDate: getMap(selectedDoc.value, 'date'),
+    departmentName: getMap(selectedDoc.value, 'department'),
+    requestedByName: getMap(selectedDoc.value, 'requestedBy'),
+    supplierName: getMap(selectedDoc.value, 'supplier'),
+    warehouseName: getMap(selectedDoc.value, 'warehouse'),
+    items: detailsData.value,
+    history: historyList.value,
+  }
+})
 
 const normalizeTypeCode = (type) => {
   const value = String(type || '').trim().toUpperCase()
@@ -356,7 +384,8 @@ const getMap = (row, field) => {
     warehouse: ['warehouseName', 'WarehouseName'],
     requestedBy: ['requestedByName', 'RequestedByName', 'originator', 'Originator', 'requestedBy'],
     status: ['status', 'Status', 'approvalStatus', 'ApprovalStatus'],
-    approvalStatus: ['approvalStatusTitle', 'approvalStatus', 'approvalStatusName']
+    approvalStatus: ['approvalStatusTitle', 'approvalStatus', 'approvalStatusName'],
+    currentLevel: ['currentLevel', 'CurrentLevel', 'approvalStage', 'ApprovalStage']
   }
   const keys = map[field] || []
   for (const k of keys) {
@@ -460,11 +489,13 @@ const openActionModal = (action) => {
     actionModal.remarks = ''
     actionModal.error = ''
     actionModal.reassignToUserId = null
+    actionModal.toStage = null
     actionModal.refNo = getMap(selectedDoc.value, 'refNo')
     actionModal.typeName = getMap(selectedDoc.value, 'type')
     actionModal.approvalId = getMap(selectedDoc.value, 'approvalId')
     actionModal.documentId = getMap(selectedDoc.value, 'documentId')
     actionModal.type = getMap(selectedDoc.value, 'type')
+    actionModal.currentLevel = Number(getMap(selectedDoc.value, 'currentLevel') || 1)
 
     const configs = {
         Approve: { title: 'Approve Transaction', btn: '!bg-green-600' },
@@ -492,7 +523,12 @@ const submitAction = async () => {
         type: actionModal.type,
         transactionId: actionModal.documentId,
         action: toApiAction(actionModal.action),
-        remarks: actionModal.remarks
+        remarks: actionModal.remarks || '',
+        toUserId: actionModal.action === 'Reassign' ? actionModal.reassignToUserId : null,
+        toStage: actionModal.action === 'SendBack'
+          ? (actionModal.toStage || defaultSendBackStage.value)
+          : null,
+        attachmentPath: null
     }
 
     try {

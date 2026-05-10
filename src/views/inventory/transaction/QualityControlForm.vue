@@ -819,7 +819,7 @@ const toApiDetail = (item = {}) => {
 
 const buildPayload = () => {
   const basePayload = {
-    qcstatus: statusToId(form.status || form.qcstatus),
+    qcstatus: isEdit.value ? statusToId(form.status || form.qcstatus) : 0,
     receivedDate: toIsoDate(form.date),
     qualityController: stringOrEmpty(form.qualityController),
     remarks: stringOrEmpty(form.remarks),

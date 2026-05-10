@@ -2,7 +2,7 @@
   <div class="mob">
     <div class="flex justify-between items-center mb-6">
       <h2 class="text-2xl font-bold text-gray-800 tracking-tight">Common Approval Dashboard</h2>
-      <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none font-bold shadow-sm" @click="$router.push('/common-approval/pending')">
+      <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none font-bold shadow-sm" @click="$router.push('/approvals/pending')">
         View Pending Approvals
       </el-button>
     </div>

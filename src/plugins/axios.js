@@ -20,8 +20,8 @@ api.interceptors.request.use((config) => {
 
     // ✅ Normalize company ID
     let companyId = (companyIdStr && companyIdStr !== 'null' && companyIdStr !== 'undefined') ? companyIdStr : null;
-    if (companyId && /^\d+$/.test(String(companyId)) && String(companyId).length === 1) {
-        companyId = `0${companyId}`;
+    if (companyId && /^\d+$/.test(String(companyId))) {
+        companyId = String(Number(companyId));
     }
 
     // ✅ Send X-Company-Id Header

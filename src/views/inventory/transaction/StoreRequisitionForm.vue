@@ -652,7 +652,7 @@ const buildPayload = () => ({
   requisitor: normalizeId(form.requisitor) || getCurrentUserId() || 0,
   requisitionDate: normalizeDate(form.date),
   prefferedDeliveryDate: normalizeDate(form.preferred_delivery_date || form.date),
-  status: Number(form.status || 0),
+  status: isEdit.value ? Number(form.status || 0) : 0,
   remarks: form.remarks || '',
   details: (form.items || []).map(buildDetailPayload),
 })
@@ -714,7 +714,7 @@ const handleSave = async (status) => {
 
   saving.value = true
   try {
-    form.status = 0
+    form.status = isEdit.value ? form.status : 0
     form.approvalStatus = 0
     await store.saveStoreRequisition(buildPayload())
     router.push('/store-requisition-lists')

@@ -18,15 +18,17 @@ const normalizeTransactionType = (type) => {
 
 const normalizeApprovalType = (type = {}) => ({
     ...type,
-    transactionType: normalizeTransactionType(type.transactionType ?? type.TransactionType),
-    transactionName: type.transactionName ?? type.TransactionName ?? "",
+    transactionType: normalizeTransactionType(type.transactionType ?? type.TransactionType ?? type.apiType ?? type.ApiType),
+    transactionName: type.transactionName ?? type.TransactionName ?? type.typeName ?? type.TypeName ?? "",
+    apiType: normalizeTransactionType(type.transactionType ?? type.TransactionType ?? type.apiType ?? type.ApiType),
+    typeName: type.transactionName ?? type.TransactionName ?? type.typeName ?? type.TypeName ?? "",
     approvalProcessId: type.approvalProcessId ?? type.ApprovalProcessId ?? null
 });
 
 const normalizePendingItem = (item = {}) => ({
     ...item,
-    id: item.id ?? item.Id ?? null,
-    transactionApprovalId: item.transactionApprovalId ?? item.TransactionApprovalId ?? item.masterId ?? item.MasterId ?? item.id ?? item.Id ?? null,
+    id: item.id ?? item.Id ?? item.transactionId ?? item.TransactionId ?? item.transactionPKId ?? item.TransactionPKId ?? null,
+    transactionApprovalId: item.transactionApprovalId ?? item.TransactionApprovalId ?? item.approvalId ?? item.ApprovalId ?? item.masterId ?? item.MasterId ?? item.id ?? item.Id ?? null,
     transactionPKId: item.transactionPKId ?? item.transactionPkid ?? item.TransactionPKId ?? item.TransactionPkid ?? item.transactionId ?? item.TransactionId ?? null,
     transactionType: normalizeTransactionType(item.transactionType ?? item.TransactionType ?? item.type ?? item.Type),
     transactionNo: item.transactionNo ?? item.TransactionNo ?? item.refNo ?? item.RefNo ?? item.referenceNo ?? item.ReferenceNo ?? "",
@@ -56,7 +58,8 @@ const normalizeProcedureResult = (response, fallbackMessage) => {
     }
 
     const success = data.success ?? data.Success ?? root.success ?? root.Success;
-    const message = data.message ?? data.Message ?? root.message ?? root.Message ?? fallbackMessage;
+    const firstError = data.errors?.[0] ?? data.Errors?.[0] ?? root.errors?.[0] ?? root.Errors?.[0];
+    const message = firstError ?? data.message ?? data.Message ?? root.message ?? root.Message ?? fallbackMessage;
     const transactionApprovalId = data.transactionApprovalId ?? data.TransactionApprovalId ?? root.transactionApprovalId ?? root.TransactionApprovalId ?? null;
 
     return {
@@ -163,9 +166,14 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
         async fetchPending(page = 1) {
             this.loading = true;
             try {
+                const transactionType = normalizeTransactionType(this.filters.TransactionType);
+                const searchText = String(this.filters.RefNo || this.filters.SearchTerm || "").trim();
                 const params = cleanParams({
                     ...this.filters,
-                    TransactionType: normalizeTransactionType(this.filters.TransactionType),
+                    RefNo: searchText,
+                    SearchTerm: searchText,
+                    TransactionType: transactionType,
+                    Type: transactionType,
                     PageNumber: page,
                     PageSize: this.pagination.per_page
                 });

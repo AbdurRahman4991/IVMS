@@ -16,6 +16,7 @@ const config = {
   shortTitle: 'QC',
   subtitle: 'Aman Group Inventory System',
   permission: 'qualityControlToolStripMenuItem',
+  approvalType: 'QC',
   listPath: '/quality-control-lists',
   editPath: '/quality-control-edit',
   fetchRecord: (id) => store.fetchQC(id),

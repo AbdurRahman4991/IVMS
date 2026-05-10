@@ -23,6 +23,7 @@ const config = {
   shortTitle: 'Store Requisition',
   subtitle: 'Inventory Request',
   permission: 'storeRequisitionToolStripMenuItem',
+  approvalType: 'SR',
   listPath: '/store-requisition-lists',
   editPath: '/store-requisition-edit',
   fetchRecord: (id) => store.fetchStoreRequisition(id),

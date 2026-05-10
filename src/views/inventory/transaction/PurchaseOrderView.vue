@@ -34,6 +34,7 @@ const config = {
   shortTitle: 'PO',
   subtitle: 'Aman Group Inventory System',
   permission: 'purchaseOrderTSMI',
+  approvalType: 'PO',
   listPath: '/purchase-order-lists',
   editPath: '/purchase-order-edit',
   fetchRecord: (id) => store.fetchPO(id),

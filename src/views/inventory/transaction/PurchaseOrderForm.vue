@@ -1447,7 +1447,7 @@ const toApiDetailPayload = (row = {}) => {
 
 const toApiPayload = (source = {}) => ({
   refNo: source.refNo || '',
-  status: 0,
+  status: isEdit.value ? normalizeStatusValue(source.status) : 0,
   invSupplierId: normalizeId(source.invSupplierId),
   supplierId: normalizeId(source.supplierId),
   orderDate: source.orderDate || null,

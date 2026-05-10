@@ -1345,8 +1345,8 @@ const buildPayload = () => {
     attachment: stringOrEmpty(getFormValue(['attachment'])),
     useTransactionTypeId: numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
     invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
-    mrrstatusId: resolveMrrStatusId(),
-    status: resolveMrrStatusId(),
+    mrrstatusId: isEdit.value ? resolveMrrStatusId() : 0,
+    status: isEdit.value ? resolveMrrStatusId() : 0,
     challanDate: form.has_challan_date ? toIsoDate(getFormValue(['challanDate', 'challan_date'])) : null,
     gatePassDate: form.has_gate_pass_date ? toIsoDate(getFormValue(['gatePassDate', 'gate_pass_date'])) : null,
     details: form.items.map(toApiDetail)

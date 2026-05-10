@@ -80,9 +80,7 @@
                 <el-button size="small" :icon="InfoFilled" @click="showDetails(row)" title="Details" />
                 <el-button size="small" :icon="Timer" @click="showHistory(row)" title="History" />
                 <el-button size="small" class="!bg-green-600 !text-white !border-none" :disabled="row.canApprove === false" @click="openActionModal(row, 'Approve')">Appr</el-button>
-                <el-button size="small" class="!bg-red-600 !text-white !border-none" :disabled="row.canReject === false" @click="openActionModal(row, 'Reject')">Rej</el-button>
                 <el-button size="small" class="!bg-orange-500 !text-white !border-none" :disabled="row.canSendBack === false" @click="openActionModal(row, 'SendBack')">Back</el-button>
-                <el-button size="small" class="!bg-blue-600 !text-white !border-none" @click="openActionModal(row, 'Reassign')">Reassign</el-button>
               </div>
             </td>
           </tr>
@@ -164,6 +162,12 @@
                 </el-select>
             </el-form-item>
 
+            <el-form-item v-if="actionModal.action === 'SendBack'" label="Send Back To Stage">
+                <el-select v-model="actionModal.toStage" placeholder="Default: previous stage" class="w-full" clearable>
+                    <el-option v-for="s in sendBackStageOptions" :key="s.level" :label="`Stage ${s.level}`" :value="s.level" />
+                </el-select>
+            </el-form-item>
+
             <el-form-item label="Remarks" :required="isRemarksRequired">
                 <el-input 
                     v-model="actionModal.remarks" 
@@ -207,10 +211,16 @@ const historyModal = reactive({ open: false, loading: false, list: [] })
 const actionModal = reactive({ 
     open: false, action: '', title: '', btnClass: '', 
     remarks: '', error: '', refNo: '', typeName: '',
-    approvalId: null, documentId: null, type: '', reassignToUserId: null 
+    approvalId: null, documentId: null, type: '', reassignToUserId: null,
+    currentLevel: 1, toStage: null
 })
 
 const isRemarksRequired = computed(() => ['Reject', 'SendBack', 'Reassign'].includes(actionModal.action))
+const defaultSendBackStage = computed(() => Math.max(Number(actionModal.currentLevel || 1) - 1, 1))
+const sendBackStageOptions = computed(() => Array.from(
+    { length: Math.max(Number(actionModal.currentLevel || 1) - 1, 0) },
+    (_, idx) => ({ level: idx + 1 })
+))
 
 // Methods
 const onSearch = () => store.fetchPending(1)
@@ -230,7 +240,8 @@ const getMap = (row, field) => {
     warehouse: ['warehouseName', 'warehouse'],
     requestedBy: ['requestedByName', 'requestedBy', 'requisitorName', 'createdByName'],
     status: ['statusTitle', 'statusName', 'status'],
-    approvalStatus: ['approvalStatusTitle', 'approvalStatus', 'approvalStatusName']
+    approvalStatus: ['approvalStatusTitle', 'approvalStatus', 'approvalStatusName'],
+    currentLevel: ['currentLevel', 'CurrentLevel', 'approvalStage', 'ApprovalStage']
   }
   const keys = map[field] || []
   for (const k of keys) {
@@ -291,11 +302,13 @@ const openActionModal = (row, action) => {
     actionModal.remarks = ''
     actionModal.error = ''
     actionModal.reassignToUserId = null
+    actionModal.toStage = null
     actionModal.refNo = getMap(row, 'refNo')
     actionModal.typeName = getMap(row, 'type')
     actionModal.approvalId = getMap(row, 'approvalId')
     actionModal.documentId = getMap(row, 'documentId')
     actionModal.type = getMap(row, 'type')
+    actionModal.currentLevel = Number(getMap(row, 'currentLevel') || 1)
 
     const configs = {
         Approve: { title: 'Approve Transaction', btn: '!bg-green-600' },
@@ -321,12 +334,14 @@ const submitAction = async () => {
 
     const payload = {
         type: actionModal.type,
-        documentId: actionModal.documentId,
-        transactionApprovalId: actionModal.approvalId,
-        action: actionModal.action,
-        remarks: actionModal.remarks,
-        forwardToUserId: actionModal.reassignToUserId,
-        reassignToUserId: actionModal.reassignToUserId
+        transactionId: actionModal.documentId,
+        action: actionModal.action === 'SendBack' ? 'RETURN' : actionModal.action.toUpperCase(),
+        remarks: actionModal.remarks || '',
+        toUserId: actionModal.action === 'Reassign' ? actionModal.reassignToUserId : null,
+        toStage: actionModal.action === 'SendBack'
+            ? (actionModal.toStage || defaultSendBackStage.value)
+            : null,
+        attachmentPath: null
     }
 
     try {

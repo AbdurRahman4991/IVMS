@@ -23,6 +23,7 @@ const config = {
   shortTitle: 'Issue Requisition',
   subtitle: 'Aman Group Inventory System',
   permission: 'issueToolStripMenuItem',
+  approvalType: 'Issue',
   listPath: '/issue-requisition-lists',
   editPath: '/issue-requisition-edit',
   fetchRecord: (id) => store.fetchIR(id),
