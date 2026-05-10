@@ -176,7 +176,7 @@
                     @click="$router.push(`/purchase-order-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Purchase Order" placement="top" v-if="isStatusZero(row)">
+                <el-tooltip content="Edit Purchase Order" placement="top" v-if="canEdit(row)">
                   <el-button
                     v-can:edit="'purchaseOrderTSMI'"
                     size="small"
@@ -336,6 +336,18 @@ const getApprovalValue = (row = {}) => {
 const isApproved = (row = {}) => {
   const status = getApprovalValue(row)
   return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
+}
+const hasApprovalStarted = (row = {}) => {
+  const value = row.approvalStarted ?? row.ApprovalStarted ?? row.hasApprovalStarted ?? row.HasApprovalStarted ?? false
+  return value === true || value === 'true' || value === 1 || value === '1'
+}
+const canEdit = (row = {}) => {
+  if (row.canEdit !== undefined || row.CanEdit !== undefined) {
+    const value = row.canEdit ?? row.CanEdit
+    return value === true || value === 'true' || value === 1 || value === '1'
+  }
+
+  return isStatusZero(row) && !hasApprovalStarted(row) && !isApproved(row)
 }
 const getTotalPrice = (row = {}) => row.totalPrice ?? row.total_price ?? row.totalAmount ?? row.total_amount ?? 0
 const getRemarks = (row = {}) => row.remarks || row.remark || 'N/A'
