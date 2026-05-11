@@ -145,22 +145,30 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50">
+            <tr v-for="(item, idx) in form.items" :key="idx" 
+                @click="editItem(idx)"
+                class="hover:bg-blue-50 transition-colors cursor-pointer"
+                :class="{
+                  'bg-red-50': item.isRejected,
+                  'bg-green-50/20': item.isApproved
+                }">
               <td class="td text-center"><el-icon><CaretRight /></el-icon></td>
-              <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
-              <td class="td text-center font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
+              <td class="td font-bold text-slate-700">{{ item.item_name || item.itemName }}</td>
+              <td class="td text-center font-bold text-blue-700 bg-blue-50/30">{{ item.code || item.itemCode }}</td>
               <td class="td text-center">{{ item.batch }}</td>
-              <td class="td text-right font-bold text-red-600">{{ Number(item.returned_qty).toFixed(2) }}</td>
-              <td class="td">{{ item.reason }}</td>
+              <td class="td text-right font-bold text-red-600">{{ Number(item.returned_qty || item.quantity || item.returnedQuantity).toFixed(2) }}</td>
+              <td class="td">{{ item.reason || item.remarks }}</td>
               <td class="td text-center p-0">
                 <el-tooltip content="Remove Item" placement="top">
                   <el-button
-                    @click="removeItem(idx)"
+                    v-if="!item.isApproved"
+                    @click.stop="removeItem(idx)"
                     size="small"
                     class="!w-6 !h-6 !p-0 !min-w-0 !bg-[var(--delete-btn-bg)] !border-none hover:opacity-90 !text-[var(--delete-btn-color)] !font-black !rounded shadow-sm transition-all"
                   >
                     X
                   </el-button>
+                  <el-icon v-else class="text-green-600 font-black"><Check /></el-icon>
                 </el-tooltip>
               </td>
             </tr>
@@ -180,6 +188,8 @@ import { useRouter, useRoute } from 'vue-router'
 import { useQCReturnStore } from '@/stores/inventory/transaction/qcReturnStore'
 import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import { showApiError } from '@/utils/errorHandler'
+import Swal from 'sweetalert2'
+import { ElMessage } from 'element-plus'
 
 const router = useRouter()
 const route = useRoute()
@@ -205,35 +215,93 @@ const itemForm = reactive({
   code: '',
   batch: '',
   returned_qty: 1,
-  reason: ''
+  reason: '',
+  isApproved: false,
+  isRejected: false
 })
 
 onMounted(async () => {
   if (isEdit.value) {
     try {
       const data = await store.fetchReturn(route.params.id)
-      if (data) Object.assign(form, data)
+      if (data) {
+        Object.assign(form, data)
+        if (form.items) {
+          form.items = form.items.map(item => ({
+            ...item,
+            isApproved: !!(item.isApproved ?? item.IsApproved),
+            isRejected: !!(item.isRejected ?? item.IsRejected)
+          }))
+        }
+      }
     } catch (err) {
       showApiError(err, 'Failed to load QC Return')
     }
   }
 })
 
+const editingItemIndex = ref(null)
+
 const addItem = () => {
   if (!itemForm.item_name) return
-  form.items.push({ ...itemForm })
+  
+  const row = { ...itemForm }
+  if (editingItemIndex.value !== null) {
+    form.items.splice(editingItemIndex.value, 1, row)
+  } else {
+    form.items.push(row)
+  }
   resetItemForm()
 }
 
 const removeItem = (idx) => form.items.splice(idx, 1)
 
-const resetItemForm = () => {
+const editItem = (idx) => {
+  const item = form.items[idx]
+  if (!item) return
+
+  // Rule 21: Block editing approved items
+  if (item.isApproved) {
+    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    return
+  }
+
+  editingItemIndex.value = idx
   Object.assign(itemForm, {
-    item_name: '', code: '', batch: '', returned_qty: 1, reason: ''
+    ...item,
+    returned_qty: item.returned_qty || item.quantity || item.returnedQuantity,
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected,
+  })
+
+  // Rule 22: Reset rejection flags when editing rejected item
+  if (itemForm.isRejected) {
+    itemForm.isApproved = false
+    itemForm.isRejected = false
+  }
+}
+
+const resetItemForm = () => {
+  editingItemIndex.value = null
+  Object.assign(itemForm, {
+    item_name: '', code: '', batch: '', returned_qty: 1, reason: '', isApproved: false, isRejected: false
   })
 }
 
 const handleSave = async (status) => {
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes',
+    cancelButtonText: 'No',
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+  })
+
+  if (!result.isConfirmed) return
+
   saving.value = true
   try {
     form.status = status || form.status

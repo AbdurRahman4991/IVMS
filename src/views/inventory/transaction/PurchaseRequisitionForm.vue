@@ -271,7 +271,13 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(item, idx) in form.items" :key="idx" class="bg-white cursor-pointer hover:bg-blue-50/30" @click="editItem(idx)">
+          <tr v-for="(item, idx) in form.items" :key="idx" 
+            class="bg-white cursor-pointer hover:bg-blue-50/30" 
+            :class="{
+              'bg-red-50': item.isRejected,
+              'bg-green-50/20': item.isApproved
+            }"
+            @click="editItem(idx)">
             <td class="td font-mono text-blue-600 bg-blue-50/30">{{ item.code }}</td>
             <td class="td">{{ getItemDisplayName(item) }}</td>
             <td class="td text-right font-mono">{{ Number(item.proposed_rate || 0).toFixed(10) }}</td>
@@ -284,6 +290,7 @@
             <td class="td text-center">
               <el-tooltip content="Remove Item" placement="top">
                 <el-button
+                  v-if="!item.isApproved"
                   @click.stop="removeItem(idx)"
                   type="danger"
                   size="small"
@@ -291,6 +298,7 @@
                 >
                   X
                 </el-button>
+                <el-icon v-else class="text-green-600 font-black"><Check /></el-icon>
               </el-tooltip>
             </td>
             <td class="td">{{ item.rack_name }}</td>
@@ -310,6 +318,7 @@ import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
+import Swal from 'sweetalert2'
 import { showApiError } from '@/utils/errorHandler'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useProjectSegmentStore } from '@/stores/inventory/setup/projectSegmentStore'
@@ -521,7 +530,9 @@ const itemForm = reactive({
   priority: null,
   reference_type: 'Purchase Requisition',
   required_date: dayjs().format('YYYY-MM-DD'),
-  has_date: true
+  has_date: true,
+  isApproved: false,
+  isRejected: false
 })
 
 const itemErrors = reactive({
@@ -809,7 +820,9 @@ const addItem = async () => {
     rack_name: rack?.name || itemForm.rack_name || '',
     required_date: dayjs(requiredDateValue).format('YYYY-MM-DD'),
     requiredDate: normalizeDate(requiredDateValue),
-    has_date: true
+    has_date: true,
+    isApproved: itemForm.isApproved,
+    isRejected: itemForm.isRejected
   }
 
   const duplicateIndex = form.items.findIndex((item, index) => (
@@ -849,7 +862,22 @@ const editItem = (idx) => {
     priority: normalizePriority(firstValue(item, ['priorityLevel', 'PriorityLevel', 'priority', 'Priority'])),
     required_date: firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'], dayjs().format('YYYY-MM-DD')),
     has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected,
   })
+
+  // Rule 21: Block editing approved items
+  if (item.isApproved) {
+    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    resetItemForm()
+    return
+  }
+
+  // Rule 22: Reset rejection flags when editing rejected item
+  if (itemForm.isRejected) {
+    itemForm.isApproved = false
+    itemForm.isRejected = false
+  }
 }
 
 const resetItemForm = () => {
@@ -875,7 +903,9 @@ const resetItemForm = () => {
     priority: null,
     reference_type: 'Purchase Requisition',
     required_date: dayjs().format('YYYY-MM-DD'),
-    has_date: true
+    has_date: true,
+    isApproved: false,
+    isRejected: false
   })
   itemErrors.item_id = ''
   itemErrors.warehouse_id = ''
@@ -956,6 +986,8 @@ const buildDetailPayload = (item) => {
     requiredDate: requiredDate,
     brandOrigin: item.brand_origin || null,
     priorityLevel: priorityLevel !== null ? String(priorityLevel) : null,
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected,
   }
 }
 
@@ -1068,6 +1100,8 @@ const loadPRToForm = (data = {}) => {
       has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName', 'locationName', 'LocationName']),
       rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
+      isApproved: !!firstValue(item, ['isApproved', 'IsApproved']),
+      isRejected: !!firstValue(item, ['isRejected', 'IsRejected']),
     }))),
   })
 }
@@ -1111,10 +1145,29 @@ const handleSave = async () => {
     return
   }
 
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes',
+    cancelButtonText: 'No',
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+  })
+
+  if (!result.isConfirmed) return
+
   saving.value = true
   try {
     await store.savePR(buildPayload())
-    ElMessage({ message: isEdit.value ? 'Purchase Requisition updated successfully' : 'Purchase Requisition saved successfully', type: 'success', showClose: true })
+    Swal.fire({
+      title: 'Success',
+      text: isEdit.value ? 'Purchase Requisition updated successfully' : 'Purchase Requisition saved successfully',
+      icon: 'success',
+      timer: 2000,
+      showConfirmButton: false
+    })
     router.push('/purchase-requisition-lists')
   } catch (err) {
     showApiError(err, 'Failed to save Purchase Requisition')

@@ -11,7 +11,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-          <el-select v-model="store.filters.TransactionType" placeholder="Document Type" class="w-56" clearable @change="handleTypeChange">
+          <el-select v-model="store.filters.TransactionType" placeholder="Document Type" class="w-56" @change="handleTypeChange">
             <el-option v-for="t in store.types" :key="t.transactionType" :label="t.transactionName" :value="t.transactionType" />
           </el-select>
 
@@ -542,6 +542,10 @@ const fetchData = async () => {
 }
 
 const handleTypeChange = async () => {
+  // Ensure a type is always selected
+  if (!store.filters.TransactionType && store.types.length > 0) {
+    ensureDefaultTransactionType()
+  }
   resetPendingSelection()
   await Promise.all([
     store.fetchSummary(),

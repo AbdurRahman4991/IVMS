@@ -205,7 +205,14 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50 cursor-pointer" :class="{'!bg-blue-50 outline outline-1 outline-blue-300': editingItemIndex === idx}" @click="editItem(idx)">
+            <tr v-for="(item, idx) in form.items" :key="idx" 
+                class="hover:bg-blue-50 cursor-pointer transition-colors" 
+                :class="{
+                  '!bg-blue-50 outline outline-1 outline-blue-300': editingItemIndex === idx,
+                  'bg-red-50': item.isRejected,
+                  'bg-green-50/20': item.isApproved
+                }" 
+                @click="editItem(idx)">
               <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
               <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
               <td class="td text-right">{{ Number(item.quantity).toFixed(0) }}</td>
@@ -218,12 +225,14 @@
               <td class="td text-center p-0">
                 <el-tooltip content="Remove Item" placement="top">
                   <el-button
+                    v-if="!item.isApproved"
                     @click.stop="removeItem(idx)"
                     size="small"
                     class="!w-6 !h-6 !p-0 !min-w-0 !bg-[var(--delete-btn-bg)] !border-none hover:opacity-90 !text-[var(--delete-btn-color)] !font-black !rounded shadow-sm transition-all"
                   >
                     X
                   </el-button>
+                  <el-icon v-else class="text-green-600 font-black"><Check /></el-icon>
                 </el-tooltip>
               </td>
             </tr>
@@ -245,6 +254,7 @@ import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRe
 import { ArrowLeft } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
+import Swal from 'sweetalert2'
 import { showApiError } from '@/utils/errorHandler'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useProjectSegmentStore } from '@/stores/inventory/setup/projectSegmentStore'
@@ -369,7 +379,9 @@ const itemForm = reactive({
   unit_id: null,
   unit_name: 'Pcs',
   current_stock: '0.0000',
-  reference_type: 'Store Requisition'
+  reference_type: 'Store Requisition',
+  isApproved: false,
+  isRejected: false
 })
 
 onMounted(async () => {
@@ -554,7 +566,9 @@ const addItem = () => {
   const row = {
     ...itemForm,
     warehouse_name: wh?.name || '',
-    rack_name: rk?.name || ''
+    rack_name: rk?.name || '',
+    isApproved: !!itemForm.isApproved,
+    isRejected: !!itemForm.isRejected
   }
 
   if (editingItemIndex.value !== null && form.items[editingItemIndex.value]) {
@@ -577,6 +591,14 @@ const removeItem = (idx) => {
 const editItem = (idx) => {
   const item = form.items[idx]
   if (!item) return
+
+  // Rule 21: Block editing approved items
+  if (item.isApproved) {
+    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    resetItemForm()
+    return
+  }
+
   editingItemIndex.value = idx
   ensureSelectedItemOption(item)
   Object.assign(itemForm, {
@@ -584,7 +606,15 @@ const editItem = (idx) => {
     reference_type: item.reference_type || 'Store Requisition',
     quantity: Number(item.quantity || 1),
     current_stock: item.current_stock ?? '0.0000',
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected
   })
+
+  // Rule 22: Reset rejection flags
+  if (itemForm.isRejected) {
+    itemForm.isApproved = false
+    itemForm.isRejected = false
+  }
 }
 
 const resetItemForm = () => {
@@ -602,7 +632,9 @@ const resetItemForm = () => {
     unit_id: null,
     unit_name: 'Pcs',
     current_stock: '0.0000',
-    reference_type: 'Store Requisition'
+    reference_type: 'Store Requisition',
+    isApproved: false,
+    isRejected: false
   })
   editingItemIndex.value = null
 }
@@ -639,6 +671,8 @@ const buildDetailPayload = (item = {}) => {
     referenceTypeId: 5,
     referenceId: item.reference_id || item.referenceId || null,
     referenceDetailId: item.reference_detail_id || item.referenceDetailId || null,
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected
   }
 }
 
@@ -698,6 +732,8 @@ const loadSRToForm = (data = {}) => {
       reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
       reference_id: firstValue(item, ['reference_id', 'referenceId', 'ReferenceId']),
       reference_detail_id: firstValue(item, ['reference_detail_id', 'referenceDetailId', 'ReferenceDetailId']),
+      isApproved: !!(item.isApproved ?? item.IsApproved),
+      isRejected: !!(item.isRejected ?? item.IsRejected)
     })),
   })
 }
@@ -712,11 +748,31 @@ const handleSave = async (status) => {
     return
   }
 
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes',
+    cancelButtonText: 'No',
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+  })
+
+  if (!result.isConfirmed) return
+
   saving.value = true
   try {
     form.status = isEdit.value ? form.status : 0
     form.approvalStatus = 0
     await store.saveStoreRequisition(buildPayload())
+    Swal.fire({
+      title: 'Success',
+      text: isEdit.value ? 'Store Requisition updated successfully' : 'Store Requisition saved successfully',
+      icon: 'success',
+      timer: 2000,
+      showConfirmButton: false
+    })
     router.push('/store-requisition-lists')
   } catch (err) {
     showApiError(err, 'Failed to save Store Requisition')

@@ -6,7 +6,7 @@
         <h1 class="text-lg font-black text-slate-800 uppercase tracking-tighter italic">Approval Dashboard</h1>
         <div class="h-6 w-px bg-slate-200"></div>
         <div class="flex gap-2">
-          <el-select v-model="store.filters.TransactionType" size="small" class="!w-44" @change="onSearch" placeholder="Type" clearable>
+          <el-select v-model="store.filters.TransactionType" size="small" class="!w-44" @change="onSearch" placeholder="Type">
             <el-option 
               v-for="t in store.types" 
               :key="getTypeCode(t)" 
@@ -165,6 +165,18 @@
                          <thead class="bg-[var(--table-header-bg)] font-black text-[var(--table-header-color)] uppercase tracking-tighter sticky top-0 z-10 border-b border-slate-100">
                             <tr>
                                <th class="p-3 text-center w-12">#</th>
+                               <th class="p-3 text-center w-20">
+                                   Approve
+                                   <div class="mt-1">
+                                       <el-checkbox v-model="selectAllApprove" :indeterminate="isApproveIndeterminate" @change="handleSelectAllApprove" />
+                                   </div>
+                               </th>
+                               <th class="p-3 text-center w-20">
+                                   Reject
+                                   <div class="mt-1">
+                                       <el-checkbox v-model="selectAllReject" :indeterminate="isRejectIndeterminate" @change="handleSelectAllReject" />
+                                   </div>
+                               </th>
                                <th class="p-3 text-left">Category / Group</th>
                                <th class="p-3 text-left">Code</th>
                                <th class="p-3 text-left">Item Name</th>
@@ -177,8 +189,27 @@
                             </tr>
                          </thead>
                           <tbody>
-                             <tr v-for="(item, idx) in detailsData" :key="idx" class="border-b last:border-0 hover:bg-gray-50">
+                             <tr v-for="(item, idx) in detailsData" :key="idx" 
+                                class="border-b last:border-0 hover:bg-gray-50 transition-colors"
+                                :class="{
+                                  'bg-green-50': item.isApproved && item.alreadyApproved,
+                                  'bg-red-50': item.isRejected
+                                }">
                                <td class="p-3 text-center text-slate-300 font-bold">{{ idx + 1 }}</td>
+                               <td class="p-3 text-center">
+                                   <el-checkbox 
+                                      v-model="item.isApproved" 
+                                      :disabled="item.alreadyApproved"
+                                      @change="onItemApproveChange(item)"
+                                   />
+                               </td>
+                               <td class="p-3 text-center">
+                                   <el-checkbox 
+                                      v-model="item.isRejected" 
+                                      :disabled="item.alreadyApproved"
+                                      @change="onItemRejectChange(item)"
+                                   />
+                               </td>
                                <td class="p-3">
                                    <div class="font-bold text-slate-700">{{ item.categoryName || '-' }}</div>
                                    <div class="text-[9px] text-slate-400">{{ item.groupName || '-' }}</div>
@@ -291,6 +322,7 @@ import { ArrowRight, Document, Check } from '@element-plus/icons-vue'
 import commonApprovalService from '@/services/commonApprovalService'
 import ApprovalTimeline from '@/components/approval/ApprovalTimeline.vue'
 import toastr from 'toastr'
+import Swal from 'sweetalert2'
 
 const store = useCommonApprovalStore()
 const userStore = useUserStore()
@@ -307,6 +339,23 @@ const detailsLoading = ref(false)
 const detailsData = ref([])
 const historyLoading = ref(false)
 const historyList = ref([])
+
+const selectAllApprove = ref(false)
+const selectAllReject = ref(false)
+
+const isApproveIndeterminate = computed(() => {
+  const checkable = detailsData.value.filter(i => !i.alreadyApproved)
+  if (checkable.length === 0) return false
+  const approvedCount = checkable.filter(i => i.isApproved).length
+  return approvedCount > 0 && approvedCount < checkable.length
+})
+
+const isRejectIndeterminate = computed(() => {
+  const checkable = detailsData.value.filter(i => !i.alreadyApproved)
+  if (checkable.length === 0) return false
+  const rejectedCount = checkable.filter(i => i.isRejected).length
+  return rejectedCount > 0 && rejectedCount < checkable.length
+})
 
 const actionModal = reactive({ 
     open: false, action: '', title: '', btnClass: '', 
@@ -428,7 +477,16 @@ const selectDoc = async (doc) => {
     ])
     const data = detailsRes.data?.data || detailsRes.data
     if (data) {
-      detailsData.value = data.items || []
+      detailsData.value = (data.items || []).map(item => {
+        const isApprovedFromDb = !!(item.isApproved || item.IsApproved)
+        return {
+          ...item,
+          isApproved: true, // Default to true for smart design
+          isRejected: false,
+          alreadyApproved: isApprovedFromDb
+        }
+      })
+      updateSelectAllStates()
     }
     historyList.value = historyRes.data?.data || historyRes.data || []
   } catch (err) {
@@ -438,6 +496,44 @@ const selectDoc = async (doc) => {
     detailsLoading.value = false
     historyLoading.value = false
   }
+}
+
+const onItemApproveChange = (item) => {
+  if (item.isApproved) item.isRejected = false
+  updateSelectAllStates()
+}
+
+const onItemRejectChange = (item) => {
+  if (item.isRejected) item.isApproved = false
+  updateSelectAllStates()
+}
+
+const updateSelectAllStates = () => {
+  const checkableItems = detailsData.value.filter(i => !i.alreadyApproved)
+  if (checkableItems.length === 0) return
+
+  selectAllApprove.value = checkableItems.every(i => i.isApproved)
+  selectAllReject.value = checkableItems.every(i => i.isRejected)
+}
+
+const handleSelectAllApprove = (val) => {
+  detailsData.value.forEach(item => {
+    if (!item.alreadyApproved) {
+      item.isApproved = val
+      if (val) item.isRejected = false
+    }
+  })
+  selectAllReject.value = false
+}
+
+const handleSelectAllReject = (val) => {
+  detailsData.value.forEach(item => {
+    if (!item.alreadyApproved) {
+      item.isRejected = val
+      if (val) item.isApproved = false
+    }
+  })
+  selectAllApprove.value = false
 }
 
 const fetchHistory = async () => {
@@ -510,6 +606,17 @@ const openActionModal = (action) => {
 }
 
 const submitAction = async () => {
+    const result = await Swal.fire({
+        title: 'Are you sure?',
+        text: 'আপনি কি এই data save করতে চান?',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No'
+    })
+
+    if (!result.isConfirmed) return
+
     if (isRemarksRequired.value && !actionModal.remarks.trim()) {
         actionModal.error = 'Remarks are required for this action'
         return
@@ -519,16 +626,46 @@ const submitAction = async () => {
         return
     }
 
+    const anyChecked = detailsData.value.some(item => (item.isApproved || item.isRejected) && !item.alreadyApproved)
+    const apiAction = toApiAction(actionModal.action)
+
+    let finalItems = detailsData.value.map(item => ({
+        id: item.id,
+        isApproved: item.isApproved || false,
+        isRejected: item.isRejected || false,
+        rejectRemarks: item.isRejected ? actionModal.remarks : null
+    }))
+
+    // Rule 15 & 17: If nothing checked, master action applies to all
+    if (!anyChecked) {
+        if (apiAction === 'APPROVE') {
+            finalItems = detailsData.value.map(item => ({
+                id: item.id, 
+                isApproved: !item.alreadyApproved, 
+                isRejected: false, 
+                rejectRemarks: null
+            }))
+        } else if (apiAction === 'REJECT') {
+            finalItems = detailsData.value.map(item => ({
+                id: item.id, 
+                isApproved: false, 
+                isRejected: !item.alreadyApproved, 
+                rejectRemarks: actionModal.remarks
+            }))
+        }
+    }
+
     const payload = {
         type: actionModal.type,
         transactionId: actionModal.documentId,
-        action: toApiAction(actionModal.action),
+        action: apiAction,
         remarks: actionModal.remarks || '',
         toUserId: actionModal.action === 'Reassign' ? actionModal.reassignToUserId : null,
         toStage: actionModal.action === 'SendBack'
           ? (actionModal.toStage || defaultSendBackStage.value)
           : null,
-        attachmentPath: null
+        attachmentPath: null,
+        items: finalItems
     }
 
     try {
@@ -542,8 +679,19 @@ const submitAction = async () => {
     }
 }
 
-onMounted(() => {
-    store.fetchTypes()
+const ensureDefaultTransactionType = () => {
+  if (store.filters.TransactionType || !store.types.length) return
+  const firstType = store.types[0]
+  if (firstType) {
+    const code = getTypeCode(firstType)
+    if (code) store.filters.TransactionType = code
+  }
+}
+
+onMounted(async () => {
+    await store.fetchTypes()
+    ensureDefaultTransactionType()
+    
     departmentStore.fetchDepartments(1)
     supplierStore.fetchSuppliers(1)
     warehouseStore.fetchWarehouses(1)

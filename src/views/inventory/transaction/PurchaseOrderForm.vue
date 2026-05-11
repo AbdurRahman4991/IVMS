@@ -269,7 +269,11 @@
                 <tr v-for="(item, idx) in purchaseOrderForm.details" :key="idx" 
                     @click="handleRowClick(item, idx)"
                     class="hover:bg-blue-50 cursor-pointer transition-colors"
-                    :class="{ 'bg-blue-100/50': editingItemIndex === idx }"
+                    :class="{ 
+                        'bg-blue-100/50': editingItemIndex === idx,
+                        'bg-red-50': item.isRejected,
+                        'bg-green-50/20': item.isApproved
+                    }"
                 >
                   <td class="td text-center">
                     <el-icon v-if="editingItemIndex === idx"><CaretRight /></el-icon>
@@ -325,7 +329,8 @@
 
                   <td class="td text-center p-0" @click.stop>
                     <el-tooltip content="Remove Item" placement="top">
-                      <button @click="removeItem(idx)" class="bg-[var(--delete-btn-bg)] text-[var(--delete-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                      <button v-if="!item.isApproved" @click="removeItem(idx)" class="bg-[var(--delete-btn-bg)] text-[var(--delete-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                      <el-icon v-else class="text-green-600 font-black"><Check /></el-icon>
                     </el-tooltip>
                   </td>
                 </tr>
@@ -435,6 +440,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import Swal from 'sweetalert2'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
@@ -591,7 +597,9 @@ const itemForm = reactive({
   unitId: null,
   referenceNo: '',
   pending_qty: 0,
-  openQty: 0
+  openQty: 0,
+  isApproved: false,
+  isRejected: false
 })
 
 const summary = reactive({
@@ -890,8 +898,12 @@ onMounted(async () => {
             groupName: row.group_name ?? row.groupName ?? row.item?.group_name ?? row.item?.groupName ?? row.item?.group?.name ?? '',
             locationName: row.location_name ?? row.locationName ?? row.warehouseName ?? '',
             referenceNo: row.referenceNo ?? '',
-            pendingQty: row.pending_qty ?? row.openQty ?? 0
+            pendingQty: row.pending_qty ?? row.openQty ?? 0,
+            isApproved: !!(row.isApproved ?? row.IsApproved),
+            isRejected: !!(row.isRejected ?? row.IsRejected)
           })
+          detail.isApproved = !!(row.isApproved ?? row.IsApproved)
+          detail.isRejected = !!(row.isRejected ?? row.IsRejected)
           return detail
         })
       }
@@ -1138,6 +1150,13 @@ const ensureItemOption = (row = {}) => {
 }
 
 const handleRowClick = (item, idx) => {
+  // Rule 21: Block editing approved items
+  if (item.isApproved) {
+    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    resetItemForm()
+    return
+  }
+
   selectedItemIndex.value = idx
   showItemEditBox.value = true
   ensureItemOption(item)
@@ -1166,8 +1185,16 @@ const handleRowClick = (item, idx) => {
     unitId: resolveInvUnitId(item),
     referenceNo: detailMeta(item).referenceNo || '',
     pending_qty: detailMeta(item).pendingQty || 0,
-    openQty: detailMeta(item).pendingQty || 0
+    openQty: detailMeta(item).pendingQty || 0,
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected
   })
+
+  // Rule 22: Reset rejection flags
+  if (itemForm.isRejected) {
+    itemForm.isApproved = false
+    itemForm.isRejected = false
+  }
 }
 
 const addItem = () => {
@@ -1206,7 +1233,9 @@ const addItem = () => {
     referenceId: itemForm.referenceId,
     referenceDetailId: itemForm.referenceDetailId,
     locationId: itemForm.warehouse_id,
-    departmentId: itemForm.departmentId
+    departmentId: itemForm.departmentId,
+    isApproved: !!itemForm.isApproved,
+    isRejected: !!itemForm.isRejected
   })
 
   if (!updateRow(row)) return
@@ -1252,7 +1281,8 @@ const resetItemForm = () => {
     type: 'Item', item_id: null, item_name: '', code: '', category_id: null, category_name: '', group_id: null, group_name: '',
     warehouse_id: null, unit_name: '', quantity: 1, unit_price: 0,
     brand: '', specification: '', item_remarks: '', referenceTypeId: null, referenceId: null, referenceDetailId: null,
-    locationId: null, departmentId: null, invUnitId: null, unitId: null, referenceNo: '', pending_qty: 0, openQty: 0
+    locationId: null, departmentId: null, invUnitId: null, unitId: null, referenceNo: '', pending_qty: 0, openQty: 0,
+    isApproved: false, isRejected: false
   })
 }
 
@@ -1363,6 +1393,19 @@ const handleSave = async () => {
     return
   }
 
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes',
+    cancelButtonText: 'No',
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+  })
+
+  if (!result.isConfirmed) return
+
   try {
     await formRef.value.validate()
     if (!resolveSupplierId()) {
@@ -1377,6 +1420,13 @@ const handleSave = async () => {
       await createPO()
     }
     clearApiErrors()
+    Swal.fire({
+      title: 'Success',
+      text: isEdit.value ? 'Purchase Order updated successfully' : 'Purchase Order saved successfully',
+      icon: 'success',
+      timer: 2000,
+      showConfirmButton: false
+    })
     router.push('/purchase-order-lists')
   } catch (error) {
     console.error('Validation or Save failed', error)
@@ -1441,7 +1491,9 @@ const toApiDetailPayload = (row = {}) => {
     referenceId: normalizeId(row.referenceId),
     referenceDetailId: normalizeId(row.referenceDetailId),
     locationId: normalizeId(row.locationId),
-    departmentId: normalizeId(row.departmentId)
+    departmentId: normalizeId(row.departmentId),
+    isApproved: !!row.isApproved,
+    isRejected: !!row.isRejected
   }
 }
 

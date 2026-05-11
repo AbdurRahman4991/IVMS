@@ -206,7 +206,14 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-blue-50 cursor-pointer" :class="{'!bg-blue-50 outline outline-1 outline-blue-300': selectedItemIndex === idx}" @click="selectItemRow(item, idx)">
+            <tr v-for="(item, idx) in form.items" :key="idx" 
+                class="hover:bg-blue-50 cursor-pointer transition-colors" 
+                :class="{
+                  '!bg-blue-50 outline outline-1 outline-blue-300': selectedItemIndex === idx,
+                  'bg-red-50': item.isRejected,
+                  'bg-green-50/20': item.isApproved
+                }" 
+                @click="selectItemRow(item, idx)">
               <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
               <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
               <td class="td text-center">{{ item.unit_name }}</td>
@@ -247,6 +254,7 @@ import dayjs from 'dayjs'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
+import Swal from 'sweetalert2'
 
 const router = useRouter()
 const route = useRoute()
@@ -472,6 +480,8 @@ const normalizeApprovedMRRItem = (item = {}) => {
     currencyRate: firstValue(item, ['currencyRate', 'CurrencyRate']),
     baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']) || pendingQty,
     baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId']) || unitId,
+    isApproved: !!(item.isApproved ?? item.IsApproved),
+    isRejected: !!(item.isRejected ?? item.IsRejected)
   }
 }
 
@@ -536,7 +546,9 @@ const normalizeExistingDetail = (item = {}) => {
     currencyId: firstValue(item, ['currencyId', 'CurrencyId']),
     currencyRate: firstValue(item, ['currencyRate', 'CurrencyRate']),
     baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']),
-    baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId'])
+    baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId']),
+    isApproved: !!(item.isApproved ?? item.IsApproved),
+    isRejected: !!(item.isRejected ?? item.IsRejected)
   }
 }
 
@@ -691,8 +703,21 @@ const copyToItemForm = (item = {}) => {
 }
 
 const selectItemRow = (item, index) => {
+  // Rule 21: Block editing approved items
+  if (item.isApproved) {
+    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    clearItemEdit()
+    return
+  }
+
   selectedItemIndex.value = index
   copyToItemForm(item)
+
+  // Rule 22: Reset rejection flags
+  if (itemForm.isRejected) {
+    itemForm.isApproved = false
+    itemForm.isRejected = false
+  }
 }
 
 const clearItemEdit = () => {
@@ -813,7 +838,9 @@ const toApiDetail = (item = {}) => {
     currencyId: numberOrNull(item.currencyId),
     currencyRate: numberOrNull(item.currencyRate),
     baseQuantity: acceptedQuantity,
-    baseUnitId: numberOrNull(item.unitId || item.invUnitId)
+    baseUnitId: numberOrNull(item.unitId || item.invUnitId),
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected
   }
 }
 
@@ -859,10 +886,30 @@ const handleSave = async (status) => {
   await formRef.value.validate(async (valid) => {
     if (!valid) return
 
+    const result = await Swal.fire({
+      title: 'Are you sure?',
+      text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes',
+      cancelButtonText: 'No',
+      confirmButtonColor: '#3085d6',
+      cancelButtonColor: '#d33',
+    })
+
+    if (!result.isConfirmed) return
+
     saving.value = true
     try {
       if (['Open', 'Partial', 'Closed'].includes(status)) form.status = status
       await store.saveQC(buildPayload(), isEdit.value ? route.params.id : null)
+      Swal.fire({
+        title: 'Success',
+        text: isEdit.value ? 'Quality Control updated successfully' : 'Quality Control saved successfully',
+        icon: 'success',
+        timer: 2000,
+        showConfirmButton: false
+      })
       router.push('/quality-control-lists')
     } catch (err) {
       console.error('Save QC failed:', err)

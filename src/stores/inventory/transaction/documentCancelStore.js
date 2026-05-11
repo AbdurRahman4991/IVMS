@@ -194,37 +194,6 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
       }
     },
 
-    async cancelItems(payload) {
-      this.submitting = true
-      try {
-        // Step 1: Validate
-        const valid = await this.validateCancel({
-            moduleType: payload.moduleType,
-            id: payload.masterId,
-            cancelType: 'ITEM',
-            itemIds: payload.items.map(x => x.detailId)
-        })
-
-        if (!valid) return false
-
-        // Step 2: Cancel
-        const res = await commonCancelService.cancelItems(payload)
-        const result = unwrapApiResult(res, 'Item cancellation saved successfully')
-        if (!result.success) {
-          toastr.error(result.message || 'Item cancel failed')
-          return false
-        }
-
-        toastr.success(result.message || 'Item cancellation saved successfully')
-        await this.fetchDocuments(this.pagination.current_page)
-        return true
-      } catch (err) {
-        toastr.error(getApiErrorMessage(err, 'Item cancel failed'))
-        return false
-      } finally {
-        this.submitting = false
-      }
-    },
 
     resetFilters() {
       this.filters = defaultFilters()

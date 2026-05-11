@@ -125,14 +125,11 @@
                       <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Date: {{ formatDate(selectedDoc.date) }} | Approved: {{ selectedDoc.isApproved ? 'Yes' : 'No' }}</p>
                    </div>
                 </div>
-                <div class="flex gap-2">
-                   <el-button-group>
-                      <el-button size="small" :disabled="selectedDoc.isCancelled" class="!bg-red-600 !text-white !border-none" @click="openDocumentCancel">Cancel Document</el-button>
-                      <el-button size="small" :disabled="selectedDoc.isCancelled" class="!bg-blue-600 !text-white !border-none" @click="openItemCancel">Cancel Items</el-button>
-                      <el-button size="small" @click="openDependencies">Dependencies</el-button>
-                      <el-button size="small" @click="activeTab = 'history'">History</el-button>
-                   </el-button-group>
-                </div>
+                    <el-button-group>
+                       <el-button size="small" :disabled="selectedDoc.isCancelled" class="!bg-red-600 !text-white !border-none" @click="handleCancelRequest">Cancel Document</el-button>
+                       <el-button size="small" @click="openDependencies">Dependencies</el-button>
+                       <el-button size="small" @click="activeTab = 'history'">History</el-button>
+                    </el-button-group>
              </div>
 
              <div v-if="!selectedDoc.canCancelDocument" class="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-bold text-red-600 whitespace-normal break-words">
@@ -217,6 +214,12 @@
                             <div v-if="log.itemName" class="mt-2 text-[10px] font-bold text-slate-400 uppercase tracking-widest whitespace-normal break-words">
                               Item: {{ log.itemName }} | Qty: {{ log.cancelledQty }}
                             </div>
+                            <div class="mt-2 flex items-center gap-2">
+                               <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Transition:</span>
+                               <el-tag size="small" type="info" class="!font-bold">{{ log.previousStatus || 'Active' }}</el-tag>
+                               <el-icon class="text-slate-300"><Right /></el-icon>
+                               <el-tag size="small" type="danger" class="!font-bold">{{ log.newStatus || 'Cancelled' }}</el-tag>
+                            </div>
                           </div>
                         </el-timeline-item>
                       </el-timeline>
@@ -257,69 +260,7 @@
       </div>
     </div>
 
-    <!-- Modals -->
-    <!-- Document Cancel Reason Modal -->
-    <el-dialog v-model="documentCancelDialog" title="Confirm Document Cancellation" width="450px" destroy-on-close>
-      <div class="p-2 space-y-4">
-        <div class="bg-red-50 p-3 rounded-lg border border-red-100">
-            <p class="text-[10px] font-black text-red-400 uppercase tracking-widest mb-1">Attention</p>
-            <p class="text-xs font-bold text-red-600 leading-snug">Full cancellation will void the entire document: <span class="font-black">{{ selectedDoc?.refNo }}</span></p>
-        </div>
-        <el-form label-position="top">
-            <el-form-item label="Reason for Cancellation" required>
-                <el-input v-model="cancelReason" type="textarea" :rows="4" placeholder="Enter detailed reason (min 5 chars)..." />
-            </el-form-item>
-        </el-form>
-      </div>
-      <template #footer>
-        <el-button @click="documentCancelDialog = false">Discard</el-button>
-        <el-button class="!bg-red-600 !text-white !border-none font-bold" :loading="store.submitting" @click="submitDocumentCancel">Confirm Cancel</el-button>
-      </template>
-    </el-dialog>
 
-    <!-- Partial Item Cancel Modal -->
-    <el-dialog v-model="itemCancelDialog" title="Partial Item Cancellation" width="900px" destroy-on-close>
-      <div class="p-2 flex flex-col h-[500px]">
-        <p class="text-xs font-bold text-slate-500 mb-4 bg-blue-50 p-2 rounded">Select items and enter cancellation quantity/reason.</p>
-        <div class="flex-1 overflow-auto rounded-xl border border-slate-200 custom-scroll">
-            <table class="min-w-full border-collapse text-[11px]">
-                <thead class="bg-slate-50 font-black text-slate-600 uppercase tracking-tighter sticky top-0 z-10 border-b border-slate-200">
-                    <tr>
-                        <th class="p-3 text-center w-12">Select</th>
-                        <th class="p-3 text-left">Item Name</th>
-                        <th class="p-3 text-right">Available Qty</th>
-                        <th class="p-3 text-right w-32">Cancel Qty</th>
-                        <th class="p-3 text-left">Reason</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="item in cancellableItems" :key="item.id" class="border-b last:border-0">
-                        <td class="p-3 text-center">
-                            <el-checkbox v-model="item.selected" />
-                        </td>
-                        <td class="p-3">
-                            <div class="flex flex-col">
-                                <span class="font-black text-slate-800 italic uppercase">{{ item.itemName }}</span>
-                                <span class="text-[9px] font-bold text-slate-400">{{ item.itemCode }}</span>
-                            </div>
-                        </td>
-                        <td class="p-3 text-right font-black text-slate-600">{{ formatNumber(item.availableQty) }}</td>
-                        <td class="p-3 text-right">
-                            <el-input-number v-model="item.cancelQtyInput" :min="0.01" :max="item.availableQty" size="small" :disabled="!item.selected" class="!w-full" />
-                        </td>
-                        <td class="p-3">
-                            <el-input v-model="item.reasonInput" size="small" placeholder="Reason..." :disabled="!item.selected" />
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-      </div>
-      <template #footer>
-        <el-button @click="itemCancelDialog = false">Cancel</el-button>
-        <el-button class="!bg-blue-600 !text-white !border-none font-bold" :loading="store.submitting" @click="submitItemCancel">Submit Item Cancellation</el-button>
-      </template>
-    </el-dialog>
 
     <!-- Dependencies Modal -->
     <el-dialog v-model="dependenciesDialog" title="Document Dependencies" width="600px" destroy-on-close>
@@ -353,7 +294,8 @@ import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useDocumentCancelStore } from '@/stores/inventory/transaction/documentCancelStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
-import { Search, ArrowRight, Document, Check } from '@element-plus/icons-vue'
+import { Search, ArrowRight, Document, Check, Close, Warning, Right } from '@element-plus/icons-vue'
+import Swal from 'sweetalert2'
 import toastr from 'toastr'
 
 const store = useDocumentCancelStore()
@@ -362,11 +304,7 @@ const supplierStore = useSupplierStore()
 
 const activeTab = ref('items')
 const dateRange = ref([])
-const documentCancelDialog = ref(false)
-const itemCancelDialog = ref(false)
 const dependenciesDialog = ref(false)
-const cancelReason = ref('')
-const cancellableItems = ref([])
 
 const documentTypes = [
   { label: 'Purchase Requisition', value: 'PR' },
@@ -428,84 +366,100 @@ const selectDoc = async (doc) => {
 const formatDate = (d) => d ? new Date(d).toLocaleDateString() : 'N/A'
 const formatNumber = (v) => Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 })
 
-const openDocumentCancel = () => {
-    cancelReason.value = ''
-    documentCancelDialog.value = true
-}
+const handleCancelRequest = async () => {
+    if (!selectedDoc.value) return
 
-const openItemCancel = () => {
-    cancellableItems.value = store.selectedDocItems
-        .filter(i => i.canCancel && !i.isCancelled)
-        .map(i => ({
-            ...i,
-            selected: false,
-            cancelQtyInput: i.availableQty,
-            reasonInput: ''
-        }))
-    
-    if (cancellableItems.value.length === 0) {
-        toastr.warning('No items available for cancellation')
-        return
+    // Step 1: Validate dependencies first
+    store.submitting = true
+    try {
+        const validationRes = await store.validateCancel({
+            moduleType: store.filters.ModuleType,
+            id: selectedDocId.value,
+            cancelType: 'DOCUMENT',
+            itemIds: []
+        })
+
+        if (!validationRes) {
+            // Validation failed means dependencies exist
+            await store.fetchDependencies(selectedDocId.value)
+            const deps = store.selectedDocDependencies
+            
+            let depList = '<ul class="text-left text-xs list-disc pl-5 mt-2 text-red-600">'
+            deps.slice(0, 5).forEach(d => {
+                depList += `<li>${d.childModule}: ${d.refNo} (Qty: ${d.processedQty})</li>`
+            })
+            if (deps.length > 5) depList += `<li>...and ${deps.length - 5} more</li>`
+            depList += '</ul>'
+
+            Swal.fire({
+                title: 'Cannot Cancel Document',
+                html: `<p class="text-sm">This document has active dependencies that must be cancelled first:</p>${depList}`,
+                icon: 'error',
+                confirmButtonText: 'I Understand',
+                confirmButtonColor: '#3085d6',
+                customClass: {
+                    title: 'text-lg font-black uppercase italic tracking-tighter',
+                    htmlContainer: 'text-slate-600 font-bold'
+                }
+            })
+            return
+        }
+
+        // Step 2: If valid, show cancellation reason prompt
+        const { value: reason, isConfirmed } = await Swal.fire({
+            title: 'Confirm Cancellation',
+            text: `Are you sure you want to cancel ${selectedDoc.value.refNo}? This action cannot be undone.`,
+            icon: 'warning',
+            input: 'textarea',
+            inputPlaceholder: 'Enter reason for cancellation (mandatory)...',
+            inputAttributes: {
+                'aria-label': 'Enter reason for cancellation'
+            },
+            showCancelButton: true,
+            confirmButtonText: 'Yes, Cancel it!',
+            cancelButtonText: 'No, keep it',
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#3085d6',
+            inputValidator: (value) => {
+                if (!value || value.trim().length < 5) {
+                    return 'Please enter a valid reason (min 5 characters)!'
+                }
+            },
+            customClass: {
+                title: 'text-lg font-black uppercase italic tracking-tighter',
+                htmlContainer: 'text-slate-600 font-bold',
+                confirmButton: 'uppercase tracking-widest font-black text-xs px-6 py-2.5',
+                cancelButton: 'uppercase tracking-widest font-black text-xs px-6 py-2.5'
+            }
+        })
+
+        if (isConfirmed && reason) {
+            const success = await store.cancelDocument({
+                moduleType: store.filters.ModuleType,
+                id: selectedDocId.value,
+                reason: reason
+            })
+
+            if (success) {
+                Swal.fire({
+                    title: 'Cancelled!',
+                    text: 'The document has been successfully cancelled.',
+                    icon: 'success',
+                    timer: 2000,
+                    showConfirmButton: false
+                })
+                await selectDoc(selectedDoc.value) // Refresh
+            }
+        }
+    } finally {
+        store.submitting = false
     }
-    itemCancelDialog.value = true
 }
 
 const openDependencies = () => {
     if (!selectedDoc.value) return
     store.fetchDependencies(selectedDocId.value)
     dependenciesDialog.value = true
-}
-
-const submitDocumentCancel = async () => {
-    if (cancelReason.value.trim().length < 5) {
-        toastr.warning('Please enter a reason (min 5 characters)')
-        return
-    }
-
-    const success = await store.cancelDocument({
-        moduleType: store.filters.ModuleType,
-        id: selectedDocId.value,
-        reason: cancelReason.value
-    })
-
-    if (success) {
-        documentCancelDialog.value = false
-        await selectDoc(selectedDoc.value) // Refresh
-    }
-}
-
-const submitItemCancel = async () => {
-    const items = cancellableItems.value.filter(i => i.selected)
-    
-    if (items.length === 0) {
-        toastr.warning('Please select at least one item')
-        return
-    }
-
-    if (items.some(i => i.cancelQtyInput <= 0 || i.cancelQtyInput > i.availableQty)) {
-        toastr.warning('Invalid cancel quantity detected')
-        return
-    }
-
-    if (items.some(i => i.reasonInput.trim().length < 5)) {
-        toastr.warning('Reason is required for all selected items (min 5 chars)')
-        return
-    }
-
-    const success = await store.cancelItems({
-        moduleType: store.filters.ModuleType,
-        masterId: selectedDocId.value,
-        items: items.map(i => ({
-            detailId: i.id,
-            cancelQty: i.cancelQtyInput,
-            reason: i.reasonInput
-        }))
-    })
-
-    if (success) {
-        itemCancelDialog.value = false
-        await selectDoc(selectedDoc.value) // Refresh
-    }
 }
 
 watch(() => store.filters.SearchTerm, (val) => {
