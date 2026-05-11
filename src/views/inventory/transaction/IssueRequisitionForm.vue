@@ -244,7 +244,11 @@
                   :key="idx"
                   @click="editItem(idx)"
                   class="hover:bg-blue-50 cursor-pointer transition-colors"
-                  :class="{ 'bg-blue-100/50': editingItemIndex === idx }"
+                  :class="{ 
+                    'bg-blue-100/50': editingItemIndex === idx,
+                    'bg-red-50': item.isRejected,
+                    'bg-green-50/20': item.isApproved
+                  }"
                 >
                   <td class="td text-center">
                     <el-icon v-if="editingItemIndex === idx"><CaretRight /></el-icon>
@@ -263,7 +267,8 @@
                   <td class="td">{{ item.item_remarks || item.remarks }}</td>
                   <td class="td text-center p-0" @click.stop>
                     <el-tooltip content="Remove Item" placement="top">
-                      <button @click="removeItem(idx)" class="bg-[var(--delete-btn-bg)] text-[var(--delete-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                      <button v-if="!item.isApproved" @click="removeItem(idx)" class="bg-[var(--delete-btn-bg)] text-[var(--delete-btn-color)] hover:opacity-90 px-2 rounded font-bold transition-all shadow-sm">X</button>
+                      <el-icon v-else class="text-green-600 font-black"><Check /></el-icon>
                     </el-tooltip>
                   </td>
                 </tr>
@@ -319,6 +324,7 @@ import dayjs from 'dayjs'
 import SRSelectionModal from './SRSelectionModal.vue'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
+import Swal from 'sweetalert2'
 
 const router = useRouter()
 const route = useRoute()
@@ -401,7 +407,9 @@ const itemForm = reactive({
   unitId: null,
   invUnitId: null,
   unit_name: 'Pcs',
-  current_stock: '0.0'
+  current_stock: '0.0',
+  isApproved: false,
+  isRejected: false
 })
 
 onMounted(async () => {
@@ -512,7 +520,9 @@ const addItem = () => {
     invRackId: itemForm.rack_id,
     departmentId: itemForm.department_id || form.department_id,
     warehouse_name: wh?.name || '',
-    rack_name: rk?.name || ''
+    rack_name: rk?.name || '',
+    isApproved: !!itemForm.isApproved,
+    isRejected: !!itemForm.isRejected
   }
 
   if (editingItemIndex.value !== null && form.items[editingItemIndex.value]) {
@@ -551,6 +561,14 @@ const ensureSelectedItemOption = (item = {}) => {
 const editItem = (idx) => {
   const item = form.items[idx]
   if (!item) return
+
+  // Rule 21: Block editing approved items
+  if (item.isApproved) {
+    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    resetItemForm()
+    return
+  }
+
   editingItemIndex.value = idx
   ensureSelectedItemOption(item)
   Object.assign(itemForm, {
@@ -563,7 +581,15 @@ const editItem = (idx) => {
     unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'invUnitId'], item.unit_id)),
     quantity: Number(item.quantity || 1),
     current_stock: item.current_stock ?? '0.0',
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected
   })
+
+  // Rule 22: Reset rejection flags
+  if (itemForm.isRejected) {
+    itemForm.isApproved = false
+    itemForm.isRejected = false
+  }
 }
 
 const resetItemForm = () => {
@@ -602,7 +628,9 @@ const resetItemForm = () => {
     unitId: null,
     invUnitId: null,
     unit_name: 'Pcs',
-    current_stock: '0.0'
+    current_stock: '0.0',
+    isApproved: false,
+    isRejected: false
   })
   editingItemIndex.value = null
 }
@@ -649,6 +677,8 @@ const normalizeItemRow = (item = {}) => ({
   unitId: normalizeId(firstValue(item, ['unitId', 'UnitId', 'invUnitId', 'InvUnitId', 'unit_id'], null)),
   invUnitId: normalizeId(firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId', 'unit_id'], null)),
   unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName'], 'Pcs'),
+  isApproved: !!(item.isApproved ?? item.IsApproved),
+  isRejected: !!(item.isRejected ?? item.IsRejected)
 })
 
 const loadIRToForm = (data = {}) => {
@@ -731,6 +761,19 @@ const validateBeforeSave = () => {
 const handleSave = async (status) => {
   if (!validateBeforeSave()) return
 
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes',
+    cancelButtonText: 'No',
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+  })
+
+  if (!result.isConfirmed) return
+
   saving.value = true
   try {
     const payload = {
@@ -757,9 +800,18 @@ const handleSave = async (status) => {
         referenceDetailId: item.referenceDetailId || item.srDetailId || null,
         batchId: normalizeId(item.batchId),
         rate: Number(item.rate || 0),
+        isApproved: !!item.isApproved,
+        isRejected: !!item.isRejected
       })),
     }
     await store.saveIR(payload)
+    Swal.fire({
+      title: 'Success',
+      text: isEdit.value ? 'Issue Requisition updated successfully' : 'Issue Requisition saved successfully',
+      icon: 'success',
+      timer: 2000,
+      showConfirmButton: false
+    })
     router.push('/issue-requisition-lists')
   } catch (err) {
     console.error('Save IR failed:', err)

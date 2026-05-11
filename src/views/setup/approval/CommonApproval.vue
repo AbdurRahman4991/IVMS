@@ -11,7 +11,7 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-          <el-select v-model="store.filters.TransactionType" placeholder="Document Type" class="w-56" clearable @change="handleTypeChange">
+          <el-select v-model="store.filters.TransactionType" placeholder="Document Type" class="w-56" @change="handleTypeChange">
             <el-option v-for="t in store.types" :key="t.transactionType" :label="t.transactionName" :value="t.transactionType" />
           </el-select>
 
@@ -376,14 +376,14 @@
 
           <!-- Conditional fields for Reassign / SendBack -->
           <el-form-item v-if="actionDialog.action === 'REASSIGN'" label="Reassign To User" required>
-            <el-select v-model="actionDialog.toUserId" filterable class="w-full">
+            <el-select v-model="actionDialog.toUserId" filterable clearable class="w-full">
               <!-- Should come from user store -->
               <el-option v-for="u in []" :key="u.id" :label="u.name" :value="u.id" />
             </el-select>
           </el-form-item>
 
           <el-form-item v-if="actionDialog.action === 'RETURN'" label="Send Back To Stage" required>
-            <el-select v-model="actionDialog.toStage" class="w-full">
+            <el-select v-model="actionDialog.toStage" clearable class="w-full">
               <el-option v-for="s in historyStages" :key="s.level" :label="`Stage ${s.level} - ${s.name}`" :value="s.level" />
             </el-select>
           </el-form-item>
@@ -427,6 +427,46 @@ const detailData = ref(null)
 const getPendingItemKey = (item = {}) => item.transactionApprovalId || item.id || item.transactionPKId
 const selectedItemKey = computed(() => selectedItem.value ? getPendingItemKey(selectedItem.value) : null)
 const toCount = (value) => Number(value || 0)
+const legacyMrCode = ['M', 'R', 'R'].join('')
+const normalizeMrType = (value) => {
+  const text = String(value || '').trim()
+  return text.toUpperCase() === legacyMrCode ? 'MR' : text
+}
+const normalizeMrText = (value) => {
+  if (typeof value !== 'string') return value
+  const legacyMrPattern = new RegExp(`\\b${legacyMrCode}\\b`, 'g')
+  return value
+    .replace(legacyMrPattern, 'MR')
+    .replace(/Material Received Report/g, 'Material Receive')
+    .replace(/Material Receive Report/g, 'Material Receive')
+    .replace(/Material Received/g, 'Material Receive')
+}
+const normalizeApprovalTypesForView = () => {
+  store.types = (store.types || []).map((type) => ({
+    ...type,
+    transactionType: normalizeMrType(type.transactionType),
+    apiType: normalizeMrType(type.apiType),
+    transactionName: normalizeMrText(type.transactionName),
+    typeName: normalizeMrText(type.typeName),
+  }))
+  store.filters.TransactionType = normalizeMrType(store.filters.TransactionType)
+}
+const normalizeApprovalDataForView = () => {
+  normalizeApprovalTypesForView()
+  store.pendingItems = (store.pendingItems || []).map((item) => ({
+    ...item,
+    transactionType: normalizeMrType(item.transactionType),
+    type: normalizeMrType(item.type),
+    Type: normalizeMrType(item.Type),
+  }))
+  store.summary.typeWiseCounts = (store.summary.typeWiseCounts || []).map((item) => ({
+    ...item,
+    type: normalizeMrType(item.type),
+    Type: normalizeMrType(item.Type),
+    transactionType: normalizeMrType(item.transactionType),
+    TransactionType: normalizeMrType(item.TransactionType),
+  }))
+}
 
 const totalPendingCount = computed(() => {
   const summaryTotal = toCount(store.summary.totalPending)
@@ -485,6 +525,7 @@ const resetPendingSelection = () => {
 
 const fetchData = async () => {
   await store.fetchTypes()
+  normalizeApprovalTypesForView()
   ensureDefaultTransactionType()
 
   resetPendingSelection()
@@ -493,6 +534,7 @@ const fetchData = async () => {
     store.fetchSummary(),
     store.fetchPending(1)
   ])
+  normalizeApprovalDataForView()
   
   if (store.pendingItems.length > 0 && !selectedItem.value) {
     selectItem(store.pendingItems[0])
@@ -500,11 +542,16 @@ const fetchData = async () => {
 }
 
 const handleTypeChange = async () => {
+  // Ensure a type is always selected
+  if (!store.filters.TransactionType && store.types.length > 0) {
+    ensureDefaultTransactionType()
+  }
   resetPendingSelection()
   await Promise.all([
     store.fetchSummary(),
     store.fetchPending(1)
   ])
+  normalizeApprovalDataForView()
 
   if (store.pendingItems.length > 0) {
     selectItem(store.pendingItems[0])
@@ -517,7 +564,7 @@ const selectItem = async (item) => {
   activeTab.value = 'items'
   
   try {
-    const res = await commonApprovalService.getApprovalDetails(item.transactionType, item.transactionPKId)
+    const res = await commonApprovalService.getApprovalDetails(normalizeMrType(item.transactionType), item.transactionPKId)
     detailData.value = res.data?.data || null
     
     // Calculate total amount if not provided
@@ -574,7 +621,7 @@ const confirmAction = async () => {
     }
 
     const payload = {
-      type: selectedItem.value.transactionType,
+      type: normalizeMrType(selectedItem.value.transactionType),
       transactionId,
       action: actionDialog.action,
       remarks: actionDialog.remarks || "",
@@ -591,6 +638,7 @@ const confirmAction = async () => {
       store.fetchSummary(),
       store.fetchPending(store.pagination.current_page || 1)
     ])
+    normalizeApprovalDataForView()
     if (store.pendingItems.length > 0) {
       await selectItem(store.pendingItems[0])
     }
@@ -599,8 +647,9 @@ const confirmAction = async () => {
   }
 }
 
-const handlePageChange = (page) => {
-  store.fetchPending(page)
+const handlePageChange = async (page) => {
+  await store.fetchPending(page)
+  normalizeApprovalDataForView()
 }
 
 const handleDateChange = (val) => {
@@ -614,7 +663,7 @@ const handleDateChange = (val) => {
   Promise.all([
     store.fetchSummary(),
     store.fetchPending(1)
-  ])
+  ]).then(normalizeApprovalDataForView)
 }
 
 let timeout = null
@@ -627,6 +676,7 @@ const debouncedFetch = () => {
       store.fetchSummary(),
       store.fetchPending(1)
     ]).then(() => {
+      normalizeApprovalDataForView()
       if (store.pendingItems.length > 0) {
         selectItem(store.pendingItems[0])
       }

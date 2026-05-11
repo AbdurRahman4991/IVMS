@@ -283,7 +283,11 @@
             <tr v-for="(item, idx) in form.items" :key="item.referenceDetailId || idx" 
                 @click="handleRowClick(item, idx)"
                 class="hover:bg-blue-50 cursor-pointer transition-colors"
-                :class="{ 'bg-blue-100/50': editingItemIndex === idx }">
+                :class="{ 
+                    'bg-blue-100/50': editingItemIndex === idx,
+                    'bg-red-50': item.isRejected,
+                    'bg-green-50/20': item.isApproved
+                }">
               <td class="td text-center">
                 <el-icon v-if="editingItemIndex === idx"><CaretRight /></el-icon>
                 <span v-else>{{ idx + 1 }}</span>
@@ -337,12 +341,14 @@
               <td class="td text-center p-0" @click.stop>
                 <el-tooltip content="Remove Item" placement="top">
                   <el-button
+                    v-if="!item.isApproved"
                     @click="removeItem(idx)"
                     size="small"
                     class="!w-6 !h-6 !p-0 !min-w-0 !bg-[var(--delete-btn-bg)] !border-none hover:opacity-90 !text-[var(--delete-btn-color)] !font-black !rounded shadow-sm transition-all"
                   >
                     X
                   </el-button>
+                  <el-icon v-else class="text-green-600 font-black"><Check /></el-icon>
                 </el-tooltip>
               </td>
             </tr>
@@ -363,6 +369,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import Swal from 'sweetalert2'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
@@ -376,6 +383,7 @@ import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
+import Swal from 'sweetalert2'
 import api from '@/plugins/axios'
 import PRSelectionModal from './PRSelectionModal.vue'
 import POSelectionModal from './POSelectionModal.vue'
@@ -475,7 +483,9 @@ const itemForm = reactive({
   currencyId: null,
   currencyRate: 1,
   baseQuantity: null,
-  baseUnitId: null
+  baseUnitId: null,
+  isApproved: false,
+  isRejected: false
 })
 
 const toNumber = (value, fallback = 0) => {
@@ -697,7 +707,12 @@ onMounted(async () => {
         form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
         form.mrrstatusId = firstValue(data, ['mrrstatusId', 'MrrstatusId', 'mrrStatusId', 'MrrStatusId'])
         form.status = resolveMrrStatusId()
-        form.items = (data.items || data.details || []).map(item => normalizeExistingDetail({ ...item, referenceTypeId: item.referenceTypeId || 3 }))
+        form.items = (data.items || data.details || []).map(item => normalizeExistingDetail({ 
+          ...item, 
+          referenceTypeId: item.referenceTypeId || 3,
+          isApproved: !!(item.isApproved ?? item.IsApproved),
+          isRejected: !!(item.isRejected ?? item.IsRejected)
+        }))
       }
     } catch (e) {
       ElMessage.error('Failed to load MRR')
@@ -816,7 +831,9 @@ const normalizeExistingDetail = (item = {}) => {
     currencyId: firstValue(item, ['currencyId', 'CurrencyId']),
     currencyRate: toNumber(firstValue(item, ['currencyRate', 'CurrencyRate']), 1),
     baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']),
-    baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId'])
+    baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId']),
+    isApproved: !!(item.isApproved ?? item.IsApproved),
+    isRejected: !!(item.isRejected ?? item.IsRejected)
   }
 }
 
@@ -886,7 +903,9 @@ const buildItemRow = () => {
     currencyId: itemForm.currencyId,
     currencyRate: itemForm.currencyRate,
     baseQuantity: itemForm.baseQuantity,
-    baseUnitId: itemForm.baseUnitId
+    baseUnitId: itemForm.baseUnitId,
+    isApproved: !!itemForm.isApproved,
+    isRejected: !!itemForm.isRejected
   }
 }
 
@@ -922,6 +941,13 @@ const removeItem = (idx) => {
 }
 
 const handleRowClick = (item, idx) => {
+  // Rule 21: Block editing approved items
+  if (item.isApproved) {
+    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    resetItemForm()
+    return
+  }
+
   selectedItemIndex.value = idx
   showItemEditBox.value = true
   const companyDepartmentId = resolveCompanyDepartmentId(item.hrmCompanyDepartmentId || item.department_id || item.departmentId)
@@ -984,8 +1010,16 @@ const handleRowClick = (item, idx) => {
     currencyId: item.currencyId || null,
     currencyRate: item.currencyRate || 1,
     baseQuantity: item.baseQuantity || null,
-    baseUnitId: item.baseUnitId || null
+    baseUnitId: item.baseUnitId || null,
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected
   })
+
+  // Rule 22: Reset rejection flags
+  if (itemForm.isRejected) {
+    itemForm.isApproved = false
+    itemForm.isRejected = false
+  }
 }
 
 const resetItemForm = () => {
@@ -998,7 +1032,8 @@ const resetItemForm = () => {
     brand_origin: '', brand: '', origin: '', specification: '', item_remarks: '', last_pur_price: 0, proposed_rate: 0,
     current_stock: 0, department_id: null, hrmCompanyDepartmentId: null, department_name: '', referenceTypeId: null, referenceId: null, referenceNo: '', referenceDetailId: null,
     invPurchaseRequisitionId: null, prcPurchaseOrderId: null, expiredDate: null, batchId: null, currencyId: null, currencyRate: 1,
-    baseQuantity: null, baseUnitId: null
+    baseQuantity: null, baseUnitId: null,
+    isApproved: false, isRejected: false
   })
 }
 
@@ -1087,7 +1122,9 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
     currencyId: firstValue(item, ['currencyId', 'CurrencyId']),
     currencyRate: toNumber(firstValue(item, ['currencyRate', 'CurrencyRate']), 1),
     baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']),
-    baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId'])
+    baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId']),
+    isApproved: false,
+    isRejected: false
   })
   return true
 }
@@ -1191,7 +1228,9 @@ const normalizeApprovedPOItem = (item = {}) => {
     batchId: firstValue(item, ['batchId', 'BatchId']),
     last_pur_price: rate,
     proposed_rate: rate,
-    current_stock: firstValue(item, ['currentStock', 'CurrentStock']) || 0
+    current_stock: firstValue(item, ['currentStock', 'CurrentStock']) || 0,
+    isApproved: false,
+    isRejected: false
   }
 }
 
@@ -1281,9 +1320,29 @@ const handleSave = async () => {
     return
   }
 
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes',
+    cancelButtonText: 'No',
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+  })
+
+  if (!result.isConfirmed) return
+
   try {
     await formRef.value.validate()
     await store.saveMRR(buildPayload(), isEdit.value ? route.params.id : null)
+    Swal.fire({
+      title: 'Success',
+      text: isEdit.value ? 'Material Received updated successfully' : 'Material Received saved successfully',
+      icon: 'success',
+      timer: 2000,
+      showConfirmButton: false
+    })
     router.push('/material-received-lists')
   } catch (err) {
     console.error('Validation or Save failed', err)
@@ -1325,7 +1384,9 @@ const toApiDetail = (item = {}) => {
     currencyId: numberOrZero(item.currencyId || getFormValue(['currencyId'])),
     currencyRate: numberOrZero(item.currencyRate || 1),
     baseQuantity: numberOrZero(item.baseQuantity || quantity),
-    baseUnitId: numberOrZero(item.baseUnitId || invUnitId)
+    baseUnitId: numberOrZero(item.baseUnitId || invUnitId),
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected
   }
 }
 

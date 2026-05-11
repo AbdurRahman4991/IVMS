@@ -148,7 +148,7 @@
       </div>
       
       <div class="max-h-[600px] overflow-auto custom-scrollbar">
-        <table class="min-w-full border-collapse">
+        <table class="min-w-full border-collapse text-[11px]">
           <thead>
             <tr class="bg-slate-900 sticky top-0 z-10">
               <th class="ph-th w-[120px]">Material Code</th>
@@ -160,28 +160,36 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(item, idx) in form.items" :key="idx" class="hover:bg-indigo-50/50 transition-all border-b border-gray-50 last:border-none group">
-              <td class="ph-td font-black text-indigo-700 font-mono tracking-tight">{{ item.code }}</td>
+            <tr v-for="(item, idx) in form.items" :key="idx" 
+                @click="editItem(idx)"
+                class="hover:bg-indigo-50/50 transition-all border-b border-gray-50 last:border-none group cursor-pointer"
+                :class="{
+                  'bg-red-50': item.isRejected,
+                  'bg-green-50/20': item.isApproved
+                }">
+              <td class="ph-td font-black text-indigo-700 font-mono tracking-tight">{{ item.code || item.itemCode }}</td>
               <td class="ph-td">
                 <div class="flex flex-col">
-                   <span class="font-black text-slate-800 uppercase tracking-tighter leading-tight">{{ item.name || item.item_name }}</span>
+                   <span class="font-black text-slate-800 uppercase tracking-tighter leading-tight">{{ item.name || item.item_name || item.itemName }}</span>
                    <span v-if="item.specification" class="text-[9px] text-gray-400 font-bold uppercase mt-0.5 italic">{{ item.specification }}</span>
                 </div>
               </td>
-              <td class="ph-td text-center text-gray-500 font-bold uppercase">{{ item.unitName || 'Pcs' }}</td>
+              <td class="ph-td text-center text-gray-500 font-bold uppercase">{{ item.unitName || item.unit_name || 'Pcs' }}</td>
               <td class="ph-td text-right font-black text-indigo-600">{{ Number(item.quantity).toFixed(2) }}</td>
               <td class="ph-td font-bold text-slate-400 uppercase tracking-widest text-[9px] italic">
-                {{ item.reason || '---' }}
+                {{ item.reason || item.remarks || '---' }}
               </td>
               <td class="ph-td text-center p-0">
                 <el-button
-                  @click="removeItem(idx)"
+                  v-if="!item.isApproved"
+                  @click.stop="removeItem(idx)"
                   circle
                   size="small"
                   class="!bg-rose-50 !text-rose-400 !border-rose-100 hover:!bg-rose-100 hover:!text-rose-600 transition-all shadow-sm opacity-0 group-hover:opacity-100"
                 >
                   <el-icon><Delete /></el-icon>
                 </el-button>
+                <el-icon v-else class="text-green-600 font-black"><Check /></el-icon>
               </td>
             </tr>
             <tr v-if="form.items.length === 0">
@@ -205,6 +213,7 @@ import dayjs from 'dayjs'
 import api from '@/plugins/axios'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
+import Swal from 'sweetalert2'
 
 const router = useRouter()
 const route = useRoute()
@@ -235,7 +244,9 @@ const itemForm = reactive({
   code: '',
   warehouseId: null,
   quantity: 1,
-  reason: ''
+  reason: '',
+  isApproved: false,
+  isRejected: false
 })
 
 onMounted(async () => {
@@ -248,7 +259,11 @@ onMounted(async () => {
         Object.assign(form, data)
         form.return_no = data.refNo || data.return_no
         form.date = data.returnDate || data.date
-        form.items = data.details || data.items || []
+        form.items = (data.details || data.items || []).map(item => ({
+          ...item,
+          isApproved: !!(item.isApproved ?? item.IsApproved),
+          isRejected: !!(item.isRejected ?? item.IsRejected)
+        }))
       }
     } catch (e) {
       showApiError(e, 'Failed to load Return record')
@@ -278,6 +293,8 @@ const fetchLookups = async () => {
     }
 }
 
+const editingItemIndex = ref(null)
+
 const onItemChange = (val) => {
     const item = items.value.find(i => i.id === val)
     if (item) {
@@ -288,15 +305,47 @@ const onItemChange = (val) => {
 
 const addItem = () => {
   if (!itemForm.itemId) return
-  form.items.push({ ...itemForm })
+  
+  const row = { ...itemForm }
+  if (editingItemIndex.value !== null) {
+    form.items.splice(editingItemIndex.value, 1, row)
+  } else {
+    form.items.push(row)
+  }
   resetItemForm()
 }
 
 const removeItem = (idx) => form.items.splice(idx, 1)
 
-const resetItemForm = () => {
+const editItem = (idx) => {
+  const item = form.items[idx]
+  if (!item) return
+
+  // Rule 21: Block editing approved items
+  if (item.isApproved) {
+    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    return
+  }
+
+  editingItemIndex.value = idx
   Object.assign(itemForm, {
-    itemId: null, name: '', code: '', warehouseId: null, quantity: 1, reason: ''
+    ...item,
+    itemId: item.itemId || item.invItemId,
+    isApproved: !!item.isApproved,
+    isRejected: !!item.isRejected,
+  })
+
+  // Rule 22: Reset rejection flags when editing rejected item
+  if (itemForm.isRejected) {
+    itemForm.isApproved = false
+    itemForm.isRejected = false
+  }
+}
+
+const resetItemForm = () => {
+  editingItemIndex.value = null
+  Object.assign(itemForm, {
+    itemId: null, name: '', code: '', warehouseId: null, quantity: 1, reason: '', isApproved: false, isRejected: false
   })
 }
 
@@ -305,6 +354,19 @@ const handleSave = async () => {
     ElMessage.warning('Please add at least one item to the return registry')
     return
   }
+
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes',
+    cancelButtonText: 'No',
+    confirmButtonColor: '#3085d6',
+    cancelButtonColor: '#d33',
+  })
+
+  if (!result.isConfirmed) return
 
   try {
     const payload = {
@@ -316,7 +378,9 @@ const handleSave = async () => {
             invItemId: i.itemId || i.id,
             wareHouseId: i.warehouseId || 1,
             returnedQuantity: i.quantity,
-            reason: i.reason
+            reason: i.reason,
+            isApproved: !!i.isApproved,
+            isRejected: !!i.isRejected
         }))
     }
 
@@ -330,8 +394,19 @@ const handleSave = async () => {
 </script>
 
 <style scoped>
-.ph-th { @apply !py-4 !px-4 !text-[10px] !font-black !text-gray-400 !uppercase !tracking-[0.2em] !bg-slate-900; }
-.ph-td { @apply !py-4 !px-4 !text-[11px]; }
+.ph-th { 
+    padding: 1rem; 
+    font-size: 10px; 
+    font-weight: 900; 
+    color: #9ca3af; 
+    text-transform: uppercase; 
+    letter-spacing: 0.2em; 
+    background-color: #0f172a; 
+}
+.ph-td { 
+    padding: 1rem; 
+    font-size: 11px; 
+}
 
 .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
 .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -339,10 +414,19 @@ const handleSave = async () => {
 .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
 
 .premium-textarea :deep(.el-textarea__inner) {
-    @apply !rounded-xl !bg-slate-50 !border-slate-200 shadow-none !text-[12px];
+    border-radius: 0.75rem;
+    background-color: #f8fafc;
+    border-color: #e2e8f0;
+    box-shadow: none;
+    font-size: 12px;
 }
 
 .dense-item-form :deep(.el-form-item__label) {
-    @apply !text-[10px] !font-black !text-slate-400 !uppercase !tracking-tighter !mb-1;
+    font-size: 10px;
+    font-weight: 900;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: -0.05em;
+    margin-bottom: 0.25rem;
 }
 </style>

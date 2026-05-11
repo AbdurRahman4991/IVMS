@@ -28,9 +28,6 @@ export const commonCancelService = {
     return api.post('common-cancel/cancel-document', payload);
   },
 
-  cancelItems(payload) {
-    return api.post('common-cancel/cancel-items', payload);
-  },
 
   getCancelHistory(module, id) {
     return api.get(`common-cancel/history/${module}/${id}`);
