@@ -419,7 +419,6 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useCommonApprovalStore } from '@/stores/commonApprovalStore'
-import { useAuthStore } from '@/stores/user/auth'
 import { 
   Stamp, Refresh, Search, Bell, Document, ArrowDown, Calendar, 
   Check, Close, Back, User, Delete, Link, ChatDotRound, InfoFilled,
@@ -430,7 +429,6 @@ import ApprovalTimeline from '@/components/approval/ApprovalTimeline.vue'
 import toastr from 'toastr'
 
 const store = useCommonApprovalStore()
-const auth = useAuthStore()
 const dateRange = ref([])
 const activeTab = ref('items')
 const selectedItem = ref(null)
@@ -649,37 +647,27 @@ const firstValue = (source = {}, keys = []) => {
   return null
 }
 
-const getCurrentUserId = () => {
-  const storedUser = JSON.parse(localStorage.getItem('user') || '{}') || {}
-  return firstValue(auth.user || {}, ['id', 'Id', 'userId', 'UserId', 'user_id', 'employeeId', 'EmployeeId'])
-    || firstValue(storedUser, ['id', 'Id', 'userId', 'UserId', 'user_id', 'employeeId', 'EmployeeId'])
-}
-
-const getItemId = (item = {}) => firstValue(item, [
-  'id', 'Id', 'detailId', 'DetailId', 'itemId', 'ItemId',
-  'transactionDetailId', 'TransactionDetailId', 'documentApprovalDetailId', 'DocumentApprovalDetailId'
+const getDocumentDetailId = (item = {}) => firstValue(item, [
+  'documentDetailId', 'DocumentDetailId',
+  'transactionDetailId', 'TransactionDetailId',
+  'detailId', 'DetailId',
+  'id', 'Id'
 ])
 
 const buildApprovalDetailItems = () => {
-  const currentUserId = getCurrentUserId()
-  const currentDateTime = new Date().toISOString()
-
   return (detailData.value?.items || [])
     .filter(item => item.isApproveChecked || item.isRejectChecked)
     .map(item => {
       const isApproved = item.isApproveChecked === true
       const isRejected = item.isRejectChecked === true
+      const documentDetailId = getDocumentDetailId(item)
 
       return {
-        id: getItemId(item),
+        id: documentDetailId,
+        documentDetailId,
         isApproved,
         isRejected,
-        approvedBy: isApproved ? currentUserId : null,
-        approveDate: isApproved ? currentDateTime : null,
-        rejectedBy: isRejected ? currentUserId : null,
-        rejectDate: isRejected ? currentDateTime : null,
-        rejectRemarks: isRejected ? (actionDialog.remarks || '') : null,
-        remarks: isRejected ? (actionDialog.remarks || '') : ''
+        remarks: actionDialog.remarks || ''
       }
     })
 }
@@ -707,14 +695,25 @@ const confirmAction = async () => {
         return toastr.warning("Please check at least one item for approve or reject.")
       }
 
+      if (selectedDetailItems.some(item => !item.documentDetailId)) {
+        return toastr.warning("Selected item detail reference not found. Please refresh and try again.")
+      }
+
+      const itemKeys = selectedDetailItems.map(item => String(item.documentDetailId))
+      if (new Set(itemKeys).size !== itemKeys.length) {
+        return toastr.warning("Duplicate item selection found. Please refresh and try again.")
+      }
+
       if (selectedDetailItems.some(item => item.isRejected) && !actionDialog.remarks.trim()) {
         return toastr.warning("Remarks are required for rejected item.")
       }
     }
 
     const payload = {
+      transactionType: normalizeMrType(selectedItem.value.transactionType),
       type: normalizeMrType(selectedItem.value.transactionType),
       transactionId,
+      documentId: selectedItem.value.transactionPKId || transactionId,
       action: actionDialog.action,
       remarks: actionDialog.remarks || "",
       toUserId: actionDialog.action === 'REASSIGN' ? actionDialog.toUserId : null,
