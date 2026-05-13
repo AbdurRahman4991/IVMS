@@ -3,6 +3,10 @@
 @tailwind components;
 @tailwind utilities;
 
+.swal2-container {
+  z-index: 9999 !important;
+}
+
 .mob {
   @apply pt-6 lg:pt-6 container mx-auto px-4 pb-10 md:pb-4;
 }
@@ -180,4 +184,3 @@ table td,
     justify-content: center;
   }
 }
-

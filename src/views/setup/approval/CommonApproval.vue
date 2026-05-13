@@ -233,6 +233,16 @@
                     header-cell-class-name="!bg-gray-50 !text-[#64748B] !font-bold !text-[11px] uppercase tracking-wider"
                   >
                     <el-table-column type="index" label="#" width="60" align="center" />
+                    <el-table-column label="Approve" width="100" align="center">
+                      <template #default="{ row }">
+                        <el-checkbox v-model="row.isApproveChecked" @change="handleItemApproveChange(row)" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column label="Reject" width="100" align="center">
+                      <template #default="{ row }">
+                        <el-checkbox v-model="row.isRejectChecked" @change="handleItemRejectChange(row)" />
+                      </template>
+                    </el-table-column>
                     <el-table-column prop="itemCode" label="Item Code" width="150">
                       <template #default="{ row }">
                         <span class="font-bold text-[#1E293B]">{{ row.itemCode }}</span>
@@ -409,6 +419,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useCommonApprovalStore } from '@/stores/commonApprovalStore'
+import { useAuthStore } from '@/stores/user/auth'
 import { 
   Stamp, Refresh, Search, Bell, Document, ArrowDown, Calendar, 
   Check, Close, Back, User, Delete, Link, ChatDotRound, InfoFilled,
@@ -419,6 +430,7 @@ import ApprovalTimeline from '@/components/approval/ApprovalTimeline.vue'
 import toastr from 'toastr'
 
 const store = useCommonApprovalStore()
+const auth = useAuthStore()
 const dateRange = ref([])
 const activeTab = ref('items')
 const selectedItem = ref(null)
@@ -567,6 +579,14 @@ const selectItem = async (item) => {
     const res = await commonApprovalService.getApprovalDetails(normalizeMrType(item.transactionType), item.transactionPKId)
     detailData.value = res.data?.data || null
     
+    if (detailData.value && detailData.value.items) {
+      detailData.value.items = detailData.value.items.map(i => ({
+        ...i,
+        isApproveChecked: i.isApproved === true,
+        isRejectChecked: i.isRejected === true
+      }))
+    }
+
     // Calculate total amount if not provided
     if (detailData.value && !detailData.value.totalAmount) {
       detailData.value.totalAmount = calculateTotal(detailData.value.items)
@@ -610,6 +630,60 @@ const showActionModal = (action) => {
   }
 }
 
+const handleItemApproveChange = (row) => {
+  if (row.isApproveChecked) {
+    row.isRejectChecked = false
+  }
+}
+
+const handleItemRejectChange = (row) => {
+  if (row.isRejectChecked) {
+    row.isApproveChecked = false
+  }
+}
+
+const firstValue = (source = {}, keys = []) => {
+  for (const key of keys) {
+    if (source[key] !== undefined && source[key] !== null && source[key] !== '') return source[key]
+  }
+  return null
+}
+
+const getCurrentUserId = () => {
+  const storedUser = JSON.parse(localStorage.getItem('user') || '{}') || {}
+  return firstValue(auth.user || {}, ['id', 'Id', 'userId', 'UserId', 'user_id', 'employeeId', 'EmployeeId'])
+    || firstValue(storedUser, ['id', 'Id', 'userId', 'UserId', 'user_id', 'employeeId', 'EmployeeId'])
+}
+
+const getItemId = (item = {}) => firstValue(item, [
+  'id', 'Id', 'detailId', 'DetailId', 'itemId', 'ItemId',
+  'transactionDetailId', 'TransactionDetailId', 'documentApprovalDetailId', 'DocumentApprovalDetailId'
+])
+
+const buildApprovalDetailItems = () => {
+  const currentUserId = getCurrentUserId()
+  const currentDateTime = new Date().toISOString()
+
+  return (detailData.value?.items || [])
+    .filter(item => item.isApproveChecked || item.isRejectChecked)
+    .map(item => {
+      const isApproved = item.isApproveChecked === true
+      const isRejected = item.isRejectChecked === true
+
+      return {
+        id: getItemId(item),
+        isApproved,
+        isRejected,
+        approvedBy: isApproved ? currentUserId : null,
+        approveDate: isApproved ? currentDateTime : null,
+        rejectedBy: isRejected ? currentUserId : null,
+        rejectDate: isRejected ? currentDateTime : null,
+        rejectRemarks: isRejected ? (actionDialog.remarks || '') : null,
+        remarks: isRejected ? (actionDialog.remarks || '') : ''
+      }
+    })
+}
+
 const confirmAction = async () => {
   if (actionDialog.action === 'RETURN' && !actionDialog.toStage) return toastr.warning("Please select return stage")
   if (actionDialog.action === 'REASSIGN' && !actionDialog.toUserId) return toastr.warning("Please select reassigned user")
@@ -620,6 +694,24 @@ const confirmAction = async () => {
       return toastr.warning("Document reference not found. Please refresh the pending list.")
     }
 
+    const isItemDecisionAction = ['APPROVE', 'REJECT'].includes(actionDialog.action)
+    const selectedDetailItems = buildApprovalDetailItems()
+
+    if (isItemDecisionAction) {
+      const hasInvalidItem = (detailData.value?.items || []).some(i => i.isApproveChecked && i.isRejectChecked)
+      if (hasInvalidItem) {
+        return toastr.warning("Same item cannot be approved and rejected together.")
+      }
+
+      if (!selectedDetailItems.length) {
+        return toastr.warning("Please check at least one item for approve or reject.")
+      }
+
+      if (selectedDetailItems.some(item => item.isRejected) && !actionDialog.remarks.trim()) {
+        return toastr.warning("Remarks are required for rejected item.")
+      }
+    }
+
     const payload = {
       type: normalizeMrType(selectedItem.value.transactionType),
       transactionId,
@@ -627,7 +719,8 @@ const confirmAction = async () => {
       remarks: actionDialog.remarks || "",
       toUserId: actionDialog.action === 'REASSIGN' ? actionDialog.toUserId : null,
       toStage: actionDialog.action === 'RETURN' ? actionDialog.toStage : null,
-      attachmentPath: null
+      attachmentPath: null,
+      items: selectedDetailItems
     }
     
     await store.submitAction(payload)
