@@ -11,6 +11,29 @@ const defaultFilters = () => ({
 })
 
 const unwrapData = (res) => res?.data?.data ?? res?.data ?? res
+const firstValue = (source = {}, keys = [], fallback = null) => {
+  for (const key of keys) {
+    if (source[key] !== undefined && source[key] !== null && source[key] !== '') return source[key]
+  }
+  return fallback
+}
+const normalizeApprovalProcess = (item = {}) => {
+  const status = firstValue(item, ['status', 'Status'], 'Draft')
+  const isRunning = firstValue(item, ['isRunning', 'IsRunning'], String(status).toLowerCase() === 'running')
+  const canEdit = firstValue(item, ['canEdit', 'CanEdit'], String(status).toLowerCase() === 'draft' && isRunning !== true)
+  const canDelete = firstValue(item, ['canDelete', 'CanDelete'], canEdit === true)
+
+  return {
+    ...item,
+    id: item.id ?? item.Id,
+    processName: item.processName ?? item.ProcessName ?? '',
+    shortName: item.shortName ?? item.ShortName ?? '',
+    status,
+    isRunning,
+    canEdit,
+    canDelete
+  }
+}
 
 export const useApprovalProcessStore = defineStore('approvalProcessStore', {
   state: () => ({
@@ -35,7 +58,7 @@ export const useApprovalProcessStore = defineStore('approvalProcessStore', {
       try {
         const res = await approvalProcessService.getApprovalProcesses(this.filters)
         const data = unwrapData(res)
-        this.items = data.items || []
+        this.items = (data.items || data.Items || []).map(normalizeApprovalProcess)
         this.pagination = {
           current_page: data.pageNumber || 1,
           last_page: data.totalPages || 1,

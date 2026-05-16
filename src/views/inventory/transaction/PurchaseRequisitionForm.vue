@@ -274,7 +274,7 @@
           <tr v-for="(item, idx) in form.items" :key="idx" 
             class="bg-white cursor-pointer hover:bg-blue-50/30" 
             :class="{
-              'bg-red-50': item.isRejected,
+              'rejected-detail-row': item.isRejected,
               'bg-green-50/20': item.isApproved
             }"
             @click="editItem(idx)">
@@ -315,11 +315,13 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
-import { ArrowLeft } from '@element-plus/icons-vue'
+import { ArrowLeft, Check, Plus } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 import Swal from 'sweetalert2'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
 import { showApiError } from '@/utils/errorHandler'
+import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useProjectSegmentStore } from '@/stores/inventory/setup/projectSegmentStore'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
@@ -328,6 +330,7 @@ import { useRackStore } from '@/stores/inventory/setup/rackStore'
 import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
 import { issueReturnRules } from '@/validation/Rules'
 
+dayjs.extend(customParseFormat)
 
 const router = useRouter()
 const route = useRoute()
@@ -351,33 +354,32 @@ const rules = {
 }
 const itemRules = {
   item_id: [{
-    validator: (_rule, _value, callback) => {
-      if (!normalizeId(getItemPayloadValues(itemForm).invItemId)) callback(new Error('Item Name is required'))
+    validator: (_rule, value, callback) => {
+      if (!normalizeId(value)) callback(new Error('Item Name is required'))
       else callback()
     },
-    trigger: 'change',
+    trigger: ['change', 'blur'],
   }],
   warehouse_id: [{
-    validator: (_rule, _value, callback) => {
-      if (!normalizeId(getItemPayloadValues(itemForm).wareHouseId)) callback(new Error('Ware House is required'))
+    validator: (_rule, value, callback) => {
+      if (!normalizeId(value)) callback(new Error('Ware House is required'))
       else callback()
     },
-    trigger: 'change',
+    trigger: ['change', 'blur'],
   }],
   priority: [{
-    validator: (_rule, _value, callback) => {
-      if (!isPriorityValid(getItemPayloadValues(itemForm).priorityLevel)) callback(new Error('Priority is required'))
+    validator: (_rule, value, callback) => {
+      if (!isPriorityValid(value)) callback(new Error('Priority is required'))
       else callback()
     },
-    trigger: 'change',
+    trigger: ['change', 'blur'],
   }],
   required_date: [{
-    validator: (_rule, _value, callback) => {
-      const requiredDate = getItemPayloadValues(itemForm).requiredDate
-      if (!requiredDate || !dayjs(requiredDate).isValid()) callback(new Error('Required Date is required'))
+    validator: (_rule, value, callback) => {
+      if (!value || !dayjs(value).isValid()) callback(new Error('Required Date is required'))
       else callback()
     },
-    trigger: 'change',
+    trigger: ['change', 'blur'],
   }],
   quantity: [
     { required: true, message: 'Req Quantity is required', trigger: 'change' },
@@ -397,6 +399,45 @@ const firstValue = (row = {}, keys = [], fallback = '') => {
     if (value !== null && value !== undefined && value !== '') return value
   }
   return fallback
+}
+
+const dateFormats = [
+  'YYYY-MM-DDTHH:mm:ss',
+  'YYYY-MM-DDTHH:mm:ss.SSS',
+  'YYYY-MM-DD',
+  'DD/MM/YYYY',
+  'D/M/YYYY',
+  'DD-MM-YYYY',
+  'D-M-YYYY',
+  'DD-MMMM-YYYY',
+]
+
+const parseDateValue = (date) => {
+  if (!date) return null
+  if (date instanceof Date) return dayjs(date).isValid() ? dayjs(date) : null
+
+  const text = String(date).trim()
+  if (!text) return null
+
+  const parsed = dayjs(text)
+  if (parsed.isValid()) return parsed
+
+  for (const format of dateFormats) {
+    const strictParsed = dayjs(text, format, true)
+    if (strictParsed.isValid()) return strictParsed
+  }
+
+  return null
+}
+
+const normalizeDate = (date) => {
+  const parsed = parseDateValue(date)
+  return parsed ? parsed.format('YYYY-MM-DDTHH:mm:ss') : null
+}
+
+const normalizeDateOnly = (date, fallback = '') => {
+  const parsed = parseDateValue(date)
+  return parsed ? parsed.format('YYYY-MM-DD') : fallback
 }
 
 const normalizeId = (value) => value === null || value === undefined || value === '' ? null : Number(value)
@@ -509,30 +550,33 @@ const form = reactive({
 })
 
 const itemForm = reactive({
-  item_id: null,
-  item_name: '',
-  code: '',
-  category_name: '',
-  group_name: '',
-  warehouse_id: null,
-  warehouse_name: '',
-  rack_id: null,
-  rack_name: '',
-  quantity: 1,
-  brand_origin: '',
-  specification: '',
-  item_remarks: '',
-  last_purchase_price: '0.00',
-  proposed_rate: 0,
-  unit_id: null,
-  unit_name: 'Pcs',
-  current_stock: '0.0000',
-  priority: null,
-  reference_type: 'Purchase Requisition',
-  required_date: dayjs().format('YYYY-MM-DD'),
-  has_date: true,
-  isApproved: false,
-  isRejected: false
+    item_id: null,
+    invItemId: null,
+    item_name: '',
+    code: '',
+    warehouse_id: null,
+    wareHouseId: null,
+    warehouse_name: '',
+    quantity: 1,
+    unit_id: null,
+    invUnitId: null,
+    unit_name: '',
+    specification: '',
+    brand_origin: '',
+    item_remarks: '',
+    priority: 1,
+    priorityLevel: '1',
+    required_date: dayjs().format('YYYY-MM-DD'),
+    requiredDate: null,
+    RequiredDate: null,
+    current_stock: '0.0000',
+    last_purchase_price: '0.00',
+    id: 0,
+    isRejected: false,
+    isApproved: false,
+    proposed_rate: 0,
+    reference_type: 'Purchase Requisition',
+    has_date: true
 })
 
 const itemErrors = reactive({
@@ -739,17 +783,23 @@ const onRackChange = async () => {
 
 const normalizeCompareValue = (value) => String(value ?? '').trim().toLowerCase()
 
-const isSameItemLine = (left = {}, right = {}) => (
-  normalizeId(firstValue(left, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID'])) === normalizeId(firstValue(right, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
-  && normalizeId(firstValue(left, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId'])) === normalizeId(firstValue(right, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']))
-  && normalizeId(firstValue(left, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])) === normalizeId(firstValue(right, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
-  && normalizeCompareValue(firstValue(left, ['category_name', 'categoryName', 'CategoryName'])) === normalizeCompareValue(firstValue(right, ['category_name', 'categoryName', 'CategoryName']))
-  && normalizeCompareValue(firstValue(left, ['group_name', 'groupName', 'GroupName'])) === normalizeCompareValue(firstValue(right, ['group_name', 'groupName', 'GroupName']))
-)
+const isSameItemLine = (left = {}, right = {}) => {
+  const leftItem = normalizeId(firstValue(left, ['item_id', 'itemId', 'invItemId', 'inv_item_id']))
+  const rightItem = normalizeId(firstValue(right, ['item_id', 'itemId', 'invItemId', 'inv_item_id']))
+  const leftWh = normalizeId(firstValue(left, ['warehouse_id', 'wareHouseId', 'warehouseId']))
+  const rightWh = normalizeId(firstValue(right, ['warehouse_id', 'wareHouseId', 'warehouseId']))
+  
+  return leftItem === rightItem && leftWh === rightWh
+}
 
 const mergeItemLine = (target, source) => {
+  const requiredDate = normalizeDate(firstValue(source, ['requiredDate', 'RequiredDate', 'required_date']))
   target.quantity = Number(target.quantity || 0) + Number(source.quantity || 0)
   target.priority = normalizePriority(source.priority)
+  target.priorityLevel = source.priorityLevel
+  target.required_date = normalizeDateOnly(requiredDate || firstValue(target, ['requiredDate', 'RequiredDate', 'required_date']), target.required_date || '')
+  target.requiredDate = normalizeDate(requiredDate || firstValue(target, ['requiredDate', 'RequiredDate', 'required_date']))
+  target.RequiredDate = target.requiredDate
   target.brand_origin = source.brand_origin
   target.specification = source.specification
   target.item_remarks = source.item_remarks
@@ -768,6 +818,10 @@ const mergeDuplicateItemLines = (rows = []) => rows.reduce((mergedRows, row) => 
 }, [])
 
 const addItem = async () => {
+  if (hasRejectedDetailItems() && editingItemIndex.value === null) {
+    ElMessage.warning('Rejected detail থাকলে নতুন item add করা যাবে না; rejected item edit করুন.')
+    return
+  }
   itemErrors.item_id = ''
   itemErrors.warehouse_id = ''
   itemErrors.quantity = ''
@@ -820,6 +874,7 @@ const addItem = async () => {
     rack_name: rack?.name || itemForm.rack_name || '',
     required_date: dayjs(requiredDateValue).format('YYYY-MM-DD'),
     requiredDate: normalizeDate(requiredDateValue),
+    RequiredDate: normalizeDate(requiredDateValue),
     has_date: true,
     isApproved: itemForm.isApproved,
     isRejected: itemForm.isRejected
@@ -845,11 +900,58 @@ const addItem = async () => {
   resetItemForm()
 }
 
-const removeItem = (idx) => form.items.splice(idx, 1)
+const removeItem = (idx) => {
+  const item = form.items[idx]
+  if (item?.isApproved || !canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে অন্য item delete করা যাবে না.')
+    return
+  }
+  form.items.splice(idx, 1)
+}
+
+const hasRejectedDetailItems = () => isEdit.value && form.items.some(item => item.isRejected)
+
+const canEditRejectedDetailOnly = (item = {}) => {
+  if (!hasRejectedDetailItems()) return true
+  return !!item.isRejected && !isDetailUsedInNextStep(item)
+}
+
+const isDetailUsedInNextStep = (item = {}) => Number(firstValue(item, [
+  'alreadyPOQty', 'alreadyPoQty', 'usedPOQty', 'usedPoQty',
+  'alreadyMRRQty', 'alreadyMrrQty', 'usedMRRQty', 'usedMrrQty',
+  'alreadyQCQty', 'alreadyQcQty', 'usedQCQty', 'usedQcQty',
+  'alreadyIssuedQty', 'usedIssueQty', 'alreadyReturnQty', 'usedReturnQty'
+], 0)) > 0
+
+const resetEditedRejectedApprovalFields = (payload = {}, item = {}) => {
+  const resetFields = buildApprovalResetFields(item)
+  if (!item.isRejected && !resetFields.approvalResetRequired) {
+    return {
+      ...payload,
+      ...resetFields,
+    }
+  }
+  return {
+    ...payload,
+    ...resetFields,
+    isApproved: false,
+    isRejected: false,
+    approvedBy: null,
+    approveDate: null,
+    approvedDate: null,
+    rejectedBy: null,
+    rejectDate: null,
+  }
+}
 
 const editItem = (idx) => {
   const item = form.items[idx]
   if (!item) return
+  if (!canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
+    resetItemForm()
+    return
+  }
   const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']))
   const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
   editingItemIndex.value = idx
@@ -860,7 +962,7 @@ const editItem = (idx) => {
     rack_id: rackId,
     rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName'], item.rack_name || ''),
     priority: normalizePriority(firstValue(item, ['priorityLevel', 'PriorityLevel', 'priority', 'Priority'])),
-    required_date: firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'], dayjs().format('YYYY-MM-DD')),
+    required_date: normalizeDateOnly(firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']), dayjs().format('YYYY-MM-DD')),
     has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
     isApproved: !!item.isApproved,
     isRejected: !!item.isRejected,
@@ -875,6 +977,7 @@ const editItem = (idx) => {
 
   // Rule 22: Reset rejection flags when editing rejected item
   if (itemForm.isRejected) {
+    markRejectedItemEdited(itemForm)
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
@@ -905,7 +1008,9 @@ const resetItemForm = () => {
     required_date: dayjs().format('YYYY-MM-DD'),
     has_date: true,
     isApproved: false,
-    isRejected: false
+    isRejected: false,
+    wasRejected: false,
+    approvalResetRequired: false
   })
   itemErrors.item_id = ''
   itemErrors.warehouse_id = ''
@@ -936,7 +1041,6 @@ const getError = (field) => {
   return ''
 }
 
-const normalizeDate = (date) => date && dayjs(date).isValid() ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : null
 const normalizeStatusValue = (status) => {
   if ([0, '0', 'Open', 'open'].includes(status)) return 0
   if ([1, '1', 'Partial', 'partial'].includes(status)) return 1
@@ -970,7 +1074,7 @@ const buildDetailPayload = (item) => {
   const proposedRate = Number(item.proposed_rate || 0) || null
   const priorityLevel = normalizePriority(payloadValues.priorityLevel)
 
-  return {
+  return resetEditedRejectedApprovalFields({
     id: item.id || 0,
     invItemId: invItemId,
     wareHouseId: warehouseId,
@@ -984,11 +1088,12 @@ const buildDetailPayload = (item) => {
     referenceID: null,
     referenceDetailID: null,
     requiredDate: requiredDate,
+    RequiredDate: requiredDate,
     brandOrigin: item.brand_origin || null,
     priorityLevel: priorityLevel !== null ? String(priorityLevel) : null,
     isApproved: !!item.isApproved,
     isRejected: !!item.isRejected,
-  }
+  }, item)
 }
 
 const buildPayload = () => {
@@ -1096,7 +1201,9 @@ const loadPRToForm = (data = {}) => {
       current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
       priority: normalizePriority(firstValue(item, ['priorityLevel', 'PriorityLevel', 'priority', 'Priority'])),
       reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Purchase Requisition'),
-      required_date: normalizeDate(firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'])),
+      required_date: normalizeDateOnly(firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'])),
+      requiredDate: normalizeDate(firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'])),
+      RequiredDate: normalizeDate(firstValue(item, ['required_date', 'requiredDate', 'RequiredDate'])),
       has_date: !!firstValue(item, ['required_date', 'requiredDate', 'RequiredDate']),
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName', 'locationName', 'LocationName']),
       rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
@@ -1161,6 +1268,7 @@ const handleSave = async () => {
   saving.value = true
   try {
     await store.savePR(buildPayload())
+    if (isEdit.value) await resetEditedRejectedItems('PR', route.params.id || form.id, form.items)
     Swal.fire({
       title: 'Success',
       text: isEdit.value ? 'Purchase Requisition updated successfully' : 'Purchase Requisition saved successfully',
@@ -1289,6 +1397,14 @@ const handleSave = async () => {
   word-break: break-word;
   overflow-wrap: anywhere;
   vertical-align: top;
+}
+
+.rejected-detail-row > .td {
+  background-color: #fef2f2 !important;
+}
+
+.rejected-detail-row:hover > .td {
+  background-color: #fee2e2 !important;
 }
 
 @media (max-width: 768px) {

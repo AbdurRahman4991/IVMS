@@ -24,6 +24,32 @@ const extractPagination = (response) => {
     };
 };
 
+const firstValue = (source = {}, keys = [], fallback = null) => {
+    for (const key of keys) {
+        if (source[key] !== undefined && source[key] !== null && source[key] !== "") return source[key];
+    }
+    return fallback;
+};
+
+const normalizeUnifiedSetup = (data = {}, approvalProcessId = null) => {
+    const status = firstValue(data, ["status", "Status"], "Draft");
+    const isRunning = firstValue(data, ["isRunning", "IsRunning"], String(status).toLowerCase() === "running");
+    const canEdit = firstValue(data, ["canEdit", "CanEdit"], String(status).toLowerCase() === "draft" && isRunning !== true);
+    const canDelete = firstValue(data, ["canDelete", "CanDelete"], canEdit === true);
+
+    return {
+        approvalProcessId: data.approvalProcessId || data.ApprovalProcessId || data.transactionTypeId || data.TransactionTypeId || approvalProcessId,
+        approvalProcessName: data.approvalProcessName || data.ApprovalProcessName || "",
+        companyId: data.companyId || data.CompanyId || null,
+        isApprovalOn: data.isApprovalOn || data.IsApprovalOn || false,
+        status,
+        isRunning,
+        canEdit,
+        canDelete,
+        steps: data.steps || data.Steps || []
+    };
+};
+
 export const useApprovalSetupStore = defineStore("approvalSetup", {
     state: () => ({
         stages: [],
@@ -37,6 +63,10 @@ export const useApprovalSetupStore = defineStore("approvalSetup", {
         currentUnifiedSetup: {
             approvalProcessId: null,
             isApprovalOn: false,
+            status: "Draft",
+            isRunning: false,
+            canEdit: true,
+            canDelete: true,
             steps: []
         }
     }),
@@ -82,6 +112,10 @@ export const useApprovalSetupStore = defineStore("approvalSetup", {
                 this.currentUnifiedSetup = {
                     approvalProcessId: null,
                     isApprovalOn: false,
+                    status: "Draft",
+                    isRunning: false,
+                    canEdit: true,
+                    canDelete: true,
                     steps: []
                 };
                 return;
@@ -91,11 +125,7 @@ export const useApprovalSetupStore = defineStore("approvalSetup", {
             try {
                 const res = await approvalSetupService.getUnifiedSetup(approvalProcessId);
                 const data = res.data?.data || res.data;
-                this.currentUnifiedSetup = {
-                    approvalProcessId: data.approvalProcessId || data.transactionTypeId || approvalProcessId,
-                    isApprovalOn: data.isApprovalOn || false,
-                    steps: data.steps || []
-                };
+                this.currentUnifiedSetup = normalizeUnifiedSetup(data, approvalProcessId);
             } finally {
                 this.loading = false;
             }

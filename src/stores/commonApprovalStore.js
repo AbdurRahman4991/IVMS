@@ -99,12 +99,9 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
         pagination: { current_page: 1, last_page: 1, per_page: 10, total: 0 },
         filters: {
             TransactionType: "",
-            RefId: "",
             RefNo: "",
             FromDate: "",
             ToDate: "",
-            StatusId: "",
-            ApprovalStatus: "",
             DepartmentId: "",
             SupplierId: "",
             WarehouseId: "",
@@ -173,7 +170,6 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
                     RefNo: searchText,
                     SearchTerm: searchText,
                     TransactionType: transactionType,
-                    Type: transactionType,
                     PageNumber: page,
                     PageSize: this.pagination.per_page
                 });
@@ -224,12 +220,9 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
         resetFilters() {
             this.filters = {
                 TransactionType: "",
-                RefId: "",
                 RefNo: "",
                 FromDate: "",
                 ToDate: "",
-                StatusId: "",
-                ApprovalStatus: "",
                 DepartmentId: "",
                 SupplierId: "",
                 WarehouseId: "",

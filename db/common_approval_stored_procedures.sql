@@ -38,6 +38,118 @@ BEGIN
 END;
 GO
 
+IF OBJECT_ID(N'dbo.sp_CommonApproval_RecalculateMasterStatus', N'P') IS NULL
+    EXEC(N'CREATE PROCEDURE dbo.sp_CommonApproval_RecalculateMasterStatus AS BEGIN SET NOCOUNT ON; END;');
+GO
+
+ALTER PROCEDURE dbo.sp_CommonApproval_RecalculateMasterStatus
+    @Type NVARCHAR(50),
+    @TransactionId INT,
+    @SuppressResult BIT = 0
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @TypeId INT, @Total INT = 0, @Approved INT = 0, @MasterStatus INT = 0;
+
+    SET @Type = UPPER(LTRIM(RTRIM(ISNULL(@Type, N''))));
+    IF @Type = N'MR' SET @Type = N'MRR';
+    IF @Type = N'ISSUE' SET @Type = N'IS';
+    SET @TypeId = CASE @Type WHEN N'PR' THEN 1 WHEN N'PO' THEN 2 WHEN N'MRR' THEN 3 WHEN N'QC' THEN 4 WHEN N'SR' THEN 5 WHEN N'IS' THEN 6 ELSE 0 END;
+
+    IF @TypeId = 1 SELECT @Total = COUNT(1), @Approved = SUM(CASE WHEN ISNULL(IsApproved, 0) = 1 THEN 1 ELSE 0 END) FROM dbo.InvPurchaseRequisitionDetails WHERE InvPurchaseRequisitionId = @TransactionId;
+    IF @TypeId = 2 SELECT @Total = COUNT(1), @Approved = SUM(CASE WHEN ISNULL(IsApproved, 0) = 1 THEN 1 ELSE 0 END) FROM dbo.PrcPurchaseOrderDetails WHERE PrcPurchaseOrderId = @TransactionId;
+    IF @TypeId = 3 SELECT @Total = COUNT(1), @Approved = SUM(CASE WHEN ISNULL(IsApproved, 0) = 1 THEN 1 ELSE 0 END) FROM dbo.InvMRRDetails WHERE InvMrrid = @TransactionId;
+    IF @TypeId = 4 SELECT @Total = COUNT(1), @Approved = SUM(CASE WHEN ISNULL(IsApproved, 0) = 1 THEN 1 ELSE 0 END) FROM dbo.InvQualityControlDetails WHERE InvQualityControlId = @TransactionId;
+    IF @TypeId = 5 SELECT @Total = COUNT(1), @Approved = SUM(CASE WHEN ISNULL(IsApproved, 0) = 1 THEN 1 ELSE 0 END) FROM dbo.InvStoreRequisitionDetails WHERE InvStoreRequisitionId = @TransactionId;
+    IF @TypeId = 6 SELECT @Total = COUNT(1), @Approved = SUM(CASE WHEN ISNULL(IsApproved, 0) = 1 THEN 1 ELSE 0 END) FROM dbo.InvIssueDetails WHERE InvIssueId = @TransactionId;
+
+    SET @MasterStatus = CASE
+        WHEN ISNULL(@Total, 0) > 0 AND ISNULL(@Approved, 0) = @Total THEN 1
+        WHEN ISNULL(@Approved, 0) > 0 THEN 2
+        ELSE 0
+    END;
+
+    IF @TypeId = 1 UPDATE dbo.InvPurchaseRequisitions SET IsApproved = @MasterStatus, IsRejected = CASE WHEN @MasterStatus = 0 THEN IsRejected ELSE 0 END WHERE Id = @TransactionId;
+    IF @TypeId = 2 UPDATE dbo.PrcPurchaseOrders SET IsApproved = @MasterStatus, IsRejected = CASE WHEN @MasterStatus = 0 THEN IsRejected ELSE 0 END WHERE Id = @TransactionId;
+    IF @TypeId = 3 UPDATE dbo.InvMRRs SET MrrstatusId = @MasterStatus WHERE Id = @TransactionId;
+    IF @TypeId = 4 UPDATE dbo.InvQualityControls SET IsApproved = @MasterStatus WHERE Id = @TransactionId;
+    IF @TypeId = 5 UPDATE dbo.InvStoreRequisitions SET IsApproved = @MasterStatus WHERE Id = @TransactionId;
+    IF @TypeId = 6 UPDATE dbo.InvIssues SET Status = @MasterStatus WHERE Id = @TransactionId;
+
+    IF ISNULL(@SuppressResult, 0) = 0
+        SELECT CAST(1 AS BIT) AS Success, @MasterStatus AS MasterIsApproved;
+END;
+GO
+
+IF OBJECT_ID(N'dbo.sp_CommonApproval_ResetEditedRejectedItem', N'P') IS NULL
+    EXEC(N'CREATE PROCEDURE dbo.sp_CommonApproval_ResetEditedRejectedItem AS BEGIN SET NOCOUNT ON; END;');
+GO
+
+ALTER PROCEDURE dbo.sp_CommonApproval_ResetEditedRejectedItem
+    @Type NVARCHAR(50),
+    @TransactionId INT,
+    @TransactionDetailsPKId INT
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET XACT_ABORT ON;
+
+    DECLARE @TypeId INT, @MasterId INT;
+
+    BEGIN TRY
+        SET @Type = UPPER(LTRIM(RTRIM(ISNULL(@Type, N''))));
+        IF @Type = N'MR' SET @Type = N'MRR';
+        IF @Type = N'ISSUE' SET @Type = N'IS';
+        SET @TypeId = CASE @Type WHEN N'PR' THEN 1 WHEN N'PO' THEN 2 WHEN N'MRR' THEN 3 WHEN N'QC' THEN 4 WHEN N'SR' THEN 5 WHEN N'IS' THEN 6 ELSE 0 END;
+
+        IF @TypeId = 0 OR ISNULL(@TransactionId, 0) = 0 OR ISNULL(@TransactionDetailsPKId, 0) = 0
+        BEGIN
+            SELECT CAST(0 AS BIT) AS Success, N'Invalid approval reset reference.' AS [Message];
+            RETURN;
+        END;
+
+        BEGIN TRANSACTION;
+
+        SELECT @MasterId = m.Id
+        FROM dbo.DocumnetApprovalMaster m WITH (UPDLOCK, HOLDLOCK)
+        WHERE m.TransactionTypeId = @TypeId
+          AND m.TransactionPKId = @TransactionId;
+
+        IF @MasterId IS NULL
+        BEGIN
+            COMMIT TRANSACTION;
+            SELECT CAST(0 AS BIT) AS Success, N'Approval master was not found.' AS [Message];
+            RETURN;
+        END;
+
+        DELETE d
+        FROM dbo.DocumentApprovalDetails d
+        WHERE d.ApprovedTransactionMasterID = @MasterId
+          AND d.TransactionDetailsPKId = @TransactionDetailsPKId
+          AND ISNULL(d.IsRejected, 0) = 1
+          AND ISNULL(d.IsApproved, 0) = 0;
+
+        IF @TypeId = 1 UPDATE dbo.InvPurchaseRequisitionDetails SET IsApproved = 0, IsRejected = 0, RejectedBy = NULL, RejectDate = NULL WHERE Id = @TransactionDetailsPKId AND InvPurchaseRequisitionId = @TransactionId;
+        IF @TypeId = 2 UPDATE dbo.PrcPurchaseOrderDetails SET IsApproved = 0, IsRejected = 0, RejectedBy = NULL, RejectDate = NULL WHERE Id = @TransactionDetailsPKId AND PrcPurchaseOrderId = @TransactionId;
+        IF @TypeId = 3 UPDATE dbo.InvMRRDetails SET IsApproved = 0, IsRejected = 0, RejectedBy = NULL, RejectDate = NULL WHERE Id = @TransactionDetailsPKId AND InvMrrid = @TransactionId;
+        IF @TypeId = 4 UPDATE dbo.InvQualityControlDetails SET IsApproved = 0, IsRejected = 0, RejectedBy = NULL, RejectDate = NULL WHERE Id = @TransactionDetailsPKId AND InvQualityControlId = @TransactionId;
+        IF @TypeId = 5 UPDATE dbo.InvStoreRequisitionDetails SET IsApproved = 0, IsRejected = 0, RejectedBy = NULL, RejectDate = NULL WHERE Id = @TransactionDetailsPKId AND InvStoreRequisitionId = @TransactionId;
+        IF @TypeId = 6 UPDATE dbo.InvIssueDetails SET IsApproved = 0, IsRejected = 0, RejectedBy = NULL, RejectDate = NULL WHERE Id = @TransactionDetailsPKId AND InvIssueId = @TransactionId;
+
+        EXEC dbo.sp_CommonApproval_RecalculateMasterStatus @Type = @Type, @TransactionId = @TransactionId, @SuppressResult = 1;
+
+        COMMIT TRANSACTION;
+        SELECT CAST(1 AS BIT) AS Success, N'Edited rejected item moved to pending approval.' AS [Message], @MasterId AS MasterId, @TransactionDetailsPKId AS TransactionDetailsPKId;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
 IF OBJECT_ID(N'dbo.sp_CommonApproval_GetPending', N'P') IS NULL
     EXEC(N'CREATE PROCEDURE dbo.sp_CommonApproval_GetPending AS BEGIN SET NOCOUNT ON; END;');
 GO
@@ -76,13 +188,29 @@ BEGIN
             FROM dbo.DocumnetApprovalMaster m
             INNER JOIN dbo.DocumentApprovalDetails d ON d.ApprovedTransactionMasterID = m.Id
             WHERE ISNULL(d.IsApproved, 0) = 0
-              AND ISNULL(d.IsRejected, 0) = 0
+              AND (
+                    ISNULL(d.IsRejected, 0) = 0
+                    OR EXISTS (SELECT 1 FROM dbo.InvPurchaseRequisitionDetails x WHERE m.TransactionTypeId = 1 AND x.InvPurchaseRequisitionId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.PrcPurchaseOrderDetails x WHERE m.TransactionTypeId = 2 AND x.PrcPurchaseOrderId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.InvMRRDetails x WHERE m.TransactionTypeId = 3 AND x.InvMrrid = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.InvQualityControlDetails x WHERE m.TransactionTypeId = 4 AND x.InvQualityControlId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.InvStoreRequisitionDetails x WHERE m.TransactionTypeId = 5 AND x.InvStoreRequisitionId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.InvIssueDetails x WHERE m.TransactionTypeId = 6 AND x.InvIssueId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+              )
               AND d.Id = (
                     SELECT MIN(d2.Id)
                     FROM dbo.DocumentApprovalDetails d2
                     WHERE d2.ApprovedTransactionMasterID = m.Id
                       AND ISNULL(d2.IsApproved, 0) = 0
-                      AND ISNULL(d2.IsRejected, 0) = 0
+                      AND (
+                            ISNULL(d2.IsRejected, 0) = 0
+                            OR EXISTS (SELECT 1 FROM dbo.InvPurchaseRequisitionDetails x WHERE m.TransactionTypeId = 1 AND x.InvPurchaseRequisitionId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.PrcPurchaseOrderDetails x WHERE m.TransactionTypeId = 2 AND x.PrcPurchaseOrderId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.InvMRRDetails x WHERE m.TransactionTypeId = 3 AND x.InvMrrid = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.InvQualityControlDetails x WHERE m.TransactionTypeId = 4 AND x.InvQualityControlId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.InvStoreRequisitionDetails x WHERE m.TransactionTypeId = 5 AND x.InvStoreRequisitionId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.InvIssueDetails x WHERE m.TransactionTypeId = 6 AND x.InvIssueId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                      )
               )
               AND d.ApprovedBy = @UserId
         ),
@@ -97,7 +225,7 @@ BEGIN
             LEFT JOIN dbo.HrmDepartments dept ON cd.HrmDepartmentId = dept.Id
             LEFT JOIN dbo.s_User u ON pr.Requisitor = u.u_ID
             WHERE (@CompanyId IS NULL OR pr.CmnCompanyId = @CompanyId)
-              AND ISNULL(pr.IsApproved, 0) = 0
+              AND ISNULL(pr.IsApproved, 0) <> 1
               AND ISNULL(pr.IsRejected, 0) = 0
               AND ISNULL(pr.IsCancelled, 0) = 0
 
@@ -108,7 +236,7 @@ BEGIN
             INNER JOIN dbo.PrcPurchaseOrders po ON ca.TransactionTypeId = 2 AND ca.TransactionId = po.Id
             LEFT JOIN dbo.s_User u ON po.CreatedBy = u.u_ID
             WHERE (@CompanyId IS NULL OR po.CmnCompanyId = @CompanyId)
-              AND ISNULL(po.IsApproved, 0) = 0
+              AND ISNULL(po.IsApproved, 0) <> 1
               AND ISNULL(po.IsRejected, 0) = 0
               AND ISNULL(po.IsCancelled, 0) = 0
 
@@ -119,7 +247,7 @@ BEGIN
             INNER JOIN dbo.InvMRRs mrr ON ca.TransactionTypeId = 3 AND ca.TransactionId = mrr.Id
             LEFT JOIN dbo.s_User u ON mrr.CreatedBy = u.u_ID
             WHERE (@CompanyId IS NULL OR mrr.CmnCompanyId = @CompanyId)
-              AND ISNULL(mrr.MrrstatusId, 0) <> 2
+              AND ISNULL(mrr.MrrstatusId, 0) NOT IN (1, 3)
               AND ISNULL(mrr.IsCancel, 0) = 0
 
             UNION ALL
@@ -128,7 +256,7 @@ BEGIN
             FROM CurrentApproval ca
             INNER JOIN dbo.InvQualityControls qc ON ca.TransactionTypeId = 4 AND ca.TransactionId = qc.Id
             WHERE (@CompanyId IS NULL OR qc.CmnCompanyId = @CompanyId)
-              AND ISNULL(qc.IsApproved, 0) = 0
+              AND ISNULL(qc.IsApproved, 0) <> 1
               AND ISNULL(qc.IsCancelled, 0) = 0
 
             UNION ALL
@@ -140,7 +268,7 @@ BEGIN
             LEFT JOIN dbo.HrmDepartments dept ON cd.HrmDepartmentId = dept.Id
             LEFT JOIN dbo.s_User u ON sr.Requisitor = u.u_ID
             WHERE (@CompanyId IS NULL OR sr.CmnCompanyId = @CompanyId)
-              AND ISNULL(sr.IsApproved, 0) = 0
+              AND ISNULL(sr.IsApproved, 0) <> 1
               AND ISNULL(sr.IsCancel, 0) = 0
 
             UNION ALL
@@ -210,7 +338,10 @@ BEGIN
             LEFT JOIN dbo.s_User u ON pr.Requisitor = u.u_ID
             WHERE pr.Id = @TransactionId;
 
-            SELECT d.Id, i.Code AS ItemCode, COALESCE(i.Name, N'') AS ItemName, un.Name AS UnitName,
+            SELECT d.Id, d.Id AS TransactionDetailId, d.Id AS DocumentDetailId,
+                   CAST(ISNULL(d.IsApproved, 0) AS BIT) AS IsApproved,
+                   CAST(ISNULL(d.IsRejected, 0) AS BIT) AS IsRejected,
+                   i.Code AS ItemCode, COALESCE(i.Name, N'') AS ItemName, un.Name AS UnitName,
                    wh.Name AS WarehouseName, r.Name AS RackName, ISNULL(d.Quantity, 0) AS Quantity,
                    ISNULL(d.Rate, 0) AS Rate, ISNULL(d.Quantity, 0) * ISNULL(d.Rate, 0) AS Amount, d.Remarks
             FROM dbo.InvPurchaseRequisitionDetails d
@@ -232,7 +363,10 @@ BEGIN
             LEFT JOIN dbo.s_User u ON po.CreatedBy = u.u_ID
             WHERE po.Id = @TransactionId;
 
-            SELECT d.Id, i.Code AS ItemCode, COALESCE(i.Name, d.ItemName) AS ItemName, un.Name AS UnitName,
+            SELECT d.Id, d.Id AS TransactionDetailId, d.Id AS DocumentDetailId,
+                   CAST(ISNULL(d.IsApproved, 0) AS BIT) AS IsApproved,
+                   CAST(ISNULL(d.IsRejected, 0) AS BIT) AS IsRejected,
+                   i.Code AS ItemCode, COALESCE(i.Name, d.ItemName) AS ItemName, un.Name AS UnitName,
                    NULL AS WarehouseName, NULL AS RackName, ISNULL(d.Quantity, 0) AS Quantity,
                    ISNULL(d.Rate, 0) AS Rate, COALESCE(d.NetAmount, ISNULL(d.Quantity, 0) * ISNULL(d.Rate, 0)) AS Amount, d.Remarks
             FROM dbo.PrcPurchaseOrderDetails d
@@ -246,13 +380,16 @@ BEGIN
         BEGIN
             SELECT N'MRR' AS [Type], m.Id AS TransactionId, m.RefNo, m.ReceivedDate AS TransactionDate,
                    NULL AS DepartmentName, u.u_LoginName AS OriginatorName,
-                   CASE WHEN ISNULL(m.MrrstatusId, 0) = 2 THEN N'Approved' WHEN ISNULL(m.MrrstatusId, 0) = 3 THEN N'Rejected' ELSE N'Pending' END AS ApprovalStatus,
+                   CASE WHEN ISNULL(m.MrrstatusId, 0) = 1 THEN N'Approved' WHEN ISNULL(m.MrrstatusId, 0) = 2 THEN N'Partially Approved' WHEN ISNULL(m.MrrstatusId, 0) = 3 THEN N'Rejected' ELSE N'Pending' END AS ApprovalStatus,
                    m.Remarks
             FROM dbo.InvMRRs m
             LEFT JOIN dbo.s_User u ON m.CreatedBy = u.u_ID
             WHERE m.Id = @TransactionId;
 
-            SELECT d.Id, i.Code AS ItemCode, i.Name AS ItemName, un.Name AS UnitName,
+            SELECT d.Id, d.Id AS TransactionDetailId, d.Id AS DocumentDetailId,
+                   CAST(ISNULL(d.IsApproved, 0) AS BIT) AS IsApproved,
+                   CAST(ISNULL(d.IsRejected, 0) AS BIT) AS IsRejected,
+                   i.Code AS ItemCode, i.Name AS ItemName, un.Name AS UnitName,
                    wh.Name AS WarehouseName, r.Name AS RackName, ISNULL(d.Quantity, 0) AS Quantity,
                    ISNULL(d.Rate, 0) AS Rate, ISNULL(d.Quantity, 0) * ISNULL(d.Rate, 0) AS Amount, d.Remarks
             FROM dbo.InvMRRDetails d
@@ -272,7 +409,10 @@ BEGIN
             FROM dbo.InvQualityControls qc
             WHERE qc.Id = @TransactionId;
 
-            SELECT d.Id, i.Code AS ItemCode, COALESCE(i.Name, d.ItemName) AS ItemName, un.Name AS UnitName,
+            SELECT d.Id, d.Id AS TransactionDetailId, d.Id AS DocumentDetailId,
+                   CAST(ISNULL(d.IsApproved, 0) AS BIT) AS IsApproved,
+                   CAST(ISNULL(d.IsRejected, 0) AS BIT) AS IsRejected,
+                   i.Code AS ItemCode, COALESCE(i.Name, d.ItemName) AS ItemName, un.Name AS UnitName,
                    wh.Name AS WarehouseName, r.Name AS RackName, ISNULL(d.AcceptedQuantity, d.ReceivedQuantity) AS Quantity,
                    CAST(0 AS DECIMAL(18,4)) AS Rate, CAST(0 AS DECIMAL(18,4)) AS Amount, d.Reasons AS Remarks
             FROM dbo.InvQualityControlDetails d
@@ -295,7 +435,10 @@ BEGIN
             LEFT JOIN dbo.s_User u ON sr.Requisitor = u.u_ID
             WHERE sr.Id = @TransactionId;
 
-            SELECT d.Id, i.Code AS ItemCode, i.Name AS ItemName, un.Name AS UnitName,
+            SELECT d.Id, d.Id AS TransactionDetailId, d.Id AS DocumentDetailId,
+                   CAST(ISNULL(d.IsApproved, 0) AS BIT) AS IsApproved,
+                   CAST(ISNULL(d.IsRejected, 0) AS BIT) AS IsRejected,
+                   i.Code AS ItemCode, i.Name AS ItemName, un.Name AS UnitName,
                    wh.Name AS WarehouseName, r.Name AS RackName, ISNULL(d.Quantity, 0) AS Quantity,
                    CAST(0 AS DECIMAL(18,4)) AS Rate, CAST(0 AS DECIMAL(18,4)) AS Amount, d.Remarks
             FROM dbo.InvStoreRequisitionDetails d
@@ -316,7 +459,10 @@ BEGIN
             LEFT JOIN dbo.s_User u ON iss.CreatedBy = u.u_ID
             WHERE iss.Id = @TransactionId;
 
-            SELECT d.Id, i.Code AS ItemCode, i.Name AS ItemName, un.Name AS UnitName,
+            SELECT d.Id, d.Id AS TransactionDetailId, d.Id AS DocumentDetailId,
+                   CAST(ISNULL(d.IsApproved, 0) AS BIT) AS IsApproved,
+                   CAST(ISNULL(d.IsRejected, 0) AS BIT) AS IsRejected,
+                   i.Code AS ItemCode, i.Name AS ItemName, un.Name AS UnitName,
                    wh.Name AS WarehouseName, NULL AS RackName, ISNULL(d.Quantity, 0) AS Quantity,
                    ISNULL(d.Rate, 0) AS Rate, ISNULL(d.Quantity, 0) * ISNULL(d.Rate, 0) AS Amount, d.ItemRemarks AS Remarks
             FROM dbo.InvIssueDetails d
@@ -383,13 +529,14 @@ ALTER PROCEDURE dbo.sp_CommonApproval_Action
     @TransactionId INT,
     @UserId INT,
     @Action NVARCHAR(20),
-    @Remarks NVARCHAR(MAX) = NULL
+    @Remarks NVARCHAR(MAX) = NULL,
+    @Items NVARCHAR(MAX) = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     SET XACT_ABORT ON;
 
-    DECLARE @TypeId INT, @MasterId INT, @CurrentDetailId INT, @Message NVARCHAR(250), @HasNext BIT = 0;
+    DECLARE @TypeId INT, @MasterId INT, @CurrentDetailId INT, @Message NVARCHAR(250), @HasNext BIT = 0, @HasItemDecisions BIT = 0;
 
     BEGIN TRY
         SET @Type = UPPER(LTRIM(RTRIM(ISNULL(@Type, N''))));
@@ -422,7 +569,7 @@ BEGIN
 
         IF (@TypeId = 1 AND EXISTS (SELECT 1 FROM dbo.InvPurchaseRequisitions WHERE Id = @TransactionId AND (IsApproved = 1 OR ISNULL(IsRejected, 0) = 1 OR IsCancelled = 1)))
            OR (@TypeId = 2 AND EXISTS (SELECT 1 FROM dbo.PrcPurchaseOrders WHERE Id = @TransactionId AND (ISNULL(IsApproved, 0) = 1 OR ISNULL(IsRejected, 0) = 1 OR IsCancelled = 1)))
-           OR (@TypeId = 3 AND EXISTS (SELECT 1 FROM dbo.InvMRRs WHERE Id = @TransactionId AND (ISNULL(MrrstatusId, 0) IN (2, 3) OR ISNULL(IsCancel, 0) = 1)))
+           OR (@TypeId = 3 AND EXISTS (SELECT 1 FROM dbo.InvMRRs WHERE Id = @TransactionId AND (ISNULL(MrrstatusId, 0) IN (1, 3) OR ISNULL(IsCancel, 0) = 1)))
            OR (@TypeId = 4 AND EXISTS (SELECT 1 FROM dbo.InvQualityControls WHERE Id = @TransactionId AND (IsApproved = 1 OR IsCancelled = 1)))
            OR (@TypeId = 5 AND EXISTS (SELECT 1 FROM dbo.InvStoreRequisitions WHERE Id = @TransactionId AND (IsApproved = 1 OR ISNULL(IsCancel, 0) = 1)))
            OR (@TypeId = 6 AND EXISTS (SELECT 1 FROM dbo.InvIssues WHERE Id = @TransactionId AND (Status IN (1, 2) OR IsCancel = 1)))
@@ -435,14 +582,30 @@ BEGIN
         SELECT @CurrentDetailId = d.Id
         FROM dbo.DocumentApprovalDetails d WITH (UPDLOCK, HOLDLOCK)
         WHERE d.ApprovedTransactionMasterID = @MasterId
-          AND ISNULL(d.IsApproved, 0) = 0
-          AND ISNULL(d.IsRejected, 0) = 0
+              AND ISNULL(d.IsApproved, 0) = 0
+              AND (
+                    ISNULL(d.IsRejected, 0) = 0
+                    OR EXISTS (SELECT 1 FROM dbo.InvPurchaseRequisitionDetails x WHERE @TypeId = 1 AND x.InvPurchaseRequisitionId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.PrcPurchaseOrderDetails x WHERE @TypeId = 2 AND x.PrcPurchaseOrderId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.InvMRRDetails x WHERE @TypeId = 3 AND x.InvMrrid = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.InvQualityControlDetails x WHERE @TypeId = 4 AND x.InvQualityControlId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.InvStoreRequisitionDetails x WHERE @TypeId = 5 AND x.InvStoreRequisitionId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                    OR EXISTS (SELECT 1 FROM dbo.InvIssueDetails x WHERE @TypeId = 6 AND x.InvIssueId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+              )
           AND d.Id = (
                 SELECT MIN(d2.Id)
                 FROM dbo.DocumentApprovalDetails d2
                 WHERE d2.ApprovedTransactionMasterID = @MasterId
                   AND ISNULL(d2.IsApproved, 0) = 0
-                  AND ISNULL(d2.IsRejected, 0) = 0
+                  AND (
+                        ISNULL(d2.IsRejected, 0) = 0
+                        OR EXISTS (SELECT 1 FROM dbo.InvPurchaseRequisitionDetails x WHERE @TypeId = 1 AND x.InvPurchaseRequisitionId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                        OR EXISTS (SELECT 1 FROM dbo.PrcPurchaseOrderDetails x WHERE @TypeId = 2 AND x.PrcPurchaseOrderId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                        OR EXISTS (SELECT 1 FROM dbo.InvMRRDetails x WHERE @TypeId = 3 AND x.InvMrrid = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                        OR EXISTS (SELECT 1 FROM dbo.InvQualityControlDetails x WHERE @TypeId = 4 AND x.InvQualityControlId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                        OR EXISTS (SELECT 1 FROM dbo.InvStoreRequisitionDetails x WHERE @TypeId = 5 AND x.InvStoreRequisitionId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                        OR EXISTS (SELECT 1 FROM dbo.InvIssueDetails x WHERE @TypeId = 6 AND x.InvIssueId = @TransactionId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                  )
           );
 
         IF @CurrentDetailId IS NULL
@@ -459,6 +622,36 @@ BEGIN
             RETURN;
         END;
 
+        DECLARE @ItemDecisions TABLE
+        (
+            TransactionDetailId INT NOT NULL PRIMARY KEY,
+            IsApproved BIT NOT NULL,
+            IsRejected BIT NOT NULL,
+            Remarks NVARCHAR(MAX) NULL
+        );
+
+        IF ISJSON(@Items) = 1
+        BEGIN
+            INSERT INTO @ItemDecisions (TransactionDetailId, IsApproved, IsRejected, Remarks)
+            SELECT TransactionDetailId,
+                   CAST(IsApproved AS BIT),
+                   CAST(IsRejected AS BIT),
+                   Remarks
+            FROM (
+                SELECT COALESCE(TRY_CONVERT(INT, JSON_VALUE([value], '$.transactionDetailId')),
+                                TRY_CONVERT(INT, JSON_VALUE([value], '$.documentDetailId')),
+                                TRY_CONVERT(INT, JSON_VALUE([value], '$.id'))) AS TransactionDetailId,
+                       CASE WHEN JSON_VALUE([value], '$.isApproved') IN (N'true', N'True', N'1') THEN 1 ELSE 0 END AS IsApproved,
+                       CASE WHEN JSON_VALUE([value], '$.isRejected') IN (N'true', N'True', N'1') THEN 1 ELSE 0 END AS IsRejected,
+                       JSON_VALUE([value], '$.remarks') AS Remarks
+                FROM OPENJSON(@Items)
+            ) x
+            WHERE TransactionDetailId IS NOT NULL
+              AND (IsApproved = 1 OR IsRejected = 1);
+
+            SET @HasItemDecisions = CASE WHEN EXISTS (SELECT 1 FROM @ItemDecisions) THEN 1 ELSE 0 END;
+        END;
+
         IF @Action = N'APPROVE'
         BEGIN
             UPDATE dbo.DocumentApprovalDetails
@@ -466,8 +659,23 @@ BEGIN
                 ApprovedBy = @UserId,
                 ApproveDate = GETDATE(),
                 ApproveRemarks = @Remarks,
-                IsRejected = 0
+                IsRejected = 0,
+                RejectedBy = NULL,
+                RejectDate = NULL,
+                RejectRemarks = NULL
             WHERE Id = @CurrentDetailId;
+
+            IF @HasItemDecisions = 1
+            BEGIN
+                IF @TypeId = 1 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, ApprovedBy = CASE WHEN i.IsApproved = 1 THEN @UserId ELSE NULL END, ApproveDate = CASE WHEN i.IsApproved = 1 THEN GETDATE() ELSE NULL END, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE NULL END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE NULL END FROM dbo.InvPurchaseRequisitionDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvPurchaseRequisitionId = @TransactionId;
+                IF @TypeId = 2 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, ApprovedBy = CASE WHEN i.IsApproved = 1 THEN @UserId ELSE NULL END, ApproveDate = CASE WHEN i.IsApproved = 1 THEN GETDATE() ELSE NULL END, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE NULL END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE NULL END FROM dbo.PrcPurchaseOrderDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.PrcPurchaseOrderId = @TransactionId;
+                IF @TypeId = 3 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, ApprovedBy = CASE WHEN i.IsApproved = 1 THEN @UserId ELSE NULL END, ApproveDate = CASE WHEN i.IsApproved = 1 THEN GETDATE() ELSE NULL END, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE NULL END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE NULL END FROM dbo.InvMRRDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvMrrid = @TransactionId;
+                IF @TypeId = 4 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, ApprovedBy = CASE WHEN i.IsApproved = 1 THEN @UserId ELSE NULL END, ApproveDate = CASE WHEN i.IsApproved = 1 THEN GETDATE() ELSE NULL END, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE NULL END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE NULL END FROM dbo.InvQualityControlDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvQualityControlId = @TransactionId;
+                IF @TypeId = 5 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, ApprovedBy = CASE WHEN i.IsApproved = 1 THEN @UserId ELSE NULL END, ApproveDate = CASE WHEN i.IsApproved = 1 THEN GETDATE() ELSE NULL END, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE NULL END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE NULL END FROM dbo.InvStoreRequisitionDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvStoreRequisitionId = @TransactionId;
+                IF @TypeId = 6 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, ApprovedBy = CASE WHEN i.IsApproved = 1 THEN @UserId ELSE NULL END, ApproveDate = CASE WHEN i.IsApproved = 1 THEN GETDATE() ELSE NULL END, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE NULL END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE NULL END FROM dbo.InvIssueDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvIssueId = @TransactionId;
+
+                EXEC dbo.sp_CommonApproval_RecalculateMasterStatus @Type = @Type, @TransactionId = @TransactionId, @SuppressResult = 1;
+            END;
 
             SET @HasNext = CASE WHEN EXISTS (
                 SELECT 1 FROM dbo.DocumentApprovalDetails
@@ -478,12 +686,15 @@ BEGIN
 
             IF @HasNext = 0
             BEGIN
-                IF @TypeId = 1 UPDATE dbo.InvPurchaseRequisitions SET IsApproved = 1, ApprovedBy = @UserId, ApprovedDate = GETDATE(), ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
-                IF @TypeId = 2 UPDATE dbo.PrcPurchaseOrders SET IsApproved = 1, ApprovedBy = @UserId, ApprovedDate = GETDATE(), ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
-                IF @TypeId = 3 UPDATE dbo.InvMRRs SET MrrstatusId = 2 WHERE Id = @TransactionId;
-                IF @TypeId = 4 UPDATE dbo.InvQualityControls SET IsApproved = 1, ApprovedBy = @UserId, ApprovedDate = GETDATE(), ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
-                IF @TypeId = 5 UPDATE dbo.InvStoreRequisitions SET IsApproved = 1, ApprovedBy = @UserId, ApprovedDate = GETDATE(), ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
-                IF @TypeId = 6 UPDATE dbo.InvIssues SET Status = 1 WHERE Id = @TransactionId;
+                IF @HasItemDecisions = 0
+                BEGIN
+                    IF @TypeId = 1 UPDATE dbo.InvPurchaseRequisitions SET IsApproved = 1, ApprovedBy = @UserId, ApprovedDate = GETDATE(), ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
+                    IF @TypeId = 2 UPDATE dbo.PrcPurchaseOrders SET IsApproved = 1, ApprovedBy = @UserId, ApprovedDate = GETDATE(), ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
+                    IF @TypeId = 3 UPDATE dbo.InvMRRs SET MrrstatusId = 1 WHERE Id = @TransactionId;
+                    IF @TypeId = 4 UPDATE dbo.InvQualityControls SET IsApproved = 1, ApprovedBy = @UserId, ApprovedDate = GETDATE(), ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
+                    IF @TypeId = 5 UPDATE dbo.InvStoreRequisitions SET IsApproved = 1, ApprovedBy = @UserId, ApprovedDate = GETDATE(), ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
+                    IF @TypeId = 6 UPDATE dbo.InvIssues SET Status = 1 WHERE Id = @TransactionId;
+                END;
                 SET @Message = N'Approval completed successfully.';
             END
             ELSE
@@ -500,12 +711,27 @@ BEGIN
                 RejectRemarks = @Remarks
             WHERE Id = @CurrentDetailId;
 
-            IF @TypeId = 1 UPDATE dbo.InvPurchaseRequisitions SET IsRejected = 1, RejectedBy = @UserId, RejectDate = GETDATE(), RejectRemarks = @Remarks, IsApproved = 0 WHERE Id = @TransactionId;
-            IF @TypeId = 2 UPDATE dbo.PrcPurchaseOrders SET IsRejected = 1, RejectedBy = @UserId, RejectDate = GETDATE(), RejectRemarks = @Remarks, IsApproved = 0 WHERE Id = @TransactionId;
-            IF @TypeId = 3 UPDATE dbo.InvMRRs SET MrrstatusId = 3 WHERE Id = @TransactionId;
-            IF @TypeId = 4 UPDATE dbo.InvQualityControls SET IsApproved = 0, ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
-            IF @TypeId = 5 UPDATE dbo.InvStoreRequisitions SET IsApproved = 0, ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
-            IF @TypeId = 6 UPDATE dbo.InvIssues SET Status = 2 WHERE Id = @TransactionId;
+            IF @HasItemDecisions = 1
+            BEGIN
+                IF @TypeId = 1 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE RejectedBy END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE RejectDate END FROM dbo.InvPurchaseRequisitionDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvPurchaseRequisitionId = @TransactionId;
+                IF @TypeId = 2 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE RejectedBy END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE RejectDate END FROM dbo.PrcPurchaseOrderDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.PrcPurchaseOrderId = @TransactionId;
+                IF @TypeId = 3 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE RejectedBy END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE RejectDate END FROM dbo.InvMRRDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvMrrid = @TransactionId;
+                IF @TypeId = 4 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE RejectedBy END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE RejectDate END FROM dbo.InvQualityControlDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvQualityControlId = @TransactionId;
+                IF @TypeId = 5 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE RejectedBy END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE RejectDate END FROM dbo.InvStoreRequisitionDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvStoreRequisitionId = @TransactionId;
+                IF @TypeId = 6 UPDATE d SET IsApproved = i.IsApproved, IsRejected = i.IsRejected, RejectedBy = CASE WHEN i.IsRejected = 1 THEN @UserId ELSE RejectedBy END, RejectDate = CASE WHEN i.IsRejected = 1 THEN GETDATE() ELSE RejectDate END FROM dbo.InvIssueDetails d INNER JOIN @ItemDecisions i ON i.TransactionDetailId = d.Id WHERE d.InvIssueId = @TransactionId;
+
+                EXEC dbo.sp_CommonApproval_RecalculateMasterStatus @Type = @Type, @TransactionId = @TransactionId, @SuppressResult = 1;
+            END;
+
+            IF @HasItemDecisions = 0
+            BEGIN
+                IF @TypeId = 1 UPDATE dbo.InvPurchaseRequisitions SET IsRejected = 1, RejectedBy = @UserId, RejectDate = GETDATE(), RejectRemarks = @Remarks, IsApproved = 0 WHERE Id = @TransactionId;
+                IF @TypeId = 2 UPDATE dbo.PrcPurchaseOrders SET IsRejected = 1, RejectedBy = @UserId, RejectDate = GETDATE(), RejectRemarks = @Remarks, IsApproved = 0 WHERE Id = @TransactionId;
+                IF @TypeId = 3 UPDATE dbo.InvMRRs SET MrrstatusId = 3 WHERE Id = @TransactionId;
+                IF @TypeId = 4 UPDATE dbo.InvQualityControls SET IsApproved = 0, ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
+                IF @TypeId = 5 UPDATE dbo.InvStoreRequisitions SET IsApproved = 0, ApprovedRemarks = @Remarks WHERE Id = @TransactionId;
+                IF @TypeId = 6 UPDATE dbo.InvIssues SET Status = 2 WHERE Id = @TransactionId;
+            END;
             SET @Message = N'Document rejected successfully.';
         END
         ELSE IF @Action = N'RETURN'
@@ -611,7 +837,15 @@ BEGIN
                     FROM dbo.DocumentApprovalDetails d2
                     WHERE d2.ApprovedTransactionMasterID = m.Id
                       AND ISNULL(d2.IsApproved, 0) = 0
-                      AND ISNULL(d2.IsRejected, 0) = 0
+                      AND (
+                            ISNULL(d2.IsRejected, 0) = 0
+                            OR EXISTS (SELECT 1 FROM dbo.InvPurchaseRequisitionDetails x WHERE m.TransactionTypeId = 1 AND x.InvPurchaseRequisitionId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.PrcPurchaseOrderDetails x WHERE m.TransactionTypeId = 2 AND x.PrcPurchaseOrderId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.InvMRRDetails x WHERE m.TransactionTypeId = 3 AND x.InvMrrid = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.InvQualityControlDetails x WHERE m.TransactionTypeId = 4 AND x.InvQualityControlId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.InvStoreRequisitionDetails x WHERE m.TransactionTypeId = 5 AND x.InvStoreRequisitionId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                            OR EXISTS (SELECT 1 FROM dbo.InvIssueDetails x WHERE m.TransactionTypeId = 6 AND x.InvIssueId = m.TransactionPKId AND ISNULL(x.IsApproved, 0) = 0 AND ISNULL(x.IsRejected, 0) = 0)
+                      )
               )
               AND d.ApprovedBy = @UserId
         )

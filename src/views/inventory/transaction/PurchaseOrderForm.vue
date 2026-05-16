@@ -271,7 +271,7 @@
                     class="hover:bg-blue-50 cursor-pointer transition-colors"
                     :class="{ 
                         'bg-blue-100/50': editingItemIndex === idx,
-                        'bg-red-50': item.isRejected,
+                        'rejected-detail-row': item.isRejected,
                         'bg-green-50/20': item.isApproved
                     }"
                 >
@@ -1150,6 +1150,11 @@ const ensureItemOption = (row = {}) => {
 }
 
 const handleRowClick = (item, idx) => {
+  if (!canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
+    resetItemForm()
+    return
+  }
   // Rule 21: Block editing approved items
   if (item.isApproved) {
     ElMessage.warning("Approved item edit/delete করা যাবে না.")
@@ -1198,6 +1203,10 @@ const handleRowClick = (item, idx) => {
 }
 
 const addItem = () => {
+  if (hasRejectedDetailItems() && !isItemEditMode.value) {
+    ElMessage.warning('Rejected detail থাকলে নতুন item add করা যাবে না; rejected item edit করুন.')
+    return
+  }
   if (!itemForm.item_id) {
     ElMessage.warning('Please select an item')
     return
@@ -1265,6 +1274,11 @@ const addItem = () => {
 }
 
 const removeItem = (idx) => {
+  const item = purchaseOrderForm.details[idx]
+  if (item?.isApproved || !canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে অন্য item delete করা যাবে না.')
+    return
+  }
   purchaseOrderForm.details.splice(idx, 1)
   if (selectedItemIndex.value === idx) {
     resetItemForm()
@@ -1272,6 +1286,34 @@ const removeItem = (idx) => {
     selectedItemIndex.value -= 1
   }
   calculateSummary()
+}
+
+const hasRejectedDetailItems = () => isEdit.value && purchaseOrderForm.details.some(item => item.isRejected)
+
+const canEditRejectedDetailOnly = (item = {}) => {
+  if (!hasRejectedDetailItems()) return true
+  return !!item.isRejected && !isDetailUsedInNextStep(item)
+}
+
+const isDetailUsedInNextStep = (item = {}) => Number(firstValue(item, [
+  'alreadyPOQty', 'alreadyPoQty', 'usedPOQty', 'usedPoQty',
+  'alreadyMRRQty', 'alreadyMrrQty', 'usedMRRQty', 'usedMrrQty',
+  'alreadyQCQty', 'alreadyQcQty', 'usedQCQty', 'usedQcQty',
+  'alreadyIssuedQty', 'usedIssueQty', 'alreadyReturnQty', 'usedReturnQty'
+], 0)) > 0
+
+const resetEditedRejectedApprovalFields = (payload = {}, item = {}) => {
+  if (!item.isRejected) return payload
+  return {
+    ...payload,
+    isApproved: false,
+    isRejected: false,
+    approvedBy: null,
+    approveDate: null,
+    approvedDate: null,
+    rejectedBy: null,
+    rejectDate: null,
+  }
 }
 
 const resetItemForm = () => {
@@ -1472,7 +1514,7 @@ const normalizeNullableString = (value) => {
 const toApiDetailPayload = (row = {}) => {
   const unitId = normalizeId(resolveInvUnitId(row))
 
-  return {
+  return resetEditedRejectedApprovalFields({
     id: normalizeId(row.id) || 0,
     prcPurchaseOrderId: normalizeId(row.prcPurchaseOrderId),
     invItemId: normalizeId(row.invItemId),
@@ -1494,7 +1536,7 @@ const toApiDetailPayload = (row = {}) => {
     departmentId: normalizeId(row.departmentId),
     isApproved: !!row.isApproved,
     isRejected: !!row.isRejected
-  }
+  }, row)
 }
 
 const toApiPayload = (source = {}) => ({
@@ -1689,6 +1731,14 @@ const applyTC = (tc, closeModal = true) => {
   vertical-align: middle;
   font-size: 11px;
   line-height: 14px;
+}
+
+.rejected-detail-row > .td {
+  background-color: #fef2f2 !important;
+}
+
+.rejected-detail-row:hover > .td {
+  background-color: #fee2e2 !important;
 }
 
 .calc-row {

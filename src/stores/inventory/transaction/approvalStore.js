@@ -25,17 +25,14 @@ export const useApprovalStore = defineStore('approvalStore', {
     selectedDoc: null,
     loading: false,
     filters: {
-      Type: 'PO',
+      TransactionType: 'PO',
       RefNo: '',
       FromDate: '',
       ToDate: '',
-      StatusId: null,
-      ApprovalStatus: '',
       SearchTerm: '',
       DepartmentId: null,
       SupplierId: null,
       WarehouseId: null,
-      MRRId: null,
       PageNumber: 1,
       PageSize: 10
     }
@@ -65,7 +62,7 @@ export const useApprovalStore = defineStore('approvalStore', {
     async fetchDocDetails(id) {
       this.loading = true
       try {
-        const type = this.filters.Type || 'PO'
+        const type = this.filters.TransactionType || 'PO'
         const res = await api.get(`/common-approval/details/${type}/${id}`)
         this.selectedDoc = res.data?.data || res.data?.Data || res.data
       } catch (err) {

@@ -185,6 +185,7 @@
                                <th class="p-3 text-right">Qty</th>
                                <th class="p-3 text-right">Rate</th>
                                <th class="p-3 text-right">Amount</th>
+                               <th class="p-3 text-center w-24">Status</th>
                                <th class="p-3 text-left">Remarks</th>
                             </tr>
                          </thead>
@@ -193,20 +194,20 @@
                                 class="border-b last:border-0 hover:bg-gray-50 transition-colors"
                                 :class="{
                                   'bg-green-50': item.isApproved && item.alreadyApproved,
-                                  'bg-red-50': item.isRejected
+                                  '!bg-red-50': item.isRejected
                                 }">
                                <td class="p-3 text-center text-slate-300 font-bold">{{ idx + 1 }}</td>
                                <td class="p-3 text-center">
                                    <el-checkbox 
                                       v-model="item.isApproved" 
-                                      :disabled="item.alreadyApproved"
+                                      :disabled="isItemReadonly(item)"
                                       @change="onItemApproveChange(item)"
                                    />
                                </td>
                                <td class="p-3 text-center">
                                    <el-checkbox 
                                       v-model="item.isRejected" 
-                                      :disabled="item.alreadyApproved"
+                                      :disabled="isItemReadonly(item)"
                                       @change="onItemRejectChange(item)"
                                    />
                                </td>
@@ -224,10 +225,15 @@
                                <td class="p-3 text-right font-bold text-slate-700">{{ item.quantity || 0 }}</td>
                                <td class="p-3 text-right text-slate-500">{{ item.rate || 0 }}</td>
                                <td class="p-3 text-right font-black text-slate-800">{{ (item.quantity * item.rate).toFixed(2) }}</td>
+                               <td class="p-3 text-center">
+                                  <el-tag size="small" :type="getItemStatusTagType(item)" effect="plain" class="!text-[9px] !font-black">
+                                    {{ getItemApprovalStatus(item) }}
+                                  </el-tag>
+                               </td>
                                <td class="p-3 text-slate-400 italic italic whitespace-normal break-words max-w-[200px]">{{ item.remarks || '-' }}</td>
                             </tr>
                             <tr v-if="!detailsData || detailsData.length === 0">
-                                <td colspan="8" class="p-10 text-center text-gray-400 italic">No detailed items found.</td>
+                                <td colspan="13" class="p-10 text-center text-gray-400 italic">No detailed items found.</td>
                             </tr>
                          </tbody>
                       </table>
@@ -343,15 +349,32 @@ const historyList = ref([])
 const selectAllApprove = ref(false)
 const selectAllReject = ref(false)
 
+const isItemReadonly = (item = {}) => !!(item.alreadyApproved || item.alreadyRejected)
+const isItemActionable = (item = {}) => !isItemReadonly(item)
+
+const getItemApprovalStatus = (item = {}) => {
+  if (item.alreadyApproved) return 'Approved'
+  if (item.alreadyRejected) return 'Rejected'
+  if (item.isApproved) return 'Approve'
+  if (item.isRejected) return 'Reject'
+  return 'Pending'
+}
+
+const getItemStatusTagType = (item = {}) => {
+  if (item.alreadyApproved || item.isApproved) return 'success'
+  if (item.alreadyRejected || item.isRejected) return 'danger'
+  return 'warning'
+}
+
 const isApproveIndeterminate = computed(() => {
-  const checkable = detailsData.value.filter(i => !i.alreadyApproved)
+  const checkable = detailsData.value.filter(isItemActionable)
   if (checkable.length === 0) return false
   const approvedCount = checkable.filter(i => i.isApproved).length
   return approvedCount > 0 && approvedCount < checkable.length
 })
 
 const isRejectIndeterminate = computed(() => {
-  const checkable = detailsData.value.filter(i => !i.alreadyApproved)
+  const checkable = detailsData.value.filter(isItemActionable)
   if (checkable.length === 0) return false
   const rejectedCount = checkable.filter(i => i.isRejected).length
   return rejectedCount > 0 && rejectedCount < checkable.length
@@ -479,11 +502,13 @@ const selectDoc = async (doc) => {
     if (data) {
       detailsData.value = (data.items || []).map(item => {
         const isApprovedFromDb = !!(item.isApproved || item.IsApproved)
+        const isRejectedFromDb = !!(item.isRejected || item.IsRejected)
         return {
           ...item,
-          isApproved: true, // Default to true for smart design
-          isRejected: false,
-          alreadyApproved: isApprovedFromDb
+          isApproved: isApprovedFromDb,
+          isRejected: isRejectedFromDb,
+          alreadyApproved: isApprovedFromDb,
+          alreadyRejected: isRejectedFromDb
         }
       })
       updateSelectAllStates()
@@ -509,8 +534,12 @@ const onItemRejectChange = (item) => {
 }
 
 const updateSelectAllStates = () => {
-  const checkableItems = detailsData.value.filter(i => !i.alreadyApproved)
-  if (checkableItems.length === 0) return
+  const checkableItems = detailsData.value.filter(isItemActionable)
+  if (checkableItems.length === 0) {
+    selectAllApprove.value = false
+    selectAllReject.value = false
+    return
+  }
 
   selectAllApprove.value = checkableItems.every(i => i.isApproved)
   selectAllReject.value = checkableItems.every(i => i.isRejected)
@@ -518,7 +547,7 @@ const updateSelectAllStates = () => {
 
 const handleSelectAllApprove = (val) => {
   detailsData.value.forEach(item => {
-    if (!item.alreadyApproved) {
+    if (isItemActionable(item)) {
       item.isApproved = val
       if (val) item.isRejected = false
     }
@@ -528,7 +557,7 @@ const handleSelectAllApprove = (val) => {
 
 const handleSelectAllReject = (val) => {
   detailsData.value.forEach(item => {
-    if (!item.alreadyApproved) {
+    if (isItemActionable(item)) {
       item.isRejected = val
       if (val) item.isApproved = false
     }
@@ -626,30 +655,42 @@ const submitAction = async () => {
         return
     }
 
-    const anyChecked = detailsData.value.some(item => (item.isApproved || item.isRejected) && !item.alreadyApproved)
+    const actionableItems = detailsData.value.filter(isItemActionable)
+    const anyChecked = actionableItems.some(item => item.isApproved || item.isRejected)
     const apiAction = toApiAction(actionModal.action)
 
-    let finalItems = detailsData.value.map(item => ({
-        id: item.id,
+    let finalItems = actionableItems
+      .filter(item => item.isApproved || item.isRejected)
+      .map(item => ({
+        id: item.transactionDetailId || item.id,
+        documentDetailId: item.documentDetailId || null,
+        transactionDetailId: item.transactionDetailId || item.id,
         isApproved: item.isApproved || false,
         isRejected: item.isRejected || false,
+        remarks: actionModal.remarks || '',
         rejectRemarks: item.isRejected ? actionModal.remarks : null
     }))
 
     // Rule 15 & 17: If nothing checked, master action applies to all
     if (!anyChecked) {
         if (apiAction === 'APPROVE') {
-            finalItems = detailsData.value.map(item => ({
-                id: item.id, 
-                isApproved: !item.alreadyApproved, 
+            finalItems = actionableItems.map(item => ({
+                id: item.transactionDetailId || item.id,
+                documentDetailId: item.documentDetailId || null,
+                transactionDetailId: item.transactionDetailId || item.id,
+                isApproved: true, 
                 isRejected: false, 
+                remarks: actionModal.remarks || '',
                 rejectRemarks: null
             }))
         } else if (apiAction === 'REJECT') {
-            finalItems = detailsData.value.map(item => ({
-                id: item.id, 
+            finalItems = actionableItems.map(item => ({
+                id: item.transactionDetailId || item.id,
+                documentDetailId: item.documentDetailId || null,
+                transactionDetailId: item.transactionDetailId || item.id,
                 isApproved: false, 
-                isRejected: !item.alreadyApproved, 
+                isRejected: true, 
+                remarks: actionModal.remarks || '',
                 rejectRemarks: actionModal.remarks
             }))
         }

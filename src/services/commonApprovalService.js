@@ -24,6 +24,10 @@ export const commonApprovalService = {
     return api.post('common-approval/action', payload);
   },
 
+  resetEditedRejectedItem(payload) {
+    return api.post('common-approval/reset-edited-rejected-item', payload);
+  },
+
   getApprovalConfiguration(type = null) {
     return api.get('common-approval/configuration', {
       params: type ? { type } : {}

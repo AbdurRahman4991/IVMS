@@ -285,7 +285,7 @@
                 class="hover:bg-blue-50 cursor-pointer transition-colors"
                 :class="{ 
                     'bg-blue-100/50': editingItemIndex === idx,
-                    'bg-red-50': item.isRejected,
+                    'rejected-detail-row': item.isRejected,
                     'bg-green-50/20': item.isApproved
                 }">
               <td class="td text-center">
@@ -383,7 +383,7 @@ import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
-import Swal from 'sweetalert2'
+import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import api from '@/plugins/axios'
 import PRSelectionModal from './PRSelectionModal.vue'
 import POSelectionModal from './POSelectionModal.vue'
@@ -910,6 +910,10 @@ const buildItemRow = () => {
 }
 
 const addItem = () => {
+  if (hasRejectedDetailItems() && !isItemEditMode.value) {
+    ElMessage.warning('Rejected detail থাকলে নতুন item add করা যাবে না; rejected item edit করুন.')
+    return
+  }
   if (!itemForm.item_id) {
     ElMessage.warning('Please select an item')
     return
@@ -935,12 +939,22 @@ const addItem = () => {
 }
 
 const removeItem = (idx) => {
+  const item = form.items[idx]
+  if (item?.isApproved || !canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে অন্য item delete করা যাবে না.')
+    return
+  }
   form.items.splice(idx, 1)
   if (selectedItemIndex.value === idx) resetItemForm()
   else if (selectedItemIndex.value !== null && selectedItemIndex.value > idx) selectedItemIndex.value -= 1
 }
 
 const handleRowClick = (item, idx) => {
+  if (!canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
+    resetItemForm()
+    return
+  }
   // Rule 21: Block editing approved items
   if (item.isApproved) {
     ElMessage.warning("Approved item edit/delete করা যাবে না.")
@@ -1017,6 +1031,7 @@ const handleRowClick = (item, idx) => {
 
   // Rule 22: Reset rejection flags
   if (itemForm.isRejected) {
+    markRejectedItemEdited(itemForm)
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
@@ -1033,8 +1048,43 @@ const resetItemForm = () => {
     current_stock: 0, department_id: null, hrmCompanyDepartmentId: null, department_name: '', referenceTypeId: null, referenceId: null, referenceNo: '', referenceDetailId: null,
     invPurchaseRequisitionId: null, prcPurchaseOrderId: null, expiredDate: null, batchId: null, currencyId: null, currencyRate: 1,
     baseQuantity: null, baseUnitId: null,
-    isApproved: false, isRejected: false
+    isApproved: false, isRejected: false, wasRejected: false, approvalResetRequired: false
   })
+}
+
+const hasRejectedDetailItems = () => isEdit.value && form.items.some(item => item.isRejected)
+
+const canEditRejectedDetailOnly = (item = {}) => {
+  if (!hasRejectedDetailItems()) return true
+  return !!item.isRejected && !isDetailUsedInNextStep(item)
+}
+
+const isDetailUsedInNextStep = (item = {}) => Number(firstValue(item, [
+  'alreadyPOQty', 'alreadyPoQty', 'usedPOQty', 'usedPoQty',
+  'alreadyMRRQty', 'alreadyMrrQty', 'usedMRRQty', 'usedMrrQty',
+  'alreadyQCQty', 'alreadyQcQty', 'usedQCQty', 'usedQcQty',
+  'alreadyIssuedQty', 'usedIssueQty', 'alreadyReturnQty', 'usedReturnQty'
+], 0)) > 0
+
+const resetEditedRejectedApprovalFields = (payload = {}, item = {}) => {
+  const resetFields = buildApprovalResetFields(item)
+  if (!item.isRejected && !resetFields.approvalResetRequired) {
+    return {
+      ...payload,
+      ...resetFields,
+    }
+  }
+  return {
+    ...payload,
+    ...resetFields,
+    isApproved: false,
+    isRejected: false,
+    approvedBy: null,
+    approveDate: null,
+    approvedDate: null,
+    rejectedBy: null,
+    rejectDate: null,
+  }
 }
 
 const onRefTypeChange = (val) => {
@@ -1124,7 +1174,9 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
     baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']),
     baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId']),
     isApproved: false,
-    isRejected: false
+    isRejected: false,
+    wasRejected: false,
+    approvalResetRequired: false
   })
   return true
 }
@@ -1230,7 +1282,9 @@ const normalizeApprovedPOItem = (item = {}) => {
     proposed_rate: rate,
     current_stock: firstValue(item, ['currentStock', 'CurrentStock']) || 0,
     isApproved: false,
-    isRejected: false
+    isRejected: false,
+    wasRejected: false,
+    approvalResetRequired: false
   }
 }
 
@@ -1336,6 +1390,7 @@ const handleSave = async () => {
   try {
     await formRef.value.validate()
     await store.saveMRR(buildPayload(), isEdit.value ? route.params.id : null)
+    if (isEdit.value) await resetEditedRejectedItems('MR', route.params.id || form.id, form.items)
     Swal.fire({
       title: 'Success',
       text: isEdit.value ? 'Material Received updated successfully' : 'Material Received saved successfully',
@@ -1360,7 +1415,7 @@ const toApiDetail = (item = {}) => {
   const invRackId = rawRackId <= 0 ? null : rawRackId
   const quantity = numberOrZero(item.quantity)
 
-  return {
+  return resetEditedRejectedApprovalFields({
     id: detailId,
     invMrrid: currentMrrId,
     invSupplierId: numberOrZero(getRowValue(item, ['invSupplierId', 'supplierId']) || getFormValue(['supplierId', 'supplier_id'])),
@@ -1387,7 +1442,7 @@ const toApiDetail = (item = {}) => {
     baseUnitId: numberOrZero(item.baseUnitId || invUnitId),
     isApproved: !!item.isApproved,
     isRejected: !!item.isRejected
-  }
+  }, item)
 }
 
 const buildPayload = () => {
@@ -1454,6 +1509,14 @@ const buildPayload = () => {
   background-color: var(--table-header-bg); color: var(--table-header-color); font-weight: 800; text-transform: uppercase;
 }
 .td { border: 1px solid #eee; padding: 4px 6px; }
+
+.rejected-detail-row > .td {
+  background-color: #fef2f2 !important;
+}
+
+.rejected-detail-row:hover > .td {
+  background-color: #fee2e2 !important;
+}
 
 :deep(.el-input__wrapper) {
   box-shadow: none !important;

@@ -82,7 +82,12 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(item, index) in items" :key="getRowKey(item, index)" class="hover:bg-blue-50">
+              <tr
+                v-for="(item, index) in items"
+                :key="getRowKey(item, index)"
+                class="hover:bg-blue-50"
+                :class="{ 'rejected-detail-row': isRejectedDetail(item) }"
+              >
                 <td class="td text-center font-bold">{{ index + 1 }}</td>
                 <td v-for="column in config.detailColumns" :key="column.label" class="td" :class="column.cellClass">
                   {{ formatCell(item, column) }}
@@ -202,6 +207,7 @@ const formatCell = (item = {}, column = {}) => {
 }
 
 const getRowKey = (item = {}, index) => getValue(item, ['id', 'Id', 'detailId', 'DetailId', 'referenceDetailId', 'ReferenceDetailId'], index)
+const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(getValue(item, ['isRejected', 'IsRejected', 'rejected', 'Rejected'], false))
 
 onMounted(async () => {
   if (!recordId.value || typeof config.fetchRecord !== 'function') {
@@ -338,6 +344,14 @@ const handlePrint = () => window.print()
   word-break: break-word;
   overflow-wrap: anywhere;
   vertical-align: top;
+}
+
+.rejected-detail-row > .td {
+  background-color: #fef2f2 !important;
+}
+
+.rejected-detail-row:hover > .td {
+  background-color: #fee2e2 !important;
 }
 
 @media print {

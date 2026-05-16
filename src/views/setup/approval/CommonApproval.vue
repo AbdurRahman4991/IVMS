@@ -230,9 +230,20 @@
                     :data="detailData?.items" 
                     height="100%" 
                     class="item-table"
+                    :row-class-name="getApprovalItemRowClass"
                     header-cell-class-name="!bg-gray-50 !text-[#64748B] !font-bold !text-[11px] uppercase tracking-wider"
                   >
                     <el-table-column type="index" label="#" width="60" align="center" />
+                    <el-table-column label="Approve" width="100" align="center">
+                      <template #default="{ row }">
+                        <el-checkbox v-model="row.isApproveChecked" :disabled="isApprovalItemReadonly(row)" @change="handleItemApproveChange(row)" />
+                      </template>
+                    </el-table-column>
+                    <el-table-column label="Reject" width="100" align="center">
+                      <template #default="{ row }">
+                        <el-checkbox v-model="row.isRejectChecked" :disabled="isApprovalItemReadonly(row)" @change="handleItemRejectChange(row)" />
+                      </template>
+                    </el-table-column>
                     <el-table-column prop="itemCode" label="Item Code" width="150">
                       <template #default="{ row }">
                         <span class="font-bold text-[#1E293B]">{{ row.itemCode }}</span>
@@ -257,6 +268,13 @@
                     <el-table-column label="Total Price" width="180" align="right">
                       <template #default="{ row }">
                         <span class="font-bold text-gray-800">৳ {{ formatCurrency(row.amount || (row.quantity * row.rate)) }}</span>
+                      </template>
+                    </el-table-column>
+                    <el-table-column label="Status" width="120" align="center">
+                      <template #default="{ row }">
+                        <el-tag size="small" :type="getApprovalItemStatusType(row)" effect="plain" class="font-black">
+                          {{ getApprovalItemStatus(row) }}
+                        </el-tag>
                       </template>
                     </el-table-column>
                   </el-table>
@@ -523,6 +541,23 @@ const resetPendingSelection = () => {
   detailData.value = null
 }
 
+const isApprovalItemReadonly = (item = {}) => !!(item.alreadyApproved || item.alreadyRejected || item.isApproved || item.isRejected)
+const isApprovalItemActionable = (item = {}) => !isApprovalItemReadonly(item)
+
+const getApprovalItemStatus = (item = {}) => {
+  if (item.alreadyApproved || item.isApproved) return 'Approved'
+  if (item.alreadyRejected || item.isRejected) return 'Rejected'
+  if (item.isApproveChecked) return 'Approve'
+  if (item.isRejectChecked) return 'Reject'
+  return 'Pending'
+}
+
+const getApprovalItemStatusType = (item = {}) => {
+  if (item.alreadyApproved || item.isApproved || item.isApproveChecked) return 'success'
+  if (item.alreadyRejected || item.isRejected || item.isRejectChecked) return 'danger'
+  return 'warning'
+}
+
 const fetchData = async () => {
   await store.fetchTypes()
   normalizeApprovalTypesForView()
@@ -567,6 +602,16 @@ const selectItem = async (item) => {
     const res = await commonApprovalService.getApprovalDetails(normalizeMrType(item.transactionType), item.transactionPKId)
     detailData.value = res.data?.data || null
     
+    if (detailData.value && detailData.value.items) {
+      detailData.value.items = detailData.value.items.map(i => ({
+        ...i,
+        isApproveChecked: false,
+        isRejectChecked: false,
+        alreadyApproved: i.isApproved === true,
+        alreadyRejected: i.isRejected === true
+      }))
+    }
+
     // Calculate total amount if not provided
     if (detailData.value && !detailData.value.totalAmount) {
       detailData.value.totalAmount = calculateTotal(detailData.value.items)
@@ -610,6 +655,63 @@ const showActionModal = (action) => {
   }
 }
 
+const handleItemApproveChange = (row) => {
+  if (row.isApproveChecked) {
+    row.isRejectChecked = false
+  }
+}
+
+const handleItemRejectChange = (row) => {
+  if (row.isRejectChecked) {
+    row.isApproveChecked = false
+  }
+}
+
+const getApprovalItemRowClass = ({ row }) => {
+  return row?.isRejected || row?.isRejectChecked ? 'rejected-detail-row' : ''
+}
+
+const firstValue = (source = {}, keys = []) => {
+  for (const key of keys) {
+    if (source[key] !== undefined && source[key] !== null && source[key] !== '') return source[key]
+  }
+  return null
+}
+
+const getDocumentDetailId = (item = {}) => firstValue(item, [
+  'documentDetailId', 'DocumentDetailId',
+  'approvalDetailId', 'ApprovalDetailId',
+  'documentApprovalDetailId', 'DocumentApprovalDetailId'
+])
+
+const getTransactionDetailId = (item = {}) => firstValue(item, [
+  'transactionDetailId', 'TransactionDetailId',
+  'transactionDetailsPkid', 'TransactionDetailsPkid',
+  'transactionDetailsPKId', 'TransactionDetailsPKId',
+  'detailId', 'DetailId',
+  'id', 'Id'
+])
+
+const buildApprovalDetailItems = () => {
+  return (detailData.value?.items || [])
+    .filter(item => isApprovalItemActionable(item) && (item.isApproveChecked || item.isRejectChecked))
+    .map(item => {
+      const isApproved = item.isApproveChecked === true
+      const isRejected = item.isRejectChecked === true
+      const documentDetailId = getDocumentDetailId(item)
+      const transactionDetailId = getTransactionDetailId(item)
+
+      return {
+        id: transactionDetailId || documentDetailId,
+        documentDetailId,
+        transactionDetailId,
+        isApproved,
+        isRejected,
+        remarks: actionDialog.remarks || ''
+      }
+    })
+}
+
 const confirmAction = async () => {
   if (actionDialog.action === 'RETURN' && !actionDialog.toStage) return toastr.warning("Please select return stage")
   if (actionDialog.action === 'REASSIGN' && !actionDialog.toUserId) return toastr.warning("Please select reassigned user")
@@ -620,14 +722,44 @@ const confirmAction = async () => {
       return toastr.warning("Document reference not found. Please refresh the pending list.")
     }
 
+    const isItemDecisionAction = ['APPROVE', 'REJECT'].includes(actionDialog.action)
+    const selectedDetailItems = buildApprovalDetailItems()
+
+    if (isItemDecisionAction) {
+      const hasInvalidItem = (detailData.value?.items || []).some(i => i.isApproveChecked && i.isRejectChecked)
+      if (hasInvalidItem) {
+        return toastr.warning("Same item cannot be approved and rejected together.")
+      }
+
+      if (!selectedDetailItems.length) {
+        return toastr.warning("Please check at least one item for approve or reject.")
+      }
+
+      if (selectedDetailItems.some(item => !item.documentDetailId && !item.transactionDetailId)) {
+        return toastr.warning("Selected item detail reference not found. Please refresh and try again.")
+      }
+
+      const itemKeys = selectedDetailItems.map(item => String(item.documentDetailId || item.transactionDetailId))
+      if (new Set(itemKeys).size !== itemKeys.length) {
+        return toastr.warning("Duplicate item selection found. Please refresh and try again.")
+      }
+
+      if (selectedDetailItems.some(item => item.isRejected) && !actionDialog.remarks.trim()) {
+        return toastr.warning("Remarks are required for rejected item.")
+      }
+    }
+
     const payload = {
+      transactionType: normalizeMrType(selectedItem.value.transactionType),
       type: normalizeMrType(selectedItem.value.transactionType),
       transactionId,
+      documentId: selectedItem.value.transactionPKId || transactionId,
       action: actionDialog.action,
       remarks: actionDialog.remarks || "",
       toUserId: actionDialog.action === 'REASSIGN' ? actionDialog.toUserId : null,
       toStage: actionDialog.action === 'RETURN' ? actionDialog.toStage : null,
-      attachmentPath: null
+      attachmentPath: null,
+      items: selectedDetailItems
     }
     
     await store.submitAction(payload)
@@ -808,6 +940,11 @@ onMounted(async () => {
 
 .item-table :deep(.el-table__row):hover > td {
   background-color: #F8FAFC !important;
+}
+
+.item-table :deep(.rejected-detail-row) > td,
+.item-table :deep(.rejected-detail-row):hover > td {
+  background-color: #FEF2F2 !important;
 }
 
 /* Scrollbar styling */
