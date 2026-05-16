@@ -246,7 +246,7 @@
                   class="hover:bg-blue-50 cursor-pointer transition-colors"
                   :class="{ 
                     'bg-blue-100/50': editingItemIndex === idx,
-                    'bg-red-50': item.isRejected,
+                    'rejected-detail-row': item.isRejected,
                     'bg-green-50/20': item.isApproved
                   }"
                 >
@@ -324,6 +324,7 @@ import dayjs from 'dayjs'
 import SRSelectionModal from './SRSelectionModal.vue'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
+import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import Swal from 'sweetalert2'
 
 const router = useRouter()
@@ -505,6 +506,10 @@ const validateItemForm = () => {
 }
 
 const addItem = () => {
+  if (hasRejectedDetailItems() && editingItemIndex.value === null) {
+    ElMessage.warning('Rejected detail থাকলে নতুন item add করা যাবে না; rejected item edit করুন.')
+    return
+  }
   if (!validateItemForm()) return
   const wh = warehouseStore.warehouses.find(w => String(w.id) === String(itemForm.warehouse_id))
   const rk = rackStore.racks.find(r => String(r.id) === String(itemForm.rack_id))
@@ -534,6 +539,11 @@ const addItem = () => {
 }
 
 const removeItem = (idx) => {
+  const item = form.items[idx]
+  if (item?.isApproved || !canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে অন্য item delete করা যাবে না.')
+    return
+  }
   form.items.splice(idx, 1)
   if (editingItemIndex.value === idx) {
     resetItemForm()
@@ -561,6 +571,11 @@ const ensureSelectedItemOption = (item = {}) => {
 const editItem = (idx) => {
   const item = form.items[idx]
   if (!item) return
+  if (!canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
+    resetItemForm()
+    return
+  }
 
   // Rule 21: Block editing approved items
   if (item.isApproved) {
@@ -587,6 +602,7 @@ const editItem = (idx) => {
 
   // Rule 22: Reset rejection flags
   if (itemForm.isRejected) {
+    markRejectedItemEdited(itemForm)
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
@@ -630,9 +646,46 @@ const resetItemForm = () => {
     unit_name: 'Pcs',
     current_stock: '0.0',
     isApproved: false,
-    isRejected: false
+    isRejected: false,
+    wasRejected: false,
+    approvalResetRequired: false
   })
   editingItemIndex.value = null
+}
+
+const hasRejectedDetailItems = () => isEdit.value && form.items.some(item => item.isRejected)
+
+const canEditRejectedDetailOnly = (item = {}) => {
+  if (!hasRejectedDetailItems()) return true
+  return !!item.isRejected && !isDetailUsedInNextStep(item)
+}
+
+const isDetailUsedInNextStep = (item = {}) => Number(firstValue(item, [
+  'alreadyPOQty', 'alreadyPoQty', 'usedPOQty', 'usedPoQty',
+  'alreadyMRRQty', 'alreadyMrrQty', 'usedMRRQty', 'usedMrrQty',
+  'alreadyQCQty', 'alreadyQcQty', 'usedQCQty', 'usedQcQty',
+  'alreadyIssuedQty', 'usedIssueQty', 'alreadyReturnQty', 'usedReturnQty'
+], 0)) > 0
+
+const resetEditedRejectedApprovalFields = (payload = {}, item = {}) => {
+  const resetFields = buildApprovalResetFields(item)
+  if (!item.isRejected && !resetFields.approvalResetRequired) {
+    return {
+      ...payload,
+      ...resetFields,
+    }
+  }
+  return {
+    ...payload,
+    ...resetFields,
+    isApproved: false,
+    isRejected: false,
+    approvedBy: null,
+    approveDate: null,
+    approvedDate: null,
+    rejectedBy: null,
+    rejectDate: null,
+  }
 }
 
 const normalizeItemRow = (item = {}) => ({
@@ -786,7 +839,7 @@ const handleSave = async (status) => {
       isCancel: false,
       isClose: false,
       invStoreRequisitionId: getInvStoreRequisitionId(),
-      details: form.items.map(item => ({
+      details: form.items.map(item => resetEditedRejectedApprovalFields({
         id: isEdit.value ? numberOrZero(item.id) : 0,
         invIssueId: isEdit.value ? numberOrZero(form.id || route.params.id) : 0,
         invItemId: item.item_id || item.itemId || item.invItemId,
@@ -802,9 +855,10 @@ const handleSave = async (status) => {
         rate: Number(item.rate || 0),
         isApproved: !!item.isApproved,
         isRejected: !!item.isRejected
-      })),
+      }, item)),
     }
     await store.saveIR(payload)
+    if (isEdit.value) await resetEditedRejectedItems('ISSUE', route.params.id || form.id, form.items)
     Swal.fire({
       title: 'Success',
       text: isEdit.value ? 'Issue Requisition updated successfully' : 'Issue Requisition saved successfully',
@@ -863,6 +917,14 @@ const handleSave = async (status) => {
 .td { 
   border: 1px solid #eee; padding: 4px 6px; 
   background-color: var(--table-body-bg); color: var(--table-body-color);
+}
+
+.rejected-detail-row > .td {
+  background-color: #fef2f2 !important;
+}
+
+.rejected-detail-row:hover > .td {
+  background-color: #fee2e2 !important;
 }
 
 .legacy-btn {

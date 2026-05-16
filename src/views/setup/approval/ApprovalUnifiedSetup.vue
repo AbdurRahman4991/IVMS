@@ -18,14 +18,26 @@
             <el-option
               v-for="s in processStore.items"
               :key="s.id"
-              :label="`${s.processName} (${s.shortName})`"
+              :label="`${s.processName} (${s.shortName}) - ${getFlowStatus(s)}`"
               :value="s.id"
             />
           </el-select>
         </el-form-item>
+
+        <el-form-item v-if="selectedTransactionTypeId" label="Flow Status">
+          <el-tag :type="flowStatusTagType" effect="dark" class="font-bold min-w-24 text-center">
+            {{ currentFlowStatus }}
+          </el-tag>
+        </el-form-item>
         
         <el-form-item label="Approval On">
-          <el-switch v-model="store.currentUnifiedSetup.isApprovalOn" active-text="ON" inactive-text="OFF" />
+          <el-switch
+            v-model="store.currentUnifiedSetup.isApprovalOn"
+            active-text="ON"
+            inactive-text="OFF"
+            :disabled="!canEditCurrentFlow"
+            @click="warnIfCurrentFlowLocked"
+          />
         </el-form-item>
 
         <el-form-item>
@@ -35,9 +47,17 @@
     </div>
 
     <div v-if="selectedTransactionTypeId" class="bg-white p-4 border border-gray-200 rounded shadow-sm relative min-h-[400px]">
-      <div class="flex justify-between items-center mb-4">
-        <h3 class="font-bold text-gray-600 uppercase tracking-wider">Approval Steps</h3>
-        <el-button type="success" size="small" @click="addStep">+ Add Step</el-button>
+      <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+        <div>
+          <h3 class="font-bold text-gray-600 uppercase tracking-wider">Approval Steps</h3>
+          <p v-if="!canEditCurrentFlow" class="text-xs text-amber-600 font-semibold mt-1">
+            This flow is {{ currentFlowStatus.toLowerCase() }}. Only Draft flows can be edited or deleted.
+          </p>
+        </div>
+        <div class="flex gap-2">
+          <el-button type="danger" size="small" :disabled="!canDeleteCurrentFlow" @click="deleteFlow">Delete Flow</el-button>
+          <el-button type="success" size="small" :disabled="!canEditCurrentFlow" @click="addStep">+ Add Step</el-button>
+        </div>
       </div>
 
       <div v-loading="store.loading" class="steps-table-shell overflow-x-auto">
@@ -56,25 +76,25 @@
               <td class="p-2 border border-gray-200 text-center font-bold text-gray-500">{{ index + 1 }}</td>
               <td class="p-2 border border-gray-200">
                 <div class="flex items-center gap-2">
-                  <el-select v-model="step.userId" placeholder="Select User" class="!w-full" filterable size="small" @change="(val) => updateUserName(step, val)">
+                  <el-select v-model="step.userId" placeholder="Select User" class="!w-full" filterable size="small" :disabled="!canEditCurrentFlow" @change="(val) => updateUserName(step, val)">
                     <el-option v-for="u in userStore.users" :key="u.id" :label="u.username || u.name" :value="u.id" />
                   </el-select>
                   <el-tag v-if="isFinalStep(index)" type="success" size="small" effect="light">Final Approver</el-tag>
                 </div>
               </td>
               <td class="p-2 border border-gray-200">
-                <el-select v-model="step.processLevelId" placeholder="Select Level" class="!w-full" filterable size="small" @change="(val) => updateLevelName(step, val)">
+                <el-select v-model="step.processLevelId" placeholder="Select Level" class="!w-full" filterable size="small" :disabled="!canEditCurrentFlow" @change="(val) => updateLevelName(step, val)">
                   <el-option v-for="l in store.processLevels" :key="l.id" :label="l.name" :value="l.id" />
                 </el-select>
               </td>
               <td class="p-2 border border-gray-200 text-center">
-                <el-switch v-model="step.isActive" size="small" />
+                <el-switch v-model="step.isActive" size="small" :disabled="!canEditCurrentFlow" />
               </td>
               <td class="p-2 border border-gray-200 text-center">
                 <div class="flex justify-center gap-1">
-                  <el-button :disabled="index === 0" size="small" :icon="Top" @click="moveUp(index)" />
-                  <el-button :disabled="index === store.currentUnifiedSetup.steps.length - 1" size="small" :icon="Bottom" @click="moveDown(index)" />
-                  <el-button type="danger" size="small" :icon="Delete" @click="removeStep(index)" />
+                  <el-button :disabled="!canEditCurrentFlow || index === 0" size="small" :icon="Top" @click="moveUp(index)" />
+                  <el-button :disabled="!canEditCurrentFlow || index === store.currentUnifiedSetup.steps.length - 1" size="small" :icon="Bottom" @click="moveDown(index)" />
+                  <el-button type="danger" size="small" :disabled="!canEditCurrentFlow" :icon="Delete" @click="removeStep(index)" />
                 </div>
               </td>
             </tr>
@@ -90,6 +110,7 @@
           size="large" 
           class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none font-bold px-10" 
           :loading="store.submitting"
+          :disabled="!canEditCurrentFlow"
           @click="saveSetup"
         >
           Save Approval Configuration
@@ -105,22 +126,69 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { computed, ref, onMounted } from 'vue'
 import { useApprovalSetupStore } from '@/stores/approvalSetupStore'
 import { useApprovalProcessStore } from '@/stores/setup/approvalProcessStore'
 import { useUserStore } from '@/stores/user/userStore'
 import { Top, Bottom, Delete, InfoFilled } from '@element-plus/icons-vue'
 import toastr from 'toastr'
+import Swal from 'sweetalert2'
 
 const store = useApprovalSetupStore()
 const processStore = useApprovalProcessStore()
 const userStore = useUserStore()
 const selectedTransactionTypeId = ref(null)
+const blockedFlowText = 'এই approval flow running আছে। Complete অথবা Back করে Draft করলে edit/delete করা যাবে।'
 
 const getSelectedApprovalProcessId = () => {
   const id = Number(selectedTransactionTypeId.value)
   return Number.isFinite(id) && id > 0 ? id : null
 }
+
+const normalizeFlowStatus = (flow = {}) => {
+  const explicitStatus = String(flow.status ?? flow.Status ?? '').trim()
+  if (explicitStatus) return explicitStatus
+  if (flow.isRunning === true || flow.IsRunning === true) return 'Running'
+  if (flow.canEdit === false || flow.CanEdit === false) return 'Running'
+  return 'Draft'
+}
+
+const selectedFlow = computed(() => {
+  const approvalProcessId = getSelectedApprovalProcessId()
+  return processStore.items.find(item => Number(item.id) === approvalProcessId) || {}
+})
+
+const currentSetupFlow = computed(() => {
+  const setup = store.currentUnifiedSetup || {}
+  const approvalProcessId = getSelectedApprovalProcessId()
+  return Number(setup.approvalProcessId) === approvalProcessId ? setup : {}
+})
+const currentFlowStatus = computed(() => normalizeFlowStatus({
+  ...selectedFlow.value,
+  ...currentSetupFlow.value
+}))
+
+const getFlowStatus = (flow) => normalizeFlowStatus(flow)
+const isDraftStatus = (status) => String(status || '').trim().toLowerCase() === 'draft'
+const canEditCurrentFlow = computed(() => {
+  const setup = currentSetupFlow.value
+  const flow = selectedFlow.value
+  if (setup.canEdit === false || setup.CanEdit === false || flow.canEdit === false || flow.CanEdit === false) return false
+  if (setup.isRunning === true || setup.IsRunning === true || flow.isRunning === true || flow.IsRunning === true) return false
+  return isDraftStatus(currentFlowStatus.value)
+})
+const canDeleteCurrentFlow = computed(() => {
+  const setup = currentSetupFlow.value
+  const flow = selectedFlow.value
+  if (setup.canDelete === false || setup.CanDelete === false || flow.canDelete === false || flow.CanDelete === false) return false
+  return canEditCurrentFlow.value
+})
+const flowStatusTagType = computed(() => {
+  const status = currentFlowStatus.value.toLowerCase()
+  if (status === 'draft') return 'info'
+  if (status === 'completed') return 'success'
+  return 'warning'
+})
 
 const loadSetup = () => {
   const approvalProcessId = getSelectedApprovalProcessId()
@@ -129,7 +197,20 @@ const loadSetup = () => {
   }
 }
 
+const warnIfCurrentFlowLocked = () => {
+  if (canEditCurrentFlow.value) return false
+  showBlockedAlert()
+  return true
+}
+
+const showBlockedAlert = () => Swal.fire({
+  title: 'Action Blocked',
+  text: blockedFlowText,
+  icon: 'warning'
+})
+
 const addStep = () => {
+  if (warnIfCurrentFlowLocked()) return
   store.currentUnifiedSetup.steps.push({
     id: 0,
     userId: null,
@@ -142,10 +223,12 @@ const addStep = () => {
 }
 
 const removeStep = (index) => {
+  if (warnIfCurrentFlowLocked()) return
   store.currentUnifiedSetup.steps.splice(index, 1)
 }
 
 const moveUp = (index) => {
+  if (warnIfCurrentFlowLocked()) return
   if (index > 0) {
     const arr = store.currentUnifiedSetup.steps
     ;[arr[index - 1], arr[index]] = [arr[index], arr[index - 1]]
@@ -153,6 +236,7 @@ const moveUp = (index) => {
 }
 
 const moveDown = (index) => {
+  if (warnIfCurrentFlowLocked()) return
   const arr = store.currentUnifiedSetup.steps
   if (index < arr.length - 1) {
     ;[arr[index], arr[index + 1]] = [arr[index + 1], arr[index]]
@@ -175,6 +259,7 @@ const saveSetup = async () => {
   const setup = store.currentUnifiedSetup
   const approvalProcessId = getSelectedApprovalProcessId()
   if (!approvalProcessId) return toastr.error("Select transaction type")
+  if (warnIfCurrentFlowLocked()) return
   
   if (setup.isApprovalOn) {
     if (setup.steps.length === 0) return toastr.error("At least one step required when approval is ON")
@@ -202,6 +287,43 @@ const saveSetup = async () => {
   }
 
   await store.saveUnifiedSetup(payload)
+  await processStore.fetchItems(processStore.pagination.current_page || 1)
+}
+
+const deleteFlow = async () => {
+  const approvalProcessId = getSelectedApprovalProcessId()
+  if (!approvalProcessId) return toastr.error("Select transaction type")
+
+  if (!canDeleteCurrentFlow.value) {
+    await showBlockedAlert()
+    return
+  }
+
+  const result = await Swal.fire({
+    title: 'Delete Approval Flow?',
+    text: 'This draft approval flow will be deleted.',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonText: 'Yes, delete',
+    cancelButtonText: 'Cancel',
+    confirmButtonColor: '#d33'
+  })
+
+  if (!result.isConfirmed) return
+
+  const deleted = await processStore.deleteItem(approvalProcessId)
+  if (deleted) {
+    selectedTransactionTypeId.value = null
+    store.currentUnifiedSetup = {
+      approvalProcessId: null,
+      isApprovalOn: false,
+      status: 'Draft',
+      isRunning: false,
+      canEdit: true,
+      canDelete: true,
+      steps: []
+    }
+  }
 }
 
 onMounted(() => {

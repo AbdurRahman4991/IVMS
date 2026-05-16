@@ -46,9 +46,10 @@
         </el-form-item>
 
         <el-form-item label="Approval" class="!mb-1">
-          <el-select v-model="store.filters.Approval" placeholder="All" clearable class="!w-32">
-            <el-option label="Pending" :value="false" />
-            <el-option label="Approved" :value="true" />
+          <el-select v-model="store.filters.ApprovalStatus" placeholder="All" clearable class="!w-44">
+            <el-option label="Pending" :value="0" />
+            <el-option label="Fully Approved" :value="1" />
+            <el-option label="Partially Approved" :value="2" />
           </el-select>
         </el-form-item>
 
@@ -324,16 +325,20 @@ const getStatusClass = (status) => {
 }
 
 const getApprovalText = (status) => {
-  if (status === null || status === undefined || status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'Pending'
-  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'Approved'
-  if (status === 2 || status === '2' || status === 'Rejected') return 'Rejected'
+  const text = String(status ?? '').toLowerCase()
+  if (status === null || status === undefined || status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'Pending'
+  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'Fully Approved'
+  if (status === 2 || status === '2' || text.includes('partial')) return 'Partially Approved'
+  if (text.includes('reject')) return 'Rejected'
   return String(status)
 }
 
 const getApprovalClass = (status) => {
-  if (status === null || status === undefined || status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'bg-green-100 text-green-700 border border-green-200'
-  if (status === 2 || status === '2' || status === 'Rejected') return 'bg-red-50 text-red-500 border border-red-100'
+  const text = String(status ?? '').toLowerCase()
+  if (status === null || status === undefined || status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || text.includes('partial')) return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (text.includes('reject')) return 'bg-red-50 text-red-500 border border-red-100'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 

@@ -54,10 +54,11 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Approved" class="!mb-1">
-          <el-select v-model="store.filters.IsApproved" placeholder="All" clearable class="!w-28">
+        <el-form-item label="Approval" class="!mb-1">
+          <el-select v-model="store.filters.IsApproved" placeholder="All" clearable class="!w-44">
             <el-option label="Pending" :value="0" />
-            <el-option label="Approved" :value="1" />
+            <el-option label="Fully Approved" :value="1" />
+            <el-option label="Partially Approved" :value="2" />
           </el-select>
         </el-form-item>
 
@@ -280,16 +281,20 @@ const getReqStatusClass = (status) => {
 }
 
 const getApprovalClass = (status) => {
-  if (status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'bg-orange-100 text-orange-600'
-  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'bg-green-100 text-green-600'
-  if (status === 2 || status === '2' || status === 'Rejected') return 'bg-red-100 text-red-600'
+  const text = String(status ?? '').toLowerCase()
+  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'bg-orange-100 text-orange-600'
+  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'bg-green-100 text-green-600'
+  if (status === 2 || status === '2' || text.includes('partial')) return 'bg-blue-100 text-blue-700'
+  if (text.includes('reject')) return 'bg-red-100 text-red-600'
   return 'bg-blue-100 text-blue-600'
 }
 
 const getApprovalText = (status) => {
-  if (status === 0 || status === '0' || status === false || status === 'false' || status === 'Pending') return 'Pending'
-  if (status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved') return 'Approved'
-  if (status === 2 || status === '2' || status === 'Rejected') return 'Rejected'
+  const text = String(status ?? '').toLowerCase()
+  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'Pending'
+  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'Fully Approved'
+  if (status === 2 || status === '2' || text.includes('partial')) return 'Partially Approved'
+  if (text.includes('reject')) return 'Rejected'
   return 'N/A'
 }
 
@@ -312,7 +317,7 @@ const getRefNo = (row = {}) => row.refNo || row.RefNo || row.ref_no || row.prNo 
 const getReqDate = (row = {}) => row.requisitionDate || row.requisition_date || row.date || ''
 const getDepartmentName = (row = {}) => row.departmentName || row.department_name || row.department?.name || 'N/A'
 const getStatusValue = (row = {}) => row.status ?? row.prStatus ?? row.pr_status ?? null
-const getApprovalValue = (row = {}) => row.approvalStatus ?? row.ApprovalStatus ?? row.approval_status ?? row.isApproved ?? row.IsApproved ?? row.is_approved ?? row.approved ?? row.Approved ?? null
+const getApprovalValue = (row = {}) => row.isApproved ?? row.IsApproved ?? row.is_approved ?? row.approved ?? row.Approved ?? row.approvalStatus ?? row.ApprovalStatus ?? row.approval_status ?? null
 const getRemarks = (row = {}) => row.remarks || row.remarks100 || row.remark || 'N/A'
 const isStatusZero = (row = {}) => {
   const status = getStatusValue(row)

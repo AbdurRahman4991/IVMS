@@ -70,10 +70,10 @@
         </el-form-item>
 
         <el-form-item label="Approval" class="!mb-1">
-          <el-select v-model="store.filters.ApprovalStatus" placeholder="Status" clearable class="!w-32">
+          <el-select v-model="store.filters.ApprovalStatus" placeholder="Status" clearable class="!w-44">
             <el-option label="Pending" :value="0" />
-            <el-option label="Approved" :value="1" />
-            <el-option label="Rejected" :value="2" />
+            <el-option label="Fully Approved" :value="1" />
+            <el-option label="Partially Approved" :value="2" />
           </el-select>
         </el-form-item>
 
@@ -128,7 +128,7 @@
             <th class="th w-[130px]">Order Date</th>
             <th class="th w-[130px]">Delivery Date</th>
             <th class="th w-[90px] text-center">Status</th>
-            <th class="th w-[90px] text-center">Approved</th>
+            <th class="th w-[120px] text-center">Approval</th>
             <th class="th w-[120px] text-right">Total Price</th>
             <th class="th min-w-[220px]">Remarks</th>
             <th class="th w-[160px] text-center">Action</th>
@@ -149,8 +149,8 @@
               </span>
             </td>
             <td class="td text-center">
-              <span :class="isApproved(row) ? 'bg-green-100 text-green-700' : 'bg-orange-100 text-orange-600'" class="status-badge">
-                {{ isApproved(row) ? 'Yes' : 'No' }}
+              <span :class="getApprovalClass(getApprovalValue(row))" class="status-badge">
+                {{ getApprovalText(getApprovalValue(row)) }}
               </span>
             </td>
             <td class="td text-right font-mono font-bold">{{ Number(getTotalPrice(row) || 0).toLocaleString() }}</td>
@@ -336,6 +336,22 @@ const getApprovalValue = (row = {}) => {
 const isApproved = (row = {}) => {
   const status = getApprovalValue(row)
   return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
+}
+const getApprovalText = (status) => {
+  const text = String(status ?? '').toLowerCase()
+  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'Pending'
+  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'Fully Approved'
+  if (status === 2 || status === '2' || text.includes('partial')) return 'Partially Approved'
+  if (text.includes('reject')) return 'Rejected'
+  return 'N/A'
+}
+const getApprovalClass = (status) => {
+  const text = String(status ?? '').toLowerCase()
+  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'bg-green-100 text-green-700 border border-green-200'
+  if (status === 2 || status === '2' || text.includes('partial')) return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (text.includes('reject')) return 'bg-red-50 text-red-500 border border-red-100'
+  return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 const hasApprovalStarted = (row = {}) => {
   const value = row.approvalStarted ?? row.ApprovalStarted ?? row.hasApprovalStarted ?? row.HasApprovalStarted ?? false

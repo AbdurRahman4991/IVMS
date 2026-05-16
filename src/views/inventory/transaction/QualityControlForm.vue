@@ -210,7 +210,7 @@
                 class="hover:bg-blue-50 cursor-pointer transition-colors" 
                 :class="{
                   '!bg-blue-50 outline outline-1 outline-blue-300': selectedItemIndex === idx,
-                  'bg-red-50': item.isRejected,
+                  'rejected-detail-row': item.isRejected,
                   'bg-green-50/20': item.isApproved
                 }" 
                 @click="selectItemRow(item, idx)">
@@ -254,6 +254,7 @@ import dayjs from 'dayjs'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
+import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import Swal from 'sweetalert2'
 
 const router = useRouter()
@@ -703,6 +704,11 @@ const copyToItemForm = (item = {}) => {
 }
 
 const selectItemRow = (item, index) => {
+  if (!canEditRejectedDetailOnly(item)) {
+    ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
+    clearItemEdit()
+    return
+  }
   // Rule 21: Block editing approved items
   if (item.isApproved) {
     ElMessage.warning("Approved item edit/delete করা যাবে না.")
@@ -715,6 +721,7 @@ const selectItemRow = (item, index) => {
 
   // Rule 22: Reset rejection flags
   if (itemForm.isRejected) {
+    markRejectedItemEdited(itemForm)
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
@@ -723,6 +730,41 @@ const selectItemRow = (item, index) => {
 const clearItemEdit = () => {
   selectedItemIndex.value = null
   Object.keys(itemForm).forEach(key => delete itemForm[key])
+}
+
+const hasRejectedDetailItems = () => isEdit.value && form.items.some(item => item.isRejected)
+
+const canEditRejectedDetailOnly = (item = {}) => {
+  if (!hasRejectedDetailItems()) return true
+  return !!item.isRejected && !isDetailUsedInNextStep(item)
+}
+
+const isDetailUsedInNextStep = (item = {}) => Number(firstValue(item, [
+  'alreadyPOQty', 'alreadyPoQty', 'usedPOQty', 'usedPoQty',
+  'alreadyMRRQty', 'alreadyMrrQty', 'usedMRRQty', 'usedMrrQty',
+  'alreadyQCQty', 'alreadyQcQty', 'usedQCQty', 'usedQcQty',
+  'alreadyIssuedQty', 'usedIssueQty', 'alreadyReturnQty', 'usedReturnQty'
+], 0)) > 0
+
+const resetEditedRejectedApprovalFields = (payload = {}, item = {}) => {
+  const resetFields = buildApprovalResetFields(item)
+  if (!item.isRejected && !resetFields.approvalResetRequired) {
+    return {
+      ...payload,
+      ...resetFields,
+    }
+  }
+  return {
+    ...payload,
+    ...resetFields,
+    isApproved: false,
+    isRejected: false,
+    approvedBy: null,
+    approveDate: null,
+    approvedDate: null,
+    rejectedBy: null,
+    rejectDate: null,
+  }
 }
 
 const clampQcQuantities = (item = {}, changed = 'accept') => {
@@ -817,7 +859,7 @@ const toApiDetail = (item = {}) => {
   const invUnitId = numberOrZero(item.invUnitId || item.unitId)
   const acceptedQuantity = getDetailAcceptedQuantity(item)
 
-  return {
+  return resetEditedRejectedApprovalFields({
     id: isEdit.value ? numberOrZero(item.id) : 0,
     invQualityControlId: isEdit.value ? numberOrZero(form.id || route.params.id) : 0,
     invItemId: getDetailInvItemId(item),
@@ -841,7 +883,7 @@ const toApiDetail = (item = {}) => {
     baseUnitId: numberOrNull(item.unitId || item.invUnitId),
     isApproved: !!item.isApproved,
     isRejected: !!item.isRejected
-  }
+  }, item)
 }
 
 const buildPayload = () => {
@@ -903,6 +945,7 @@ const handleSave = async (status) => {
     try {
       if (['Open', 'Partial', 'Closed'].includes(status)) form.status = status
       await store.saveQC(buildPayload(), isEdit.value ? route.params.id : null)
+      if (isEdit.value) await resetEditedRejectedItems('QC', route.params.id || form.id, form.items)
       Swal.fire({
         title: 'Success',
         text: isEdit.value ? 'Quality Control updated successfully' : 'Quality Control saved successfully',
@@ -953,6 +996,14 @@ watch(pendingSearch, () => {
   background-color: var(--table-header-bg); color: var(--table-header-color); font-weight: 800; text-transform: uppercase;
 }
 .td { border: 1px solid #eee; padding: 4px 6px; }
+
+.rejected-detail-row > .td {
+  background-color: #fef2f2 !important;
+}
+
+.rejected-detail-row:hover > .td {
+  background-color: #fee2e2 !important;
+}
 
 .legacy-btn {
   border-radius: 0 !important;
