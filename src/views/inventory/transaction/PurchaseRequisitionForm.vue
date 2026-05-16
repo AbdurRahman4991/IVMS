@@ -315,7 +315,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
-import { ArrowLeft } from '@element-plus/icons-vue'
+import { ArrowLeft, Check, Plus } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 import Swal from 'sweetalert2'
@@ -354,33 +354,32 @@ const rules = {
 }
 const itemRules = {
   item_id: [{
-    validator: (_rule, _value, callback) => {
-      if (!normalizeId(getItemPayloadValues(itemForm).invItemId)) callback(new Error('Item Name is required'))
+    validator: (_rule, value, callback) => {
+      if (!normalizeId(value)) callback(new Error('Item Name is required'))
       else callback()
     },
-    trigger: 'change',
+    trigger: ['change', 'blur'],
   }],
   warehouse_id: [{
-    validator: (_rule, _value, callback) => {
-      if (!normalizeId(getItemPayloadValues(itemForm).wareHouseId)) callback(new Error('Ware House is required'))
+    validator: (_rule, value, callback) => {
+      if (!normalizeId(value)) callback(new Error('Ware House is required'))
       else callback()
     },
-    trigger: 'change',
+    trigger: ['change', 'blur'],
   }],
   priority: [{
-    validator: (_rule, _value, callback) => {
-      if (!isPriorityValid(getItemPayloadValues(itemForm).priorityLevel)) callback(new Error('Priority is required'))
+    validator: (_rule, value, callback) => {
+      if (!isPriorityValid(value)) callback(new Error('Priority is required'))
       else callback()
     },
-    trigger: 'change',
+    trigger: ['change', 'blur'],
   }],
   required_date: [{
-    validator: (_rule, _value, callback) => {
-      const requiredDate = getItemPayloadValues(itemForm).requiredDate
-      if (!requiredDate || !dayjs(requiredDate).isValid()) callback(new Error('Required Date is required'))
+    validator: (_rule, value, callback) => {
+      if (!value || !dayjs(value).isValid()) callback(new Error('Required Date is required'))
       else callback()
     },
-    trigger: 'change',
+    trigger: ['change', 'blur'],
   }],
   quantity: [
     { required: true, message: 'Req Quantity is required', trigger: 'change' },
@@ -551,30 +550,33 @@ const form = reactive({
 })
 
 const itemForm = reactive({
-  item_id: null,
-  item_name: '',
-  code: '',
-  category_name: '',
-  group_name: '',
-  warehouse_id: null,
-  warehouse_name: '',
-  rack_id: null,
-  rack_name: '',
-  quantity: 1,
-  brand_origin: '',
-  specification: '',
-  item_remarks: '',
-  last_purchase_price: '0.00',
-  proposed_rate: 0,
-  unit_id: null,
-  unit_name: 'Pcs',
-  current_stock: '0.0000',
-  priority: null,
-  reference_type: 'Purchase Requisition',
-  required_date: dayjs().format('YYYY-MM-DD'),
-  has_date: true,
-  isApproved: false,
-  isRejected: false
+    item_id: null,
+    invItemId: null,
+    item_name: '',
+    code: '',
+    warehouse_id: null,
+    wareHouseId: null,
+    warehouse_name: '',
+    quantity: 1,
+    unit_id: null,
+    invUnitId: null,
+    unit_name: '',
+    specification: '',
+    brand_origin: '',
+    item_remarks: '',
+    priority: 1,
+    priorityLevel: '1',
+    required_date: dayjs().format('YYYY-MM-DD'),
+    requiredDate: null,
+    RequiredDate: null,
+    current_stock: '0.0000',
+    last_purchase_price: '0.00',
+    id: 0,
+    isRejected: false,
+    isApproved: false,
+    proposed_rate: 0,
+    reference_type: 'Purchase Requisition',
+    has_date: true
 })
 
 const itemErrors = reactive({
@@ -781,13 +783,14 @@ const onRackChange = async () => {
 
 const normalizeCompareValue = (value) => String(value ?? '').trim().toLowerCase()
 
-const isSameItemLine = (left = {}, right = {}) => (
-  normalizeId(firstValue(left, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID'])) === normalizeId(firstValue(right, ['item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
-  && normalizeId(firstValue(left, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId'])) === normalizeId(firstValue(right, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']))
-  && normalizeId(firstValue(left, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])) === normalizeId(firstValue(right, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
-  && normalizeCompareValue(firstValue(left, ['category_name', 'categoryName', 'CategoryName'])) === normalizeCompareValue(firstValue(right, ['category_name', 'categoryName', 'CategoryName']))
-  && normalizeCompareValue(firstValue(left, ['group_name', 'groupName', 'GroupName'])) === normalizeCompareValue(firstValue(right, ['group_name', 'groupName', 'GroupName']))
-)
+const isSameItemLine = (left = {}, right = {}) => {
+  const leftItem = normalizeId(firstValue(left, ['item_id', 'itemId', 'invItemId', 'inv_item_id']))
+  const rightItem = normalizeId(firstValue(right, ['item_id', 'itemId', 'invItemId', 'inv_item_id']))
+  const leftWh = normalizeId(firstValue(left, ['warehouse_id', 'wareHouseId', 'warehouseId']))
+  const rightWh = normalizeId(firstValue(right, ['warehouse_id', 'wareHouseId', 'warehouseId']))
+  
+  return leftItem === rightItem && leftWh === rightWh
+}
 
 const mergeItemLine = (target, source) => {
   const requiredDate = normalizeDate(firstValue(source, ['requiredDate', 'RequiredDate', 'required_date']))
