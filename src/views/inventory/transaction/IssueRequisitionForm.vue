@@ -109,7 +109,7 @@
           </span>
         </span>
       </legend>
-      <el-form :model="itemForm" size="small" label-position="top" class="dense-item-form">
+      <el-form v-show="showItemEditBox" :model="itemForm" size="small" label-position="top" class="dense-item-form">
         <el-row :gutter="5">
           <el-col :span="8">
             <div class="flex items-center gap-2 mb-[-4px]">
@@ -243,7 +243,7 @@
                 <tr
                   v-for="(item, idx) in form.items"
                   :key="idx"
-                  @click="editItem(idx)"
+                  @click="handleRowClick(item, idx)"
                   class="hover:bg-blue-50 cursor-pointer transition-colors"
                   :class="[
                     editingItemIndex === idx ? 'bg-blue-100/50' : '',
@@ -353,8 +353,10 @@ const rowClass = (item) => {
     if (isApprovedDetail(item)) return 'bg-green-50 border-l-4 border-green-500'
     return ''
 }
-const approvalStatus = ref(0)
 const isSRModalOpen = ref(false)
+const editingItemIndex = ref(null)
+const showItemEditBox = ref(false)
+const isItemEditMode = computed(() => editingItemIndex.value !== null && editingItemIndex.value > -1)
 
 // Helper functions
 const toIsoDate = (date) => date ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : null
@@ -365,6 +367,16 @@ const numberOrZero = (val) => {
 }
 const getCurrentCompanyId = () => normalizeId(localStorage.getItem('companyId')) || 0
 const getInvStoreRequisitionId = () => normalizeId(form.items.find(i => i.referenceId)?.referenceId || null)
+
+const docStatus = computed({
+  get: () => Number(form.status ?? 0),
+  set: value => { form.status = Number(value ?? 0) },
+})
+
+const approvalStatus = computed({
+  get: () => Number(form.approval_status ?? form.isApproved ?? 0),
+  set: value => { form.approval_status = Number(value ?? 0) },
+})
 
 const departments = computed(() => {
   const source = Array.isArray(departmentStore.departments) ? departmentStore.departments : departmentStore.departments?.items || departmentStore.departments?.Items || []
@@ -473,6 +485,16 @@ const normalizeId = (value) => {
   return Number.isNaN(numeric) ? value : numeric
 }
 
+const itemIdKeys = ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId', 'id', 'Id']
+const itemNameKeys = ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name']
+const itemCodeKeys = ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'ItemCodeNo']
+const categoryIdKeys = ['category_id', 'categoryId', 'CategoryId', 'invCategoryId', 'InvCategoryId', 'itemCategoryId', 'ItemCategoryId']
+const categoryNameKeys = ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invCategoryName', 'InvCategoryName']
+const groupIdKeys = ['group_id', 'groupId', 'GroupId', 'invGroupId', 'InvGroupId', 'itemGroupId', 'ItemGroupId']
+const groupNameKeys = ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invGroupName', 'InvGroupName']
+const unitIdKeys = ['unit_id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId']
+const unitNameKeys = ['unit_name', 'unitName', 'UnitName', 'invUnitName', 'InvUnitName']
+
 const fetchItems = async (query = '') => {
   try {
     itemStore.filters.SearchTerm = query
@@ -488,18 +510,18 @@ const onItemChange = (val) => {
   if (s) {
     itemForm.invItemId = s.id
     itemForm.itemId = s.id
-    itemForm.item_name = s.name
-    itemForm.code = s.code
-    itemForm.category_id = normalizeId(s.category_id ?? s.categoryId)
-    itemForm.category_name = firstValue(s, ['category_name', 'categoryName'], '')
-    itemForm.group_id = normalizeId(s.group_id ?? s.groupId)
-    itemForm.group_name = firstValue(s, ['group_name', 'groupName'], '')
-    itemForm.unit_id = normalizeId(s.unit_id ?? s.unitId)
+    itemForm.item_name = firstValue(s, itemNameKeys, '')
+    itemForm.code = firstValue(s, itemCodeKeys, '')
+    itemForm.category_id = normalizeId(firstValue(s, categoryIdKeys, null))
+    itemForm.category_name = firstValue(s, categoryNameKeys, '')
+    itemForm.group_id = normalizeId(firstValue(s, groupIdKeys, null))
+    itemForm.group_name = firstValue(s, groupNameKeys, '')
+    itemForm.unit_id = normalizeId(firstValue(s, unitIdKeys, null))
     itemForm.unitId = itemForm.unit_id
     itemForm.invUnitId = itemForm.unit_id
-    itemForm.unit_name = s.unit_name || 'Pcs'
-    itemForm.current_stock = s.current_stock || 0
-    itemForm.specification = s.specification || itemForm.specification
+    itemForm.unit_name = firstValue(s, unitNameKeys, 'Pcs')
+    itemForm.current_stock = firstValue(s, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)
+    itemForm.specification = firstValue(s, ['specification', 'Specification'], itemForm.specification)
   }
 }
 
@@ -568,18 +590,18 @@ const removeItem = (idx) => {
 }
 
 const ensureSelectedItemOption = (item = {}) => {
-  const itemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'invItemId', 'id'], null))
+  const itemId = normalizeId(firstValue(item, itemIdKeys, null))
   if (!itemId || itemStore.items.some(i => String(i.id) === String(itemId))) return
   itemStore.items.push({
     id: itemId,
-    name: firstValue(item, ['item_name', 'itemName', 'name'], ''),
-    code: firstValue(item, ['code', 'itemCode'], ''),
-    category_id: normalizeId(firstValue(item, ['category_id', 'categoryId'], null)),
-    category_name: firstValue(item, ['category_name', 'categoryName'], ''),
-    group_id: normalizeId(firstValue(item, ['group_id', 'groupId'], null)),
-    group_name: firstValue(item, ['group_name', 'groupName'], ''),
-    unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'invUnitId'], null)),
-    unit_name: firstValue(item, ['unit_name', 'unitName'], 'Pcs'),
+    name: firstValue(item, itemNameKeys, ''),
+    code: firstValue(item, itemCodeKeys, ''),
+    category_id: normalizeId(firstValue(item, categoryIdKeys, null)),
+    category_name: firstValue(item, categoryNameKeys, ''),
+    group_id: normalizeId(firstValue(item, groupIdKeys, null)),
+    group_name: firstValue(item, groupNameKeys, ''),
+    unit_id: normalizeId(firstValue(item, unitIdKeys, null)),
+    unit_name: firstValue(item, unitNameKeys, 'Pcs'),
   })
 }
 
@@ -600,15 +622,21 @@ const editItem = (idx) => {
   }
 
   editingItemIndex.value = idx
+  showItemEditBox.value = true
   ensureSelectedItemOption(item)
   Object.assign(itemForm, {
     ...item,
-    item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'invItemId'], item.item_id)),
-    category_id: normalizeId(firstValue(item, ['category_id', 'categoryId'], item.category_id)),
-    group_id: normalizeId(firstValue(item, ['group_id', 'groupId'], item.group_id)),
+    item_id: normalizeId(firstValue(item, itemIdKeys, item.item_id)),
+    item_name: firstValue(item, itemNameKeys, ''),
+    code: firstValue(item, itemCodeKeys, ''),
+    category_id: normalizeId(firstValue(item, categoryIdKeys, item.category_id)),
+    category_name: firstValue(item, categoryNameKeys, ''),
+    group_id: normalizeId(firstValue(item, groupIdKeys, item.group_id)),
+    group_name: firstValue(item, groupNameKeys, ''),
     warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'wareHouseId'], item.warehouse_id)),
     rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'invRackId'], item.rack_id)),
-    unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'invUnitId'], item.unit_id)),
+    unit_id: normalizeId(firstValue(item, unitIdKeys, item.unit_id)),
+    unit_name: firstValue(item, unitNameKeys, 'Pcs'),
     quantity: Number(item.quantity || 1),
     current_stock: item.current_stock ?? '0.0',
     isApproved: !!item.isApproved,
@@ -621,6 +649,10 @@ const editItem = (idx) => {
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
+}
+
+const handleRowClick = (_item, idx) => {
+  editItem(idx)
 }
 
 const resetItemForm = () => {
@@ -666,6 +698,7 @@ const resetItemForm = () => {
     approvalResetRequired: false
   })
   editingItemIndex.value = null
+  showItemEditBox.value = false
 }
 
 const hasRejectedDetailItems = () => isEdit.value && form.items.some(item => item.isRejected)
@@ -714,13 +747,13 @@ const normalizeItemRow = (item = {}) => ({
   referenceDetailId: normalizeId(firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId'], null)),
   invItemId: normalizeId(firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId', 'item_id', 'invItemID'], null)),
   itemId: normalizeId(firstValue(item, ['itemId', 'ItemId', 'invItemId', 'InvItemId', 'item_id', 'invItemID'], null)),
-  item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId', 'invItemID'], null)),
-  item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'name', 'Name'], ''),
-  code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode'], ''),
-  category_id: normalizeId(firstValue(item, ['category_id', 'categoryId', 'CategoryId', 'invCategoryId', 'InvCategoryId'], null)),
-  category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName'], ''),
-  group_id: normalizeId(firstValue(item, ['group_id', 'groupId', 'GroupId', 'invGroupId', 'InvGroupId'], null)),
-  group_name: firstValue(item, ['group_name', 'groupName', 'GroupName'], ''),
+  item_id: normalizeId(firstValue(item, itemIdKeys, null)),
+  item_name: firstValue(item, itemNameKeys, ''),
+  code: firstValue(item, itemCodeKeys, ''),
+  category_id: normalizeId(firstValue(item, categoryIdKeys, null)),
+  category_name: firstValue(item, categoryNameKeys, ''),
+  group_id: normalizeId(firstValue(item, groupIdKeys, null)),
+  group_name: firstValue(item, groupNameKeys, ''),
   department_id: normalizeId(firstValue(item, ['department_id', 'departmentId', 'DepartmentId'], null)),
   departmentId: normalizeId(firstValue(item, ['departmentId', 'DepartmentId', 'department_id'], null)),
   warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId'], null)),
@@ -741,10 +774,10 @@ const normalizeItemRow = (item = {}) => ({
   specification: firstValue(item, ['specification', 'Specification'], ''),
   item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'ItemRemarks', 'remarks', 'Remarks'], ''),
   batch: firstValue(item, ['batch', 'Batch', 'batchNo', 'BatchNo', 'batch_no'], null),
-  unit_id: normalizeId(firstValue(item, ['unit_id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'], null)),
-  unitId: normalizeId(firstValue(item, ['unitId', 'UnitId', 'invUnitId', 'InvUnitId', 'unit_id'], null)),
-  invUnitId: normalizeId(firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId', 'unit_id'], null)),
-  unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName'], 'Pcs'),
+  unit_id: normalizeId(firstValue(item, unitIdKeys, null)),
+  unitId: normalizeId(firstValue(item, unitIdKeys, null)),
+  invUnitId: normalizeId(firstValue(item, unitIdKeys, null)),
+  unit_name: firstValue(item, unitNameKeys, 'Pcs'),
   isApproved: !!(item.isApproved ?? item.IsApproved),
   isRejected: !!(item.isRejected ?? item.IsRejected)
 })
@@ -756,7 +789,7 @@ const loadIRToForm = (data = {}) => {
   form.department_id = normalizeId(firstValue(data, ['department_id', 'departmentId', 'DepartmentId'], form.department_id))
   form.reason = firstValue(data, ['reason', 'remarks'], '')
   form.status = 0
-  form.approval_status = 0
+  form.approval_status = Number(firstValue(data, ['approval_status', 'approvalStatus', 'ApprovalStatus', 'isApproved', 'IsApproved'], 0) || 0)
   form.cancel_reason = firstValue(data, ['cancel_reason', 'cancelReason'], '')
   form.ref_type = firstValue(data, ['ref_type', 'refType'], null)
   form.items = (data.items || data.details || []).map(normalizeItemRow)
@@ -764,8 +797,18 @@ const loadIRToForm = (data = {}) => {
 
 const onRefTypeChange = (val) => {
   if (val === 'Store Requisition') {
+    resetItemForm()
     isSRModalOpen.value = true
+    return
   }
+
+  if (val === 'Direct') {
+    resetItemForm()
+    showItemEditBox.value = true
+    return
+  }
+
+  resetItemForm()
 }
 
 const handleSRSelected = (items = []) => {
@@ -790,6 +833,7 @@ const handleSRSelected = (items = []) => {
   })
   if (addedCount) {
     form.ref_type = 'Store Requisition'
+    resetItemForm()
     ElMessage.success(`Integrated ${addedCount} items from SR`)
   } else {
     ElMessage.warning('Selected SR items are already added')
@@ -851,6 +895,8 @@ const handleSave = async (status) => {
       date: toIsoDate(form.date),
       remarks: stringOrEmpty(form.reason),
       status: isEdit.value ? Number(form.status || 0) : 0,
+      approvalStatus: Number(form.approval_status || 0),
+      isApproved: 0,
       isCancel: false,
       isClose: false,
       invStoreRequisitionId: getInvStoreRequisitionId(),
