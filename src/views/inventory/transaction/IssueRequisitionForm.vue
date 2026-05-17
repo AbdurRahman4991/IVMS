@@ -720,7 +720,7 @@ const normalizeItemRow = (item = {}) => ({
   id: normalizeId(firstValue(item, ['id', 'Id', 'detailId', 'DetailId'], 0)) || 0,
   srId: normalizeId(firstValue(item, ['srId', 'SrId', 'invStoreRequisitionId', 'InvStoreRequisitionId', 'storeRequisitionId', 'StoreRequisitionId', 'referenceId', 'ReferenceId'], null)),
   srDetailId: normalizeId(firstValue(item, ['srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId', 'referenceDetailId', 'ReferenceDetailId'], null)),
-  referenceTypeId: 6,
+  referenceTypeId: 5,
   referenceId: normalizeId(firstValue(item, ['referenceId', 'ReferenceId', 'srId', 'SrId', 'invStoreRequisitionId', 'InvStoreRequisitionId', 'storeRequisitionId', 'StoreRequisitionId'], null)),
   referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'refNo', 'RefNo', 'srNo', 'SrNo', 'transNo', 'TransNo'], ''),
   referenceDetailId: normalizeId(firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId'], null)),
@@ -810,7 +810,7 @@ const handleSRSelected = (items = []) => {
       form.items.push({
         ...normalized,
         id: 0,
-        referenceTypeId: 6,
+        referenceTypeId: 5,
         department_id: normalized.department_id || form.department_id,
         departmentId: normalized.departmentId || form.department_id,
       })
