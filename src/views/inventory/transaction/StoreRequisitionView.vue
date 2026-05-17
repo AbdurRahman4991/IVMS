@@ -50,6 +50,9 @@ const config = {
     { label: 'Rack', keys: ['rack_name', 'rackName', 'RackName'] },
     { label: 'Specification', keys: ['specification', 'Specification'] },
     { label: 'Remarks', keys: ['item_remarks', 'itemRemarks', 'remarks', 'Remarks'] },
+    { label: 'Rejected By', keys: ['rejectedBy', 'RejectedBy', 'rejected_by'] },
+    { label: 'Reject Date', keys: ['rejectDate', 'RejectDate', 'rejected_date'], type: 'date' },
+    { label: 'Reject Remarks', keys: ['rejectRemarks', 'RejectRemarks', 'rejected_remarks'] },
   ],
 }
 </script>

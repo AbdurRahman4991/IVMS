@@ -49,39 +49,39 @@
             </el-form-item>
             <small v-if="apiErrors.refNo" class="text-red-500 block mt-1">{{ apiErrors.refNo }}</small>
             <el-form-item label="Supplier:" prop="invSupplierId">
-              <el-select v-model="purchaseOrderForm.invSupplierId" class="w-full" filterable placeholder="--Select--">
+              <el-select v-model="purchaseOrderForm.invSupplierId" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="s in validSuppliers" :key="getSupplierOptionId(s)" :label="s.name" :value="getSupplierOptionId(s)" />
               </el-select>
             </el-form-item>
             <small v-if="apiErrors.invSupplierId" class="text-red-500 block mt-1">{{ apiErrors.invSupplierId }}</small>
             <el-form-item label="Remarks:">
-              <el-input v-model="purchaseOrderForm.remarks" type="textarea" :rows="3" placeholder="Remarks" />
+              <el-input v-model="purchaseOrderForm.remarks" type="textarea" :rows="3" placeholder="Remarks" :disabled="isMasterReadonly" />
             </el-form-item>
           </el-col>
 
           <!-- Column 2 -->
           <el-col :span="8">
             <el-form-item label="Date:" prop="orderDate">
-              <el-date-picker v-model="purchaseOrderForm.orderDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+              <el-date-picker v-model="purchaseOrderForm.orderDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>
             <small v-if="apiErrors.orderDate" class="text-red-500 block mt-1">{{ apiErrors.orderDate }}</small>
             <el-form-item label="Delivery Date:">
-              <el-date-picker v-model="purchaseOrderForm.deliveryDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+              <el-date-picker v-model="purchaseOrderForm.deliveryDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>
             <el-form-item label="Mode Of Payment:">
-              <el-select v-model="purchaseOrderForm.paymentMode" class="w-full">
+              <el-select v-model="purchaseOrderForm.paymentMode" class="w-full" :disabled="isMasterReadonly">
                 <el-option label="Cash" :value="1" />
                 <el-option label="Cheque" :value="2" />
               </el-select>
             </el-form-item>
             <div class="flex gap-2">
                <span class="text-[11px] font-bold text-slate-700 w-[110px]">Currency :</span>
-               <el-select v-model="purchaseOrderForm.currencyId" class="!w-24" size="small">
+               <el-select v-model="purchaseOrderForm.currencyId" class="!w-24" size="small" :disabled="isMasterReadonly">
                   <el-option label="BDT" :value="1" />
                   <el-option label="USD" :value="2" />
                </el-select>
                <span class="text-[11px] font-bold text-slate-700 px-1">Rate :</span>
-               <el-input v-model.number="purchaseOrderForm.currencyRate" class="!w-20" size="small" />
+               <el-input v-model.number="purchaseOrderForm.currencyRate" class="!w-20" size="small" :disabled="isMasterReadonly" />
             </div>
           </el-col>
 
@@ -101,13 +101,13 @@
               </el-select>
             </el-form-item>
             <el-form-item label="Purchase Type:">
-              <el-radio-group v-model="purchaseOrderForm.isLocal">
+              <el-radio-group v-model="purchaseOrderForm.isLocal" :disabled="isMasterReadonly">
                 <el-radio :label="true">Local</el-radio>
                 <el-radio :label="false">Foreign</el-radio>
               </el-radio-group>
             </el-form-item>
             <el-form-item label="Attention Name:">
-              <el-input v-model="purchaseOrderForm.attentionName" class="compact-input" />
+              <el-input v-model="purchaseOrderForm.attentionName" class="compact-input" :disabled="isMasterReadonly" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -252,6 +252,7 @@
                 <tr>
                   <th class="th w-[30px]"></th>
                   <th class="th w-[80px]">Code</th>
+                  <th class="th w-[75px] text-center">Status</th>
                   <th class="th">Item</th>
                   <th class="th w-[50px]">Unit</th>
                   <th class="th w-[70px] text-right">Quantity</th>
@@ -269,17 +270,21 @@
                 <tr v-for="(item, idx) in purchaseOrderForm.details" :key="idx" 
                     @click="handleRowClick(item, idx)"
                     class="hover:bg-blue-50 cursor-pointer transition-colors"
-                    :class="{ 
-                        'bg-blue-100/50': editingItemIndex === idx,
-                        'rejected-detail-row': item.isRejected,
-                        'bg-green-50/20': item.isApproved
-                    }"
+                    :class="[
+                        editingItemIndex === idx ? 'bg-blue-100/50' : '',
+                        rowClass(item)
+                    ]"
                 >
                   <td class="td text-center">
                     <el-icon v-if="editingItemIndex === idx"><CaretRight /></el-icon>
                     <span v-else>{{ idx + 1 }}</span>
                   </td>
                   <td class="td font-mono">{{ getDetailItemCode(item) }}</td>
+                  <td class="td text-center">
+                      <span v-if="isRejectedDetail(item)" class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Rejected</span>
+                      <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
+                      <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
+                  </td>
                   <td class="td text-blue-700 font-bold bg-blue-50/30">
                     {{ getDetailItemName(item) }}
                     <small v-if="getApiError(`details.${idx}.invItemId`)" class="text-red-500 block mt-1">{{ getApiError(`details.${idx}.invItemId`) }}</small>
@@ -453,6 +458,7 @@ import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import toastr from 'toastr'
 import { showApiError } from '@/utils/errorHandler'
+import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import PRSelectionModal from './PRSelectionModal.vue'
 
 const router = useRouter()
@@ -474,6 +480,16 @@ const showItemEditBox = ref(false)
 const selectedItemIndex = ref(null)
 const editingItemIndex = selectedItemIndex
 const isItemEditMode = computed(() => selectedItemIndex.value !== null)
+const isMasterReadonly = computed(() => isEdit.value && purchaseOrderForm.details.some(item => item.isApproved || item.isRejected))
+
+const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(item.isApproved || item.IsApproved)
+const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
+
+const rowClass = (item) => {
+    if (isRejectedDetail(item)) return 'bg-red-100 border-l-4 border-red-500'
+    if (isApprovedDetail(item)) return 'bg-green-50 border-l-4 border-green-500'
+    return ''
+}
 const itemMaxQuantity = computed(() => {
   const openQty = toNumber(itemForm.openQty || itemForm.pending_qty)
   return openQty > 0 ? openQty : Number.MAX_SAFE_INTEGER
@@ -1197,6 +1213,7 @@ const handleRowClick = (item, idx) => {
 
   // Rule 22: Reset rejection flags
   if (itemForm.isRejected) {
+    markRejectedItemEdited(itemForm)
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
@@ -1244,7 +1261,8 @@ const addItem = () => {
     locationId: itemForm.warehouse_id,
     departmentId: itemForm.departmentId,
     isApproved: !!itemForm.isApproved,
-    isRejected: !!itemForm.isRejected
+    isRejected: !!itemForm.isRejected,
+    ...buildApprovalResetFields(itemForm)
   })
 
   if (!updateRow(row)) return
@@ -1303,9 +1321,16 @@ const isDetailUsedInNextStep = (item = {}) => Number(firstValue(item, [
 ], 0)) > 0
 
 const resetEditedRejectedApprovalFields = (payload = {}, item = {}) => {
-  if (!item.isRejected) return payload
+  const resetFields = buildApprovalResetFields(item)
+  if (!item.isRejected && !resetFields.approvalResetRequired) {
+    return {
+      ...payload,
+      ...resetFields,
+    }
+  }
   return {
     ...payload,
+    ...resetFields,
     isApproved: false,
     isRejected: false,
     approvedBy: null,
@@ -1324,7 +1349,7 @@ const resetItemForm = () => {
     warehouse_id: null, unit_name: '', quantity: 1, unit_price: 0,
     brand: '', specification: '', item_remarks: '', referenceTypeId: null, referenceId: null, referenceDetailId: null,
     locationId: null, departmentId: null, invUnitId: null, unitId: null, referenceNo: '', pending_qty: 0, openQty: 0,
-    isApproved: false, isRejected: false
+    isApproved: false, isRejected: false, wasRejected: false, approvalResetRequired: false
   })
 }
 
@@ -1499,7 +1524,9 @@ const createPO = async () => {
 }
 
 const updatePO = async (id) => {
-  return store.savePO(buildPayload(), id)
+  const result = await store.savePO(buildPayload(), id)
+  await resetEditedRejectedItems('PO', id, purchaseOrderForm.details)
+  return result
 }
 
 const normalizeNullableString = (value) => {

@@ -52,6 +52,9 @@ const config = {
     { label: 'Reference ID', keys: ['referenceId', 'ReferenceId', 'srId', 'invStoreRequisitionId'], class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Ref Detail ID', keys: ['referenceDetailId', 'ReferenceDetailId', 'srDetailId'], class: 'w-[100px] text-right', cellClass: 'text-right' },
     { label: 'Remarks', keys: ['item_remarks', 'itemRemarks', 'remarks', 'Remarks'] },
+    { label: 'Rejected By', keys: ['rejectedBy', 'RejectedBy', 'rejected_by'] },
+    { label: 'Reject Date', keys: ['rejectDate', 'RejectDate', 'rejected_date'], type: 'date' },
+    { label: 'Reject Remarks', keys: ['rejectRemarks', 'RejectRemarks', 'rejected_remarks'] },
   ],
 }
 </script>

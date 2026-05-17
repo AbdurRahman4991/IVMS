@@ -62,6 +62,9 @@ const config = {
     { label: 'Warehouse', keys: ['warehouse_name', 'warehouseName', 'locationName', 'LocationName'] },
     { label: 'Reference ID', keys: ['referenceId', 'ReferenceId'], class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Ref Detail ID', keys: ['referenceDetailId', 'ReferenceDetailId'], class: 'w-[100px] text-right', cellClass: 'text-right' },
+    { label: 'Rejected By', keys: ['rejectedBy', 'RejectedBy', 'rejected_by'] },
+    { label: 'Reject Date', keys: ['rejectDate', 'RejectDate', 'rejected_date'], type: 'date' },
+    { label: 'Reject Remarks', keys: ['rejectRemarks', 'RejectRemarks', 'rejected_remarks'] },
   ],
 }
 </script>

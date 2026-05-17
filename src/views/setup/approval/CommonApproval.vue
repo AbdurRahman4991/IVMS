@@ -693,7 +693,7 @@ const getTransactionDetailId = (item = {}) => firstValue(item, [
 ])
 
 const buildApprovalDetailItems = () => {
-  return (detailData.value?.items || [])
+  const selectedItems = (detailData.value?.items || [])
     .filter(item => isApprovalItemActionable(item) && (item.isApproveChecked || item.isRejectChecked))
     .map(item => {
       const isApproved = item.isApproveChecked === true
@@ -702,7 +702,7 @@ const buildApprovalDetailItems = () => {
       const transactionDetailId = getTransactionDetailId(item)
 
       return {
-        id: transactionDetailId || documentDetailId,
+        id: transactionDetailId,
         documentDetailId,
         transactionDetailId,
         isApproved,
@@ -710,6 +710,10 @@ const buildApprovalDetailItems = () => {
         remarks: actionDialog.remarks || ''
       }
     })
+
+  return Array.from(
+    new Map(selectedItems.map(item => [String(item.transactionDetailId || item.documentDetailId), item])).values()
+  )
 }
 
 const confirmAction = async () => {

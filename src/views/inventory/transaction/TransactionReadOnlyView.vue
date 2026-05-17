@@ -77,7 +77,8 @@
           <table class="min-w-full border-collapse text-[11px]">
             <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
               <tr>
-                <th class="th w-[50px] text-center">SL</th>
+                <th class="th w-[40px] text-center">SL</th>
+                <th class="th w-[75px] text-center">Status</th>
                 <th v-for="column in config.detailColumns" :key="column.label" class="th" :class="column.class">{{ column.label }}</th>
               </tr>
             </thead>
@@ -85,10 +86,15 @@
               <tr
                 v-for="(item, index) in items"
                 :key="getRowKey(item, index)"
-                class="hover:bg-blue-50"
-                :class="{ 'rejected-detail-row': isRejectedDetail(item) }"
+                class="hover:bg-blue-50 transition-colors"
+                :class="rowClass(item)"
               >
                 <td class="td text-center font-bold">{{ index + 1 }}</td>
+                <td class="td text-center">
+                    <span v-if="isRejectedDetail(item)" class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Rejected</span>
+                    <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
+                    <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
+                </td>
                 <td v-for="column in config.detailColumns" :key="column.label" class="td" :class="column.cellClass">
                   {{ formatCell(item, column) }}
                 </td>
@@ -208,6 +214,13 @@ const formatCell = (item = {}, column = {}) => {
 
 const getRowKey = (item = {}, index) => getValue(item, ['id', 'Id', 'detailId', 'DetailId', 'referenceDetailId', 'ReferenceDetailId'], index)
 const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(getValue(item, ['isRejected', 'IsRejected', 'rejected', 'Rejected'], false))
+const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(getValue(item, ['isApproved', 'IsApproved', 'approved', 'Approved'], false))
+
+const rowClass = (item) => {
+    if (isRejectedDetail(item)) return 'bg-red-100/80 border-l-4 border-red-500'
+    if (isApprovedDetail(item)) return 'bg-green-50/80 border-l-4 border-green-500'
+    return ''
+}
 
 onMounted(async () => {
   if (!recordId.value || typeof config.fetchRecord !== 'function') {

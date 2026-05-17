@@ -48,19 +48,19 @@
               <el-input v-model="form.ir_no" placeholder="IS-1857/25" class="compact-input" readonly />
             </el-form-item>
             <el-form-item label="Department:">
-              <el-select v-model="form.department_id" class="w-full" filterable placeholder="Admin">
+              <el-select v-model="form.department_id" class="w-full" filterable placeholder="Admin" :disabled="isMasterReadonly">
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
             <el-form-item label="Date:">
-              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>
           </el-col>
 
           <!-- Column 2 -->
           <el-col :span="8">
             <el-form-item label="Remarks:">
-              <el-input v-model="form.reason" type="textarea" :rows="3" placeholder="For Admin Dept." />
+              <el-input v-model="form.reason" type="textarea" :rows="3" placeholder="For Admin Dept." :disabled="isMasterReadonly" />
             </el-form-item>
           </el-col>
 
@@ -225,6 +225,7 @@
                 <tr>
                   <th class="th w-[30px]"></th>
                   <th class="th w-[80px]">Code</th>
+                  <th class="th w-[75px] text-center">Status</th>
                   <th class="th">Item</th>
                   <th class="th w-[50px]">Unit</th>
                   <th class="th w-[80px] text-right">Quantity</th>
@@ -244,17 +245,21 @@
                   :key="idx"
                   @click="editItem(idx)"
                   class="hover:bg-blue-50 cursor-pointer transition-colors"
-                  :class="{ 
-                    'bg-blue-100/50': editingItemIndex === idx,
-                    'rejected-detail-row': item.isRejected,
-                    'bg-green-50/20': item.isApproved
-                  }"
+                  :class="[
+                    editingItemIndex === idx ? 'bg-blue-100/50' : '',
+                    rowClass(item)
+                  ]"
                 >
                   <td class="td text-center">
                     <el-icon v-if="editingItemIndex === idx"><CaretRight /></el-icon>
                     <span v-else>{{ idx + 1 }}</span>
                   </td>
                   <td class="td font-mono">{{ item.code }}</td>
+                  <td class="td text-center">
+                      <span v-if="isRejectedDetail(item)" class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Rejected</span>
+                      <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
+                      <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
+                  </td>
                   <td class="td text-blue-700 font-bold bg-blue-50/30">{{ item.item_name }}</td>
                   <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
                   <td class="td text-right font-bold">{{ Number(item.quantity || 0).toFixed(2) }}</td>
@@ -338,6 +343,16 @@ const groupStore = useItemGroupStore()
 const itemStore = useItemStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
+const isMasterReadonly = computed(() => isEdit.value && form.items.some(item => item.isApproved || item.isRejected))
+
+const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(item.isApproved || item.IsApproved)
+const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
+
+const rowClass = (item) => {
+    if (isRejectedDetail(item)) return 'bg-red-100 border-l-4 border-red-500'
+    if (isApprovedDetail(item)) return 'bg-green-50 border-l-4 border-green-500'
+    return ''
+}
 const approvalStatus = ref(0)
 const isSRModalOpen = ref(false)
 
