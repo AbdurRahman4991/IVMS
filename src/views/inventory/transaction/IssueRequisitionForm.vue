@@ -288,27 +288,6 @@
       </el-tabs>
     </div>
 
-    <!-- Footer -->
-    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 mt-2 shadow-inner">
-       <div class="grid grid-cols-12 gap-4">
-          <div class="col-span-8 flex items-center">
-             <span class="text-[11px] font-bold text-slate-700 w-32">Cancel Reason:</span>
-             <el-input v-model="form.cancel_reason" type="textarea" :rows="2" class="flex-1 shadow-sm" />
-          </div>
-          <div class="col-span-4">
-             <div class="flex items-center mb-2">
-                <span class="text-[11px] font-bold text-slate-700 w-32">Reference Type:</span>
-                <el-select v-model="form.ref_type" class="flex-1" size="small" placeholder="-Select-">
-                   <el-option label="Direct" value="Direct" />
-                </el-select>
-             </div>
-             <div class="text-[11px] font-bold text-slate-800 text-right uppercase tracking-tighter">
-                Total Record:{{ form.items.length }}
-             </div>
-          </div>
-       </div>
-    </div>
-    
     <!-- Modals -->
     <SRSelectionModal v-model="isSRModalOpen" @selected="handleSRSelected" />
   </div>
@@ -764,7 +743,11 @@ const normalizeItemRow = (item = {}) => ({
   rackId: normalizeId(firstValue(item, ['rackId', 'RackId', 'invRackId', 'InvRackId', 'rack_id'], null)),
   invRackId: normalizeId(firstValue(item, ['invRackId', 'InvRackId', 'rackId', 'RackId', 'rack_id'], null)),
   rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName'], ''),
-  quantity: Number(firstValue(item, ['openQty', 'OpenQty', 'quantity', 'Quantity', 'reqQuantity', 'ReqQuantity', 'issueQuantity', 'IssueQuantity', 'pendingQty', 'PendingQty'], 0)) || 0,
+  quantity: (() => {
+    const requestedQty = Number(firstValue(item, ['openQty', 'OpenQty', 'quantity', 'Quantity', 'reqQuantity', 'ReqQuantity', 'issueQuantity', 'IssueQuantity', 'pendingQty', 'PendingQty'], 0)) || 0
+    const stockQty = Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)) || 0
+    return stockQty > 0 ? Math.min(requestedQty || stockQty, stockQty) : requestedQty
+  })(),
   requestedQty: Number(firstValue(item, ['requestedQty', 'RequestedQty', 'reqQuantity', 'ReqQuantity', 'quantity', 'Quantity'], 0)) || 0,
   alreadyIssuedQty: Number(firstValue(item, ['alreadyIssuedQty', 'AlreadyIssuedQty', 'issuedQty', 'IssuedQty'], 0)) || 0,
   openQty: Number(firstValue(item, ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'open_qty', 'balanceQty', 'BalanceQty'], 0)) || 0,
@@ -812,7 +795,10 @@ const onRefTypeChange = (val) => {
 }
 
 const handleSRSelected = (items = []) => {
-  const rows = Array.isArray(items) ? items : []
+  const rows = (Array.isArray(items) ? items : []).filter(item => {
+    const stockQty = Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)) || 0
+    return stockQty > 0
+  })
   let addedCount = 0
 
   rows.forEach(item => {
@@ -836,7 +822,7 @@ const handleSRSelected = (items = []) => {
     resetItemForm()
     ElMessage.success(`Integrated ${addedCount} items from SR`)
   } else {
-    ElMessage.warning('Selected SR items are already added')
+    ElMessage.warning('No stock available item found for selected SR')
   }
 }
 
