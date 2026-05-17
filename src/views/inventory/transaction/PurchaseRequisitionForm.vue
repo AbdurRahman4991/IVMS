@@ -50,7 +50,7 @@
             </el-form-item>
             <p v-if="getError('pr_no')" class="text-xs text-red-500 mt-1"> {{ getError('pr_no') }} </p>
             <el-form-item label="Department:" prop="department_id">
-              <el-select v-model="form.department_id" class="w-full" filterable placeholder="--Select--">
+              <el-select v-model="form.department_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option
                   v-if="form.department_id && !departments.some(d => String(d.id) === String(form.department_id))"
                   :label="form.department_name || 'Selected Department'"
@@ -61,11 +61,11 @@
             </el-form-item>
             <p v-if="getError('department_id')" class="text-xs text-red-500 mt-1"> {{ getError('department_id') }} </p>
             <el-form-item label="Date:" prop="date">
-              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMMM-YYYY" />
+              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMMM-YYYY" :disabled="isMasterReadonly" />
             </el-form-item>
             <p v-if="getError('date')" class="text-xs text-red-500 mt-1"> {{ getError('date') }} </p>
             <el-form-item label="Delivery Date:" prop="delivery_date">
-              <el-date-picker v-model="form.delivery_date" type="date" class="!w-full" format="DD-MMMM-YYYY" />
+              <el-date-picker v-model="form.delivery_date" type="date" class="!w-full" format="DD-MMMM-YYYY" :disabled="isMasterReadonly" />
             </el-form-item>
             <p v-if="getError('delivery_date')" class="text-xs text-red-500 mt-1"> {{ getError('delivery_date') }} </p>
           </el-col>
@@ -73,17 +73,17 @@
           <!-- Mid Col -->
           <el-col :span="4">
             <el-form-item label="Veh No:">
-              <el-input v-model="form.vehicle_no" class="compact-input" />
+              <el-input v-model="form.vehicle_no" class="compact-input" :disabled="isMasterReadonly" />
             </el-form-item>
             <div class="pl-[100px] py-1">
-              <el-checkbox v-model="form.is_direct" label="Is Direct" />
+              <el-checkbox v-model="form.is_direct" label="Is Direct" :disabled="isMasterReadonly" />
             </div>
           </el-col>
 
           <!-- Remarks Col -->
           <el-col :span="8">
             <el-form-item label="Remarks:">
-              <el-input v-model="form.remarks" type="textarea" :rows="4" placeholder="Enter remarks..." />
+              <el-input v-model="form.remarks" type="textarea" :rows="4" placeholder="Enter remarks..." :disabled="isMasterReadonly" />
             </el-form-item>
           </el-col>
 
@@ -98,13 +98,13 @@
               <el-input v-model="form.approval_status" readonly class="compact-input" />
             </el-form-item>
             <el-form-item label="Project:" prop="project_id">
-              <el-select v-model="form.project_id" class="w-full" filterable placeholder="--Select--">
+              <el-select v-model="form.project_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="p in projects" :key="p.id" :label="p.name" :value="p.id" />
               </el-select>
             </el-form-item>
             <p v-if="getError('project_id')" class="text-xs text-red-500 mt-1"> {{ getError('project_id') }} </p>
             <el-form-item label="Cost Center:" prop="cost_center_id">
-              <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--">
+              <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
@@ -256,6 +256,7 @@
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none">
           <tr>
             <th class="th w-[80px]">Code</th>
+            <th class="th w-[80px] text-center">Status</th>
             <th class="th">Item</th>
             <th class="th w-[100px] text-right">Unit Price</th>
             <th class="th w-[80px] text-center">Quantity</th>
@@ -272,13 +273,15 @@
         </thead>
         <tbody>
           <tr v-for="(item, idx) in form.items" :key="idx" 
-            class="bg-white cursor-pointer hover:bg-blue-50/30" 
-            :class="{
-              'rejected-detail-row': item.isRejected,
-              'bg-green-50/20': item.isApproved
-            }"
+            class="bg-white cursor-pointer hover:bg-blue-50/30 transition-colors" 
+            :class="rowClass(item)"
             @click="editItem(idx)">
             <td class="td font-mono text-blue-600 bg-blue-50/30">{{ item.code }}</td>
+            <td class="td text-center">
+                <span v-if="isRejectedDetail(item)" class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Rejected</span>
+                <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
+                <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
+            </td>
             <td class="td">{{ getItemDisplayName(item) }}</td>
             <td class="td text-right font-mono">{{ Number(item.proposed_rate || 0).toFixed(10) }}</td>
             <td class="td text-center font-bold">{{ item.quantity }}</td>
@@ -347,6 +350,16 @@ const saving = ref(false)
 const items = ref([])
 const editingItemIndex = ref(null)
 const lastItemQuery = ref('')
+const isMasterReadonly = computed(() => isEdit.value && form.items.some(item => item.isApproved || item.isRejected))
+
+const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(item.isApproved || item.IsApproved)
+const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
+
+const rowClass = (item) => {
+    if (isRejectedDetail(item)) return 'bg-red-100 border-l-4 border-red-500'
+    if (isApprovedDetail(item)) return 'bg-green-50 border-l-4 border-green-500'
+    return ''
+}
 const rules = {
   ...issueReturnRules,
   department_id: [{ required: true, message: 'Department is required', trigger: 'change' }],

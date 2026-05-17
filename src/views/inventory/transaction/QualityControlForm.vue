@@ -45,12 +45,12 @@
           <!-- Column 1: Core Info -->
           <el-col :span="6">
             <el-form-item label="Inv. Cost Center:">
-              <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--">
+              <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
             <el-form-item label="QC Date:" prop="date">
-              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>
             <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1">{{ store.errors.date[0] }} </p>
             <el-form-item label="QC Ref No:" prop="qc_no" >
@@ -58,7 +58,7 @@
             </el-form-item>
             <p v-if="store.errors?.qc_no" class="text-xs text-red-500 mt-1">{{ store.errors.qc_no[0] }} </p>
             <el-form-item label="MRR Ref No:">
-              <el-select v-model="form.mrr_id" class="w-full" filterable placeholder="Select MRR No" @change="onMRRChange">
+              <el-select v-model="form.mrr_id" class="w-full" filterable placeholder="Select MRR No" @change="onMRRChange" :disabled="isMasterReadonly">
                  <el-option v-for="m in pendingMRRs" :key="m.id" :label="m.mrr_no" :value="m.id" />
               </el-select>
             </el-form-item>
@@ -192,6 +192,7 @@
           <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
             <tr>
               <th class="th w-[80px]">Code</th>
+              <th class="th w-[75px] text-center">Status</th>
               <th class="th">Item</th>
               <th class="th w-[50px]">Unit</th>
               <th class="th w-[100px]">Ware House</th>
@@ -208,13 +209,17 @@
           <tbody>
             <tr v-for="(item, idx) in form.items" :key="idx" 
                 class="hover:bg-blue-50 cursor-pointer transition-colors" 
-                :class="{
-                  '!bg-blue-50 outline outline-1 outline-blue-300': selectedItemIndex === idx,
-                  'rejected-detail-row': item.isRejected,
-                  'bg-green-50/20': item.isApproved
-                }" 
+                :class="[
+                  selectedItemIndex === idx ? '!bg-blue-50 outline outline-1 outline-blue-300' : '',
+                  rowClass(item)
+                ]" 
                 @click="selectItemRow(item, idx)">
               <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
+              <td class="td text-center">
+                  <span v-if="isRejectedDetail(item)" class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Rejected</span>
+                  <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
+                  <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
+              </td>
               <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
               <td class="td text-center">{{ item.unit_name }}</td>
               <td class="td">{{ item.warehouse_name }}</td>
@@ -264,6 +269,22 @@ const departmentStore = useDepartmentStore()
 const userStore = useUserStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
+const isMasterReadonly = computed(() => isEdit.value && form.items.some(item => item.isApproved || item.isRejected))
+
+const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(item.isApproved || item.IsApproved)
+
+const toApprovalStatusValue = (value) => {
+  if ([true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value)) return 1
+  if ([2, '2', 'Partial Approved', 'partial approved', 'Partial', 'partial'].includes(value)) return 2
+  return 0
+}
+const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
+
+const rowClass = (item) => {
+    if (isRejectedDetail(item)) return 'bg-red-100 border-l-4 border-red-500'
+    if (isApprovedDetail(item)) return 'bg-green-50 border-l-4 border-green-500'
+    return ''
+}
 const rules = issueReturnRules
 
 const pendingSearch = ref('')
@@ -604,7 +625,7 @@ onMounted(async () => {
       form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
       form.qualityController = firstValue(data, ['qualityController', 'QualityController'])
       form.attachment = firstValue(data, ['attachment', 'Attachment'])
-      form.isApproved = Boolean(firstValue(data, ['isApproved', 'IsApproved']) || false)
+      form.isApproved = toApprovalStatusValue(firstValue(data, ['isApproved', 'IsApproved']))
       form.approvedBy = firstValue(data, ['approvedBy', 'ApprovedBy']) || 0
       form.approvedDate = firstValue(data, ['approvedDate', 'ApprovedDate']) || null
       form.approvedRemarks = firstValue(data, ['approvedRemarks', 'ApprovedRemarks']) || ''
@@ -901,7 +922,8 @@ const buildPayload = () => {
   if (!isEdit.value) {
     return {
       refNo: stringOrEmpty(form.qc_no),
-      isApproved: Boolean(form.isApproved || false),
+      isApproved: toApprovalStatusValue(form.isApproved),
+      isRejected: Boolean(form.isRejected || false),
       ...basePayload
     }
   }
@@ -910,10 +932,11 @@ const buildPayload = () => {
     id: numberOrZero(form.id || route.params.id),
     refNo: stringOrEmpty(form.qc_no),
     ...basePayload,
-    isApproved: Boolean(form.isApproved || false),
+    isApproved: toApprovalStatusValue(form.isApproved),
     approvedBy: numberOrNull(form.approvedBy),
     approvedDate: form.approvedDate || null,
     approvedRemarks: stringOrEmpty(form.approvedRemarks || ''),
+    isRejected: Boolean(form.isRejected || false),
     isCancelled: Boolean(form.isCancelled || false),
     cancelReason: stringOrEmpty(form.cancelReason || form.cancel_reason || ''),
     isClose: Boolean(form.isClose || false),

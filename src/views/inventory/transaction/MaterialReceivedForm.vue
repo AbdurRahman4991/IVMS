@@ -50,17 +50,17 @@
             <p v-if="store.errors?.mrr_no" class="text-xs text-red-500 mt-1"> {{ store.errors.mrr_no[0] }} </p>
 
             <el-form-item label="MRR Date:" prop="date">
-              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+              <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>
             <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1"> {{ store.errors.date[0] }} </p>
             
             <el-form-item label="Challan No:">
-              <el-input v-model="form.challan_no" class="compact-input" />
+              <el-input v-model="form.challan_no" class="compact-input" :disabled="isMasterReadonly" />
             </el-form-item>
             <el-form-item label="Challan Date:">
               <div class="flex items-center gap-1">
-                <el-checkbox v-model="form.has_challan_date" />
-                <el-date-picker v-model="form.challan_date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+                <el-checkbox v-model="form.has_challan_date" :disabled="isMasterReadonly" />
+                <el-date-picker v-model="form.challan_date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
               </div>
             </el-form-item>
           </el-col>
@@ -68,24 +68,24 @@
           <!-- Column 2 -->
           <el-col :span="8">
             <el-form-item label="Supplier:" prop="supplier_id">
-              <el-select v-model="form.supplier_id" class="w-full" filterable placeholder="--Select--">
+              <el-select v-model="form.supplier_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="s in supplierStore.suppliers" :key="s.id" :label="s.name" :value="s.id" />
               </el-select>
             </el-form-item>
             <p v-if="store.errors?.supplier_id" class="text-xs text-red-500 mt-1"> {{ store.errors.supplier_id[0] }} </p>
             
             <el-form-item label="Contact Person:">
-              <el-input v-model="form.contact_person" class="compact-input" />
+              <el-input v-model="form.contact_person" class="compact-input" :disabled="isMasterReadonly" />
             </el-form-item>
             <!-- Gate Pass Sub-section -->
             <fieldset class="border border-slate-400 p-2 rounded mb-1 bg-white/30">
               <legend class="text-[9px] font-bold text-slate-700 px-1 uppercase">Gate Pass</legend>
               <div class="flex gap-2 items-center">
                 <span class="text-[11px] font-bold text-slate-700">No</span>
-                <el-input v-model="form.gate_pass_no" class="!w-24" size="small" />
+                <el-input v-model="form.gate_pass_no" class="!w-24" size="small" :disabled="isMasterReadonly" />
                 <span class="text-[11px] font-bold text-slate-700">Date</span>
-                <el-checkbox v-model="form.has_gate_pass_date" />
-                <el-date-picker v-model="form.gate_pass_date" type="date" class="!w-full" size="small" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" />
+                <el-checkbox v-model="form.has_gate_pass_date" :disabled="isMasterReadonly" />
+                <el-date-picker v-model="form.gate_pass_date" type="date" class="!w-full" size="small" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
               </div>
             </fieldset>
           </el-col>
@@ -94,19 +94,19 @@
           <el-col :span="8">
             <el-form-item label="Contact No:">
               <div class="flex gap-1 items-center">
-                <el-input v-model="form.contact_no" class="flex-1" size="small" />
+                <el-input v-model="form.contact_no" class="flex-1" size="small" :disabled="isMasterReadonly" />
                 <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Status:</span>
                 <el-input :model-value="getStatusLabel(form.status)" class="!w-24" size="small" readonly />
               </div>
             </el-form-item>
             <el-form-item label="Address:">
-              <el-input v-model="form.address" type="textarea" :rows="2" />
+              <el-input v-model="form.address" type="textarea" :rows="2" :disabled="isMasterReadonly" />
             </el-form-item>
             <el-form-item label="Remarks:">
-              <el-input v-model="form.remarks" type="textarea" :rows="2" />
+              <el-input v-model="form.remarks" type="textarea" :rows="2" :disabled="isMasterReadonly" />
             </el-form-item>
             <el-form-item label="Inv. Cost Center:">
-              <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--">
+              <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="c in costCenterStore.costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
@@ -266,6 +266,7 @@
           <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
             <tr>
               <th class="th w-[30px]"></th>
+              <th class="th w-[75px] text-center">Status</th>
               <th class="th">Item Name</th>
               <th class="th w-[60px]">Currency</th>
               <th class="th w-[80px] text-right">Unit Price</th>
@@ -283,14 +284,18 @@
             <tr v-for="(item, idx) in form.items" :key="item.referenceDetailId || idx" 
                 @click="handleRowClick(item, idx)"
                 class="hover:bg-blue-50 cursor-pointer transition-colors"
-                :class="{ 
-                    'bg-blue-100/50': editingItemIndex === idx,
-                    'rejected-detail-row': item.isRejected,
-                    'bg-green-50/20': item.isApproved
-                }">
+                :class="[
+                    editingItemIndex === idx ? 'bg-blue-100/50' : '',
+                    rowClass(item)
+                ]">
               <td class="td text-center">
                 <el-icon v-if="editingItemIndex === idx"><CaretRight /></el-icon>
                 <span v-else>{{ idx + 1 }}</span>
+              </td>
+              <td class="td text-center">
+                  <span v-if="isRejectedDetail(item)" class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Rejected</span>
+                  <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
+                  <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
               </td>
               <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.item_name }}</td>
               <td class="td text-center">BDT</td>
@@ -410,6 +415,16 @@ const poItemsLoading = ref(false)
 const companyDepartmentRows = ref([])
 const editingItemIndex = computed(() => selectedItemIndex.value)
 const isItemEditMode = computed(() => selectedItemIndex.value !== null && selectedItemIndex.value > -1)
+const isMasterReadonly = computed(() => isEdit.value && form.items.some(item => item.isApproved || item.isRejected))
+
+const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(item.isApproved || item.IsApproved)
+const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
+
+const rowClass = (item) => {
+    if (isRejectedDetail(item)) return 'bg-red-100 border-l-4 border-red-500'
+    if (isApprovedDetail(item)) return 'bg-green-50 border-l-4 border-green-500'
+    return ''
+}
 
 const form = reactive({
   id: null,
