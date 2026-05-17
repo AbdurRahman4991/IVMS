@@ -137,7 +137,7 @@
           </el-col>
           <el-col :span="3">
             <el-form-item label="Rack">
-              <el-select v-model="itemForm.rack_id" class="w-full" placeholder="" @change="onRackChange">
+              <el-select v-model="itemForm.rack_id" class="w-full" placeholder="-Optional-" clearable @change="onRackChange">
                 <el-option v-for="r in racks" :key="r.id" :label="r.name" :value="r.id" />
               </el-select>
             </el-form-item>
@@ -732,7 +732,7 @@ const buildDetailPayload = (item = {}) => {
     invItemId,
     invUnitId,
     wareHouseId: warehouseId,
-    invRackId: rackId,
+    ...(rackId ? { invRackId: rackId } : {}),
     quantity,
     specification: item.specification || '',
     remarks: item.item_remarks || item.remarks || '',
@@ -755,6 +755,8 @@ const buildPayload = () => ({
   requisitionDate: normalizeDate(form.date),
   prefferedDeliveryDate: normalizeDate(form.preferred_delivery_date || form.date),
   status: isEdit.value ? Number(form.status || 0) : 0,
+  isApproved: 0,
+  isRejected: false,
   remarks: form.remarks || '',
   details: (form.items || []).map(buildDetailPayload),
 })

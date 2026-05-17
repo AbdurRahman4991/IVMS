@@ -85,6 +85,19 @@ const findRefNo = (payload) => {
   return findRefNo(payload.data) || findRefNo(payload.Data) || findRefNo(payload.result) || findRefNo(payload.Result)
 }
 
+const withStoreRequisitionDefaults = (payload = {}) => ({
+  ...payload,
+  isApproved: payload.isApproved ?? payload.IsApproved ?? 0,
+  isRejected: payload.isRejected ?? payload.IsRejected ?? false,
+  details: Array.isArray(payload.details)
+    ? payload.details.map(detail => ({
+        ...detail,
+        isApproved: detail.isApproved ?? detail.IsApproved ?? false,
+        isRejected: detail.isRejected ?? detail.IsRejected ?? false,
+      }))
+    : payload.details,
+})
+
 export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
   state: () => ({
     storeRequisitions: [],
@@ -196,12 +209,13 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       this.submitting = true
       this.clearErrors()
       try {
+        const requestPayload = withStoreRequisitionDefaults(payload)
         let res
-        if (payload.id) {
-          res = await api.patch(`inv-store-requisitions/${payload.id}`, payload)
+        if (requestPayload.id) {
+          res = await api.patch(`inv-store-requisitions/${requestPayload.id}`, requestPayload)
           toastr.success('Store Requisition updated successfully')
         } else {
-          res = await api.post('inv-store-requisitions', payload)
+          res = await api.post('inv-store-requisitions', requestPayload)
           toastr.success('Store Requisition created successfully')
         }
         return extractData(res)
