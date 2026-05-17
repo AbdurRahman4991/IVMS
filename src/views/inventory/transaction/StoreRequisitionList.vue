@@ -160,7 +160,7 @@
                     @click="$router.push(`/store-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit Store Requisition" placement="top" v-if="isStatusZero(row)">
+                <el-tooltip content="Edit Store Requisition" placement="top" v-if="canEdit(row)">
                   <el-button
                     v-can:edit="'storeRequisitionToolStripMenuItem'"
                     size="small"
@@ -267,6 +267,19 @@ const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApprove
 const isStatusZero = (row = {}) => {
   const status = getStatusValue(row)
   return status === 0 || status === '0' || status === 'Open'
+}
+
+const hasApprovalStarted = (row = {}) => {
+  const value = row.approvalStarted ?? row.ApprovalStarted ?? row.hasApprovalStarted ?? row.HasApprovalStarted ?? false
+  return value === true || value === 'true' || value === 1 || value === '1'
+}
+
+const canEdit = (row = {}) => {
+  if (row.canEdit !== undefined || row.CanEdit !== undefined) {
+    const value = row.canEdit ?? row.CanEdit
+    return value === true || value === 'true' || value === 1 || value === '1'
+  }
+  return isStatusZero(row) && !hasApprovalStarted(row) && !isApproved(row)
 }
 
 const getItemsCount = (row = {}) => {
