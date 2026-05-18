@@ -167,26 +167,6 @@
 
     <!-- Detailed Table -->
     <div class="bg-white p-1 border border-gray-300 rounded shadow-sm">
-      <div v-if="selectedItemIndex !== null" class="grid grid-cols-12 gap-2 p-2 mb-1 bg-blue-50 border border-blue-100 rounded text-[11px]">
-        <el-input v-model="itemForm.code" size="small" class="col-span-1 compact-input" placeholder="Code" readonly />
-        <el-input v-model="itemForm.item_name" size="small" class="col-span-2 compact-input" placeholder="Item" readonly />
-        <el-input v-model="itemForm.category_name" size="small" class="col-span-1 compact-input" placeholder="Category" readonly />
-        <el-input v-model="itemForm.group_name" size="small" class="col-span-1 compact-input" placeholder="Group" readonly />
-        <el-input v-model="itemForm.unit_name" size="small" class="col-span-1 compact-input" placeholder="Unit" readonly />
-        <el-input v-model="itemForm.warehouse_name" size="small" class="col-span-1 compact-input" placeholder="Warehouse" />
-        <el-input v-model="itemForm.rack_name" size="small" class="col-span-1 compact-input" placeholder="Rack" />
-        <el-input v-model="itemForm.batch" size="small" class="col-span-1 compact-input" placeholder="Batch" />
-        <el-input :model-value="Number(itemForm.mrr_qty || 0).toFixed(3)" size="small" class="col-span-1 compact-input" placeholder="MRQty" readonly />
-        <el-input :model-value="Number(itemForm.prev_qc_qty || 0).toFixed(3)" size="small" class="col-span-1 compact-input" placeholder="Prev QC" readonly />
-        <el-input :model-value="Number(itemForm.pending_qty || 0).toFixed(3)" size="small" class="col-span-1 compact-input" placeholder="Pending" readonly />
-        <el-input-number v-model="itemForm.accept_qty" :min="0" :max="itemForm.pending_qty" size="small" class="col-span-1 !w-full" controls-position="right" @change="onEditAcceptChange" />
-        <el-input-number v-model="itemForm.reject_qty" :min="0" :max="itemForm.pending_qty" size="small" class="col-span-1 !w-full" controls-position="right" @change="onEditRejectChange" />
-        <el-input v-model="itemForm.reason" size="small" class="col-span-9 compact-input" placeholder="Reasons" />
-        <div class="col-span-3 flex gap-1 justify-end">
-          <el-button size="small" type="primary" @click="updateSelectedItem">Update</el-button>
-          <el-button size="small" @click="clearItemEdit">Clear</el-button>
-        </div>
-      </div>
       <div class="max-h-[400px] overflow-auto" v-loading="itemsLoading">
         <table class="min-w-full border-collapse text-[11px]">
           <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] font-bold select-none sticky top-0 z-10">
@@ -208,12 +188,8 @@
           </thead>
           <tbody>
             <tr v-for="(item, idx) in form.items" :key="idx" 
-                class="hover:bg-blue-50 cursor-pointer transition-colors" 
-                :class="[
-                  selectedItemIndex === idx ? '!bg-blue-50 outline outline-1 outline-blue-300' : '',
-                  rowClass(item)
-                ]" 
-                @click="selectItemRow(item, idx)">
+                class="hover:bg-blue-50 transition-colors" 
+                :class="rowClass(item)">
               <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.code }}</td>
               <td class="td text-center">
                   <span v-if="isRejectedDetail(item)" class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Rejected</span>
@@ -224,18 +200,18 @@
               <td class="td text-center">{{ item.unit_name }}</td>
               <td class="td">{{ item.warehouse_name }}</td>
               <td class="td">{{ item.rack_name }}</td>
-              <td class="td"><el-input v-model="item.batch" size="small" class="compact-input" /></td>
+              <td class="td"><el-input v-model="item.batch" :disabled="!canEditRow(item)" size="small" class="compact-input" /></td>
               <td class="td text-right font-bold">{{ Number(item.mrr_qty || 0).toFixed(3) }}</td>
               <td class="td text-right">{{ Number(item.prev_qc_qty || 0).toFixed(4) }}</td>
               <td class="td text-right font-bold text-blue-600">{{ Number(item.pending_qty || 0).toFixed(4) }}</td>
               <td class="td text-center p-0">
-                <el-input-number v-model="item.accept_qty" :min="0" :max="item.pending_qty" size="small" controls-position="right" class="!w-full border-none" @change="onRowAcceptChange(item)" />
+                <el-input-number v-model="item.accept_qty" :disabled="!canEditRow(item)" :min="0" :max="item.pending_qty" size="small" controls-position="right" class="!w-full border-none" @change="onRowAcceptChange(item)" />
               </td>
               <td class="td text-center p-0">
-                <el-input-number v-model="item.reject_qty" :min="0" :max="item.pending_qty" size="small" controls-position="right" class="!w-full border-none" @change="onRowRejectChange(item)" />
+                <el-input-number v-model="item.reject_qty" :disabled="!canEditRow(item)" :min="0" :max="item.pending_qty" size="small" controls-position="right" class="!w-full border-none" @change="onRowRejectChange(item)" />
               </td>
               <td class="td p-0">
-                <el-input v-model="item.reason" size="small" class="compact-input" placeholder="Reasons..." />
+                <el-input v-model="item.reason" :disabled="!canEditRow(item)" size="small" class="compact-input" placeholder="Reasons..." />
               </td>
             </tr>
             <tr v-if="form.items.length === 0">
@@ -254,6 +230,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useQCStore } from '@/stores/inventory/transaction/qcStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useUserStore } from '@/stores/user/userStore'
+import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
 import { ArrowLeft, Search, Filter } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { issueReturnRules } from '@/validation/Rules'
@@ -267,6 +244,7 @@ const route = useRoute()
 const store = useQCStore()
 const departmentStore = useDepartmentStore()
 const userStore = useUserStore()
+const costCenterStore = useCostCenterStore()
 const saving = ref(false)
 const isEdit = computed(() => !!route.params.id)
 const isMasterReadonly = computed(() => isEdit.value && form.items.some(item => item.isApproved || item.isRejected))
@@ -288,7 +266,7 @@ const rowClass = (item) => {
 const rules = issueReturnRules
 
 const pendingSearch = ref('')
-const costCenters = ref([{ id: 1, name: 'Aman Group QC Lab' }])
+const costCenters = computed(() => costCenterStore.costCenters)
 const pendingMRRs = ref([])
 const pendingLoading = ref(false)
 const itemsLoading = ref(false)
@@ -305,8 +283,6 @@ const pendingFilters = reactive({
   OriginatorId: '',
 })
 const selectedMRR = ref(null)
-const selectedItemIndex = ref(null)
-const itemForm = reactive({})
 
 const form = reactive({
   id: null,
@@ -502,8 +478,8 @@ const normalizeApprovedMRRItem = (item = {}) => {
     currencyRate: firstValue(item, ['currencyRate', 'CurrencyRate']),
     baseQuantity: firstValue(item, ['baseQuantity', 'BaseQuantity']) || pendingQty,
     baseUnitId: firstValue(item, ['baseUnitId', 'BaseUnitId']) || unitId,
-    isApproved: !!(item.isApproved ?? item.IsApproved),
-    isRejected: !!(item.isRejected ?? item.IsRejected)
+    isApproved: false,
+    isRejected: false
   }
 }
 
@@ -611,6 +587,9 @@ onMounted(async () => {
   form.ref_type = 'Material Received'
   await loadFilterLookups()
   await fetchPendingMRRs(1)
+  costCenterStore.fetchCostCenters().catch(err => {
+    console.error('Failed to load cost centers:', err)
+  })
   if (isEdit.value) {
     const data = await store.fetchQC(route.params.id)
     if (data) {
@@ -698,7 +677,6 @@ const toggleMRRSelection = async (row) => {
   form.invMrrId = mrr.id
   form.ref_type = 'Material Received'
   form.items = []
-  clearItemEdit()
   await fetchApprovedMRRItems(mrr.id)
 }
 
@@ -719,45 +697,16 @@ const fetchApprovedMRRItems = async (mrrId) => {
   }
 }
 
-const copyToItemForm = (item = {}) => {
-  Object.keys(itemForm).forEach(key => delete itemForm[key])
-  Object.assign(itemForm, JSON.parse(JSON.stringify(item)))
-}
-
-const selectItemRow = (item, index) => {
-  if (!canEditRejectedDetailOnly(item)) {
-    ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
-    clearItemEdit()
-    return
-  }
-  // Rule 21: Block editing approved items
-  if (item.isApproved) {
-    ElMessage.warning("Approved item edit/delete করা যাবে না.")
-    clearItemEdit()
-    return
-  }
-
-  selectedItemIndex.value = index
-  copyToItemForm(item)
-
-  // Rule 22: Reset rejection flags
-  if (itemForm.isRejected) {
-    markRejectedItemEdited(itemForm)
-    itemForm.isApproved = false
-    itemForm.isRejected = false
-  }
-}
-
-const clearItemEdit = () => {
-  selectedItemIndex.value = null
-  Object.keys(itemForm).forEach(key => delete itemForm[key])
-}
-
 const hasRejectedDetailItems = () => isEdit.value && form.items.some(item => item.isRejected)
 
 const canEditRejectedDetailOnly = (item = {}) => {
   if (!hasRejectedDetailItems()) return true
   return !!item.isRejected && !isDetailUsedInNextStep(item)
+}
+
+const canEditRow = (item = {}) => {
+  if (item.isApproved) return false
+  return canEditRejectedDetailOnly(item)
 }
 
 const isDetailUsedInNextStep = (item = {}) => Number(firstValue(item, [
@@ -804,19 +753,22 @@ const clampQcQuantities = (item = {}, changed = 'accept') => {
   item.receivedQuantity = toNumber(item.accept_qty) + toNumber(item.reject_qty)
 }
 
-const onRowAcceptChange = (item) => clampQcQuantities(item, 'accept')
-const onRowRejectChange = (item) => clampQcQuantities(item, 'reject')
-const onEditAcceptChange = () => clampQcQuantities(itemForm, 'accept')
-const onEditRejectChange = () => clampQcQuantities(itemForm, 'reject')
+const onRowAcceptChange = (item) => {
+  if (item.isRejected) {
+    markRejectedItemEdited(item)
+    item.isApproved = false
+    item.isRejected = false
+  }
+  clampQcQuantities(item, 'accept')
+}
 
-const updateSelectedItem = () => {
-  if (selectedItemIndex.value === null || !form.items[selectedItemIndex.value]) return
-  clampQcQuantities(itemForm, 'accept')
-  form.items.splice(selectedItemIndex.value, 1, {
-    ...form.items[selectedItemIndex.value],
-    ...JSON.parse(JSON.stringify(itemForm)),
-  })
-  ElMessage.success('QC item updated')
+const onRowRejectChange = (item) => {
+  if (item.isRejected) {
+    markRejectedItemEdited(item)
+    item.isApproved = false
+    item.isRejected = false
+  }
+  clampQcQuantities(item, 'reject')
 }
 
 const getInvMrrId = () => numberOrZero(form.invMrrId || form.mrr_id)

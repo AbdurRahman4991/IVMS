@@ -36,6 +36,10 @@ export const commonApprovalService = {
 
   getApprovalSummary() {
     return api.get('common-approval/summary');
+  },
+
+  getDashboardSummary() {
+    return api.get('document-approval/dashboard-summary');
   }
 };
 

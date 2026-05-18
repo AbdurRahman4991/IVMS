@@ -84,11 +84,11 @@
                 <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
-            <el-form-item label="Status:" prop="doc_status">
+            <el-form-item label="Doc. Status:" prop="doc_status">
               <el-input v-model="form.doc_status" readonly class="compact-input font-bold" />
             </el-form-item>
               <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] }} </p>
-            <el-form-item label="Approval:">
+            <el-form-item label="App. Status:">
               <el-input v-model="form.approval_status" readonly class="compact-input" />
             </el-form-item>
           </el-col>
@@ -307,9 +307,25 @@ const firstValue = (row = {}, keys = [], fallback = '') => {
   return fallback
 }
 
+const firstArray = (row = {}, keys = []) => {
+  for (const key of keys) {
+    const value = row?.[key]
+    if (Array.isArray(value)) return value
+  }
+  return []
+}
+
 const normalizeId = (value) => value === null || value === undefined || value === '' ? null : Number(value)
 
 const normalizeDate = (date) => date && dayjs(date).isValid() ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : null
+
+const getApprovalStatusText = (value, isRejected = false) => {
+  const normalized = normalizeId(value) || 0
+  if (isRejected) return 'Rejected'
+  if (normalized === 1) return 'Approved'
+  if (normalized === 2) return 'Partial Approved'
+  return 'Pending'
+}
 
 const getStoredUser = () => {
   try {
@@ -344,13 +360,13 @@ const costCenters = computed(() => costCenterStore.costCenters.map(costCenter =>
 })).filter(costCenter => costCenter.id))
 
 const warehouses = computed(() => warehouseStore.warehouses.map(warehouse => ({
-  id: normalizeId(firstValue(warehouse, ['id', 'Id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+  id: normalizeId(firstValue(warehouse, ['id', 'Id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId'])),
   name: firstValue(warehouse, ['name', 'Name', 'warehouseName', 'WarehouseName', 'warehouse_name'], 'N/A'),
 })).filter(warehouse => warehouse.id))
 
 const racks = computed(() => rackStore.racks.map(rack => ({
   id: normalizeId(firstValue(rack, ['id', 'Id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
-  warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+  warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId'])),
   name: firstValue(rack, ['name', 'Name', 'rackName', 'RackName', 'rack_name'], 'N/A'),
 })).filter(rack => rack.id && (!itemForm.warehouse_id || !rack.warehouse_id || rack.warehouse_id === itemForm.warehouse_id)))
 
@@ -723,72 +739,137 @@ const formRef = ref(null)
 const buildDetailPayload = (item = {}) => {
   const invItemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId']))
   const invUnitId = resolveUnitId(item)
-  const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId']))
+  const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId']))
   const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
   const quantity = Number(item.quantity || 0)
 
   return resetEditedRejectedApprovalFields({
     id: normalizeId(item.id) || 0,
     invItemId,
+    InvItemId: invItemId,
     invUnitId,
+    InvUnitId: invUnitId,
     wareHouseId: warehouseId,
-    ...(rackId ? { invRackId: rackId } : {}),
+    WareHouseId: warehouseId,
+    ...(rackId ? { invRackId: rackId, InvRackId: rackId } : { invRackId: null, InvRackId: null }),
     quantity,
+    Quantity: quantity,
     specification: item.specification || '',
+    Specification: item.specification || '',
     remarks: item.item_remarks || item.remarks || '',
+    Remarks: item.item_remarks || item.remarks || '',
     referenceTypeId: 5,
+    ReferenceTypeId: 5,
     referenceId: item.reference_id || item.referenceId || null,
+    ReferenceId: item.reference_id || item.referenceId || null,
     referenceDetailId: item.reference_detail_id || item.referenceDetailId || null,
+    ReferenceDetailId: item.reference_detail_id || item.referenceDetailId || null,
     isApproved: !!item.isApproved,
-    isRejected: !!item.isRejected
+    IsApproved: !!item.isApproved,
+    isRejected: !!item.isRejected,
+    IsRejected: !!item.isRejected
   }, item)
 }
 
-const buildPayload = () => ({
-  id: normalizeId(form.id) || 0,
-  refNo: form.sr_no || '',
-  cmnCompanyId: normalizeId(form.company_id) || getCurrentCompanyId() || 0,
-  hrmCompanyDepartmentId: normalizeId(form.department_id) || 0,
-  cmnProjectSegmentId: normalizeId(form.project_segment_id || form.project_id) || 0,
-  anfCostCenterId: normalizeId(form.cost_center_id) || 0,
-  requisitor: normalizeId(form.requisitor) || getCurrentUserId() || 0,
-  requisitionDate: normalizeDate(form.date),
-  prefferedDeliveryDate: normalizeDate(form.preferred_delivery_date || form.date),
-  status: isEdit.value ? Number(form.status || 0) : 0,
-  isApproved: 0,
-  isRejected: false,
-  remarks: form.remarks || '',
-  details: (form.items || []).map(buildDetailPayload),
-})
+const buildPayload = () => {
+  const details = (form.items || []).map(buildDetailPayload)
+  const id = normalizeId(form.id) || 0
+  const companyId = normalizeId(form.company_id) || getCurrentCompanyId() || 0
+  const departmentId = normalizeId(form.department_id) || 0
+  const projectSegmentId = normalizeId(form.project_segment_id || form.project_id) || 0
+  const costCenterId = normalizeId(form.cost_center_id) || 0
+  const requisitor = normalizeId(form.requisitor) || getCurrentUserId() || 0
+  const requisitionDate = normalizeDate(form.date)
+  const preferredDeliveryDate = normalizeDate(form.preferred_delivery_date || form.date)
+  const status = isEdit.value ? Number(form.status || 0) : 0
+
+  return {
+    id,
+    Id: id,
+    refNo: form.sr_no || '',
+    RefNo: form.sr_no || '',
+    cmnCompanyId: companyId,
+    CmnCompanyId: companyId,
+    hrmCompanyDepartmentId: departmentId,
+    HrmCompanyDepartmentId: departmentId,
+    cmnProjectSegmentId: projectSegmentId,
+    CmnProjectSegmentId: projectSegmentId,
+    anfCostCenterId: costCenterId,
+    AnfCostCenterId: costCenterId,
+    requisitor,
+    Requisitor: requisitor,
+    requisitionDate,
+    RequisitionDate: requisitionDate,
+    prefferedDeliveryDate: preferredDeliveryDate,
+    PrefferedDeliveryDate: preferredDeliveryDate,
+    status,
+    Status: status,
+    approvalStatus: 0,
+    ApprovalStatus: 0,
+    isApproved: 0,
+    IsApproved: 0,
+    isRejected: false,
+    IsRejected: false,
+    remarks: form.remarks || '',
+    Remarks: form.remarks || '',
+    details,
+    Details: details,
+  }
+}
 
 const loadSRToForm = (data = {}) => {
-  const details = Array.isArray(data.items) ? data.items : Array.isArray(data.details) ? data.details : []
+  const record = firstValue(data, ['storeRequisition', 'StoreRequisition', 'header', 'Header', 'master', 'Master'], data)
+  const details = firstArray(data, [
+    'details',
+    'Details',
+    'items',
+    'Items',
+    'storeRequisitionDetails',
+    'StoreRequisitionDetails',
+    'invStoreRequisitionDetails',
+    'InvStoreRequisitionDetails',
+  ])
+  const recordDetails = firstArray(record, [
+    'details',
+    'Details',
+    'items',
+    'Items',
+    'storeRequisitionDetails',
+    'StoreRequisitionDetails',
+    'invStoreRequisitionDetails',
+    'InvStoreRequisitionDetails',
+  ])
+  const detailRows = details.length ? details : recordDetails
+
   Object.assign(form, {
-    id: firstValue(data, ['id', 'Id', 'storeRequisitionId', 'StoreRequisitionId']),
-    sr_no: firstValue(data, ['sr_no', 'srNo', 'SrNo', 'refNo', 'RefNo'], form.sr_no),
-    company_id: normalizeId(firstValue(data, ['company_id', 'companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'], getCurrentCompanyId())),
-    department_id: normalizeId(firstValue(data, ['department_id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])),
-    date: dayjs(firstValue(data, ['date', 'Date', 'requisitionDate', 'RequisitionDate'], form.date)).format('YYYY-MM-DD'),
-    preferred_delivery_date: dayjs(firstValue(data, ['preferred_delivery_date', 'preferredDeliveryDate', 'prefferedDate', 'PrefferedDate'], form.preferred_delivery_date)).format('YYYY-MM-DD'),
-    project_id: normalizeId(firstValue(data, ['project_id', 'projectId', 'ProjectId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
-    project_segment_id: normalizeId(firstValue(data, ['project_segment_id', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
-    cost_center_id: normalizeId(firstValue(data, ['cost_center_id', 'costCenterId', 'CostCenterId', 'anfCostCenterId', 'AnfCostCenterId'])),
-    remarks: firstValue(data, ['remarks', 'Remarks'], ''),
-    doc_status: firstValue(data, ['statusTitle', 'StatusTitle'], 'Open'),
-    approval_status: Boolean(firstValue(data, ['isApproved', 'IsApproved'])) ? 'Approved' : 'Pending',
-    status: normalizeId(firstValue(data, ['status', 'Status'], 0)),
-    approvalStatus: normalizeId(firstValue(data, ['approvalStatus', 'ApprovalStatus'], 0)),
-    requisitor: normalizeId(firstValue(data, ['requisitor', 'Requisitor', 'userId', 'UserId'], getCurrentUserId())),
-    cancel_reason: firstValue(data, ['cancel_reason', 'cancelReason', 'CancelReason'], ''),
-    ref_type: firstValue(data, ['ref_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
-    items: details.map(item => ({
+    id: firstValue(record, ['id', 'Id', 'storeRequisitionId', 'StoreRequisitionId']),
+    sr_no: firstValue(record, ['sr_no', 'srNo', 'SrNo', 'refNo', 'RefNo'], form.sr_no),
+    company_id: normalizeId(firstValue(record, ['company_id', 'companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'], getCurrentCompanyId())),
+    department_id: normalizeId(firstValue(record, ['department_id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])),
+    date: dayjs(firstValue(record, ['date', 'Date', 'requisitionDate', 'RequisitionDate'], form.date)).format('YYYY-MM-DD'),
+    preferred_delivery_date: dayjs(firstValue(record, ['preferred_delivery_date', 'preferredDeliveryDate', 'prefferedDeliveryDate', 'PrefferedDeliveryDate', 'prefferedDate', 'PrefferedDate'], form.preferred_delivery_date)).format('YYYY-MM-DD'),
+    project_id: normalizeId(firstValue(record, ['project_id', 'projectId', 'ProjectId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
+    project_segment_id: normalizeId(firstValue(record, ['project_segment_id', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
+    cost_center_id: normalizeId(firstValue(record, ['cost_center_id', 'costCenterId', 'CostCenterId', 'anfCostCenterId', 'AnfCostCenterId'])),
+    remarks: firstValue(record, ['remarks', 'Remarks'], ''),
+    doc_status: firstValue(record, ['statusTitle', 'StatusTitle'], 'Open'),
+    approval_status: getApprovalStatusText(
+      firstValue(record, ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus'], 0),
+      !!firstValue(record, ['isRejected', 'IsRejected'], false)
+    ),
+    status: normalizeId(firstValue(record, ['status', 'Status'], 0)),
+    approvalStatus: normalizeId(firstValue(record, ['approvalStatus', 'ApprovalStatus'], 0)),
+    requisitor: normalizeId(firstValue(record, ['requisitor', 'Requisitor', 'userId', 'UserId'], getCurrentUserId())),
+    cancel_reason: firstValue(record, ['cancel_reason', 'cancelReason', 'CancelReason'], ''),
+    ref_type: firstValue(record, ['ref_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
+    items: detailRows.map(item => ({
       id: firstValue(item, ['id', 'Id', 'detailId', 'DetailId']),
       item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId'])),
       item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name']),
       code: getItemCode(item),
       category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName']),
       group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName']),
-      warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+      warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId'])),
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
       rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
       rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),

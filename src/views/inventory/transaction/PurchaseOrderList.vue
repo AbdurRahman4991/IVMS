@@ -127,6 +127,7 @@
             <th class="th min-w-[180px]">Supplier</th>
             <th class="th w-[130px]">Order Date</th>
             <th class="th w-[130px]">Delivery Date</th>
+            <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[90px] text-center">Status</th>
             <th class="th w-[120px] text-center">Approval</th>
             <th class="th w-[120px] text-right">Total Price</th>
@@ -143,6 +144,11 @@
             <td class="td">{{ getSupplierName(row) }}</td>
             <td class="td">{{ formatDate(getOrderDate(row)) }}</td>
             <td class="td">{{ formatDate(getDeliveryDate(row)) }}</td>
+            <td class="td text-center">
+              <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
+                {{ getItemsCount(row) }} Items
+              </span>
+            </td>
             <td class="td text-center">
               <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
                 {{ getStatusText(getStatusValue(row)) }}
@@ -198,7 +204,7 @@
             </td>
           </tr>
           <tr v-if="!store.loading && pos.length === 0">
-            <td colspan="10" class="td text-center text-gray-400 py-10 bg-gray-50">
+            <td colspan="11" class="td text-center text-gray-400 py-10 bg-gray-50">
               No records found.
             </td>
           </tr>
@@ -298,6 +304,19 @@ const handlePageSizeChange = (size) => {
 const resetFilters = () => {
   store.resetFilters()
   store.fetchPOs(1)
+}
+
+const getItemsCount = (row = {}) => {
+  if (row.itemsCount != null) return row.itemsCount
+  if (row.itemCount != null) return row.itemCount
+  if (row.ItemCount != null) return row.ItemCount
+  if (row.items_count != null) return row.items_count
+  if (row.DetailsCount != null) return row.DetailsCount
+  if (Array.isArray(row.details)) return row.details.length
+  if (Array.isArray(row.Details)) return row.Details.length
+  if (Array.isArray(row.items)) return row.items.length
+  if (Array.isArray(row.Items)) return row.Items.length
+  return 0
 }
 
 const formatDate = (value) => {

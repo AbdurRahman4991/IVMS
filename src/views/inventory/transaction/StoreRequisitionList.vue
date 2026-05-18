@@ -283,6 +283,8 @@ const canEdit = (row = {}) => {
 }
 
 const getItemsCount = (row = {}) => {
+  if (row.itemCount != null) return row.itemCount
+  if (row.ItemCount != null) return row.ItemCount
   if (row.items_count != null) return row.items_count
   if (row.itemsCount != null) return row.itemsCount
   if (row.DetailsCount != null) return row.DetailsCount

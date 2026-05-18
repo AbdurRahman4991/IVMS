@@ -399,6 +399,16 @@ const menuGroups = [
       },
       // { name: 'Issue Return', path: '/issue-return-lists', permission: 'returnToStoreToolStripMenuItem', moduleId: 'Return' },
       // { name: 'Adjustment', path: '/adjustment-lists', permission: 'stockAdjustmentToolStripMenuItem' },
+    ],
+  },
+  {
+    name: 'Approval',
+    children: [
+      {
+        name: 'Approval Dashboard',
+        path: '/approval-dashboard',
+        permission: 'approvalToolStripMenuItem',
+      },
       {
         name: 'Document Approval',
         path: '/document-approvals',
@@ -426,13 +436,6 @@ const menuGroups = [
       { name: 'Item Current Stock Reports', path: '/item-current-stock-reports', permission: 'tsProcurement' },
       { name: 'Item Current Stock With Price Reports', path: '/item-current-stock-with-price-reports', permission: 'tsProcurement' },
       { name: 'Party Wise Statement Reports', path: '/party-wise-statement-reports', permission: 'tsProcurement' },
-    ],
-  },
-  {
-    name: 'Approval Management',
-    children: [
-      { name: 'Dashboard', path: '/common-approval/dashboard', permission: 'approvalToolStripMenuItem' },
-      { name: 'Pending Approvals', path: '/document-approvals', permission: 'approvalToolStripMenuItem' },
     ],
   },
 ]

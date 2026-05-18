@@ -202,6 +202,12 @@ export default [
     meta: { title: 'View IR - Aman Group Ltd.', requiresAuth: true, permission: 'issueToolStripMenuItem', moduleId: 'IIS' },
   },
   {
+    path: '/approval-dashboard',
+    name: 'documentApprovalDashboard',
+    component: () => import('../../views/inventory/transaction/ApprovalDashboard.vue'),
+    meta: { title: 'Approval Dashboard - Aman Group Ltd.', requiresAuth: true, permission: 'approvalToolStripMenuItem' },
+  },
+  {
     path: '/document-approvals',
     name: 'documentApproval',
     component: () => import('../../views/inventory/transaction/DocumentApproval.vue'),
