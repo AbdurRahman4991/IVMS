@@ -124,6 +124,7 @@
             <th class="th w-[120px]">Ref No</th>
             <th class="th w-[100px]">Date</th>
             <th class="th min-w-[150px]">Department</th>
+            <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[90px] text-center">Status</th>
             <th class="th w-[120px] text-center">Approval</th>
             <th class="th min-w-[260px]">Remarks</th>
@@ -138,6 +139,11 @@
             <td class="td font-bold">{{ getRefNo(row) }}</td>
             <td class="td">{{ formatDate(getReqDate(row)) }}</td>
             <td class="td uppercase">{{ getDepartmentName(row) }}</td>
+            <td class="td text-center">
+              <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
+                {{ getItemsCount(row) }} Items
+              </span>
+            </td>
             <td class="td text-center">
               <span :class="getReqStatusClass(getStatusValue(row))" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
                 {{ getReqStatusText(getStatusValue(row)) }}
@@ -192,7 +198,7 @@
             </td>
           </tr>
           <tr v-if="!store.loading && prs.length === 0">
-            <td colspan="8" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
+            <td colspan="9" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
@@ -239,6 +245,19 @@ const firstValue = (row = {}, keys = [], fallback = '') => {
     if (value !== null && value !== undefined && value !== '') return value
   }
   return fallback
+}
+
+const getItemsCount = (row = {}) => {
+  if (row.itemsCount != null) return row.itemsCount
+  if (row.itemCount != null) return row.itemCount
+  if (row.ItemCount != null) return row.ItemCount
+  if (row.items_count != null) return row.items_count
+  if (row.DetailsCount != null) return row.DetailsCount
+  if (Array.isArray(row.details)) return row.details.length
+  if (Array.isArray(row.Details)) return row.Details.length
+  if (Array.isArray(row.items)) return row.items.length
+  if (Array.isArray(row.Items)) return row.Items.length
+  return 0
 }
 
 const normalizeId = (value) => value === null || value === undefined || value === '' ? null : Number(value)

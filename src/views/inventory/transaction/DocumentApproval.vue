@@ -3,7 +3,7 @@
     <!-- Top Search & Filter Bar (Smart Dashboard Style) -->
     <div class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shadow-sm z-20">
       <div class="flex items-center gap-4">
-        <h1 class="text-lg font-black text-slate-800 uppercase tracking-tighter italic">Approval Dashboard</h1>
+        <h1 class="text-lg font-black text-slate-800 uppercase tracking-tighter italic">Document Approval</h1>
         <div class="h-6 w-px bg-slate-200"></div>
         <div class="flex gap-2">
           <el-select v-model="store.filters.TransactionType" size="small" class="!w-44" @change="onSearch" placeholder="Type">
@@ -130,6 +130,7 @@
                 <div class="flex gap-2">
                    <el-button-group>
                       <el-button size="small" class="!bg-green-600 !text-white !border-none" :disabled="selectedDoc.canApprove === false" @click="openActionModal('Approve')">Approve</el-button>
+                      <el-button size="small" class="!bg-red-600 !text-white !border-none" :disabled="selectedDoc.canReject === false" @click="openActionModal('Reject')">Reject</el-button>
                       <el-button size="small" class="!bg-orange-500 !text-white !border-none" :disabled="selectedDoc.canSendBack === false" @click="openActionModal('SendBack')">Back</el-button>
                    </el-button-group>
                 </div>

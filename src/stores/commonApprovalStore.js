@@ -94,6 +94,20 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
             typeWiseCounts: []
         },
         configuration: [],
+        dashboardSummary: {
+            pendingTotal: 0,
+            todayApproved: 0,
+            todayCancelled: 0,
+            todayPending: 0,
+            weekApproved: 0,
+            weekCancelled: 0,
+            weekPending: 0,
+            monthApproved: 0,
+            monthCancelled: 0,
+            monthPending: 0,
+            pendingByDocumentType: [],
+            recentActivities: []
+        },
         loading: false,
         submitting: false,
         pagination: { current_page: 1, last_page: 1, per_page: 10, total: 0 },
@@ -142,6 +156,33 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
                 };
             } catch (err) {
                 console.error("fetchSummary failed:", err);
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        async fetchDashboardSummary() {
+            this.loading = true;
+            try {
+                const res = await commonApprovalService.getDashboardSummary();
+                const root = res.data?.data || res.data?.Data || res.data || {};
+                this.dashboardSummary = {
+                    pendingTotal: root.pendingTotal ?? root.PendingTotal ?? 0,
+                    todayApproved: root.todayApproved ?? root.TodayApproved ?? 0,
+                    todayCancelled: root.todayCancelled ?? root.TodayCancelled ?? 0,
+                    todayPending: root.todayPending ?? root.TodayPending ?? 0,
+                    weekApproved: root.weekApproved ?? root.WeekApproved ?? 0,
+                    weekCancelled: root.weekCancelled ?? root.WeekCancelled ?? 0,
+                    weekPending: root.weekPending ?? root.WeekPending ?? 0,
+                    monthApproved: root.monthApproved ?? root.MonthApproved ?? 0,
+                    monthCancelled: root.monthCancelled ?? root.MonthCancelled ?? 0,
+                    monthPending: root.monthPending ?? root.MonthPending ?? 0,
+                    pendingByDocumentType: root.pendingByDocumentType ?? root.PendingByDocumentType ?? [],
+                    recentActivities: root.recentActivities ?? root.RecentActivities ?? []
+                };
+            } catch (err) {
+                console.error("fetchDashboardSummary failed:", err);
+                toastr.error("Failed to load approval dashboard");
             } finally {
                 this.loading = false;
             }
