@@ -1,0 +1,29 @@
+{
+  "dependencies": {
+    "@google/generative-ai": "^0.24.1"
+  },
+  "name": "backend_inventory_22022026",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "devDependencies": {
+    "axios": "^1.14.0",
+    "lodash": "^4.18.1",
+    "openapi-sampler": "^1.7.2"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AmanGroupBD/backend_inventory_22022026.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/AmanGroupBD/backend_inventory_22022026/issues"
+  },
+  "homepage": "https://github.com/AmanGroupBD/backend_inventory_22022026#readme"
+}

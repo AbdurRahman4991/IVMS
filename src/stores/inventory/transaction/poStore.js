@@ -231,7 +231,7 @@ export const usePOStore = defineStore('poStore', {
     async fetchApprovalPOs(page = 1) {
       this.loading = true
       try {
-        const allowedFilters = ['FromDate', 'ToDate', 'TransNo', 'TransType', 'DepartmentId', 'OriginatorId']
+        const allowedFilters = ['FromDate', 'ToDate', 'TransNo', 'SearchTerm', 'TransType', 'DepartmentId', 'OriginatorId', 'SupplierId']
         const filters = Object.fromEntries(
           allowedFilters.map(key => [key, this.modalFilters?.[key]])
         )
@@ -266,9 +266,12 @@ export const usePOStore = defineStore('poStore', {
       }
     },
 
-    async fetchApprovalPOItems(id) {
+    async fetchApprovalPOItems(ids) {
       try {
-        const res = await api.get(`inv-mrrs/approved-po/${id}`)
+        const poIds = Array.isArray(ids) ? ids.filter(Boolean).join(',') : ids
+        const res = await api.get('inv-mrrs/approved-po-items', {
+          params: { PoIds: poIds }
+        })
         const data = extractData(res)
         return data?.details
           || data?.Details

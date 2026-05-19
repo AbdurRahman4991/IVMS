@@ -1,0 +1,14 @@
+{
+    "user":  {
+                 "id":  2,
+                 "username":  "limiteduser",
+                 "email":  "limited@example.com",
+                 "roles":  [
+
+                           ],
+                 "permissions":  [
+
+                                 ]
+             },
+    "token":  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1laWQiOiIyIiwidW5pcXVlX25hbWUiOiJsaW1pdGVkdXNlciIsImVtYWlsIjoibGltaXRlZEBleGFtcGxlLmNvbSIsIm5iZiI6MTc3MzAzMzQ2MywiZXhwIjoxNzczNjM4MjYzLCJpYXQiOjE3NzMwMzM0NjMsImlzcyI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTAwMCIsImF1ZCI6Imh0dHA6Ly9sb2NhbGhvc3Q6NTAwMCJ9.6cPFXRT9Bl2XEEJHln0XVjN3hJFFp4tMk59fRbHySgE"
+}

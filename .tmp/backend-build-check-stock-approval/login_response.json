@@ -1,0 +1,21 @@
+{
+    "user":  {
+                 "id":  1,
+                 "username":  "admin",
+                 "email":  "admin@example.com",
+                 "roles":  [
+                               "Admin"
+                           ],
+                 "permissions":  [
+                                     "view_users",
+                                     "create_users",
+                                     "edit_users",
+                                     "delete_users",
+                                     "view_roles",
+                                     "create_roles",
+                                     "assign_roles",
+                                     "assign_permissions"
+                                 ]
+             },
+    "token":  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1laWQiOiIxIiwidW5pcXVlX25hbWUiOiJhZG1pbiIsImVtYWlsIjoiYWRtaW5AZXhhbXBsZS5jb20iLCJyb2xlIjoiQWRtaW4iLCJQZXJtaXNzaW9uIjpbInZpZXdfdXNlcnMiLCJjcmVhdGVfdXNlcnMiLCJlZGl0X3VzZXJzIiwiZGVsZXRlX3VzZXJzIiwidmlld19yb2xlcyIsImNyZWF0ZV9yb2xlcyIsImFzc2lnbl9yb2xlcyIsImFzc2lnbl9wZXJtaXNzaW9ucyJdLCJuYmYiOjE3NzMwMzMyMjIsImV4cCI6MTc3MzYzODAyMiwiaWF0IjoxNzczMDMzMjIyLCJpc3MiOiJodHRwOi8vbG9jYWxob3N0OjUwMDAiLCJhdWQiOiJodHRwOi8vbG9jYWxob3N0OjUwMDAifQ.R7RMJ_faGFmJuOn648jCP4pdtc4cb_qgR5MFqigIz20"
+}
