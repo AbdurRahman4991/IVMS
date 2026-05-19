@@ -235,6 +235,21 @@ export const useReportStore = defineStore('reportStore', {
       }
     },
 
+    async createReportMenu(payload) {
+      const res = await api.post('reports/menus', payload)
+      const data = unwrapResponse(res)
+      await this.fetchReportConfigurationLookups()
+      await this.fetchReportMenus()
+      return data
+    },
+
+    async createReportSubMenu(payload) {
+      const res = await api.post('reports/submenus', payload)
+      const data = unwrapResponse(res)
+      await this.fetchReportConfigurationLookups()
+      return data
+    },
+
     async fetchReportConfig(reportCode) {
       this.loadingConfig = true
       this.error = null

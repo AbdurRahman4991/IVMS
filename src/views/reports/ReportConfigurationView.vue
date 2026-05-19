@@ -43,25 +43,31 @@
             <h2>SP Connection</h2>
             <div class="editor-grid">
               <el-form-item label="Report Menu">
-                <el-select v-model="form.reportMenuId" clearable filterable placeholder="Select menu" @change="form.reportSubMenuId = null">
-                  <el-option
-                    v-for="menu in menus"
-                    :key="menu.id || menu.Id"
-                    :label="menu.menuName || menu.MenuName"
-                    :value="menu.id || menu.Id"
-                  />
-                </el-select>
+                <div class="input-with-action">
+                  <el-select v-model="form.reportMenuId" clearable filterable placeholder="Select menu" @change="form.reportSubMenuId = null">
+                    <el-option
+                      v-for="menu in menus"
+                      :key="menu.id || menu.Id"
+                      :label="menu.menuName || menu.MenuName"
+                      :value="menu.id || menu.Id"
+                    />
+                  </el-select>
+                  <el-button :icon="Plus" circle @click="openMenuModal" title="Create New Menu" />
+                </div>
               </el-form-item>
 
               <el-form-item label="Report Submenu">
-                <el-select v-model="form.reportSubMenuId" clearable filterable placeholder="Optional submenu">
-                  <el-option
-                    v-for="subMenu in filteredSubMenus"
-                    :key="subMenu.id || subMenu.Id"
-                    :label="subMenu.subMenuName || subMenu.SubMenuName"
-                    :value="subMenu.id || subMenu.Id"
-                  />
-                </el-select>
+                <div class="input-with-action">
+                  <el-select v-model="form.reportSubMenuId" clearable filterable placeholder="Optional submenu">
+                    <el-option
+                      v-for="subMenu in filteredSubMenus"
+                      :key="subMenu.id || subMenu.Id"
+                      :label="subMenu.subMenuName || subMenu.SubMenuName"
+                      :value="subMenu.id || subMenu.Id"
+                    />
+                  </el-select>
+                  <el-button :icon="Plus" circle @click="openSubMenuModal" title="Create New Submenu" />
+                </div>
               </el-form-item>
 
               <el-form-item label="Report Name" required>
@@ -223,6 +229,66 @@
         </el-form>
       </section>
     </div>
+
+    <!-- Add Menu Modal -->
+    <el-dialog v-model="menuModalVisible" title="Create New Report Menu" width="500px" append-to-body>
+      <el-form :model="menuForm" label-position="top">
+        <el-form-item label="Menu Name" required>
+          <el-input v-model="menuForm.menuName" placeholder="e.g., Procurement Reports" />
+        </el-form-item>
+        <el-form-item label="Menu Code">
+          <el-input v-model="menuForm.menuCode" placeholder="e.g., PROCUREMENT_REPORTS" />
+        </el-form-item>
+        <el-form-item label="Icon">
+          <el-input v-model="menuForm.icon" placeholder="e.g., Document" />
+        </el-form-item>
+        <el-form-item label="Sort Order">
+          <el-input-number v-model="menuForm.sortOrder" controls-position="right" class="w-full" />
+        </el-form-item>
+        <el-form-item>
+          <el-checkbox v-model="menuForm.isActive">Active</el-checkbox>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="menuModalVisible = false">Cancel</el-button>
+        <el-button type="primary" :loading="savingMenu" @click="saveNewMenu">Create Menu</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- Add Submenu Modal -->
+    <el-dialog v-model="subMenuModalVisible" title="Create New Report Submenu" width="500px" append-to-body>
+      <el-form :model="subMenuForm" label-position="top">
+        <el-form-item label="Parent Menu" required>
+          <el-select v-model="subMenuForm.reportMenuId" filterable placeholder="Select parent menu" class="w-full">
+            <el-option
+              v-for="menu in menus"
+              :key="menu.id || menu.Id"
+              :label="menu.menuName || menu.MenuName"
+              :value="menu.id || menu.Id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="Submenu Name" required>
+          <el-input v-model="subMenuForm.subMenuName" placeholder="e.g., Supplier Reports" />
+        </el-form-item>
+        <el-form-item label="Submenu Code">
+          <el-input v-model="subMenuForm.subMenuCode" placeholder="e.g., SUPPLIER_REPORTS" />
+        </el-form-item>
+        <el-form-item label="Icon">
+          <el-input v-model="subMenuForm.icon" placeholder="e.g., Folder" />
+        </el-form-item>
+        <el-form-item label="Sort Order">
+          <el-input-number v-model="subMenuForm.sortOrder" controls-position="right" class="w-full" />
+        </el-form-item>
+        <el-form-item>
+          <el-checkbox v-model="subMenuForm.isActive">Active</el-checkbox>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="subMenuModalVisible = false">Cancel</el-button>
+        <el-button type="primary" :loading="savingSubMenu" @click="saveNewSubMenu">Create Submenu</el-button>
+      </template>
+    </el-dialog>
   </main>
 </template>
 
@@ -257,6 +323,88 @@ const emptyForm = () => ({
 })
 
 const form = reactive(emptyForm())
+
+// Menu & SubMenu Creation Dialogs
+const menuModalVisible = ref(false)
+const subMenuModalVisible = ref(false)
+const savingMenu = ref(false)
+const savingSubMenu = ref(false)
+
+const menuForm = reactive({
+  menuName: '',
+  menuCode: '',
+  icon: '',
+  sortOrder: 0,
+  isActive: true,
+})
+
+const subMenuForm = reactive({
+  reportMenuId: null,
+  subMenuName: '',
+  subMenuCode: '',
+  icon: '',
+  sortOrder: 0,
+  isActive: true,
+})
+
+function openMenuModal() {
+  menuForm.menuName = ''
+  menuForm.menuCode = ''
+  menuForm.icon = 'Document'
+  menuForm.sortOrder = menus.value.length + 1
+  menuForm.isActive = true
+  menuModalVisible.value = true
+}
+
+function openSubMenuModal() {
+  subMenuForm.reportMenuId = form.reportMenuId
+  subMenuForm.subMenuName = ''
+  subMenuForm.subMenuCode = ''
+  subMenuForm.icon = 'Folder'
+  subMenuForm.sortOrder = filteredSubMenus.value.length + 1
+  subMenuForm.isActive = true
+  subMenuModalVisible.value = true
+}
+
+async function saveNewMenu() {
+  if (!menuForm.menuName.trim()) {
+    ElMessage.warning('Menu Name is required')
+    return
+  }
+  savingMenu.value = true
+  try {
+    const saved = await store.createReportMenu({ ...menuForm })
+    form.reportMenuId = saved.id || saved.Id || null
+    menuModalVisible.value = false
+    ElMessage.success('Report Menu created successfully')
+  } catch (err) {
+    ElMessage.error(err?.response?.data?.message || 'Failed to create Report Menu')
+  } finally {
+    savingMenu.value = false
+  }
+}
+
+async function saveNewSubMenu() {
+  if (!subMenuForm.reportMenuId) {
+    ElMessage.warning('Parent Menu is required')
+    return
+  }
+  if (!subMenuForm.subMenuName.trim()) {
+    ElMessage.warning('Submenu Name is required')
+    return
+  }
+  savingSubMenu.value = true
+  try {
+    const saved = await store.createReportSubMenu({ ...subMenuForm })
+    form.reportSubMenuId = saved.id || saved.Id || null
+    subMenuModalVisible.value = false
+    ElMessage.success('Report Submenu created successfully')
+  } catch (err) {
+    ElMessage.error(err?.response?.data?.message || 'Failed to create Report Submenu')
+  } finally {
+    savingSubMenu.value = false
+  }
+}
 
 const menus = computed(() => store.configurationLookups.menus || [])
 const subMenus = computed(() => store.configurationLookups.subMenus || [])
@@ -611,5 +759,15 @@ h2 {
   .editor-grid {
     grid-template-columns: 1fr;
   }
+}
+
+.input-with-action {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.input-with-action :deep(.el-select) {
+  flex: 1;
 }
 </style>
