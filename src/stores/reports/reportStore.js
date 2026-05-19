@@ -361,15 +361,43 @@ export const useReportStore = defineStore('reportStore', {
     },
 
     buildRunPayload(overrides = {}) {
-      const parameters = this.fields.reduce((payload, field) => {
+      const parameters = {}
+      const filterLabels = {}
+
+      this.fields.forEach((field) => {
         const value = this.filters[field.key]
-        if (value === '' || value === null || value === undefined) return payload
-        payload[field.parameterName || field.key] = value
-        return payload
-      }, {})
+        if (value === '' || value === null || value === undefined) return
+
+        const paramKey = field.parameterName || field.key
+        parameters[paramKey] = value
+
+        // Resolve human-readable label
+        if (field.inputType === 'select' || field.inputType === 'autocomplete') {
+          const options = field.options?.length ? field.options : (this.fieldOptions[field.key] || [])
+          if (Array.isArray(value)) {
+            const labels = value.map(val => {
+              const opt = options.find(o => String(o.value) === String(val))
+              return opt ? opt.label : val
+            })
+            filterLabels[paramKey] = labels.join(', ')
+          } else {
+            const opt = options.find(o => String(o.value) === String(value))
+            if (opt) {
+              filterLabels[paramKey] = opt.label
+            }
+          }
+        } else if (field.inputType === 'checkbox') {
+          filterLabels[paramKey] = value ? 'Yes' : 'No'
+        } else if (field.inputType === 'date-range') {
+          if (value.fromDate && value.toDate) {
+            filterLabels[paramKey] = `${value.fromDate} To ${value.toDate}`
+          }
+        }
+      })
 
       return {
         parameters,
+        filterLabels,
         pageNumber: overrides.pageNumber || this.pagination.pageNumber,
         pageSize: overrides.pageSize || this.pagination.pageSize,
       }
