@@ -179,10 +179,12 @@
 
 <script setup>
 import { useAuthStore } from '@/stores/user/auth'
+import { useReportStore } from '@/stores/reports/reportStore'
 import { useRouter, useRoute } from 'vue-router'
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
 const auth = useAuthStore()
+const reportStore = useReportStore()
 const router = useRouter()
 const route = useRoute()
 const user = computed(() => auth.user)
@@ -211,10 +213,9 @@ defineExpose({
 =========================== */
 const menuItems = [
   { name: 'Dashboard', path: '/' },
-  { name: 'Settings', path: '/theme-settings', permission: 'GlobalMenu' },
 ]
 
-const menuGroups = [
+const staticMenuGroups = [
   {
     name: 'User Setup',
     children: [
@@ -421,24 +422,56 @@ const menuGroups = [
       },
     ],
   },
-
   {
-    name: 'Report',
+    name: 'Setting',
     children: [
-      { name: 'Supplier List Reports', path: '/supplier-list-reports', permission: 'tsProcurement' },
-      { name: 'List Of Items Reports', path: '/list-of-items-reports', permission: 'tsProcurement' },
-      { name: 'Stack Receive Summary Reports', path: '/stack-receive-summary-reports', permission: 'tsProcurement' },
-      { name: 'Issue List Reports', path: '/issue-list-reports', permission: 'tsProcurement' },
-      { name: 'Item Ledger Reports', path: '/item-ledger-reports', permission: 'tsProcurement' },
-      { name: 'Pending PR List Reports', path: '/pending-pr-list-reports', permission: 'tsProcurement' },
-      { name: 'PR List Reports', path: '/pr-list-reports', permission: 'tsProcurement' },
-      { name: 'PR Register Reports', path: '/pr-register-reports', permission: 'tsProcurement' },
-      { name: 'Item Current Stock Reports', path: '/item-current-stock-reports', permission: 'tsProcurement' },
-      { name: 'Item Current Stock With Price Reports', path: '/item-current-stock-with-price-reports', permission: 'tsProcurement' },
-      { name: 'Party Wise Statement Reports', path: '/party-wise-statement-reports', permission: 'tsProcurement' },
+      { name: 'Report Configuration', path: '/report-configurations' },
+      { name: 'Setting', path: '/settings' },
     ],
   },
+
 ]
+
+const readValue = (item, ...keys) => {
+  for (const key of keys) {
+    if (item?.[key] !== undefined && item?.[key] !== null) return item[key]
+  }
+  return undefined
+}
+
+const mapReport = (report) => ({
+  name: readValue(report, 'reportTitle', 'ReportTitle', 'reportName', 'ReportName') || readValue(report, 'reportCode', 'ReportCode'),
+  path: `/reports/${readValue(report, 'reportCode', 'ReportCode')}`,
+  permission: undefined,
+})
+
+const dynamicReportGroups = computed(() => {
+  return (reportStore.menus || []).map((menu) => {
+    const directReports = (readValue(menu, 'reports', 'Reports') || []).map(mapReport)
+    const subMenus = (readValue(menu, 'subMenus', 'SubMenus') || []).map((subMenu) => ({
+      name: readValue(subMenu, 'subMenuName', 'SubMenuName', 'menuName', 'MenuName'),
+      children: (readValue(subMenu, 'reports', 'Reports') || []).map(mapReport),
+    })).filter((subMenu) => subMenu.children.length)
+
+    return {
+      name: readValue(menu, 'menuName', 'MenuName') || 'Report',
+      children: [...directReports, ...subMenus],
+    }
+  }).filter((menu) => menu.children.length)
+})
+
+const menuGroups = computed(() => {
+  const nonReportGroups = staticMenuGroups.filter((group) => group.name !== 'Report')
+  const fallbackReportGroups = staticMenuGroups.filter((group) => group.name === 'Report')
+  return [
+    ...nonReportGroups,
+    ...(dynamicReportGroups.value.length ? dynamicReportGroups.value : fallbackReportGroups),
+  ]
+})
+
+onMounted(() => {
+  reportStore.fetchReportMenus().catch(() => {})
+})
 
 /* ===========================
    FILTER BY PERMISSION (Recursive)
@@ -472,7 +505,7 @@ const filteredMenuItems = computed(() => {
 })
 
 const filteredGroups = computed(() => {
-  const result = filterMenu(menuGroups)
+  const result = filterMenu(menuGroups.value)
   console.log('[Menubar] Menu Groups:', result)
   return result
 })
