@@ -1,9 +1,11 @@
 const reportView = () => import('../../views/reports/ReportFilterView.vue')
+const dynamicReportView = () => import('../../views/reports/DynamicReportPage.vue')
+const reportConfigurationView = () => import('../../views/reports/ReportConfigurationView.vue')
 
 const reportMeta = (title) => ({
   title: `${title} - Aman Group Ltd.`,
   requiresAuth: true,
-  permission: 'tsProcurement',
+  permission: '',
   action: 'readOnly'
 })
 
@@ -20,6 +22,21 @@ const createReportRoute = (path, name, title, reportKey = 'default', aliases = [
 })
 
 export default [
+  {
+    path: '/reports/:reportCode',
+    name: 'dynamicReport',
+    component: dynamicReportView,
+    meta: reportMeta('Dynamic Report')
+  },
+  {
+    path: '/report-configurations',
+    name: 'reportConfigurations',
+    component: reportConfigurationView,
+    meta: {
+      title: 'Report Configuration - Aman Group Ltd.',
+      requiresAuth: true
+    }
+  },
   createReportRoute('/supplier-list-reports', 'supplierListReports', 'Supplier List Reports', 'supplierList', ['/supplier-list-rports']),
   createReportRoute('/list-of-items-reports', 'listOfItemsReports', 'List Of Items Reports', 'listOfItems'),
   createReportRoute('/stack-receive-summary-reports', 'stackReceiveSummaryReports', 'Stack Receive Summary Reports'),

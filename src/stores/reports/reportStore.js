@@ -1,151 +1,404 @@
 import { defineStore } from 'pinia'
+import api from '@/plugins/axios'
+import {
+  getReportFilterSource,
+  loadFilterOptions,
+  reportFilterSources,
+  resolveDefaultValue,
+  searchFilterOptions,
+} from '@/services/reportFilterSourceService'
 
-const baseSelectOptions = {
-  supplierType: [
-    { label: 'Local', value: 'Local' },
-    { label: 'Foreign', value: 'Foreign' },
-  ],
-  status: [
-    { label: 'Pending', value: 'Pending' },
-    { label: 'Approved', value: 'Approved' },
-    { label: 'Closed', value: 'Closed' },
-  ],
-  itemType: [
-    { label: 'Raw Material', value: 'Raw Material' },
-    { label: 'Finished Goods', value: 'Finished Goods' },
-    { label: 'Consumable', value: 'Consumable' },
-  ],
+const booleanOptions = [
+  { label: 'Yes', value: true },
+  { label: 'No', value: false },
+]
+
+const normalizeKey = (value) => String(value || '').replace(/^@/, '')
+
+const unwrapResponse = (payload) => payload?.data?.data ?? payload?.data?.Data ?? payload?.data ?? payload
+
+const read = (item, ...keys) => {
+  for (const key of keys) {
+    if (item?.[key] !== undefined && item?.[key] !== null) return item[key]
+  }
+  return undefined
 }
 
-const reportConfigs = {
-  supplierList: {
-    fields: [
-      { key: 'supplierType', label: 'Supplier Type', type: 'select', placeholder: 'Select Type', options: baseSelectOptions.supplierType },
-      { key: 'search', label: 'Search', type: 'input', placeholder: 'Supplier name / phone' },
-      { key: 'enlisted', label: 'Enlisted', type: 'checkbox', checkboxLabel: 'Enlisted' },
-    ],
-    columns: [
-      { key: 'name', label: 'Name' },
-      { key: 'address', label: 'Address' },
-      { key: 'phone', label: 'Phone' },
-      { key: 'email', label: 'Email' },
-      { key: 'contact', label: 'Contact Person' },
-    ],
-    rows: [
-      { name: 'Aman Group Ltd.', address: 'Motijheel, Dhaka', phone: '01317659523', email: 'info@amangroup.com', contact: 'M Zubair Ahamed', supplierType: 'Local', enlisted: true },
-      { name: '3Star Trek International Ltd.', address: 'Dilkusha C/A, Dhaka', phone: '01933767423', email: 'sales@3star.com', contact: 'Faruq Ahmed', supplierType: 'Local', enlisted: true },
-    ],
-  },
-  listOfItems: {
-    fields: [
-      { key: 'search', label: 'Search', type: 'input', placeholder: 'Item code / name' },
-      { key: 'itemType', label: 'Item Type', type: 'select', placeholder: 'Select Type', options: baseSelectOptions.itemType },
-    ],
-    columns: [
-      { key: 'code', label: 'Item Code' },
-      { key: 'name', label: 'Item Name' },
-      { key: 'itemType', label: 'Type' },
-      { key: 'unit', label: 'Unit' },
-    ],
-    rows: [
-      { code: 'ITM-001', name: 'Cement', itemType: 'Raw Material', unit: 'Bag' },
-      { code: 'ITM-002', name: 'Steel Rod', itemType: 'Raw Material', unit: 'Kg' },
-      { code: 'ITM-003', name: 'Packing Sheet', itemType: 'Consumable', unit: 'Pcs' },
-    ],
-  },
-  default: {
-    fields: [
-      { key: 'fromDate', label: 'From Date', type: 'date', placeholder: 'From Date' },
-      { key: 'toDate', label: 'To Date', type: 'date', placeholder: 'To Date' },
-      { key: 'search', label: 'Search', type: 'input', placeholder: 'No / item / party' },
-      { key: 'status', label: 'Status', type: 'select', placeholder: 'All', options: baseSelectOptions.status },
-    ],
-    columns: [
-      { key: 'documentNo', label: 'Document No' },
-      { key: 'date', label: 'Date' },
-      { key: 'party', label: 'Party / Department' },
-      { key: 'item', label: 'Item' },
-      { key: 'qty', label: 'Qty' },
-      { key: 'status', label: 'Status' },
-    ],
-    rows: [
-      { documentNo: 'DOC-001', date: '2026-04-01', party: 'Admin', item: 'Cement', qty: '120 Bag', status: 'Approved' },
-      { documentNo: 'DOC-002', date: '2026-04-12', party: 'Factory Store', item: 'Steel Rod', qty: '500 Kg', status: 'Pending' },
-      { documentNo: 'DOC-003', date: '2026-04-18', party: 'Procurement', item: 'Packing Sheet', qty: '75 Pcs', status: 'Closed' },
-    ],
-  },
+const normalizeInputType = (value) => {
+  const inputType = String(value || 'text').toLowerCase()
+  if (inputType === 'input') return 'text'
+  if (inputType === 'boolean') return 'checkbox'
+  return inputType
 }
 
-const getReportConfig = (reportKey) => reportConfigs[reportKey] || reportConfigs.default
-
-const getDefaultFilters = (reportKey) => {
-  return getReportConfig(reportKey).fields.reduce((filters, field) => {
-    filters[field.key] = field.type === 'checkbox' ? false : ''
-    return filters
-  }, {})
+const normalizeColumn = (column = {}) => {
+  const columnName = read(column, 'columnName', 'ColumnName', 'key', 'field')
+  return {
+    ...column,
+    key: columnName,
+    columnName,
+    label: read(column, 'displayName', 'DisplayName', 'label') || columnName,
+    visible: read(column, 'isVisible', 'IsVisible', 'visible') !== false,
+    orderNo: Number(read(column, 'orderNo', 'OrderNo') || 0),
+    width: read(column, 'width', 'Width') || '',
+    dataType: String(read(column, 'dataType', 'DataType') || '').toLowerCase(),
+    summaryType: String(read(column, 'summaryType', 'SummaryType') || '').toLowerCase(),
+  }
 }
 
-const filterRows = (rows, filters = {}) => {
-  const search = String(filters.search || '').trim().toLowerCase()
+const normalizeParameter = (parameter = {}) => {
+  const parameterName = read(parameter, 'parameterName', 'ParameterName', 'name') || ''
+  const key = normalizeKey(read(parameter, 'key') || parameterName)
+  const inputType = normalizeInputType(read(parameter, 'inputType', 'InputType', 'type'))
+  const dataType = String(read(parameter, 'dataType', 'DataType') || '').toLowerCase()
+  const filterSource = read(parameter, 'filterSource', 'FilterSource') ||
+    getReportFilterSource(read(parameter, 'filterSourceCode', 'FilterSourceCode'))
 
-  return rows.filter((row) => {
-    const matchesSearch = !search || Object.values(row).some((value) => String(value).toLowerCase().includes(search))
-    const matchesSupplierType = !filters.supplierType || row.supplierType === filters.supplierType
-    const matchesItemType = !filters.itemType || row.itemType === filters.itemType
-    const matchesStatus = !filters.status || row.status === filters.status
-    const matchesEnlisted = !filters.enlisted || row.enlisted === true
+  return {
+    ...parameter,
+    key,
+    parameterName,
+    label: read(parameter, 'displayName', 'DisplayName', 'label') || key,
+    inputType,
+    type: inputType,
+    dataType,
+    filterSource,
+    isRequired: Boolean(read(parameter, 'isRequired', 'IsRequired')),
+    isMultiple: Boolean(read(parameter, 'isMultiple', 'IsMultiple')),
+    defaultValue: read(parameter, 'defaultValue', 'DefaultValue'),
+    placeholder: read(parameter, 'placeholder', 'Placeholder') || '',
+    gridColumn: Number(read(parameter, 'gridColumn', 'GridColumn') || 3),
+    rowNo: Number(read(parameter, 'rowNo', 'RowNo') || 1),
+    sectionName: read(parameter, 'sectionName', 'SectionName') || '',
+    parentParameterName: normalizeKey(read(parameter, 'parentParameterName', 'ParentParameterName') || ''),
+    parentValueField: read(parameter, 'parentValueField', 'ParentValueField') || '',
+    options: dataType === 'bool' && !filterSource ? booleanOptions : read(parameter, 'options') || [],
+    remote: inputType === 'autocomplete',
+  }
+}
 
-    return matchesSearch && matchesSupplierType && matchesItemType && matchesStatus && matchesEnlisted
+const resolveInitialValue = (field) => {
+  if (field.defaultValue && typeof field.defaultValue === 'object' && field.inputType === 'date-range') {
+    return {
+      fromDate: resolveDefaultValue(field.defaultValue.fromDate),
+      toDate: resolveDefaultValue(field.defaultValue.toDate),
+    }
+  }
+
+  if (field.defaultValue !== undefined && field.defaultValue !== null && field.defaultValue !== '') {
+    return resolveDefaultValue(field.defaultValue)
+  }
+
+  if (field.inputType === 'checkbox') return false
+  if (field.inputType === 'date-range') return { fromDate: '', toDate: '' }
+  if (field.isMultiple) return []
+  return ''
+}
+
+const normalizePagination = (data = {}, fallback = {}) => ({
+  pageNumber: Number(read(data, 'pageNumber', 'PageNumber') || fallback.pageNumber || 1),
+  pageSize: Number(read(data, 'pageSize', 'PageSize') || fallback.pageSize || 20),
+  totalCount: Number(read(data, 'totalCount', 'TotalCount') || 0),
+  totalPages: Number(read(data, 'totalPages', 'TotalPages') || 1),
+})
+
+const buildDownloadName = (headers = {}, fallback) => {
+  const disposition = headers['content-disposition'] || headers['Content-Disposition'] || ''
+  const match = disposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i)
+  return match ? decodeURIComponent(match[1]) : fallback
+}
+
+const downloadBlob = (blob, fileName) => {
+  const url = window.URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
+
+const sourceCodeOf = (source = {}) => String(read(source, 'sourceCode', 'SourceCode') || '').toLowerCase()
+
+const mergeFilterSources = (apiSources = []) => {
+  const merged = new Map()
+  reportFilterSources.forEach((source) => merged.set(sourceCodeOf(source), { ...source }))
+  apiSources.forEach((source) => {
+    const key = sourceCodeOf(source)
+    if (key) merged.set(key, { ...merged.get(key), ...source })
   })
+  return Array.from(merged.values())
 }
 
 export const useReportStore = defineStore('reportStore', {
   state: () => ({
-    reportKey: 'default',
+    menus: [],
+    reportConfigurations: [],
+    configurationLookups: {
+      menus: [],
+      subMenus: [],
+      filterSources: reportFilterSources,
+    },
+    config: null,
+    reportCode: '',
     fields: [],
     columns: [],
-    rows: [],
-    filteredRows: [],
     filters: {},
-    hasLoaded: false,
+    rows: [],
+    fieldOptions: {},
+    optionLoading: {},
+    pagination: {
+      pageNumber: 1,
+      pageSize: 20,
+      totalCount: 0,
+      totalPages: 1,
+    },
+    loadingMenus: false,
+    loadingSetup: false,
+    savingSetup: false,
+    loadingConfig: false,
     loading: false,
+    exportLoading: false,
+    hasLoaded: false,
     error: null,
   }),
 
-  actions: {
-    setReport(reportKey = 'default') {
-      this.reportKey = reportKey
-      const config = getReportConfig(reportKey)
+  getters: {
+    visibleFields: (state) => state.fields.filter((field) => field.inputType !== 'hidden'),
+    visibleColumns: (state) => state.columns.filter((column) => column.visible !== false),
+    reportTitle: (state) => read(state.config, 'reportTitle', 'ReportTitle', 'reportName', 'ReportName') || state.reportCode,
+  },
 
-      this.fields = config.fields
-      this.columns = config.columns
-      this.rows = config.rows
-      this.filteredRows = []
-      this.filters = getDefaultFilters(reportKey)
-      this.hasLoaded = false
+  actions: {
+    async fetchReportMenus() {
+      this.loadingMenus = true
+      try {
+        const res = await api.get('reports/menus')
+        this.menus = unwrapResponse(res) || []
+        return this.menus
+      } finally {
+        this.loadingMenus = false
+      }
+    },
+
+    async fetchReportConfigurationLookups() {
+      this.loadingSetup = true
+      try {
+        const res = await api.get('reports/configuration-lookups')
+        const data = unwrapResponse(res) || {}
+        this.configurationLookups = {
+          menus: read(data, 'menus', 'Menus') || [],
+          subMenus: read(data, 'subMenus', 'SubMenus') || [],
+          filterSources: mergeFilterSources(read(data, 'filterSources', 'FilterSources') || []),
+        }
+        return this.configurationLookups
+      } finally {
+        this.loadingSetup = false
+      }
+    },
+
+    async fetchReportConfigurations() {
+      this.loadingSetup = true
+      try {
+        const res = await api.get('reports/configurations')
+        this.reportConfigurations = unwrapResponse(res) || []
+        return this.reportConfigurations
+      } finally {
+        this.loadingSetup = false
+      }
+    },
+
+    async fetchReportConfigurationById(id) {
+      this.loadingSetup = true
+      try {
+        const res = await api.get(`reports/configurations/${id}`)
+        return unwrapResponse(res)
+      } finally {
+        this.loadingSetup = false
+      }
+    },
+
+    async saveReportConfiguration(payload) {
+      this.savingSetup = true
+      try {
+        const id = payload?.id || payload?.Id
+        const res = id
+          ? await api.put(`reports/configurations/${id}`, payload)
+          : await api.post('reports/configurations', payload)
+        const data = unwrapResponse(res)
+        await this.fetchReportConfigurations()
+        await this.fetchReportMenus()
+        return data
+      } finally {
+        this.savingSetup = false
+      }
+    },
+
+    async fetchReportConfig(reportCode) {
+      this.loadingConfig = true
       this.error = null
+      this.reportCode = reportCode
+      this.hasLoaded = false
+      this.rows = []
+
+      try {
+        const res = await api.get(`reports/config/${reportCode}`)
+        const data = unwrapResponse(res) || {}
+        this.config = data
+        this.fields = (read(data, 'parameters', 'Parameters') || [])
+          .map(normalizeParameter)
+          .sort((a, b) => a.rowNo - b.rowNo)
+        this.columns = (read(data, 'columns', 'Columns') || [])
+          .map(normalizeColumn)
+          .sort((a, b) => a.orderNo - b.orderNo)
+        this.filters = this.buildDefaultFilters()
+        this.fieldOptions = {}
+        this.optionLoading = {}
+        this.pagination = { pageNumber: 1, pageSize: 20, totalCount: 0, totalPages: 1 }
+        await this.loadInitialFilterOptions()
+        return data
+      } catch (err) {
+        this.error = err?.response?.data?.message || err?.message || 'Failed to load report configuration'
+        throw err
+      } finally {
+        this.loadingConfig = false
+      }
+    },
+
+    buildDefaultFilters() {
+      return this.fields.reduce((filters, field) => {
+        filters[field.key] = resolveInitialValue(field)
+        return filters
+      }, {})
+    },
+
+    async loadInitialFilterOptions() {
+      const fields = this.fields.filter((field) =>
+        field.inputType === 'select' && field.filterSource && !field.parentParameterName)
+      await Promise.all(fields.map((field) => this.loadFilterOptions(field)))
+    },
+
+    async loadFilterOptions(parameterOrParameters, query = '') {
+      if (Array.isArray(parameterOrParameters)) {
+        return Promise.all(parameterOrParameters.map((field) => this.loadFilterOptions(field, query)))
+      }
+
+      const field = typeof parameterOrParameters === 'string'
+        ? this.fields.find((item) => item.key === parameterOrParameters)
+        : parameterOrParameters
+
+      if (!field?.filterSource) return []
+      if (field.inputType === 'autocomplete' && query && query.length < 2) {
+        this.fieldOptions[field.key] = []
+        return []
+      }
+
+      this.optionLoading[field.key] = true
+      try {
+        const parentValue = field.parentParameterName ? this.filters[field.parentParameterName] : null
+        const context = {
+          parentField: field.parentParameterName,
+          parentValue,
+          parentValueField: field.parentValueField,
+        }
+        const options = field.inputType === 'autocomplete'
+          ? await searchFilterOptions(field.filterSource, query, context)
+          : await loadFilterOptions(field.filterSource, context)
+        this.fieldOptions[field.key] = options
+        return options
+      } catch (err) {
+        this.fieldOptions[field.key] = []
+        this.error = err?.message || `Failed to load ${field.label || field.key} options`
+        return []
+      } finally {
+        this.optionLoading[field.key] = false
+      }
+    },
+
+    async handleFilterChanged(fieldKey) {
+      const key = normalizeKey(fieldKey)
+      const children = this.fields.filter((field) => field.parentParameterName === key)
+
+      await Promise.all(children.map(async (child) => {
+        this.filters[child.key] = child.isMultiple ? [] : ''
+        this.fieldOptions[child.key] = []
+        const parentValue = this.filters[key]
+        if (parentValue !== '' && parentValue !== null && parentValue !== undefined && child.inputType === 'select') {
+          await this.loadFilterOptions(child)
+        }
+        await this.handleFilterChanged(child.key)
+      }))
+    },
+
+    setColumnVisible(columnKey, visible) {
+      const column = this.columns.find((item) => item.key === columnKey)
+      if (column) column.visible = visible
     },
 
     resetFilters() {
-      this.filters = getDefaultFilters(this.reportKey)
-      this.filteredRows = []
+      this.filters = this.buildDefaultFilters()
+      this.rows = []
+      this.pagination = { ...this.pagination, pageNumber: 1, totalCount: 0, totalPages: 1 }
       this.hasLoaded = false
       this.error = null
+      this.loadInitialFilterOptions()
     },
 
-    async fetchReport() {
+    buildRunPayload(overrides = {}) {
+      const parameters = this.fields.reduce((payload, field) => {
+        const value = this.filters[field.key]
+        if (value === '' || value === null || value === undefined) return payload
+        payload[field.parameterName || field.key] = value
+        return payload
+      }, {})
+
+      return {
+        parameters,
+        pageNumber: overrides.pageNumber || this.pagination.pageNumber,
+        pageSize: overrides.pageSize || this.pagination.pageSize,
+      }
+    },
+
+    async runReport(reportCode = this.reportCode, payload = null) {
       this.loading = true
       this.error = null
 
       try {
-        this.filteredRows = filterRows(this.rows, this.filters)
+        const request = payload || this.buildRunPayload()
+        const res = await api.post(`reports/run/${reportCode}`, request)
+        const data = unwrapResponse(res) || {}
+        this.rows = read(data, 'items', 'Items') || []
+        this.pagination = normalizePagination(data, request)
         this.hasLoaded = true
-        return this.filteredRows
+        return data
       } catch (err) {
-        this.error = err?.message || 'Failed to load report'
+        this.error = err?.response?.data?.message || err?.message || 'Failed to run report'
         throw err
       } finally {
         this.loading = false
+      }
+    },
+
+    async exportExcel(reportCode = this.reportCode, payload = null) {
+      this.exportLoading = true
+      try {
+        const request = payload || this.buildRunPayload({ pageNumber: 1, pageSize: 100000 })
+        const res = await api.post(`reports/export-excel/${reportCode}`, request, { responseType: 'blob' })
+        downloadBlob(res.data, buildDownloadName(res.headers, `${reportCode}.xlsx`))
+      } finally {
+        this.exportLoading = false
+      }
+    },
+
+    async exportPdf(reportCode = this.reportCode, payload = null) {
+      this.exportLoading = true
+      try {
+        const request = payload || this.buildRunPayload({ pageNumber: 1, pageSize: 100000 })
+        const res = await api.post(`reports/export-pdf/${reportCode}`, request, { responseType: 'blob' })
+        downloadBlob(res.data, buildDownloadName(res.headers, `${reportCode}.pdf`))
+      } finally {
+        this.exportLoading = false
       }
     },
   },

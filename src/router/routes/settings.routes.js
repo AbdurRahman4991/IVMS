@@ -5,8 +5,7 @@ export default [
     component: () => import('../../views/SettingView.vue'),
     meta: {
       title: 'Settings - Aman Group Ltd.',
-      requiresAuth: true,
-      permission: 'GlobalMenu'
+      requiresAuth: true
     }
   }
 ];
