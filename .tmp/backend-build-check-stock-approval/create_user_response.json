@@ -1,0 +1,11 @@
+{
+    "id":  2,
+    "username":  "limiteduser",
+    "email":  "limited@example.com",
+    "roles":  [
+
+              ],
+    "permissions":  [
+
+                    ]
+}

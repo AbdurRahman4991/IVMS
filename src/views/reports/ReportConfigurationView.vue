@@ -1,67 +1,145 @@
 <template>
   <main class="report-config-page">
-    <div class="page-header">
-      <div>
-        <p class="page-kicker">Reports</p>
-        <h1>Report Configuration</h1>
+    <header class="page-shell">
+      <div class="page-title-block">
+        <div class="title-icon">
+          <el-icon><Setting /></el-icon>
+        </div>
+        <div>
+          <p class="page-kicker">Report Builder</p>
+          <h1>Report Configuration</h1>
+          <p class="page-subtitle">Manage stored procedure connections, filters, and output columns from one workspace.</p>
+        </div>
       </div>
       <div class="header-actions">
         <el-button :icon="Refresh" :loading="store.loadingSetup" @click="loadSetup">Refresh</el-button>
-        <el-button type="primary" :icon="Check" :loading="store.savingSetup" @click="saveConfiguration">Save Configuration</el-button>
+        <el-button type="primary" :icon="Check" :loading="store.savingSetup" @click="saveConfiguration">Save</el-button>
       </div>
-    </div>
+    </header>
 
     <el-alert v-if="error" :title="error" type="error" show-icon class="mt-3" @close="error = ''" />
+
+    <section class="overview-strip" aria-label="Configuration overview">
+      <div class="overview-item">
+        <span class="overview-label">Reports</span>
+        <strong>{{ store.reportConfigurations.length }}</strong>
+      </div>
+      <div class="overview-item success">
+        <span class="overview-label">Active</span>
+        <strong>{{ activeReportCount }}</strong>
+      </div>
+      <div class="overview-item muted">
+        <span class="overview-label">Inactive</span>
+        <strong>{{ inactiveReportCount }}</strong>
+      </div>
+      <div class="overview-item">
+        <span class="overview-label">Current Filters</span>
+        <strong>{{ form.parameters.length }}</strong>
+      </div>
+      <div class="overview-item">
+        <span class="overview-label">Current Columns</span>
+        <strong>{{ form.columns.length }}</strong>
+      </div>
+    </section>
 
     <div class="config-layout">
       <aside class="report-list">
         <div class="list-title">
-          <strong>Configured Reports</strong>
-          <el-button text type="primary" @click="newConfiguration">New</el-button>
+          <div>
+            <strong>Configured Reports</strong>
+            <span>{{ filteredReportConfigurations.length }} shown</span>
+          </div>
+          <el-button type="primary" :icon="Plus" plain @click="newConfiguration">New</el-button>
+        </div>
+
+        <div class="search-wrap">
+          <el-input
+            v-model="searchQuery"
+            placeholder="Search configurations..."
+            clearable
+            :prefix-icon="Search"
+            class="sidebar-search"
+          />
         </div>
 
         <el-skeleton v-if="store.loadingSetup && !store.reportConfigurations.length" :rows="5" animated />
-        <el-empty v-else-if="!store.reportConfigurations.length" description="No report configured" />
+        <div v-else-if="!filteredReportConfigurations.length" class="empty-panel">
+          <el-icon><Document /></el-icon>
+          <strong>No report matched</strong>
+          <span>Try a different name, code, or title.</span>
+        </div>
 
-        <button
-          v-for="report in store.reportConfigurations"
-          v-else
-          :key="report.id || report.Id"
-          type="button"
-          class="report-list-item"
-          :class="{ active: form.id === (report.id || report.Id) }"
-          @click="editConfiguration(report.id || report.Id)"
-        >
-          <strong>{{ report.reportTitle || report.ReportTitle || report.reportName || report.ReportName }}</strong>
-          <span>{{ report.reportCode || report.ReportCode }}</span>
-        </button>
+        <div v-else class="report-items-container">
+          <button
+            v-for="report in filteredReportConfigurations"
+            :key="report.id || report.Id"
+            type="button"
+            class="report-list-item"
+            :class="{ active: form.id === (report.id || report.Id) }"
+            @click="editConfiguration(report.id || report.Id)"
+          >
+            <div class="report-item-header">
+              <strong>{{ report.reportTitle || report.ReportTitle || report.reportName || report.ReportName }}</strong>
+              <span class="status-dot" :class="{ active: (report.isActive ?? report.IsActive ?? true) }"></span>
+            </div>
+            <div class="report-item-body">
+              <span>{{ report.reportCode || report.ReportCode }}</span>
+              <small>{{ report.storedProcedureName || report.StoredProcedureName || 'Stored procedure' }}</small>
+            </div>
+          </button>
+        </div>
       </aside>
 
       <section class="config-editor">
+        <div class="editor-summary">
+          <div>
+            <span class="summary-eyebrow">{{ form.id ? 'Editing' : 'New Configuration' }}</span>
+            <h2>{{ currentReportTitle }}</h2>
+            <p>{{ selectedMenuName }}<template v-if="selectedSubMenuName"> / {{ selectedSubMenuName }}</template></p>
+          </div>
+          <div class="summary-pills">
+            <el-tag :type="form.isActive ? 'success' : 'info'" effect="light">{{ form.isActive ? 'Active' : 'Inactive' }}</el-tag>
+            <el-tag v-if="form.allowExcelExport" type="success" effect="plain">Excel</el-tag>
+            <el-tag v-if="form.allowPdfExport" type="danger" effect="plain">PDF</el-tag>
+          </div>
+        </div>
+
         <el-form label-position="top">
-          <section class="editor-section">
-            <h2>SP Connection</h2>
+          <section class="editor-section config-card">
+            <div class="section-heading">
+              <div>
+                <span>Step 1</span>
+                <h2>SP Connection</h2>
+              </div>
+              <el-tag effect="plain">{{ requiredFieldCount }}/3 required</el-tag>
+            </div>
             <div class="editor-grid">
               <el-form-item label="Report Menu">
-                <el-select v-model="form.reportMenuId" clearable filterable placeholder="Select menu" @change="form.reportSubMenuId = null">
-                  <el-option
-                    v-for="menu in menus"
-                    :key="menu.id || menu.Id"
-                    :label="menu.menuName || menu.MenuName"
-                    :value="menu.id || menu.Id"
-                  />
-                </el-select>
+                <div class="input-with-action">
+                  <el-select v-model="form.reportMenuId" clearable filterable placeholder="Select menu" @change="form.reportSubMenuId = null">
+                    <el-option
+                      v-for="menu in menus"
+                      :key="menu.id || menu.Id"
+                      :label="menu.menuName || menu.MenuName"
+                      :value="menu.id || menu.Id"
+                    />
+                  </el-select>
+                  <el-button :icon="Plus" circle @click="openMenuModal" title="Create New Menu" />
+                </div>
               </el-form-item>
 
               <el-form-item label="Report Submenu">
-                <el-select v-model="form.reportSubMenuId" clearable filterable placeholder="Optional submenu">
-                  <el-option
-                    v-for="subMenu in filteredSubMenus"
-                    :key="subMenu.id || subMenu.Id"
-                    :label="subMenu.subMenuName || subMenu.SubMenuName"
-                    :value="subMenu.id || subMenu.Id"
-                  />
-                </el-select>
+                <div class="input-with-action">
+                  <el-select v-model="form.reportSubMenuId" clearable filterable placeholder="Optional submenu">
+                    <el-option
+                      v-for="subMenu in filteredSubMenus"
+                      :key="subMenu.id || subMenu.Id"
+                      :label="subMenu.subMenuName || subMenu.SubMenuName"
+                      :value="subMenu.id || subMenu.Id"
+                    />
+                  </el-select>
+                  <el-button :icon="Plus" circle @click="openSubMenuModal" title="Create New Submenu" />
+                </div>
               </el-form-item>
 
               <el-form-item label="Report Name" required>
@@ -89,10 +167,19 @@
               </el-form-item>
             </div>
 
-            <div class="switch-row">
-              <el-switch v-model="form.isActive" active-text="Active" />
-              <el-switch v-model="form.allowExcelExport" active-text="Excel Export" />
-              <el-switch v-model="form.allowPdfExport" active-text="PDF Export" />
+            <div class="switch-row" aria-label="Report availability and export options">
+              <label class="toggle-tile">
+                <span>Report Status</span>
+                <el-switch v-model="form.isActive" active-text="Active" inactive-text="Inactive" />
+              </label>
+              <label class="toggle-tile">
+                <span>Excel Export</span>
+                <el-switch v-model="form.allowExcelExport" />
+              </label>
+              <label class="toggle-tile">
+                <span>PDF Export</span>
+                <el-switch v-model="form.allowPdfExport" />
+              </label>
             </div>
 
             <el-form-item label="Description">
@@ -100,13 +187,27 @@
             </el-form-item>
           </section>
 
-          <section class="editor-section">
+          <section class="editor-section config-card">
             <div class="section-title">
-              <h2>Filters</h2>
+              <div class="section-heading compact">
+                <div>
+                  <span>Step 2</span>
+                  <h2>Filters</h2>
+                </div>
+              </div>
               <el-button :icon="Plus" @click="addParameter">Add Filter</el-button>
             </div>
 
-            <div class="table-wrap">
+            <div v-if="!form.parameters.length" class="empty-editor-state">
+              <el-icon><Filter /></el-icon>
+              <div>
+                <strong>No filters yet</strong>
+                <p>Add date, select, autocomplete, or hidden parameters for the stored procedure.</p>
+              </div>
+              <el-button type="primary" plain :icon="Plus" @click="addParameter">Add Filter</el-button>
+            </div>
+
+            <div v-else class="table-wrap">
               <table class="config-table">
                 <thead>
                   <tr>
@@ -180,13 +281,27 @@
             </div>
           </section>
 
-          <section class="editor-section">
+          <section class="editor-section config-card">
             <div class="section-title">
-              <h2>Table Columns</h2>
+              <div class="section-heading compact">
+                <div>
+                  <span>Step 3</span>
+                  <h2>Table Columns</h2>
+                </div>
+              </div>
               <el-button :icon="Plus" @click="addColumn">Add Column</el-button>
             </div>
 
-            <div class="table-wrap">
+            <div v-if="!form.columns.length" class="empty-editor-state">
+              <el-icon><Grid /></el-icon>
+              <div>
+                <strong>No output columns yet</strong>
+                <p>Add the fields that should render in the dynamic report table.</p>
+              </div>
+              <el-button type="primary" plain :icon="Plus" @click="addColumn">Add Column</el-button>
+            </div>
+
+            <div v-else class="table-wrap">
               <table class="config-table compact">
                 <thead>
                   <tr>
@@ -223,17 +338,102 @@
         </el-form>
       </section>
     </div>
+
+    <!-- Add Menu Modal -->
+    <el-dialog v-model="menuModalVisible" title="Create New Report Menu" width="500px" append-to-body>
+      <el-form :model="menuForm" label-position="top">
+        <el-form-item label="Menu Name" required>
+          <el-input v-model="menuForm.menuName" placeholder="e.g., Procurement Reports" />
+        </el-form-item>
+        <el-form-item label="Menu Code">
+          <el-input v-model="menuForm.menuCode" placeholder="e.g., PROCUREMENT_REPORTS" />
+        </el-form-item>
+        <el-form-item label="Icon">
+          <el-input v-model="menuForm.icon" placeholder="e.g., Document" />
+        </el-form-item>
+        <el-form-item label="Sort Order">
+          <el-input-number v-model="menuForm.sortOrder" controls-position="right" class="w-full" />
+        </el-form-item>
+        <el-form-item>
+          <el-checkbox v-model="menuForm.isActive">Active</el-checkbox>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="menuModalVisible = false">Cancel</el-button>
+        <el-button type="primary" :loading="savingMenu" @click="saveNewMenu">Create Menu</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- Add Submenu Modal -->
+    <el-dialog v-model="subMenuModalVisible" title="Create New Report Submenu" width="500px" append-to-body>
+      <el-form :model="subMenuForm" label-position="top">
+        <el-form-item label="Parent Menu" required>
+          <el-select v-model="subMenuForm.reportMenuId" filterable placeholder="Select parent menu" class="w-full">
+            <el-option
+              v-for="menu in menus"
+              :key="menu.id || menu.Id"
+              :label="menu.menuName || menu.MenuName"
+              :value="menu.id || menu.Id"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="Submenu Name" required>
+          <el-input v-model="subMenuForm.subMenuName" placeholder="e.g., Supplier Reports" />
+        </el-form-item>
+        <el-form-item label="Submenu Code">
+          <el-input v-model="subMenuForm.subMenuCode" placeholder="e.g., SUPPLIER_REPORTS" />
+        </el-form-item>
+        <el-form-item label="Icon">
+          <el-input v-model="subMenuForm.icon" placeholder="e.g., Folder" />
+        </el-form-item>
+        <el-form-item label="Sort Order">
+          <el-input-number v-model="subMenuForm.sortOrder" controls-position="right" class="w-full" />
+        </el-form-item>
+        <el-form-item>
+          <el-checkbox v-model="subMenuForm.isActive">Active</el-checkbox>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="subMenuModalVisible = false">Cancel</el-button>
+        <el-button type="primary" :loading="savingSubMenu" @click="saveNewSubMenu">Create Submenu</el-button>
+      </template>
+    </el-dialog>
   </main>
 </template>
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Check, Delete, Plus, Refresh } from '@element-plus/icons-vue'
+import { Check, Delete, Document, Filter, Grid, Plus, Refresh, Search, Setting } from '@element-plus/icons-vue'
 import { useReportStore } from '@/stores/reports/reportStore'
 
 const store = useReportStore()
 const error = ref('')
+const searchQuery = ref('')
+
+const filteredReportConfigurations = computed(() => {
+  const query = searchQuery.value.toLowerCase().trim()
+  if (!query) return store.reportConfigurations
+  return store.reportConfigurations.filter((report) => {
+    const name = (report.reportName || report.ReportName || '').toLowerCase()
+    const title = (report.reportTitle || report.ReportTitle || '').toLowerCase()
+    const code = (report.reportCode || report.ReportCode || '').toLowerCase()
+    return name.includes(query) || title.includes(query) || code.includes(query)
+  })
+})
+
+const activeReportCount = computed(() => store.reportConfigurations.filter((report) => report.isActive ?? report.IsActive ?? true).length)
+const inactiveReportCount = computed(() => Math.max(store.reportConfigurations.length - activeReportCount.value, 0))
+const currentReportTitle = computed(() => form.reportTitle || form.reportName || 'Untitled report')
+const selectedMenuName = computed(() => {
+  const menu = menus.value.find((item) => (item.id || item.Id) === form.reportMenuId)
+  return menu?.menuName || menu?.MenuName || 'No menu selected'
+})
+const selectedSubMenuName = computed(() => {
+  const subMenu = subMenus.value.find((item) => (item.id || item.Id) === form.reportSubMenuId)
+  return subMenu?.subMenuName || subMenu?.SubMenuName || ''
+})
+const requiredFieldCount = computed(() => [form.reportName, form.reportCode, form.storedProcedureName].filter(Boolean).length)
 const inputTypes = ['hidden', 'text', 'number', 'date', 'datetime', 'date-range', 'select', 'autocomplete', 'checkbox']
 const dataTypes = ['string', 'int', 'long', 'decimal', 'bool', 'date', 'datetime']
 const defaultRules = ['currentCompanyId', 'currentUserId', 'today', 'firstDayOfMonth', 'lastDayOfMonth']
@@ -257,6 +457,88 @@ const emptyForm = () => ({
 })
 
 const form = reactive(emptyForm())
+
+// Menu & SubMenu Creation Dialogs
+const menuModalVisible = ref(false)
+const subMenuModalVisible = ref(false)
+const savingMenu = ref(false)
+const savingSubMenu = ref(false)
+
+const menuForm = reactive({
+  menuName: '',
+  menuCode: '',
+  icon: '',
+  sortOrder: 0,
+  isActive: true,
+})
+
+const subMenuForm = reactive({
+  reportMenuId: null,
+  subMenuName: '',
+  subMenuCode: '',
+  icon: '',
+  sortOrder: 0,
+  isActive: true,
+})
+
+function openMenuModal() {
+  menuForm.menuName = ''
+  menuForm.menuCode = ''
+  menuForm.icon = 'Document'
+  menuForm.sortOrder = menus.value.length + 1
+  menuForm.isActive = true
+  menuModalVisible.value = true
+}
+
+function openSubMenuModal() {
+  subMenuForm.reportMenuId = form.reportMenuId
+  subMenuForm.subMenuName = ''
+  subMenuForm.subMenuCode = ''
+  subMenuForm.icon = 'Folder'
+  subMenuForm.sortOrder = filteredSubMenus.value.length + 1
+  subMenuForm.isActive = true
+  subMenuModalVisible.value = true
+}
+
+async function saveNewMenu() {
+  if (!menuForm.menuName.trim()) {
+    ElMessage.warning('Menu Name is required')
+    return
+  }
+  savingMenu.value = true
+  try {
+    const saved = await store.createReportMenu({ ...menuForm })
+    form.reportMenuId = saved.id || saved.Id || null
+    menuModalVisible.value = false
+    ElMessage.success('Report Menu created successfully')
+  } catch (err) {
+    ElMessage.error(err?.response?.data?.message || 'Failed to create Report Menu')
+  } finally {
+    savingMenu.value = false
+  }
+}
+
+async function saveNewSubMenu() {
+  if (!subMenuForm.reportMenuId) {
+    ElMessage.warning('Parent Menu is required')
+    return
+  }
+  if (!subMenuForm.subMenuName.trim()) {
+    ElMessage.warning('Submenu Name is required')
+    return
+  }
+  savingSubMenu.value = true
+  try {
+    const saved = await store.createReportSubMenu({ ...subMenuForm })
+    form.reportSubMenuId = saved.id || saved.Id || null
+    subMenuModalVisible.value = false
+    ElMessage.success('Report Submenu created successfully')
+  } catch (err) {
+    ElMessage.error(err?.response?.data?.message || 'Failed to create Report Submenu')
+  } finally {
+    savingSubMenu.value = false
+  }
+}
 
 const menus = computed(() => store.configurationLookups.menus || [])
 const subMenus = computed(() => store.configurationLookups.subMenus || [])
@@ -430,140 +712,471 @@ onMounted(loadSetup)
 
 <style scoped>
 .report-config-page {
-  width: min(100%, 1500px);
+  width: min(100%, 1680px);
   margin: 0 auto;
-  padding: 16px;
+  padding: 20px;
+  background: #f6f8fb;
+  min-height: 100vh;
+  color: #172033;
 }
 
-.page-header,
-.section-title,
-.list-title,
-.header-actions,
-.switch-row {
+.page-shell {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  margin-bottom: 16px;
+  padding: 18px 20px;
+  background: #ffffff;
+  border: 1px solid #dfe7f1;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+.page-title-block {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 14px;
+  min-width: 0;
 }
 
-.page-header,
-.section-title,
-.list-title {
-  justify-content: space-between;
-}
-
-.page-header {
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e2e8f0;
+.title-icon {
+  display: grid;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 8px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 22px;
 }
 
 .page-kicker {
-  margin: 0 0 3px;
-  color: #64748b;
-  font-size: 12px;
+  margin: 0 0 4px;
+  color: #2563eb;
+  font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-}
-
-h1,
-h2 {
-  margin: 0;
-  color: #0f172a;
+  letter-spacing: 0.08em;
 }
 
 h1 {
-  font-size: 24px;
+  margin: 0;
+  color: #111827;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 1.2;
 }
 
-h2 {
-  font-size: 16px;
+.page-subtitle {
+  margin: 6px 0 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.header-actions :deep(.el-button) {
+  border-radius: 7px;
+  font-weight: 600;
+}
+
+.header-actions :deep(.el-button--primary) {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  box-shadow: 0 8px 18px rgba(29, 78, 216, 0.18);
+}
+
+.overview-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(120px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.overview-item {
+  padding: 13px 14px;
+  background: #ffffff;
+  border: 1px solid #dfe7f1;
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+}
+
+.overview-item strong {
+  display: block;
+  margin-top: 2px;
+  color: #0f172a;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.overview-label {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.overview-item.success {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+
+.overview-item.success strong {
+  color: #15803d;
+}
+
+.overview-item.muted strong {
+  color: #64748b;
 }
 
 .config-layout {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 330px minmax(0, 1fr);
   gap: 16px;
-  margin-top: 16px;
+  align-items: start;
 }
 
 .report-list {
-  border-right: 1px solid #e2e8f0;
-  padding-right: 12px;
+  position: sticky;
+  top: 16px;
+  background: #ffffff;
+  border: 1px solid #dfe7f1;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
 }
 
-.report-list-item {
-  display: grid;
-  gap: 3px;
-  width: 100%;
-  margin-top: 8px;
-  padding: 9px 10px;
-  border: 1px solid #dbe3ef;
-  border-radius: 6px;
-  background: #fff;
-  color: #0f172a;
-  text-align: left;
+.list-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
 }
 
-.report-list-item.active,
-.report-list-item:hover {
-  border-color: #2563eb;
-  color: #1d4ed8;
+.list-title strong {
+  display: block;
+  font-size: 14px;
+  color: #1f2937;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
-.report-list-item span {
-  color: #64748b;
+.list-title span {
+  display: block;
+  margin-top: 2px;
+  color: #94a3b8;
   font-size: 12px;
 }
 
-.config-editor,
-.editor-section {
+.search-wrap {
+  margin-bottom: 16px;
+}
+
+.sidebar-search :deep(.el-input__wrapper) {
+  border-radius: 8px;
+  box-shadow: none;
+  border: 1px solid #dbe3ee;
+}
+
+.report-items-container {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: calc(100vh - 302px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.report-items-container::-webkit-scrollbar {
+  width: 4px;
+}
+.report-items-container::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.report-list-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #e5edf6;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1f2937;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+
+.report-list-item:hover {
+  border-color: #bfdbfe;
+  background: #f8fbff;
+}
+
+.report-list-item.active {
+  border-color: #2563eb;
+  background: #eff6ff;
+  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.1);
+}
+
+.report-list-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: #2563eb;
+}
+
+.report-item-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.report-item-header strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+.report-list-item.active .report-item-header strong {
+  color: #1d4ed8;
+}
+
+.status-dot {
+  flex: 0 0 9px;
+  width: 9px;
+  height: 9px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: #94a3b8;
+}
+
+.status-dot.active {
+  background: #22c55e;
+  box-shadow: 0 0 0 3px #dcfce7;
+}
+
+.report-item-body {
+  display: grid;
+  gap: 3px;
+  font-size: 11px;
+}
+
+.report-item-body span {
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #475569;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.report-item-body small {
+  color: #94a3b8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   min-width: 0;
 }
 
-.editor-section {
-  padding-bottom: 18px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid #e2e8f0;
+.editor-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  background: #ffffff;
+  border: 1px solid #dfe7f1;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+}
+
+.editor-summary h2 {
+  margin: 2px 0 4px;
+  color: #0f172a;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.editor-summary p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.summary-eyebrow {
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.config-card {
+  background: #ffffff;
+  border: 1px solid #dfe7f1;
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+}
+
+.section-heading,
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.section-heading.compact {
+  margin-bottom: 0;
+}
+
+.section-heading span {
+  display: block;
+  margin-bottom: 3px;
+  color: #2563eb;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.config-card h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
 }
 
 .editor-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
+  gap: 14px 16px;
 }
 
 .switch-row {
-  flex-wrap: wrap;
-  margin: 4px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.toggle-tile {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e5edf6;
+  border-radius: 8px;
+}
+
+.toggle-tile span {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .table-wrap {
   overflow-x: auto;
-  margin-top: 10px;
+  border: 1px solid #dfe7f1;
+  border-radius: 8px;
+  margin-top: 14px;
 }
 
 .config-table {
   width: 100%;
-  min-width: 1050px;
   border-collapse: collapse;
-}
-
-.config-table.compact {
-  min-width: 850px;
-}
-
-.config-table th,
-.config-table td {
-  padding: 8px;
-  border: 1px solid #e2e8f0;
-  vertical-align: top;
+  font-size: 13px;
 }
 
 .config-table th {
-  background: #f8fafc;
-  color: #334155;
-  font-size: 12px;
+  background: #f1f5f9;
+  color: #475569;
+  font-weight: 800;
   text-align: left;
+  padding: 11px 12px;
+  border-bottom: 1px solid #dfe7f1;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.config-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #edf2f7;
+  background: #ffffff;
+  vertical-align: top;
+}
+
+.config-table tr:last-child td {
+  border-bottom: none;
+}
+
+.config-table tr:hover td {
+  background: #fbfdff;
+}
+
+.input-with-action {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.input-with-action :deep(.el-select) {
+  flex: 1;
+}
+
+.input-with-action :deep(.el-button) {
+  flex: 0 0 32px;
+}
+
+.input-with-action :deep(.el-button:hover) {
+  background: #2563eb;
+  color: #ffffff;
+  border-color: #2563eb;
 }
 
 .action-cell {
@@ -572,44 +1185,178 @@ h2 {
 }
 
 .mt-1 {
-  margin-top: 4px;
+  margin-top: 6px;
 }
 
 .mt-3 {
-  margin-top: 12px;
+  margin-top: 16px;
 }
 
-:deep(.el-select),
-:deep(.el-input-number) {
-  width: 100%;
+:deep(.el-form-item__label) {
+  font-weight: 700;
+  color: #475569;
+  padding-bottom: 4px !important;
+  line-height: 1.2;
 }
 
-@media (max-width: 1180px) {
-  .config-layout {
-    grid-template-columns: 1fr;
-  }
+:deep(.el-input__wrapper),
+:deep(.el-select .el-input__wrapper),
+:deep(.el-textarea__inner) {
+  border-radius: 7px;
+  box-shadow: none;
+  border: 1px solid #dbe3ee;
+}
 
-  .report-list {
-    border-right: 0;
-    border-bottom: 1px solid #e2e8f0;
-    padding-right: 0;
-    padding-bottom: 12px;
-  }
+:deep(.el-input__wrapper:hover),
+:deep(.el-select .el-input__wrapper:hover),
+:deep(.el-textarea__inner:hover) {
+  border-color: #bfdbfe;
+}
 
+:deep(.el-input__wrapper.is-focus),
+:deep(.el-select .el-input__wrapper.is-focus),
+:deep(.el-textarea__inner:focus) {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.empty-panel,
+.empty-editor-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  color: #64748b;
+}
+
+.empty-panel {
+  flex-direction: column;
+  justify-content: center;
+  min-height: 190px;
+  text-align: center;
+}
+
+.empty-panel .el-icon,
+.empty-editor-state .el-icon {
+  color: #2563eb;
+  font-size: 28px;
+}
+
+.empty-panel strong,
+.empty-editor-state strong {
+  color: #1f2937;
+}
+
+.empty-panel span,
+.empty-editor-state p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.empty-editor-state > div {
+  flex: 1;
+  min-width: 0;
+}
+
+:deep(.el-dialog) {
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18);
+}
+
+:deep(.el-dialog__header) {
+  background: #f8fafc;
+  padding: 18px 24px;
+  border-bottom: 1px solid #dfe7f1;
+  margin-right: 0;
+}
+
+:deep(.el-dialog__title) {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+:deep(.el-dialog__body) {
+  padding: 24px;
+}
+
+:deep(.el-dialog__footer) {
+  border-top: 1px solid #dfe7f1;
+  padding: 14px 24px;
+  background: #f8fafc;
+}
+
+@media (max-width: 1440px) {
+  .overview-strip {
+    grid-template-columns: repeat(3, minmax(120px, 1fr));
+  }
+}
+
+@media (max-width: 1280px) {
   .editor-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
+@media (max-width: 1024px) {
+  .config-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .report-list {
+    position: static;
+    margin-bottom: 16px;
+  }
+
+  .report-items-container {
+    max-height: 360px;
+  }
+}
+
 @media (max-width: 640px) {
-  .page-header,
-  .header-actions {
-    align-items: stretch;
+  .report-config-page {
+    padding: 12px;
+  }
+
+  .page-shell,
+  .editor-summary,
+  .section-title,
+  .section-heading {
     flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .page-title-block {
+    align-items: flex-start;
+  }
+
+  .header-actions,
+  .header-actions :deep(.el-button),
+  .summary-pills {
+    width: 100%;
+  }
+
+  .header-actions :deep(.el-button) {
+    justify-content: center;
+  }
+
+  .overview-strip,
+  .switch-row {
+    grid-template-columns: 1fr;
   }
 
   .editor-grid {
     grid-template-columns: 1fr;
+  }
+
+  .empty-editor-state {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
 </style>

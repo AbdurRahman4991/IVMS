@@ -63,3 +63,5 @@ vite.config.js.timestamp-*
 # Local setup
 .npm
 .yarn-integrity
+
+*.ps1

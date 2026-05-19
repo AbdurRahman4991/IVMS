@@ -18,7 +18,7 @@
           />
 
           <el-input-number
-            v-else-if="field.inputType === 'number' || ['int', 'long', 'decimal'].includes(field.dataType)"
+            v-else-if="(field.inputType === 'number' || ['int', 'long', 'decimal'].includes(field.dataType)) && field.inputType !== 'select' && field.inputType !== 'autocomplete'"
             v-model="store.filters[field.key]"
             :placeholder="field.placeholder || field.label"
             class="w-full"

@@ -161,6 +161,8 @@ const resetFilterState = () => {
     TransType: null,
     DepartmentId: null,
     OriginatorId: null,
+    SupplierId: null,
+    SearchTerm: '',
     SortColumn: '',
     SortDirection: '',
   }
@@ -286,12 +288,19 @@ const handleSubmit = async () => {
 
   processing.value = true
   try {
-    const allItems = []
-    for (const id of selectedIds.value) {
-      const po = selectedPOs.value.find(row => row.id === id) || store.modalPOs.find(row => row.id === id) || { id }
-      const items = await getPODetails(po)
-      if (items.length) allItems.push(...items)
-      else allItems.push(withPOContext({}, po))
+    const selectedPOMap = new Map([
+      ...selectedPOs.value.map(po => [po.id, po]),
+      ...store.modalPOs.map(po => [po.id, po]),
+    ])
+    const allItems = (await store.fetchApprovalPOItems(selectedIds.value)).map((detail = {}) => {
+      const poId = detail.poId || detail.PoId || detail.prcPurchaseOrderId || detail.PrcPurchaseOrderId
+      return withPOContext(detail, selectedPOMap.get(poId) || { id: poId })
+    })
+
+    if (!allItems.length) {
+      selectedIds.value.forEach(id => {
+        allItems.push(withPOContext({}, selectedPOMap.get(id) || { id }))
+      })
     }
     emit('selected', allItems)
     visible.value = false
