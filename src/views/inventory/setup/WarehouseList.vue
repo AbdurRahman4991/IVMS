@@ -32,6 +32,7 @@
 
         <el-form-item label="Sort By" class="!mb-1">
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="ID" value="id" />
             <el-option label="Code" value="code" />
             <el-option label="Name" value="name" />
             <el-option label="Warehouse Type" value="warehouseType" />
@@ -365,9 +366,30 @@ const form = reactive({
   active: true,
 })
 
+function getCurrentCompanyId() {
+  return localStorage.getItem('companyId') || localStorage.getItem('selectedCompanyId') || null
+}
+
+async function validateWarehouseName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Name is required'))
+    return
+  }
+
+  try {
+    const exists = await store.warehouseNameExists(name, isEdit.value ? form.id : null, getCurrentCompanyId())
+    if (exists) callback(new Error('Warehouse name already exists for this company'))
+    else callback()
+  } catch (error) {
+    console.warn('Warehouse name validation failed; allowing save to continue.', error)
+    callback()
+  }
+}
+
 const rules = {
   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  name: [{ required: true, validator: validateWarehouseName, trigger: 'blur' }],
   warehouse_type_id: [{ required: true, message: 'Warehouse type is required', trigger: 'change' }],
   location_id: [{ required: true, message: 'Location is required', trigger: 'change' }],
 }
@@ -383,8 +405,8 @@ const warehouseFields = [
 
 const filteredWarehouses = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
-  const sortColumn = store.filters.SortColumn
-  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+  const sortColumn = store.filters.SortColumn || 'id'
+  const sortDirection = String(store.filters.SortDirection || 'desc').toLowerCase()
 
   let rows = [...(store.warehouses || [])]
 
@@ -401,18 +423,16 @@ const filteredWarehouses = computed(() => {
     })
   }
 
-  if (sortColumn && sortDirection) {
-    rows.sort((a, b) => {
-      const aValue = getSortableValue(a, sortColumn)
-      const bValue = getSortableValue(b, sortColumn)
-      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
-        numeric: true,
-        sensitivity: 'base',
-      })
-
-      return sortDirection === 'desc' ? -result : result
+  rows.sort((a, b) => {
+    const aValue = getSortableValue(a, sortColumn)
+    const bValue = getSortableValue(b, sortColumn)
+    const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
     })
-  }
+
+    return sortDirection === 'desc' ? -result : result
+  })
 
   return rows
 })
@@ -481,7 +501,7 @@ function resetForm() {
   form.code = ''
   form.name = ''
   form.location_id = null
-  form.business_id = null
+  form.business_id = getCurrentCompanyId()
   form.phone = ''
   form.active = true
   formRef.value?.clearValidate?.()
@@ -501,7 +521,7 @@ function openModal(item = null) {
     form.code = item.code ?? ''
     form.name = getWarehouseName(item) === 'N/A' ? '' : getWarehouseName(item)
     form.location_id = getLocationId(item)
-    form.business_id = item.business_id ?? item.businessId ?? null
+    form.business_id = item.business_id ?? item.businessId ?? getCurrentCompanyId()
     form.phone = item.phone ?? ''
     form.active = statusToActive(item.status)
   } else {
@@ -541,6 +561,8 @@ async function saveWarehouse() {
       locationId: form.location_id,
       cmnLocationId: form.location_id,
       businessId: form.business_id,
+      companyId: getCurrentCompanyId(),
+      cmnCompanyId: getCurrentCompanyId(),
       phone: form.phone,
       status: activeToStatus(form.active),
     }

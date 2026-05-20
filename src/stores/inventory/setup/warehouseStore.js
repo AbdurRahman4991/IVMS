@@ -5,8 +5,8 @@ import { getApiErrorMessage, getApiValidationErrors } from "@/utils/errorHandler
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "id",
+    SortDirection: "desc",
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -64,6 +64,9 @@ const cleanPayload = (payload = {}) => {
 
     return data;
 };
+
+const normalizeName = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+const extractCompanyId = (item = {}) => item.company_id ?? item.companyId ?? item.CompanyId ?? item.cmnCompanyId ?? item.CmnCompanyId ?? item.business_id ?? item.businessId ?? null;
 
 export const useWarehouseStore = defineStore("warehouse", {
     state: () => ({
@@ -150,6 +153,43 @@ export const useWarehouseStore = defineStore("warehouse", {
                 toastr.error(getApiErrorMessage(err, "Failed to load Locations"));
             } finally {
                 this.dropdownLoading = false;
+            }
+        },
+
+        async warehouseNameExists(name, excludeId = null, companyId = null) {
+            const normalizedName = normalizeName(name);
+            if (!normalizedName) return false;
+
+            const isSameWarehouseName = (item) => {
+                const itemName = item?.name || item?.Name || item?.warehouseName || item?.wareHouseName;
+                const sameName = normalizeName(itemName) === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(item?.id ?? item?.Id) === String(excludeId);
+                const itemCompanyId = extractCompanyId(item);
+                const sameCompany = !companyId || !itemCompanyId || String(itemCompanyId) === String(companyId);
+
+                return sameName && sameCompany && !sameId;
+            };
+
+            if (this.warehouses.some(isSameWarehouseName)) {
+                return true;
+            }
+
+            const params = {
+                SearchTerm: name,
+                PageNumber: 1,
+                PageSize: 1000,
+            };
+
+            if (companyId) {
+                params.CompanyId = companyId;
+            }
+
+            try {
+                const res = await api.get("inv-warehouses", { params });
+                return extractItems(res).some(isSameWarehouseName);
+            } catch (err) {
+                console.warn("Warehouse name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

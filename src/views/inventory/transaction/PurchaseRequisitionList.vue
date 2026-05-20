@@ -176,7 +176,16 @@
                     @click="$router.push(`/purchase-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
+                <el-tooltip content="Print Requisition" placement="top">
+                  <el-button
+                    size="small"
+                    :icon="Printer"
+                    class="!bg-purple-600 !text-white !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="handlePrint(getRowId(row))"
+                  />
+                </el-tooltip>
                 <el-tooltip content="Edit Requisition" placement="top" v-if="canEdit(row)">
+
                   <el-button
                     v-can:edit="'purchaseRequisitionTSMI'"
                     size="small"
@@ -226,7 +235,7 @@ import { useRouter } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { showApiError } from '@/utils/errorHandler'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
-import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete, Printer } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
@@ -400,6 +409,17 @@ const handleDelete = async (id) => {
     }
   }
 }
+
+const handlePrint = async (id) => {
+  try {
+    const blob = await store.downloadPRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+  } catch (error) {
+    ElMessage.error('Failed to generate PR print PDF')
+  }
+}
+
 </script>
 
 <style scoped>

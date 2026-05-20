@@ -29,7 +29,7 @@
 
         <el-form-item label="Status" class="!mb-1">
           <el-select v-model="store.filters.uStatus" placeholder="Select Status" clearable class="!w-36" @change="searchUsers">
-            <el-option label="All" :value="null" />
+            <el-option label="All" value="" />
             <el-option label="Active" :value="true" />
             <el-option label="Inactive" :value="false" />
           </el-select>
@@ -250,7 +250,7 @@
               <el-form-item label="Role" prop="roleId">
                 <el-select v-model="form.roleId" placeholder="Select role" class="w-full" clearable filterable>
                   <el-option
-                    v-for="role in roles"
+                    v-for="role in validRoles"
                     :key="getRoleValue(role)"
                     :label="role.name || role.roleName || 'N/A'"
                     :value="getRoleValue(role)"
@@ -370,6 +370,10 @@ const assignedCompanies = computed(() => {
   return selectedRow.value.companies || selectedRow.value.assign_users || []
 })
 
+const validRoles = computed(() => {
+  return (roles.value || []).filter(role => getRoleValue(role) !== null)
+})
+
 const rules = {
   username: [{ required: true, message: 'Username is required', trigger: ['blur', 'change'] }],
   email: [
@@ -428,7 +432,8 @@ function getRoleName(user) {
 }
 
 function getRoleValue(role) {
-  return role?.roleId ?? role?.id ?? null
+  const value = role?.roleId ?? role?.id ?? role?.RoleId ?? null
+  return value !== null && value !== undefined && value !== '' ? Number(value) : null
 }
 
 function getCompanyCount(user) {
@@ -444,8 +449,14 @@ function isUserActive(user) {
 }
 
 function buildUserPayload() {
-  // Use login user's companies internally
-  const internalCompanyIds = authStore.userCompanies.map(c => Number(c.id || c.companyId))
+  const currentCompanyId = Number(localStorage.getItem('companyId') || localStorage.getItem('selectedCompanyId') || 0)
+  const internalCompanyIds = (authStore.userCompanies || [])
+    .map(c => Number(c.id || c.companyId || c.CompanyId))
+    .filter(id => Number.isFinite(id) && id > 0)
+
+  if (internalCompanyIds.length === 0 && currentCompanyId > 0) {
+    internalCompanyIds.push(currentCompanyId)
+  }
   
   const payload = {
     username: form.value.username?.trim(),
@@ -454,7 +465,7 @@ function buildUserPayload() {
     hrmEmployeeId: form.value.hrmEmployeeId,
     uStatus: !!form.value.uStatus,
     uType: form.value.uType,
-    roleId: form.value.roleId,
+    roleId: Number(form.value.roleId),
   }
 
   if (form.value.password?.trim()) {

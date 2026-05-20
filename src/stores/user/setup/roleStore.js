@@ -195,7 +195,6 @@ export const useRoleStore = defineStore('role', {
         this.filters.PageSize = this.pagination.per_page
         this.allPermissions = res.data?.allPermissions || res.data?.data?.allPermissions || this.allPermissions
         this.allUsers = res.data?.allUsers || res.data?.data?.allUsers || this.allUsers
-        await this.hydrateRolePermissionCounts()
       } catch (err) {
         this.error = err.response?.data?.message || 'Failed to fetch roles'
         toastr.error(this.error)
