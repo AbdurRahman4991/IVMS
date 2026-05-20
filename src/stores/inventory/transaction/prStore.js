@@ -415,6 +415,20 @@ export const usePRStore = defineStore('prStore', {
             console.error('Fetch approval items failed:', err)
             return []
         }
+    },
+
+    async downloadPRPdf(id) {
+      try {
+        const response = await api.get(`inv-purchase-requisitions/${id}/print`, {
+          responseType: 'blob',
+        })
+        return response.data
+      } catch (err) {
+        console.error('Download PR PDF failed:', err)
+        toastr.error(getApiErrorMessage(err, 'Failed to download PR PDF'))
+        throw err
+      }
     }
   }
 })
+
