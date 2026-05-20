@@ -7,8 +7,8 @@ const ENDPOINT = "inv-ware-house-types";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "id",
+    SortDirection: "desc",
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -55,11 +55,12 @@ const extractPagination = (response, fallbackPerPage = 100) => {
 };
 
 const extractEntity = (response) => response?.data?.data || response?.data?.Data || response?.data || response;
+const normalizeName = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 
 const cleanWarehouseTypePayload = (payload = {}) => ({
-    name: payload.name,
+    name: String(payload.name ?? "").trim(),
     accountCode: payload.accountCode === "" || payload.accountCode === null || payload.accountCode === undefined
-        ? null
+        ? 0
         : Number(payload.accountCode),
     description: payload.description ?? "",
     status: payload.status === true,
@@ -115,6 +116,25 @@ export const useWarehouseTypeStore = defineStore("warehouseType", {
             if (page >= 1 && page <= this.pagination.last_page) {
                 this.fetchWarehouseTypes(page);
             }
+        },
+
+        async warehouseTypeNameExists(name, excludeId = null) {
+            const normalizedName = normalizeName(name);
+            if (!normalizedName) return false;
+
+            const res = await api.get(ENDPOINT, {
+                params: {
+                    SearchTerm: name,
+                    PageNumber: 1,
+                    PageSize: 1000,
+                },
+            });
+
+            return extractItems(res).some((item) => {
+                const sameName = normalizeName(item?.name || item?.Name) === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(item?.id ?? item?.Id) === String(excludeId);
+                return sameName && !sameId;
+            });
         },
 
         async createWarehouseType(payload) {
