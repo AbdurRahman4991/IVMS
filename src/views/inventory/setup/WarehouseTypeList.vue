@@ -24,7 +24,7 @@
         <el-form-item label="Search" class="!mb-1">
           <el-input
             v-model="store.filters.SearchTerm"
-            placeholder="Name / Account Code / Description"
+            placeholder="Name / Description"
             clearable
             class="!w-56"
           />
@@ -32,8 +32,8 @@
 
         <el-form-item label="Sort By" class="!mb-1">
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+            <el-option label="Create Order" value="id" />
             <el-option label="Warehouse Type" value="name" />
-            <el-option label="Account Code" value="accountCode" />
             <el-option label="Description" value="description" />
             <el-option label="Status" value="status" />
           </el-select>
@@ -94,10 +94,6 @@
                 <span class="font-semibold text-slate-800">{{ row?.[f.key] || 'N/A' }}</span>
               </template>
 
-              <template v-else-if="f.key === 'accountCode'">
-                {{ getAccountCode(row) || 'N/A' }}
-              </template>
-
               <template v-else>
                 {{ row?.[f.key] ?? 'N/A' }}
               </template>
@@ -149,7 +145,6 @@
 
         <div class="flex flex-col">
           <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ row?.name }}</h3>
-          <p v-if="getAccountCode(row)" class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">{{ getAccountCode(row) }}</p>
           <p v-if="row?.description" class="text-xs text-gray-500 line-clamp-2 mt-1">{{ row.description }}</p>
         </div>
 
@@ -220,18 +215,6 @@
               </el-form-item>
               <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ getStoreError('name') }} </p>
 
-              <el-form-item label="Account Code" prop="accountCode">
-                <el-input-number
-                  v-model="form.accountCode"
-                  :min="0"
-                  :precision="0"
-                  :controls="false"
-                  class="!w-full"
-                  placeholder="Enter account code"
-                />
-              </el-form-item>
-              <p v-if="store.errors?.accountCode" class="text-xs text-red-500 mt-1"> {{ getStoreError('accountCode') }} </p>
-
               <el-form-item label="Description" prop="description">
                 <el-input
                   type="textarea"
@@ -297,18 +280,9 @@ const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
 const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  accountCode: [
-    { required: true, message: 'Account Code is required', trigger: 'change' },
-    {
-      validator: (_rule, value, callback) => {
-        const numericValue = Number(value)
-        if (value === null || value === undefined || value === '') callback(new Error('Account Code is required'))
-        else if (!Number.isFinite(numericValue)) callback(new Error('Account Code must be a number'))
-        else callback()
-      },
-      trigger: 'change',
-    },
+  name: [
+    { required: true, message: 'Name is required', trigger: 'blur' },
+    { validator: validateUniqueName, trigger: 'blur' },
   ],
   status: [{
     validator: (_rule, value, callback) => {
@@ -324,7 +298,6 @@ let suppressNextFilterFetch = false
 const form = reactive({
   id: null,
   name: '',
-  accountCode: null,
   description: '',
   status: true,
 })
@@ -333,8 +306,20 @@ function statusToActive(status) {
   return String(status ?? '1') === '1' || status === true
 }
 
-function getAccountCode(row = {}) {
-  return row.accountCode ?? row.AccountCode ?? row.account_code ?? row.code ?? ''
+async function validateUniqueName(_rule, value, callback) {
+  const name = String(value || '').trim()
+  if (!name) {
+    callback()
+    return
+  }
+
+  try {
+    const exists = await store.warehouseTypeNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Warehouse Type name already exists'))
+    else callback()
+  } catch (_error) {
+    callback(new Error('Unable to verify Warehouse Type name'))
+  }
 }
 
 function getStoreError(key) {
@@ -344,7 +329,6 @@ function getStoreError(key) {
 
 const warehouseTypeFields = [
   { key: 'name', label: 'Warehouse Type' },
-  { key: 'accountCode', label: 'Account Code' },
   { key: 'description', label: 'Description' },
   { key: 'status', label: 'Status' },
 ]
@@ -361,7 +345,6 @@ const filteredWarehouseTypes = computed(() => {
       const statusText = String(row?.status) === '1' || row?.status === true ? 'active' : 'inactive'
       return [
         row?.name,
-        getAccountCode(row),
         row?.description,
         statusText,
       ].some((value) => String(value ?? '').toLowerCase().includes(search))
@@ -372,10 +355,10 @@ const filteredWarehouseTypes = computed(() => {
     rows.sort((a, b) => {
       const aValue = sortColumn === 'status'
         ? (statusToActive(a?.status) ? 'active' : 'inactive')
-        : sortColumn === 'accountCode' ? getAccountCode(a) : a?.[sortColumn]
+        : a?.[sortColumn]
       const bValue = sortColumn === 'status'
         ? (statusToActive(b?.status) ? 'active' : 'inactive')
-        : sortColumn === 'accountCode' ? getAccountCode(b) : b?.[sortColumn]
+        : b?.[sortColumn]
       const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
         numeric: true,
         sensitivity: 'base',
@@ -391,7 +374,6 @@ const filteredWarehouseTypes = computed(() => {
 function resetForm() {
   form.id = null
   form.name = ''
-  form.accountCode = null
   form.description = ''
   form.status = true
   formRef.value?.clearValidate?.()
@@ -410,7 +392,6 @@ function openModal(item = null) {
     isEdit.value = true
     form.id = item.id ?? null
     form.name = item.name ?? ''
-    form.accountCode = getAccountCode(item) === '' ? null : Number(getAccountCode(item))
     form.description = item.description ?? ''
     form.status = statusToActive(item.status)
   } else {
@@ -443,8 +424,8 @@ async function saveWarehouseType() {
   saving.value = true
   try {
     const payload = {
-      name: form.name,
-      accountCode: Number(form.accountCode),
+      name: form.name.trim(),
+      accountCode: 0,
       description: form.description,
       status: !!form.status,
     }
