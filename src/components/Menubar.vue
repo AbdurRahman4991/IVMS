@@ -328,6 +328,7 @@ const staticMenuGroups = [
           { name: 'Color List', path: '/color-lists', permission: 'styleDetailToolStripMenuItem' },
           { name: 'Grade List', path: '/grade-lists', permission: 'styleDetailToolStripMenuItem' },
           { name: 'Model List', path: '/model-lists', permission: 'styleDetailToolStripMenuItem' },
+          { name: 'Vehical List', path: '/vehical-lists', permission: 'styleDetailToolStripMenuItem' },
           {
             name: 'Item Category List',
             path: '/item-category-lists',

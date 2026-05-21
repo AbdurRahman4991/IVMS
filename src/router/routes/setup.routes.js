@@ -264,6 +264,17 @@ export default [
     },
   },
   {
+    path: '/vehical-lists',
+    name: 'vehical',
+    component: () => import('../../views/inventory/setup/VehicalList.vue'),
+    meta: {
+      title: 'Vehical List - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'styleDetailToolStripMenuItem',
+      action: 'readOnly'
+    },
+  },
+  {
     path: '/origin-lists',
     name: 'origin',
     component: () => import('../../views/inventory/setup/OriginList.vue'),
