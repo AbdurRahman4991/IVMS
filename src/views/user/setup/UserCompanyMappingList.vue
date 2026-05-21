@@ -3,9 +3,12 @@
     <!-- Header -->
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">User-Company Mapping</h2>
-      <el-tooltip content="Back to Previous Page" placement="top">
+      <div class="inventory-setup-header-actions flex flex-wrap items-center gap-2">
+        <SetupPdfDownloadButton entity-name="userCompanyMapping" :title="title" />
+        <el-tooltip content="Back to Previous Page" placement="top">
         <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
       </el-tooltip>
+      </div>
     </div>
 
     <!-- Filters -->
@@ -105,6 +108,7 @@
               <span v-else class="text-gray-400 italic text-[11px]">No companies</span>
             </td>
             <td class="td text-center">
+              <SetupRecordViewButton entity-name="user" :record-id="row.userId ?? row.UserId" :title="title" />
               <el-button 
                 size="small"
                 class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 shadow-sm font-bold"
@@ -152,6 +156,7 @@
         </div>
 
         <div class="mt-2 flex justify-end">
+          <SetupRecordViewButton entity-name="user" :record-id="row.userId ?? row.UserId" :title="title" />
           <el-button 
             size="small"
             class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold shadow-sm"
@@ -325,11 +330,14 @@
 </template>
 
 <script setup>
+import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloadButton.vue'
+import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useUserCompanyMappingStore } from '@/stores/user/setup/userCompanyMappingStore'
 import { Search } from '@element-plus/icons-vue'
 
 const store = useUserCompanyMappingStore()
+const title = 'User-Company Mapping'
 const isModalOpen = ref(false)
 const isViewModalOpen = ref(false)
 const currentUser = ref(null)

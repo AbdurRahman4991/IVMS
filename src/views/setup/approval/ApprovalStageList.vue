@@ -2,7 +2,8 @@
   <div class="mob">
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Approval Stages</h2>
-      <div class="flex gap-2">
+      <div class="inventory-setup-header-actions flex flex-wrap items-center gap-2">
+        <SetupPdfDownloadButton entity-name="approvalStage" :title="title" />
         <el-tooltip content="Go Back" placement="top">
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
         </el-tooltip>
@@ -78,6 +79,7 @@
             <td class="td">{{ row.processLevelName || row.processLevelId || 'N/A' }}</td>
             <td class="td text-center">
               <div class="flex justify-center gap-1">
+                <SetupRecordViewButton entity-name="approvalStage" :record-id="row.id ?? row.Id" :title="title" />
                 <el-button size="small" :icon="Edit" class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none" @click="openModal(row, 'edit')" />
                 <el-button size="small" :icon="Delete" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none" @click="confirmDelete(row.id)" />
               </div>
@@ -100,6 +102,7 @@
         <h3 class="font-bold text-gray-800 text-lg uppercase italic mt-1">{{ row.name }}</h3>
         <p class="text-xs text-gray-500">Level: {{ row.processLevelName }}</p>
         <div class="mt-3 flex justify-end gap-2 border-t pt-3">
+          <SetupRecordViewButton entity-name="approvalStage" :record-id="row.id ?? row.Id" :title="title" />
           <el-button size="small" class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none" @click="openModal(row, 'edit')">Edit</el-button>
           <el-button size="small" class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none" @click="confirmDelete(row.id)">Delete</el-button>
         </div>
@@ -151,6 +154,8 @@
 </template>
 
 <script setup>
+import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloadButton.vue'
+import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, reactive, onMounted, watch } from 'vue'
 import { useApprovalSetupStore } from '@/stores/approvalSetupStore'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
@@ -159,6 +164,7 @@ import approvalSetupService from '@/services/approvalSetupService'
 import toastr from 'toastr'
 
 const store = useApprovalSetupStore()
+const title = 'Approval Stage'
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const formRef = ref()

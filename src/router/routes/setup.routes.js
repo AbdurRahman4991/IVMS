@@ -1,5 +1,23 @@
 export default [
   {
+    path: '/setup-records/:entityName/:id/view',
+    name: 'SetupRecordView',
+    component: () => import('../../views/inventory/setup/SetupRecordView.vue'),
+    meta: {
+      title: 'Setup Details - Aman Group Ltd.',
+      requiresAuth: true,
+    },
+  },
+  {
+    path: '/inventory-setup/:entityName/:id/view',
+    name: 'InventorySetupRecordView',
+    component: () => import('../../views/inventory/setup/SetupRecordView.vue'),
+    meta: {
+      title: 'Inventory Setup Details - Aman Group Ltd.',
+      requiresAuth: true,
+    },
+  },
+  {
     path: '/approval-list',
     name: 'approvalList',
     component: () => import('../../views/user/setup/ApprovalMatrixList.vue'),

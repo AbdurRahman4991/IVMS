@@ -68,9 +68,18 @@
                 </el-table-column>
             </el-table>
 
-            <el-pagination v-if="store.pagination.total" class="pagination" background layout="prev, pager, next"
-                :total="store.pagination.total" :page-size="store.pagination.per_page"
-                :current-page="store.pagination.current_page || 1" @current-change="store.goToPage" />
+            <el-pagination
+                v-if="store.pagination.total"
+                class="pagination"
+                background
+                layout="total, sizes, prev, pager, next"
+                v-model:current-page="store.pagination.current_page"
+                v-model:page-size="store.pagination.per_page"
+                :page-sizes="[10, 25, 50, 100]"
+                :total="store.pagination.total"
+                @size-change="onPageSizeChange"
+                @current-change="store.goToPage"
+            />
         </div>
 
         <div v-if="currentModalType === 'users'">
@@ -506,6 +515,11 @@ const resetForm = () => {
     if (formRef.value) {
         formRef.value.resetFields();
     }
+}
+
+function onPageSizeChange(size) {
+    store.pagination.per_page = size
+    store.fetchAssignUserRole(1)
 }
 
 // Fetches roles when the component is mounted

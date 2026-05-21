@@ -50,10 +50,12 @@
           
           <!-- Mid Col -->
           <el-col :span="4">
-            <el-form-item label="Veh No:" class="!mb-1">
-              <el-input v-model="form.vehicle_no" class="compact-input" :disabled="isMasterReadonly" />
+            <el-form-item v-if="showVehicleField" label="Veh No:" class="!mb-1">
+              <el-select v-model="form.inv_vehicle_id" class="w-full" filterable clearable placeholder="--Select Vehicle--" :disabled="isMasterReadonly" :loading="vehicalStore.loading">
+                <el-option v-for="v in vehicalStore.vehicals" :key="v.id" :label="`${v.vehical_no || v.vehical_reg_no} ${v.name_of_driver ? '('+v.name_of_driver+')' : ''}`" :value="v.id" />
+              </el-select>
             </el-form-item>
-            <div class="pl-[100px] py-0">
+            <div :class="['py-0', showVehicleField ? 'pl-[100px]' : 'pl-0']">
               <el-checkbox v-model="form.is_direct" label="Is Direct" :disabled="isMasterReadonly" />
             </div>
           </el-col>
@@ -318,7 +320,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { ArrowLeft, Check, Plus } from '@element-plus/icons-vue'
@@ -334,6 +336,7 @@ import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
 import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
+import { useVehicalStore } from '@/stores/inventory/setup/vehicalStore'
 import { issueReturnRules } from '@/validation/Rules'
 
 dayjs.extend(customParseFormat)
@@ -347,6 +350,7 @@ const costCenterStore = useCostCenterStore()
 const warehouseStore = useWarehouseStore()
 const rackStore = useRackStore()
 const itemUnitStore = useItemUnitStore()
+const vehicalStore = useVehicalStore()
 
 const isEdit = ref(false)
 const saving = ref(false)
@@ -620,6 +624,24 @@ const itemErrors = reactive({
 })
 
 const formErrors = reactive({})
+
+const showVehicleField = computed(() => {
+  return form.department_id === 82 || form.department_id === 99
+})
+
+watch(() => form.department_id, async (newVal) => {
+  if (newVal === 82 || newVal === 99) {
+    vehicalStore.filters.DepartmentId = newVal
+    try {
+      await vehicalStore.fetchVehicals(1)
+    } catch (e) {
+      console.error(e)
+    }
+  } else {
+    form.inv_vehicle_id = null
+    form.vehicle_no = ''
+  }
+}, { immediate: true })
 
 onMounted(async () => {
   if (route.params.id) {

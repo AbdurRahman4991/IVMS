@@ -74,7 +74,8 @@
       </div>
 
       <!-- Add New Button -->
-      <div>
+      <div class="inventory-setup-header-actions flex flex-wrap items-center gap-2">
+        <SetupPdfDownloadButton entity-name="user" :title="title" />
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold"
@@ -129,6 +130,7 @@
             </td>
             <td class="td text-center">
               <div class="flex justify-center gap-1">
+                <SetupRecordViewButton entity-name="user" :record-id="user.id ?? user.uId ?? user.UId" :title="title" />
                 <el-tooltip content="Assign Companies" placement="top">
                   <el-button
                     size="small"
@@ -189,6 +191,7 @@
         </div>
 
         <div class="mt-2 flex justify-end gap-2 pt-2 border-t">
+          <SetupRecordViewButton entity-name="user" :record-id="user.id ?? user.uId ?? user.UId" :title="title" />
           <el-button
             size="small"
             class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none font-bold shadow-sm"
@@ -225,13 +228,12 @@
       </div>
     </div>
 
-    <!-- Pagination -->
     <div v-if="pagination.total > 0" class="mt-4 flex justify-end pb-4">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
-        :current-page="pagination.current_page"
-        :page-size="pagination.per_page"
+        v-model:current-page="pagination.current_page"
+        v-model:page-size="pagination.per_page"
         :page-sizes="[10, 25, 50, 100]"
         :total="pagination.total"
         @size-change="handlePageSizeChange"
@@ -485,6 +487,8 @@
 </template>
 
 <script setup>
+import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloadButton.vue'
+import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessageBox } from 'element-plus'

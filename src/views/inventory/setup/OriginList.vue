@@ -4,7 +4,8 @@
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Origin Lists</h2>
 
-      <div class="flex gap-2">
+      <div class="inventory-setup-header-actions flex flex-wrap items-center gap-2">
+        <SetupPdfDownloadButton entity-name="origin" :title="title" />
         <el-tooltip content="Go Back" placement="top">
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
         </el-tooltip>
@@ -59,6 +60,7 @@
 
             <td class="td text-center">
               <div class="flex justify-center gap-1">
+                <SetupRecordViewButton entity-name="origin" :record-id="row.id ?? row.Id" :title="title" />
                 <el-tooltip content="Edit Origin" placement="top">
                   <el-button 
                     v-can:edit="'originToolStripMenuItem'"
@@ -109,6 +111,7 @@
         </div>
 
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
+          <SetupRecordViewButton entity-name="origin" :record-id="row.id ?? row.Id" :title="title" />
             <el-button 
                 v-can:edit="'originToolStripMenuItem'"
                 size="small"
@@ -224,6 +227,8 @@
 </template>
 
 <script setup>
+import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloadButton.vue'
+import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
