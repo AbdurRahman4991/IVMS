@@ -41,14 +41,34 @@ const extractPagination = (response, fallbackPerPage = 100) => {
 const defaultFilters = () => ({
     SearchTerm: "",
     rStatus: null,
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "rId",
+    SortDirection: "desc",
 });
 
 const cleanParams = (params = {}) => {
     return Object.fromEntries(
         Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
     );
+};
+
+const getResourceSortValue = (resource = {}, key = "rId") => {
+    const pascalKey = key.charAt(0).toUpperCase() + key.slice(1);
+    return resource[key] ?? resource[pascalKey] ?? resource.id ?? resource.Id ?? "";
+};
+
+const sortResources = (resources = [], sortColumn = "rId", sortDirection = "desc") => {
+    const column = sortColumn || "rId";
+    const direction = String(sortDirection || "desc").toLowerCase();
+
+    return [...resources].sort((a, b) => {
+        const result = String(getResourceSortValue(a, column) ?? "").localeCompare(
+            String(getResourceSortValue(b, column) ?? ""),
+            undefined,
+            { numeric: true, sensitivity: "base" }
+        );
+
+        return direction === "desc" ? -result : result;
+    });
 };
 
 export const usePermissionStore = defineStore("permission", {
@@ -90,7 +110,7 @@ export const usePermissionStore = defineStore("permission", {
 
                 const res = await resourceService.getResources(params);
 
-                this.resources = extractItems(res);
+                this.resources = sortResources(extractItems(res), this.filters.SortColumn, this.filters.SortDirection);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = err.response?.data?.message || "Failed to load resources";

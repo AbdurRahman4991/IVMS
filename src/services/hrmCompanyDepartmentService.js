@@ -8,7 +8,7 @@ const hrmCompanyDepartmentService = {
   },
   
   getAssignedCompanies(departmentId) {
-    return api.get(`${ENDPOINT}/department/${departmentId}`);
+    return api.get(`${ENDPOINT}/by-department/${departmentId}`);
   }
 };
 

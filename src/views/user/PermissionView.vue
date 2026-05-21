@@ -94,7 +94,7 @@
 
             <td class="td">
               <span class="permission-table-chip text-blue-700 font-bold bg-blue-50 px-2 py-0.5 rounded border border-blue-100 text-[11px]">
-                {{ getModuleName(row.rmId) }}
+                {{ getModuleName(getResourceValue(row, 'rmId')) }}
               </span>
             </td>
 
@@ -153,7 +153,7 @@
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
           <div class="flex gap-2">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">
-              {{ getModuleName(row.rmId) }}
+              {{ getModuleName(getResourceValue(row, 'rmId')) }}
             </span>
             <span :class="row.rStatus ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'" class="px-2 py-0.5 rounded-full text-[10px] font-bold">
               {{ row.rStatus ? 'Active' : 'Inactive' }}
@@ -264,9 +264,9 @@
                         filterable
                     >
                         <el-option
-                            v-for="mod in moduleStore.modules"
+                            v-for="mod in validModules"
                             :key="mod.id"
-                            :label="mod.moduleName"
+                            :label="mod.name"
                             :value="mod.id"
                         />
                     </el-select>
@@ -348,9 +348,38 @@ const form = reactive({
 })
 
 const getResourceValue = (row = {}, key) => {
+  if (key === 'rmId') {
+    return row.rmId
+      ?? row.RmId
+      ?? row.RMId
+      ?? row.rMId
+      ?? row.moduleId
+      ?? row.ModuleId
+      ?? row.sModuleId
+      ?? row.SModuleId
+      ?? null
+  }
+
   const pascalKey = key.charAt(0).toUpperCase() + key.slice(1)
   return row[key] ?? row[pascalKey]
 }
+
+const validModules = computed(() => {
+  return (moduleStore.modules || [])
+    .map((mod) => {
+      const id = Number(mod.id ?? mod.Id ?? mod.smId ?? mod.SmId ?? mod.moduleId ?? mod.ModuleId)
+      const name = mod.moduleName
+        ?? mod.ModuleName
+        ?? mod.name
+        ?? mod.Name
+        ?? mod.displayName
+        ?? mod.DisplayName
+        ?? ''
+
+      return { ...mod, id, name }
+    })
+    .filter((mod) => Number.isFinite(mod.id) && mod.id > 0 && mod.name)
+})
 
 const filteredResources = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
@@ -397,8 +426,8 @@ const filteredResources = computed(() => {
 
 function getModuleName(id) {
   if (!id) return 'N/A'
-  const mod = moduleStore.modules.find(m => String(m.id) === String(id))
-  return mod ? mod.moduleName : id
+  const mod = validModules.value.find(m => String(m.id) === String(id))
+  return mod ? mod.name : id
 }
 
 function resetForm() {
@@ -417,12 +446,19 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function openModal(item = null, mode = 'create') {
+async function ensureModulesLoaded() {
+  moduleStore.pagination.per_page = Math.max(Number(moduleStore.pagination?.per_page || 0), 1000)
+  await moduleStore.fetchModules(1)
+}
+
+async function openModal(item = null, mode = 'create') {
   resetForm()
+  await ensureModulesLoaded()
+
   if (item) {
     isEdit.value = mode === 'edit'
     form.rId = item.rId || item.id
-    form.rmId = item.rmId
+    form.rmId = getResourceValue(item, 'rmId')
     form.rDisplayName = item.rDisplayName
     form.rResourceName = item.rResourceName
     form.rTag = item.rTag
@@ -489,11 +525,11 @@ async function savePermission() {
   }
 }
 
-onMounted(() => {
-  store.fetchResources(1)
-  if (moduleStore.modules.length === 0) {
-    moduleStore.fetchModules()
-  }
+onMounted(async () => {
+  await Promise.all([
+    store.fetchResources(1),
+    ensureModulesLoaded(),
+  ])
 })
 
 onBeforeUnmount(() => {

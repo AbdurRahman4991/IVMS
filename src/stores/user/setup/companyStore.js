@@ -34,8 +34,8 @@ function buildCompanyPayload(payload = {}) {
 
 const defaultFilters = () => ({
   SearchTerm: '',
-  SortColumn: '',
-  SortDirection: '',
+  SortColumn: 'id',
+  SortDirection: 'desc',
 })
 
 const cleanParams = (params = {}) => Object.fromEntries(
@@ -43,6 +43,22 @@ const cleanParams = (params = {}) => Object.fromEntries(
 )
 
 const extractData = (response) => response?.data?.data ?? response?.data ?? {}
+
+const sortCompanies = (companies = [], sortColumn = 'id', sortDirection = 'desc') => {
+  const column = sortColumn || 'id'
+  const direction = String(sortDirection || 'desc').toLowerCase()
+
+  return [...companies].sort((a, b) => {
+    const aValue = column === 'contactNo' ? (a.contactNo ?? a.phone) : a?.[column]
+    const bValue = column === 'contactNo' ? (b.contactNo ?? b.phone) : b?.[column]
+    const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    })
+
+    return direction === 'desc' ? -result : result
+  })
+}
 
 export const useCompanyStore = defineStore('company', {
   state: () => ({
@@ -73,7 +89,7 @@ export const useCompanyStore = defineStore('company', {
         const data = extractData(res)
 
         this.companies = Array.isArray(data.items)
-          ? data.items.map(normalizeCompany)
+          ? sortCompanies(data.items.map(normalizeCompany), this.filters.SortColumn, this.filters.SortDirection)
           : []
         this.pagination = {
           current_page: data.pageNumber || 1,

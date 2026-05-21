@@ -50,14 +50,43 @@ const extractPagination = (response, fallbackPerPage = 10) => {
 
 const defaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "id",
+    SortDirection: "desc",
 });
 
 const cleanParams = (params = {}) => {
     return Object.fromEntries(
         Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
     );
+};
+
+const buildFetchParams = (params = {}, includeSort = true) => {
+    const safeParams = {
+        PageNumber: params.PageNumber,
+        PageSize: params.PageSize,
+        SearchTerm: params.SearchTerm,
+    };
+
+    if (includeSort) {
+        safeParams.SortColumn = params.SortColumn;
+        safeParams.SortDirection = params.SortDirection;
+    }
+
+    return cleanParams(safeParams);
+};
+
+const sortModules = (modules = [], sortColumn = "id", sortDirection = "desc") => {
+    const column = sortColumn || "id";
+    const direction = String(sortDirection || "desc").toLowerCase();
+
+    return [...modules].sort((a, b) => {
+        const result = String(a?.[column] ?? "").localeCompare(String(b?.[column] ?? ""), undefined, {
+            numeric: true,
+            sensitivity: "base",
+        });
+
+        return direction === "desc" ? -result : result;
+    });
 };
 
 const normalizePayload = (payload = {}) => ({
@@ -95,14 +124,22 @@ export const useModuleStore = defineStore("module", {
             this.loading = true;
             this.error = null;
             try {
-                const params = cleanParams({
+                const requestParams = {
                     PageNumber: page,
                     PageSize: this.pagination.per_page,
                     ...this.filters,
-                });
-                const res = await moduleService.getModules(params);
+                };
+                let res;
 
-                this.modules = extractModuleItems(res);
+                try {
+                    res = await moduleService.getModules(buildFetchParams(requestParams), { skipCompanyContext: true });
+                } catch (err) {
+                    if (err?.response?.status !== 500) throw err;
+
+                    res = await moduleService.getModules(buildFetchParams(requestParams, false), { skipCompanyContext: true });
+                }
+
+                this.modules = sortModules(extractModuleItems(res), this.filters.SortColumn, this.filters.SortDirection);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load modules";

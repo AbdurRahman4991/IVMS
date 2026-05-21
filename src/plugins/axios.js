@@ -12,6 +12,7 @@ api.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
     const tokenType = localStorage.getItem('token_type') || 'Bearer';
     const companyIdStr = localStorage.getItem('companyId');
+    const skipCompanyContext = config.skipCompanyContext === true;
 
     // ✅ Attach Auth Header
     if (token) {
@@ -25,12 +26,12 @@ api.interceptors.request.use((config) => {
     }
 
     // ✅ Send X-Company-Id Header
-    if (companyId) {
+    if (companyId && !skipCompanyContext) {
         config.headers['X-Company-Id'] = String(companyId);
     }
 
     // ✅ Query Param injection for GET/DELETE
-    if (companyId && ['get', 'delete'].includes(config.method)) {
+    if (companyId && ['get', 'delete'].includes(config.method) && !skipCompanyContext) {
         if (!config.params) config.params = {};
         config.params.CompanyId = companyId;
     }
@@ -40,7 +41,7 @@ api.interceptors.request.use((config) => {
     const skipBodyCompanyIdRoutes = ['switch-company', 'inv-mrrs', 'inv-ware-house-types', 'hrm-departments'];
     const shouldSkipBodyCompanyId = skipBodyCompanyIdRoutes.some((route) => config.url?.includes(route));
 
-    if (companyId && ['post', 'put', 'patch'].includes(config.method) && !shouldSkipBodyCompanyId) {
+    if (companyId && ['post', 'put', 'patch'].includes(config.method) && !shouldSkipBodyCompanyId && !skipCompanyContext) {
         if (!config.data) config.data = {};
         if (typeof config.data === 'object') {
             config.data.CompanyId = companyId;

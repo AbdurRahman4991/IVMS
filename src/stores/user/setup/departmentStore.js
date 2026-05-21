@@ -6,8 +6,8 @@ import toastr from "toastr";
 
 const defaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "id",
+    SortDirection: "desc",
 });
 
 const cleanParams = (params = {}) => Object.fromEntries(
@@ -36,9 +36,43 @@ const extractItems = (response) => {
     return [];
 };
 
+const extractCompanyId = (item = {}) => {
+    const company = item.company ?? item.Company ?? item.cmnCompany ?? item.CmnCompany ?? {};
+    const value = item.companyId
+        ?? item.CompanyId
+        ?? item.cmnCompanyId
+        ?? item.CmnCompanyId
+        ?? item.companyID
+        ?? item.CompanyID
+        ?? company.id
+        ?? company.Id
+        ?? company.companyId
+        ?? company.CompanyId
+        ?? company.cmnCompanyId
+        ?? company.CmnCompanyId
+        ?? null;
+
+    const id = Number(value);
+    return Number.isFinite(id) && id > 0 ? id : null;
+};
+
 const getErrorMessage = (err, fallback) => err.response?.data?.message || err.message || fallback;
 
 const extractErrors = (err) => err.response?.data?.errors || {};
+
+const sortDepartments = (departments = [], sortColumn = "id", sortDirection = "desc") => {
+    const column = sortColumn || "id";
+    const direction = String(sortDirection || "desc").toLowerCase();
+
+    return [...departments].sort((a, b) => {
+        const result = String(a?.[column] ?? "").localeCompare(String(b?.[column] ?? ""), undefined, {
+            numeric: true,
+            sensitivity: "base",
+        });
+
+        return direction === "desc" ? -result : result;
+    });
+};
 
 const cleanCreatePayload = (payload = {}) => ({
     name: payload.name,
@@ -88,7 +122,11 @@ export const useDepartmentStore = defineStore("department", {
                 const res = await departmentService.getDepartments(params);
                 const data = extractData(res);
 
-                this.departments = extractItems(res).map(normalizeDepartment);
+                this.departments = sortDepartments(
+                    extractItems(res).map(normalizeDepartment),
+                    this.filters.SortColumn,
+                    this.filters.SortDirection
+                );
                 this.pagination = {
                     current_page: data.pageNumber || data.PageNumber || 1,
                     last_page: data.totalPages || data.TotalPages || 1,
@@ -124,8 +162,22 @@ export const useDepartmentStore = defineStore("department", {
             try {
                 const res = await hrmCompanyDepartmentService.getAssignedCompanies(departmentId);
                 const data = extractData(res);
-                const companies = data.assignedCompanies || data.companies || data.items || (Array.isArray(data) ? data : []);
-                return companies.map(c => c.companyId || c.id || c.CompanyId).filter(Boolean);
+                const companies = data.assignedCompanyIds
+                    || data.AssignedCompanyIds
+                    || data.companyIds
+                    || data.CompanyIds
+                    || data.assignedCompanies
+                    || data.AssignedCompanies
+                    || data.companies
+                    || data.Companies
+                    || data.items
+                    || data.Items
+                    || (Array.isArray(data) ? data : []);
+
+                return [...new Set(companies
+                    .map(company => typeof company === "number" || typeof company === "string" ? Number(company) : extractCompanyId(company))
+                    .filter(id => Number.isFinite(Number(id)) && Number(id) > 0)
+                    .map(Number))];
             } catch (err) {
                 console.error("Fetch assigned companies failed:", err);
                 return [];

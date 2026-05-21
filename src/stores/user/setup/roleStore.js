@@ -142,14 +142,35 @@ const buildRolePayload = (payload = {}) => ({
 const defaultFilters = () => ({
   PageSize: 10,
   SearchTerm: '',
-  SortColumn: '',
-  SortDirection: '',
+  SortColumn: 'id',
+  SortDirection: 'desc',
 })
 
 const cleanParams = (params = {}) => {
   return Object.fromEntries(
     Object.entries(params).filter(([, value]) => value !== '' && value !== null && value !== undefined)
   )
+}
+
+const getRoleSortValue = (role = {}, key = 'id') => {
+  if (key === 'id') return role.id ?? role.roleId ?? role.RoleId ?? 0
+  if (key === 'name') return role.name ?? role.roleName ?? role.RoleName ?? ''
+  return role[key] ?? role[key.charAt(0).toUpperCase() + key.slice(1)] ?? ''
+}
+
+const sortRoles = (roles = [], sortColumn = 'id', sortDirection = 'desc') => {
+  const column = sortColumn || 'id'
+  const direction = String(sortDirection || 'desc').toLowerCase()
+
+  return [...roles].sort((a, b) => {
+    const result = String(getRoleSortValue(a, column) ?? '').localeCompare(
+      String(getRoleSortValue(b, column) ?? ''),
+      undefined,
+      { numeric: true, sensitivity: 'base' },
+    )
+
+    return direction === 'desc' ? -result : result
+  })
 }
 
 export const useRoleStore = defineStore('role', {
@@ -190,7 +211,11 @@ export const useRoleStore = defineStore('role', {
           ...extraParams,
         })
         const res = await roleService.getRoles(params)
-        this.roles = extractItems(res).map(normalizeRole)
+        this.roles = sortRoles(
+          extractItems(res).map(normalizeRole),
+          this.filters.SortColumn,
+          this.filters.SortDirection,
+        )
         this.pagination = extractPagination(res, this.pagination.per_page)
         this.filters.PageSize = this.pagination.per_page
         this.allPermissions = res.data?.allPermissions || res.data?.data?.allPermissions || this.allPermissions

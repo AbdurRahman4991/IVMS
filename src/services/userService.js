@@ -1,8 +1,8 @@
 import api from "@/plugins/axios";
 
 const userService = {
-    async getUsers(params = {}) {
-        return await api.get("users", { params });
+    async getUsers(params = {}, config = {}) {
+        return await api.get("users", { params, ...config });
     },
 
     async getUserFilter(search = "") {

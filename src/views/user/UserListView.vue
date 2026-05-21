@@ -35,6 +35,24 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="Company" class="!mb-1">
+          <el-select
+            v-model="store.filters.CompanyId"
+            placeholder="All Companies"
+            filterable
+            class="!w-52"
+            @change="searchUsers"
+          >
+            <el-option label="All" :value="0" />
+            <el-option
+              v-for="company in validCompanies"
+              :key="getCompanyValue(company)"
+              :label="company.name || company.companyName || 'N/A'"
+              :value="getCompanyValue(company)"
+            />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="Sort By" class="!mb-1">
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-40" @change="searchUsers">
             <el-option label="ID" value="id" />
@@ -81,7 +99,7 @@
             <th class="th border-gray-100">Role</th>
             <th class="th w-[120px] text-center border-gray-100">Status</th>
             <th class="th w-[130px] text-center border-gray-100">Companies</th>
-            <th class="th w-[130px] text-center border-gray-100">Action</th>
+            <th class="th w-[190px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
@@ -105,13 +123,22 @@
               <el-button 
                 size="small"
                 class="!bg-blue-50 !text-blue-700 !border-blue-200 hover:!bg-blue-100 font-bold px-3 rounded-full"
-                @click="openUserModal(user)"
+                @click="openUserModal(user)",
               >
-                {{ getCompanyCount(user) }} Cos
+                {{ getCompanyCount(user) }} 
               </el-button>
             </td>
             <td class="td text-center">
               <div class="flex justify-center gap-1">
+                <el-tooltip content="Assign Companies" placement="top">
+                  <el-button
+                    size="small"
+                    class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
+                    @click="openAssignCompanyModal(user)"
+                  >
+                    Assign
+                  </el-button>
+                </el-tooltip>
                 <el-tooltip content="Edit User" placement="top">
                   <el-button
                     size="small"
@@ -176,6 +203,13 @@
             @click="openUserModal(user)"
           >
             Companies
+          </el-button>
+          <el-button
+            size="small"
+            class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none font-bold shadow-sm"
+            @click="openAssignCompanyModal(user)"
+          >
+            Assign
           </el-button>
           <el-button
             size="small"
@@ -261,6 +295,30 @@
             </el-col>
 
             <el-col :span="24">
+              <el-form-item label="Companies" prop="companyIds">
+                <el-select
+                  v-model="form.companyIds"
+                  placeholder="Select companies"
+                  class="w-full"
+                  multiple
+                  collapse-tags
+                  collapse-tags-tooltip
+                  filterable
+                  clearable
+                  :loading="companyStore.loading"
+                >
+                  <el-option
+                    v-for="company in validCompanies"
+                    :key="getCompanyValue(company)"
+                    :label="company.name || company.companyName || 'N/A'"
+                    :value="getCompanyValue(company)"
+                  />
+                </el-select>
+              </el-form-item>
+              <p v-if="store.errors.companyIds" class="text-xs text-red-500 -mt-2 mb-2">{{ store.errors.companyIds }}</p>
+            </el-col>
+
+            <el-col :span="24">
               <el-form-item label="Status" prop="uStatus">
                 <div class="w-full rounded-xl border border-blue-100 bg-white px-4 py-2 flex items-center justify-between shadow-sm">
                   <div>
@@ -332,6 +390,98 @@
         <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] border-none hover:opacity-90 font-bold px-8" @click="userModal = false">Close</el-button>
       </template>
     </el-dialog>
+
+    <!-- Assign Companies Modal -->
+    <el-dialog
+      v-model="assignCompanyModal"
+      width="95%"
+      :style="{ maxWidth: '800px' }"
+      class="item-dialog !rounded-xl"
+      :close-on-click-modal="false"
+      destroy-on-close
+    >
+      <template #header>
+        <div class="flex flex-col">
+          <span class="text-lg font-bold text-gray-800">Assign Companies to {{ getUserDisplayName(assignUser) }}</span>
+          <span class="text-xs text-gray-500">Select the companies this user can access</span>
+        </div>
+      </template>
+
+      <div v-loading="mappingStore.loading">
+        <div class="form-card">
+          <!-- Search & Select All -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            <el-input
+              v-model="companySearchQuery"
+              placeholder="Search companies..."
+              clearable
+              class="w-full md:!w-64"
+            >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
+            </el-input>
+
+            <div class="flex items-center gap-4">
+              <span class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                Selected: {{ selectedCompanyIds.length }}
+              </span>
+              <el-checkbox v-model="isAllCompaniesSelected" label="Select All" class="!mr-0 font-bold" />
+            </div>
+          </div>
+
+          <!-- Company Table -->
+          <div class="bg-white rounded-lg border border-blue-100 overflow-hidden">
+            <div class="max-h-[450px] overflow-y-auto">
+              <table class="mapping-list-table min-w-full table-fixed border-collapse">
+                <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black sticky top-0 z-20">
+                  <tr>
+                    <th class="th w-[50px] text-center border-gray-100">SL</th>
+                    <th class="th w-[50px] text-center border-gray-100">
+                      <el-checkbox v-model="isAllCompaniesSelected" class="!h-auto" />
+                    </th>
+                    <th class="th border-gray-100">Company Name</th>
+                    <th class="th w-[150px] text-center border-gray-100">Code</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(company, index) in filteredAssignCompanies" :key="getCompanyValue(company)" class="mapping-table-row">
+                    <td class="td text-center text-gray-500 font-semibold">{{ index + 1 }}</td>
+                    <td class="td text-center">
+                      <el-checkbox v-model="selectedCompanyIds" :label="getCompanyValue(company)" class="!h-auto !mr-0" />
+                    </td>
+                    <td class="td font-medium text-gray-700">{{ company.name || company.companyName || 'N/A' }}</td>
+                    <td class="td text-center">
+                      <span class="text-[10px] font-bold bg-gray-50 px-2 py-0.5 rounded border border-gray-100 text-gray-600">
+                        {{ company.code || company.companyCode || '-' }}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr v-if="filteredAssignCompanies.length === 0">
+                    <td colspan="4" class="td text-center py-10 text-gray-400 italic">No companies match your search.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p v-if="assignCompanyError" class="text-xs text-red-500 mt-3 font-semibold">{{ assignCompanyError }}</p>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="assignCompanyModal = false">Cancel</el-button>
+          <el-button
+            :loading="mappingStore.saving"
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm"
+            @click="saveCompanyAssignment"
+          >
+            Save Mapping
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -339,15 +489,17 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessageBox } from 'element-plus'
-import { Edit, Delete } from '@element-plus/icons-vue'
+import { Edit, Delete, Search } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user/userStore'
 import { useRoleStore } from '@/stores/user/setup/roleStore'
 import { useCompanyStore } from '@/stores/user/setup/companyStore'
+import { useUserCompanyMappingStore } from '@/stores/user/setup/userCompanyMappingStore'
 
 const title = 'Users'
 const store = useUserStore()
 const roleStore = useRoleStore()
 const companyStore = useCompanyStore()
+const mappingStore = useUserCompanyMappingStore()
 
 const { users, pagination } = storeToRefs(store)
 const { roles } = storeToRefs(roleStore)
@@ -358,6 +510,11 @@ const isEdit = ref(false)
 const userModal = ref(false)
 const selectedRow = ref(null)
 const formRef = ref(null)
+const assignCompanyModal = ref(false)
+const assignUser = ref(null)
+const selectedCompanyIds = ref([])
+const companySearchQuery = ref('')
+const assignCompanyError = ref('')
 let liveSearchTimer = null
 let suppressNextFilterFetch = false
 
@@ -370,6 +527,37 @@ const assignedCompanies = computed(() => {
 
 const validRoles = computed(() => {
   return (roles.value || []).filter(role => getRoleValue(role) !== null)
+})
+
+const validCompanies = computed(() => {
+  return (companies.value || []).filter(company => getCompanyValue(company) > 0)
+})
+
+const filteredAssignCompanies = computed(() => {
+  const query = companySearchQuery.value.trim().toLowerCase()
+  if (!query) return validCompanies.value
+
+  return validCompanies.value.filter(company => {
+    const name = String(company.name || company.companyName || '').toLowerCase()
+    const code = String(company.code || company.companyCode || '').toLowerCase()
+    return name.includes(query) || code.includes(query)
+  })
+})
+
+const isAllCompaniesSelected = computed({
+  get: () => {
+    if (filteredAssignCompanies.value.length === 0) return false
+    return filteredAssignCompanies.value.every(company => selectedCompanyIds.value.includes(getCompanyValue(company)))
+  },
+  set: (checked) => {
+    const filteredIds = filteredAssignCompanies.value.map(getCompanyValue).filter(id => id > 0)
+    if (checked) {
+      selectedCompanyIds.value = [...new Set([...selectedCompanyIds.value, ...filteredIds])]
+      return
+    }
+
+    selectedCompanyIds.value = selectedCompanyIds.value.filter(id => !filteredIds.includes(id))
+  },
 })
 
 const sortedUsers = computed(() => {
@@ -412,6 +600,18 @@ const rules = {
     },
   ],
   roleId: [{ required: true, message: 'Role is required', trigger: 'change' }],
+  companyIds: [
+    {
+      validator: (_rule, value, callback) => {
+        if (!Array.isArray(value) || value.length === 0) {
+          callback(new Error('At least one company is required'))
+          return
+        }
+        callback()
+      },
+      trigger: 'change',
+    },
+  ],
 }
 
 function getDefaultForm() {
@@ -557,6 +757,7 @@ function isUserActive(user) {
 }
 
 function buildUserPayload() {
+  const companyIds = [...new Set((form.value.companyIds || []).map(Number).filter(id => Number.isFinite(id) && id > 0))]
   const payload = {
     username: form.value.username?.trim(),
     email: form.value.email?.trim(),
@@ -564,6 +765,7 @@ function buildUserPayload() {
     uStatus: !!form.value.uStatus,
     uType: form.value.uType,
     roleId: Number(form.value.roleId),
+    companyIds,
   }
 
   if (form.value.password?.trim()) {
@@ -589,7 +791,7 @@ function openModal(item = null) {
       username: item.username ?? item.userName ?? item.UserName ?? '',
       email: item.email ?? item.Email ?? '',
       password: '',
-      companyIds: Array.isArray(item.companyIds) ? [...item.companyIds] : [],
+      companyIds: getAssignedCompanyIds(item),
       hrmEmployeeId: item.hrmEmployeeId ?? 2147483647,
       uStatus: isUserActive(item),
       uType: item.uType ?? 2147483647,
@@ -597,6 +799,8 @@ function openModal(item = null) {
     }
   } else {
     isEdit.value = false
+    const currentCompanyId = getCurrentCompanyId()
+    form.value.companyIds = currentCompanyId ? [currentCompanyId] : []
   }
 
   isModalOpen.value = true
@@ -605,6 +809,62 @@ function openModal(item = null) {
 function openUserModal(row) {
   selectedRow.value = row
   userModal.value = true
+}
+
+async function openAssignCompanyModal(user) {
+  assignUser.value = user
+  assignCompanyError.value = ''
+  companySearchQuery.value = ''
+  selectedCompanyIds.value = getAssignedCompanyIds(user)
+
+  const userId = getUserId(user)
+  if (userId) {
+    const assignedIds = await mappingStore.fetchAssignedCompanies(userId)
+    if (Array.isArray(assignedIds)) {
+      selectedCompanyIds.value = [...new Set(assignedIds.map(Number).filter(id => Number.isFinite(id) && id > 0))]
+    }
+  }
+
+  assignCompanyModal.value = true
+}
+
+async function saveCompanyAssignment() {
+  assignCompanyError.value = ''
+  const userId = getUserId(assignUser.value)
+
+  if (!userId) {
+    assignCompanyError.value = 'User not found.'
+    return
+  }
+
+  if (selectedCompanyIds.value.length === 0) {
+    assignCompanyError.value = 'At least one company is required.'
+    return
+  }
+
+  const success = await mappingStore.assignCompanies(userId, selectedCompanyIds.value)
+  if (!success) return
+
+  assignCompanyModal.value = false
+  await store.fetchUsers(pagination.value.current_page)
+}
+
+function getUserDisplayName(user = {}) {
+  return user?.username || user?.userName || user?.UserName || 'selected user'
+}
+
+function getAssignedCompanyIds(user = {}) {
+  const ids = []
+
+  if (Array.isArray(user.companyIds)) ids.push(...user.companyIds)
+  if (Array.isArray(user.CompanyIds)) ids.push(...user.CompanyIds)
+
+  const assigned = user.companies || user.Companies || user.assign_users || user.assignUsers || []
+  if (Array.isArray(assigned)) {
+    ids.push(...assigned.map(getCompanyValue))
+  }
+
+  return [...new Set(ids.map(Number).filter(id => Number.isFinite(id) && id > 0))]
 }
 
 async function fetchAllData() {
