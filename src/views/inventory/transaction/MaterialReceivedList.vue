@@ -1,11 +1,11 @@
 <template>
-  <div class="mob mrr-list">
-    <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-semibold text-gray-700">Material Received (MRR) List</h2>
+  <div class="mob mrr-list !p-1">
+    <div class="flex justify-between items-center mb-1">
+      <h2 class="text-lg font-bold text-gray-700 leading-none">Material Received (MRR) List</h2>
       <el-tooltip content="Create New Material Received Record" placement="top">
         <el-button
           v-can:add="'materialReceiveReportTSMI'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm"
+          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
           @click="$router.push('/material-received-create')"
         >
           <el-icon class="mr-1"><Plus /></el-icon> New MRR
@@ -13,9 +13,9 @@
       </el-tooltip>
     </div>
 
-    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" :model="store.filters" size="small" class="mrr-filter-form">
-        <el-form-item label="From" class="!mb-1">
+    <div class="bg-white px-2 py-0.5 border border-gray-200 rounded shadow-sm mb-1">
+      <el-form :inline="true" :model="store.filters" size="small" class="mrr-filter-form flex flex-wrap items-center gap-x-1 gap-y-0 !mb-0">
+        <el-form-item label="From" class="!mb-0">
           <el-date-picker
             v-model="store.filters.FromDate"
             type="datetime"
@@ -26,7 +26,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="To" class="!mb-1">
+        <el-form-item label="To" class="!mb-0">
           <el-date-picker
             v-model="store.filters.ToDate"
             type="datetime"
@@ -37,7 +37,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="Received By" class="!mb-1">
+        <el-form-item label="Received By" class="!mb-0">
           <el-select
             v-model="store.filters.ReceivedBy"
             placeholder="Received By"
@@ -54,7 +54,7 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Status" class="!mb-1">
+        <el-form-item label="Status" class="!mb-0">
           <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-28">
             <el-option label="Open" :value="0" />
             <el-option label="Partial" :value="1" />
@@ -62,19 +62,19 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Supplier" class="!mb-1">
+        <el-form-item label="Supplier" class="!mb-0">
           <el-select v-model="store.filters.SupplierId" placeholder="Supplier" clearable filterable class="!w-40">
             <el-option v-for="supplier in suppliers" :key="supplier.id" :label="supplier.name" :value="supplier.id" />
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Cost Center" class="!mb-1">
+        <el-form-item label="Cost Center" class="!mb-0">
           <el-select v-model="store.filters.CostCenterId" placeholder="Cost Center" clearable filterable class="!w-40">
             <el-option v-for="costCenter in costCenters" :key="costCenter.id" :label="costCenter.name" :value="costCenter.id" />
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Approval" class="!mb-1">
+        <el-form-item label="Approval" class="!mb-0">
           <el-select v-model="store.filters.ApprovalStatus" placeholder="Status" clearable class="!w-44">
             <el-option label="Pending" :value="0" />
             <el-option label="Fully Approved" :value="1" />
@@ -82,7 +82,7 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Search" class="!mb-1">
+        <el-form-item label="Search" class="!mb-0">
           <el-input
             v-model="store.filters.SearchTerm"
             placeholder="MRR No / Supplier"
@@ -92,7 +92,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="Sort By" class="!mb-1">
+        <el-form-item label="Sort By" class="!mb-0">
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36">
             <el-option label="MRR No" value="mrrNo" />
             <el-option label="Date" value="date" />
@@ -102,16 +102,16 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Order" class="!mb-1">
+        <el-form-item label="Order" class="!mb-0">
           <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
             <el-option label="Ascending" value="asc" />
             <el-option label="Descending" value="desc" />
           </el-select>
         </el-form-item>
 
-        <el-form-item class="!mb-1">
+        <el-form-item class="!mb-0">
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3 !h-7 text-xs" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
@@ -397,13 +397,12 @@ const formatDate = (value) => {
 <style scoped>
 .mrr-list {
   background-color: #f9fafb;
-  padding: 1rem;
   min-height: 100vh;
 }
 
 .th {
   border: 1px solid #1e40af;
-  padding: 0.5rem;
+  padding: 0.2rem 0.5rem;
   text-align: left;
   white-space: nowrap;
   background-color: var(--table-header-bg);
@@ -411,7 +410,7 @@ const formatDate = (value) => {
 }
 
 .td {
-  padding: 0.4rem 0.5rem;
+  padding: 0.2rem 0.5rem;
   white-space: nowrap;
 }
 
@@ -424,13 +423,14 @@ const formatDate = (value) => {
 }
 
 .mrr-filter-form :deep(.el-form-item) {
-  margin-right: 8px;
+  margin-right: 4px;
 }
 
 .mrr-filter-form :deep(.el-form-item__label) {
-  padding-right: 6px;
-  font-size: 12px;
+  padding-right: 4px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 24px;
 }
 
 .list-loading-wrap {
