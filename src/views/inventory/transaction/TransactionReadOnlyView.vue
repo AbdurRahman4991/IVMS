@@ -1,47 +1,49 @@
 <template>
-  <div :class="['mob', config.pageClass || 'transaction-view', 'pb-10']">
-    <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
-      <div class="flex items-center gap-3">
-        <el-tooltip :content="`Back to ${config.shortTitle || config.title} List`" placement="top">
-          <el-button circle @click="router.push(config.listPath)" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none">
-            <el-icon><ArrowLeft /></el-icon>
-          </el-button>
-        </el-tooltip>
-        <div>
-          <h1 class="text-xl font-bold text-gray-800 tracking-tight">{{ config.title }}</h1>
-          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">{{ config.subtitle || 'Aman Group Inventory System' }}</p>
+  <div :class="['mob', config.pageClass || 'transaction-view', '!p-1']">
+    <el-affix :offset="60" :z-index="10">
+      <div class="flex justify-between items-center mb-1 bg-white px-2 py-1 rounded shadow-sm border border-gray-200 action-header-sticky">
+        <div class="flex items-center gap-3">
+          <el-tooltip :content="`Back to ${config.shortTitle || config.title} List`" placement="top">
+            <el-button circle @click="router.push(config.listPath)" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none !w-6 !h-6 !min-w-0">
+              <el-icon><ArrowLeft /></el-icon>
+            </el-button>
+          </el-tooltip>
+          <div>
+            <h1 class="text-base font-bold text-gray-800 tracking-tight leading-none">{{ config.title }}</h1>
+            <p class="text-[9px] font-bold text-blue-500 uppercase tracking-widest mt-0.5">{{ config.subtitle || 'Aman Group Inventory System' }}</p>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <el-tooltip content="Print" placement="top">
+            <el-button
+              v-can:print="config.permission"
+              size="small"
+              class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[60px] !h-7 !px-2 text-xs shadow-sm"
+              @click="handlePrint"
+            >
+              <el-icon class="mr-1"><Printer /></el-icon>
+              Print
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="Edit" placement="top" v-if="canEdit">
+            <el-button
+              v-can:edit="config.permission"
+              size="small"
+              class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none hover:opacity-90 font-bold min-w-[60px] !h-7 !px-2 text-xs shadow-sm"
+              @click="router.push(`${config.editPath}/${recordId}`)"
+            >
+              <el-icon class="mr-1"><Edit /></el-icon>
+              Edit
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="Close and Go Back" placement="top">
+            <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[60px] !h-7 !px-2 text-xs shadow-sm" @click="router.push(config.listPath)">Close</el-button>
+          </el-tooltip>
         </div>
       </div>
-      <div class="flex gap-2">
-        <el-tooltip content="Print" placement="top">
-          <el-button
-            v-can:print="config.permission"
-            size="small"
-            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm"
-            @click="handlePrint"
-          >
-            <el-icon class="mr-1"><Printer /></el-icon>
-            Print
-          </el-button>
-        </el-tooltip>
-        <el-tooltip content="Edit" placement="top" v-if="canEdit">
-          <el-button
-            v-can:edit="config.permission"
-            size="small"
-            class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm"
-            @click="router.push(`${config.editPath}/${recordId}`)"
-          >
-            <el-icon class="mr-1"><Edit /></el-icon>
-            Edit
-          </el-button>
-        </el-tooltip>
-        <el-tooltip content="Close and Go Back" placement="top">
-          <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="router.push(config.listPath)">Close</el-button>
-        </el-tooltip>
-      </div>
-    </div>
+    </el-affix>
 
-    <div v-loading="loading" class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
+    <div v-loading="loading" class="bg-[var(--form-header-bg)] px-2 py-1 rounded border border-gray-400 shadow-inner mb-1">
       <el-empty v-if="error" :description="error" :image-size="80" />
       <el-row v-else :gutter="15">
         <el-col v-for="(column, columnIndex) in masterColumns" :key="columnIndex" :span="8">
@@ -61,7 +63,7 @@
       :config="config"
     />
 
-    <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
+    <fieldset class="border border-blue-400 p-1.5 rounded mb-1 bg-white/50">
       <legend class="px-1">
         <span class="item-list-header">
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
@@ -108,7 +110,7 @@
       </div>
     </fieldset>
 
-    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner">
+    <div class="bg-[var(--form-header-bg)] px-2 py-1 rounded border border-gray-400 shadow-inner">
       <div class="grid grid-cols-12 gap-4">
         <div class="col-span-8 flex items-start">
           <span class="text-[11px] font-bold text-slate-700 w-32 pt-1">Remarks:</span>
@@ -274,13 +276,20 @@ const handlePrint = async () => {
   min-height: 100vh;
 }
 
+.action-header-sticky {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 4px;
+  z-index: 10;
+}
+
 .view-field {
   display: grid;
   grid-template-columns: 115px minmax(0, 1fr);
   gap: 0.25rem;
   align-items: start;
-  min-height: 1.5rem;
-  margin-bottom: 0.25rem;
+  min-height: 1.25rem;
+  margin-bottom: 0.125rem;
 }
 
 .view-label {

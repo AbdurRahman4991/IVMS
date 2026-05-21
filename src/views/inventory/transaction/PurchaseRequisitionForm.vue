@@ -1,55 +1,33 @@
 <template>
-  <div class="mob pr-form pb-10">
+  <div class="mob pr-form !p-1">
     <!-- Action Header -->
-    <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
-      <div class="flex items-center gap-3">
-        <el-tooltip content="Back to PR List" placement="top">
-          <el-button circle @click="$router.push('/purchase-requisition-lists')" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none">
-            <el-icon><ArrowLeft /></el-icon>
-          </el-button>
-        </el-tooltip>
-        <div>
-          <h1 class="text-xl font-bold text-gray-800 tracking-tight">Purchase Requisition</h1>
-          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Aman Group Inventory System</p>
+    <el-affix :offset="60" :z-index="10">
+      <div class="flex justify-between items-center mb-1 bg-white px-2 py-1 rounded shadow-sm border border-gray-200 action-header-sticky">
+        <div class="flex items-center gap-3">
+          <el-tooltip content="Back to PR List" placement="top">
+            <el-button circle @click="$router.push('/purchase-requisition-lists')" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none !w-6 !h-6 !min-w-0">
+              <el-icon><ArrowLeft /></el-icon>
+            </el-button>
+          </el-tooltip>
+          <div>
+            <h1 class="text-base font-bold text-gray-800 tracking-tight leading-none">Purchase Requisition</h1>
+            <p class="text-[9px] font-bold text-blue-500 uppercase tracking-widest mt-0.5">Aman Group Inventory System</p>
+          </div>
         </div>
       </div>
-      <div class="flex gap-2">
-         <el-tooltip content="Save Requisition" placement="top">
-          <el-button 
-            v-if="isEdit"
-            v-can:edit="'purchaseRequisitionTSMI'"
-            size="small" 
-            :loading="saving" 
-            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" 
-            @click="handleSave('Open')"
-          >Update</el-button>
-          <el-button 
-            v-else
-            v-can:add="'purchaseRequisitionTSMI'"
-            size="small" 
-            :loading="saving" 
-            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" 
-            @click="handleSave('Open')"
-          >Save</el-button>
-        </el-tooltip>
-        <el-tooltip content="Cancel and Go Back" placement="top">
-          <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/purchase-requisition-lists')">Cancel</el-button>
-        </el-tooltip>
-       
-      </div>
-    </div>
+    </el-affix>
 
     <!-- Main Form Grid (Dense Screenshot Style - Refined) -->
-    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
+    <div class="bg-[var(--form-header-bg)] px-2 py-1 rounded border border-gray-400 shadow-inner mb-1">
       <el-form :model="form" :rules="rules" ref="formRef" label-position="left" label-width="100px" size="small" class="dense-form">
         <el-row :gutter="20">
           <!-- Left Col -->
           <el-col :span="6">
-            <el-form-item label="Ref No:" prop="pr_no">
+            <el-form-item label="Ref No:" prop="pr_no" class="!mb-1">
               <el-input v-model="form.pr_no" readonly placeholder="PR-XXXX/XX" class="compact-input" />
             </el-form-item>
-            <p v-if="getError('pr_no')" class="text-xs text-red-500 mt-1"> {{ getError('pr_no') }} </p>
-            <el-form-item label="Department:" prop="department_id">
+            <p v-if="getError('pr_no')" class="text-[10px] text-red-500 mt-0"> {{ getError('pr_no') }} </p>
+            <el-form-item label="Department:" prop="department_id" class="!mb-1">
               <el-select v-model="form.department_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option
                   v-if="form.department_id && !departments.some(d => String(d.id) === String(form.department_id))"
@@ -59,63 +37,63 @@
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
-            <p v-if="getError('department_id')" class="text-xs text-red-500 mt-1"> {{ getError('department_id') }} </p>
-            <el-form-item label="Date:" prop="date">
+            <p v-if="getError('department_id')" class="text-[10px] text-red-500 mt-0"> {{ getError('department_id') }} </p>
+            <el-form-item label="Date:" prop="date" class="!mb-1">
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMMM-YYYY" :disabled="isMasterReadonly" />
             </el-form-item>
-            <p v-if="getError('date')" class="text-xs text-red-500 mt-1"> {{ getError('date') }} </p>
-            <el-form-item label="Delivery Date:" prop="delivery_date">
+            <p v-if="getError('date')" class="text-[10px] text-red-500 mt-0"> {{ getError('date') }} </p>
+            <el-form-item label="Delivery Date:" prop="delivery_date" class="!mb-1">
               <el-date-picker v-model="form.delivery_date" type="date" class="!w-full" format="DD-MMMM-YYYY" :disabled="isMasterReadonly" />
             </el-form-item>
-            <p v-if="getError('delivery_date')" class="text-xs text-red-500 mt-1"> {{ getError('delivery_date') }} </p>
+            <p v-if="getError('delivery_date')" class="text-[10px] text-red-500 mt-0"> {{ getError('delivery_date') }} </p>
           </el-col>
           
           <!-- Mid Col -->
           <el-col :span="4">
-            <el-form-item label="Veh No:">
+            <el-form-item label="Veh No:" class="!mb-1">
               <el-input v-model="form.vehicle_no" class="compact-input" :disabled="isMasterReadonly" />
             </el-form-item>
-            <div class="pl-[100px] py-1">
+            <div class="pl-[100px] py-0">
               <el-checkbox v-model="form.is_direct" label="Is Direct" :disabled="isMasterReadonly" />
             </div>
           </el-col>
 
           <!-- Remarks Col -->
           <el-col :span="8">
-            <el-form-item label="Remarks:">
+            <el-form-item label="Remarks:" class="!mb-1">
               <el-input v-model="form.remarks" type="textarea" :rows="4" placeholder="Enter remarks..." :disabled="isMasterReadonly" />
             </el-form-item>
           </el-col>
 
           <!-- Right Col -->
           <el-col :span="6">
-            <el-form-item label="Doc. Status:" prop="status">
+            <el-form-item label="Doc. Status:" prop="status" class="!mb-1">
               <el-input v-model="form.status" readonly class="compact-input font-bold" />
             </el-form-item>
-            <p v-if="getError('status')" class="text-xs text-red-500 mt-1"> {{ getError('status') }} </p>
+            <p v-if="getError('status')" class="text-[10px] text-red-500 mt-0"> {{ getError('status') }} </p>
 
-            <el-form-item label="App. Status:">
+            <el-form-item label="App. Status:" class="!mb-1">
               <el-input v-model="form.approval_status" readonly class="compact-input" />
             </el-form-item>
-            <el-form-item label="Project:" prop="project_id">
+            <el-form-item label="Project:" prop="project_id" class="!mb-1">
               <el-select v-model="form.project_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="p in projects" :key="p.id" :label="p.name" :value="p.id" />
               </el-select>
             </el-form-item>
-            <p v-if="getError('project_id')" class="text-xs text-red-500 mt-1"> {{ getError('project_id') }} </p>
-            <el-form-item label="Cost Center:" prop="cost_center_id">
+            <p v-if="getError('project_id')" class="text-[10px] text-red-500 mt-0"> {{ getError('project_id') }} </p>
+            <el-form-item label="Cost Center:" prop="cost_center_id" class="!mb-1">
               <el-select v-model="form.cost_center_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="c in costCenters" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
-            <p v-if="getError('cost_center_id')" class="text-xs text-red-500 mt-1"> {{ getError('cost_center_id') }} </p>
+            <p v-if="getError('cost_center_id')" class="text-[10px] text-red-500 mt-0"> {{ getError('cost_center_id') }} </p>
           </el-col>
         </el-row>
       </el-form>
     </div>
 
     <!-- Item List Inline Input (Screenshot Grid) -->
-    <fieldset class="border border-blue-400 p-3 rounded mb-4 bg-white/50">
+    <fieldset class="border border-blue-400 p-1.5 rounded mb-1 bg-white/50">
       <legend class="px-1">
         <span class="item-list-header">
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">
@@ -311,6 +289,31 @@
         </tbody>
       </table>
     </div>
+    <!-- Floating Action Buttons -->
+    <div class="fixed bottom-6 right-6 z-[50] flex gap-3 p-3 bg-white/90 backdrop-blur-sm rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-200">
+      <el-tooltip content="Save Requisition" placement="top">
+        <el-button 
+          v-if="isEdit"
+          v-can:edit="'purchaseRequisitionTSMI'"
+          size="small" 
+          :loading="saving" 
+          class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handleSave('Open')"
+        >Update</el-button>
+        <el-button 
+          v-else
+          v-can:add="'purchaseRequisitionTSMI'"
+          size="small" 
+          :loading="saving" 
+          class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handleSave('Open')"
+        >Save</el-button>
+      </el-tooltip>
+      <el-tooltip content="Cancel and Go Back" placement="top">
+        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/purchase-requisition-lists')">Cancel</el-button>
+      </el-tooltip>
+    </div>
+
   </div>
 </template>
 
@@ -1353,6 +1356,13 @@ const handleSave = async () => {
   background-color: #f9fafb;
   padding: 0.5rem;
   min-height: 100vh;
+}
+
+.action-header-sticky {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 4px;
+  z-index: 10;
 }
 
 .dense-form :deep(.el-form-item) {

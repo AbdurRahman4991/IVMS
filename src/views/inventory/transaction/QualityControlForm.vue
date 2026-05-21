@@ -1,45 +1,24 @@
 <template>
-  <div class="mob qc-form pb-10">
+  <div class="mob qc-form !p-1">
     <!-- Action Header (Premium Standard Style) -->
-    <div class="flex justify-between items-center mb-4 bg-white p-4 rounded shadow-sm border border-gray-200">
-      <div class="flex items-center gap-3">
-        <el-tooltip content="Back to List" placement="top">
-          <el-button circle @click="$router.push('/quality-control-lists')" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none">
-            <el-icon><ArrowLeft /></el-icon>
-          </el-button>
-        </el-tooltip>
-        <div>
-          <h1 class="text-xl font-bold text-gray-800 tracking-tight">Quality Control (QC)</h1>
-          <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">Laboratory Inspection Log</p>
+    <el-affix :offset="60" :z-index="10">
+      <div class="flex justify-between items-center mb-1 bg-white px-2 py-1 rounded shadow-sm border border-gray-200 action-header-sticky">
+        <div class="flex items-center gap-3">
+          <el-tooltip content="Back to List" placement="top">
+            <el-button circle @click="$router.push('/quality-control-lists')" size="small" class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] !border-none !w-6 !h-6 !min-w-0">
+              <el-icon><ArrowLeft /></el-icon>
+            </el-button>
+          </el-tooltip>
+          <div>
+            <h1 class="text-base font-bold text-gray-800 tracking-tight leading-none">Quality Control (QC)</h1>
+            <p class="text-[9px] font-bold text-blue-500 uppercase tracking-widest mt-0.5">Laboratory Inspection Log</p>
+          </div>
         </div>
       </div>
-      <div class="flex gap-2">
-        <el-tooltip content="Save Quality Control" placement="top">
-          <el-button 
-            v-if="isEdit"
-            v-can:edit="'qualityControlToolStripMenuItem'"
-            size="small" 
-            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
-            @click="handleSave('Verified')" 
-            :loading="saving"
-          >Update</el-button>
-          <el-button 
-            v-else
-            v-can:add="'qualityControlToolStripMenuItem'"
-            size="small" 
-            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold" 
-            @click="handleSave('Verified')" 
-            :loading="saving"
-          >Save</el-button>
-        </el-tooltip>
-        <el-tooltip content="Cancel and Go Back" placement="top">
-          <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] shadow-sm" @click="$router.push('/quality-control-lists')">Cancel</el-button>
-        </el-tooltip>
-      </div>
-    </div>
+    </el-affix>
 
     <!-- QC Header Grid (bg-[#c0d5e8]) -->
-    <div class="bg-[var(--form-header-bg)] p-4 rounded border border-gray-400 shadow-inner mb-4">
+    <div class="bg-[var(--form-header-bg)] px-2 py-1 rounded border border-gray-400 shadow-inner mb-1">
       <el-form :model="form"  :rules="rules" ref="formRef"  label-position="left" label-width="110px" size="small" class="dense-form">
         <el-row :gutter="15">
           <!-- Column 1: Core Info -->
@@ -53,7 +32,7 @@
               <el-date-picker v-model="form.date" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>
             <p v-if="store.errors?.date" class="text-xs text-red-500 mt-1">{{ store.errors.date[0] }} </p>
-            <el-form-item label="QC Ref No:" prop="qc_no" >
+            <el-form-item label="QC Ref No:" class="!mb-1" >
               <el-input v-model="form.qc_no" placeholder="QC-953/25" class="compact-input" readonly />
             </el-form-item>
             <p v-if="store.errors?.qc_no" class="text-xs text-red-500 mt-1">{{ store.errors.qc_no[0] }} </p>
@@ -66,7 +45,7 @@
 
           <!-- Column 2: Pending QC List (Smarter Searchable Table) -->
           <el-col :span="12">
-            <fieldset class="border border-blue-400 p-1 rounded bg-white/60 h-full shadow-sm">
+            <fieldset class="border border-blue-400 p-1.5 rounded bg-white/60 h-full shadow-sm">
               <legend class="px-1">
                 <span class="item-list-header">
                   <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Pending QC List</span>
@@ -221,6 +200,31 @@
         </table>
       </div>
     </div>
+    <!-- Floating Action Buttons -->
+    <div class="fixed bottom-6 right-6 z-[50] flex gap-3 p-3 bg-white/90 backdrop-blur-sm rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-200">
+      <el-tooltip content="Save Quality Control" placement="top">
+        <el-button 
+          v-if="isEdit"
+          v-can:edit="'qualityControlToolStripMenuItem'"
+          size="small" 
+          class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handleSave('Verified')" 
+          :loading="saving"
+        >Update</el-button>
+        <el-button 
+          v-else
+          v-can:add="'qualityControlToolStripMenuItem'"
+          size="small" 
+          class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handleSave('Verified')" 
+          :loading="saving"
+        >Save</el-button>
+      </el-tooltip>
+      <el-tooltip content="Cancel and Go Back" placement="top">
+        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/quality-control-lists')">Cancel</el-button>
+      </el-tooltip>
+    </div>
+
   </div>
 </template>
 
@@ -947,11 +951,16 @@ watch(pendingSearch, () => {
 
 <style scoped>
 .qc-form {
-  background-color: #f8fafc;
-  padding: 0.5rem;
-  min-height: 100vh;
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  background-color: #f9fafb;
 }
+
+.action-header-sticky {
+  position: -webkit-sticky;
+  position: sticky;
+  top: 4px;
+  z-index: 10;
+}
+
 .dense-form :deep(.el-form-item) {
   margin-bottom: 0.25rem !important;
 }

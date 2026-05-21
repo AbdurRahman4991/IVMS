@@ -1,12 +1,12 @@
 <template>
-  <div class="mob qc-list">
+  <div class="mob qc-list !p-1">
     <!-- Header -->
-    <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-semibold text-gray-700">Quality Control (QC) List</h2>
+    <div class="flex justify-between items-center mb-1">
+      <h2 class="text-lg font-bold text-gray-700 leading-none">Quality Control (QC) List</h2>
       <el-tooltip content="Create New Quality Control" placement="top">
         <el-button 
           v-can:add="'qualityControlToolStripMenuItem'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm" 
+          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs" 
           @click="$router.push('/quality-control-create')"
         >
           <el-icon class="mr-1"><Plus /></el-icon> New QC
@@ -15,9 +15,9 @@
     </div>
 
     <!-- Filters -->
-    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" :model="store.filters" size="small" class="qc-filter-form">
-        <el-form-item label="From" class="!mb-1">
+    <div class="bg-white px-2 py-0.5 border border-gray-200 rounded shadow-sm mb-1">
+      <el-form :inline="true" :model="store.filters" size="small" class="qc-filter-form flex flex-wrap items-center gap-x-1 gap-y-0 !mb-0">
+        <el-form-item label="From" class="!mb-0">
           <el-date-picker
             v-model="store.filters.FromDate"
             type="datetime"
@@ -28,7 +28,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="To" class="!mb-1">
+        <el-form-item label="To" class="!mb-0">
           <el-date-picker
             v-model="store.filters.ToDate"
             type="datetime"
@@ -39,7 +39,7 @@
           />
         </el-form-item>
 
-        <el-form-item label="QC Status" class="!mb-1">
+        <el-form-item label="QC Status" class="!mb-0">
           <el-select v-model="store.filters.QcStatus" placeholder="All" clearable class="!w-32">
             <el-option label="Open" :value="0" />
             <el-option label="Partial" :value="1" />
@@ -47,7 +47,7 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Approval" class="!mb-1">
+        <el-form-item label="Approval" class="!mb-0">
           <el-select v-model="store.filters.ApprovalStatus" placeholder="All" clearable class="!w-44">
             <el-option label="Pending" :value="0" />
             <el-option label="Fully Approved" :value="1" />
@@ -55,7 +55,7 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Search" class="!mb-1">
+        <el-form-item label="Search" class="!mb-0">
           <el-input
             v-model="store.filters.SearchTerm"
             placeholder="Ref No / Controller / MRR"
@@ -65,9 +65,9 @@
           />
         </el-form-item>
 
-        <el-form-item class="!mb-1">
+        <el-form-item class="!mb-0">
           <el-tooltip content="Clear All Filters" placement="top">
-            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3 !h-7 text-xs" @click="resetFilters">Reset</el-button>
           </el-tooltip>
         </el-form-item>
       </el-form>
@@ -461,13 +461,12 @@ const isApproved = (row = {}) => {
 <style scoped>
 .qc-list {
   background-color: #f9fafb;
-  padding: 1rem;
   min-height: 100vh;
 }
 
 .th {
   border: 1px solid #1e40af;
-  padding: 0.5rem;
+  padding: 0.2rem 0.5rem;
   text-align: left;
   white-space: nowrap;
   background-color: var(--table-header-bg);
@@ -475,7 +474,7 @@ const isApproved = (row = {}) => {
 }
 
 .td {
-  padding: 0.4rem 0.5rem;
+  padding: 0.2rem 0.5rem;
   white-space: nowrap;
 }
 
@@ -488,13 +487,14 @@ const isApproved = (row = {}) => {
 }
 
 .qc-filter-form :deep(.el-form-item) {
-  margin-right: 8px;
+  margin-right: 4px;
 }
 
 .qc-filter-form :deep(.el-form-item__label) {
-  padding-right: 6px;
-  font-size: 12px;
+  padding-right: 4px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 24px;
 }
 
 .list-loading-wrap {
