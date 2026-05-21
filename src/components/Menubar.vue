@@ -247,11 +247,7 @@ const staticMenuGroups = [
         path: '/department-lists',
         permission: 'departmentToolStripMenuItem',
       },
-      {
-        name: 'User-Company Mapping',
-        path: '/user-company-mapping',
-        permission: 'userAccountToolStripMenuItem',
-      },
+     
       // { name: 'Department-Company Mapping', path: '/department-company-mapping', permission: 'companyDepartmentToolStripMenuItem' },
       {
         name: 'Approval Process Levels',

@@ -66,15 +66,6 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Page Size" class="!mb-1">
-          <el-select v-model="roleStore.filters.PageSize" placeholder="Size" class="!w-24">
-            <el-option label="10" :value="10" />
-            <el-option label="25" :value="25" />
-            <el-option label="50" :value="50" />
-            <el-option label="100" :value="100" />
-          </el-select>
-        </el-form-item>
-
         <el-form-item class="!mb-1">
           <el-tooltip content="Clear All Filters" placement="top">
             <el-button
@@ -146,8 +137,8 @@
       <el-pagination
         background
         layout="total, sizes, prev, pager, next, jumper"
-        :current-page="pagination.current_page"
-        :page-size="pagination.per_page"
+        v-model:current-page="pagination.current_page"
+        v-model:page-size="pagination.per_page"
         :page-sizes="[10, 25, 50, 100]"
         :total="pagination.total"
         @current-change="handlePageChange"

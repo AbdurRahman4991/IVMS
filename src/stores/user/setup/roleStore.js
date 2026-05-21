@@ -46,18 +46,24 @@ const extractItems = (response) => {
   return []
 }
 
-const extractPagination = (response, fallbackPerPage = 100) => {
+const extractPagination = (response, fallbackPerPage = 10) => {
   const root = response?.data || {}
   const data = extractData(response)
   const items = extractItems(response)
 
+  const currentPage = Number(data.pageNumber ?? data.PageNumber ?? root.pageNumber ?? root.PageNumber ?? 1)
+  const total = Number(data.totalCount ?? data.TotalCount ?? root.totalCount ?? root.TotalCount ?? items.length ?? 0)
+  const perPage = Number((data.pageSize ?? data.PageSize ?? root.pageSize ?? root.PageSize ?? fallbackPerPage) || 10)
+  const calculatedLastPage = Math.ceil(total / perPage) || 1
+  const lastPage = Number(data.totalPages ?? data.TotalPages ?? root.totalPages ?? root.TotalPages ?? calculatedLastPage)
+
   return {
-    current_page: Number(data.pageNumber ?? data.PageNumber ?? root.pageNumber ?? root.PageNumber ?? 1),
-    last_page: Number(data.totalPages ?? data.TotalPages ?? root.totalPages ?? root.TotalPages ?? 1),
-    per_page: Number(data.pageSize ?? data.PageSize ?? root.pageSize ?? root.PageSize ?? fallbackPerPage),
-    total: Number(data.totalCount ?? data.TotalCount ?? root.totalCount ?? root.TotalCount ?? items.length ?? 0),
-    has_previous_page: Boolean(data.hasPreviousPage ?? data.HasPreviousPage ?? root.hasPreviousPage ?? root.HasPreviousPage ?? false),
-    has_next_page: Boolean(data.hasNextPage ?? data.HasNextPage ?? root.hasNextPage ?? root.HasNextPage ?? false),
+    current_page: currentPage,
+    last_page: lastPage,
+    per_page: perPage,
+    total: total,
+    has_previous_page: Boolean(data.hasPreviousPage ?? data.HasPreviousPage ?? root.hasPreviousPage ?? root.HasPreviousPage ?? (currentPage > 1)),
+    has_next_page: Boolean(data.hasNextPage ?? data.HasNextPage ?? root.hasNextPage ?? root.HasNextPage ?? (currentPage < lastPage)),
   }
 }
 
