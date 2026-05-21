@@ -31,6 +31,11 @@ const config = {
   listPath: '/purchase-requisition-lists',
   editPath: '/purchase-requisition-edit',
   fetchRecord: (id) => store.fetchPR(id),
+  onPrint: async (id) => {
+    const blob = await store.downloadPRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+  },
   referenceTypeText: 'Purchase Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'purchaseRequisitionDetails', 'PurchaseRequisitionDetails'],
   remarksKeys: ['remarks', 'Remarks'],

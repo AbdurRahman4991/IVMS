@@ -86,7 +86,7 @@
         </thead>
 
         <tbody>
-          <tr v-for="(user, index) in users" :key="user.id" class="hover:bg-blue-50/20 transition-colors">
+          <tr v-for="(user, index) in sortedUsers" :key="user.id" class="hover:bg-blue-50/20 transition-colors">
             <td class="td text-center font-semibold text-gray-600">
               {{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}
             </td>
@@ -132,7 +132,7 @@
             </td>
           </tr>
 
-          <tr v-if="!store.loading && (!users || users.length === 0)">
+          <tr v-if="!store.loading && (!sortedUsers || sortedUsers.length === 0)">
             <td colspan="7" class="td text-center text-gray-500 py-10 italic">No users found.</td>
           </tr>
         </tbody>
@@ -141,7 +141,7 @@
 
     <!-- Mobile Card View -->
     <div v-loading="store.loading" class="md:hidden mt-4 space-y-4 pb-20">
-      <div v-for="(user, index) in users" :key="user.id" class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
+      <div v-for="(user, index) in sortedUsers" :key="user.id" class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</span>
           <span
@@ -187,7 +187,7 @@
         </div>
       </div>
 
-      <div v-if="!store.loading && (!users || users.length === 0)" class="text-center text-gray-500 py-10 italic">
+      <div v-if="!store.loading && (!sortedUsers || sortedUsers.length === 0)" class="text-center text-gray-500 py-10 italic">
         No users found.
       </div>
     </div>
@@ -343,13 +343,11 @@ import { Edit, Delete } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user/userStore'
 import { useRoleStore } from '@/stores/user/setup/roleStore'
 import { useCompanyStore } from '@/stores/user/setup/companyStore'
-import { useAuthStore } from '@/stores/user/auth'
 
 const title = 'Users'
 const store = useUserStore()
 const roleStore = useRoleStore()
 const companyStore = useCompanyStore()
-const authStore = useAuthStore()
 
 const { users, pagination } = storeToRefs(store)
 const { roles } = storeToRefs(roleStore)
@@ -374,11 +372,28 @@ const validRoles = computed(() => {
   return (roles.value || []).filter(role => getRoleValue(role) !== null)
 })
 
+const sortedUsers = computed(() => {
+  const sortColumn = store.filters.SortColumn || 'id'
+  const sortDirection = String(store.filters.SortDirection || 'desc').toLowerCase()
+
+  return [...(users.value || [])].sort((a, b) => {
+    const aValue = getUserSortValue(a, sortColumn)
+    const bValue = getUserSortValue(b, sortColumn)
+    const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
+    })
+
+    return sortDirection === 'desc' ? -result : result
+  })
+})
+
 const rules = {
-  username: [{ required: true, message: 'Username is required', trigger: ['blur', 'change'] }],
+  username: [{ required: true, validator: validateUniqueUsername, trigger: 'blur' }],
   email: [
     { required: true, message: 'Email is required', trigger: 'blur' },
     { type: 'email', message: 'Enter a valid email address', trigger: 'blur' },
+    { validator: validateUniqueEmail, trigger: 'blur' },
   ],
   password: [
     {
@@ -413,6 +428,90 @@ function getDefaultForm() {
   }
 }
 
+function getCurrentCompanyId() {
+  const companyId = Number(localStorage.getItem('companyId') || localStorage.getItem('selectedCompanyId') || 0)
+  return Number.isFinite(companyId) && companyId > 0 ? companyId : null
+}
+
+function getUserId(user) {
+  return user?.id ?? user?.userId ?? user?.UserId ?? null
+}
+
+async function validateUniqueUsername(_rule, value, callback) {
+  const username = String(value ?? '').trim()
+  if (!username) {
+    callback(new Error('Username is required'))
+    return
+  }
+
+  try {
+    const exists = await store.userExists({
+      username,
+      excludeId: isEdit.value ? form.value.id : null,
+      companyId: getCurrentCompanyId(),
+    })
+    if (exists) callback(new Error('Username already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Username uniqueness validation failed; allowing save to continue.', error)
+    callback()
+  }
+}
+
+async function validateUniqueEmail(_rule, value, callback) {
+  const email = String(value ?? '').trim()
+  if (!email) {
+    callback()
+    return
+  }
+
+  try {
+    const exists = await store.userExists({
+      email,
+      excludeId: isEdit.value ? form.value.id : null,
+      companyId: getCurrentCompanyId(),
+    })
+    if (exists) callback(new Error('Email already exists for this company'))
+    else callback()
+  } catch (error) {
+    console.warn('Email uniqueness validation failed; allowing save to continue.', error)
+    callback()
+  }
+}
+
+async function validateUniqueUserBeforeSave() {
+  const currentCompanyId = getCurrentCompanyId()
+  const excludeId = isEdit.value ? form.value.id : null
+  const username = form.value.username?.trim()
+  const email = form.value.email?.trim()
+
+  const usernameExists = await store.userExists({
+    username,
+    excludeId,
+    companyId: currentCompanyId,
+  })
+
+  if (usernameExists) {
+    store.setErrors({ username: 'Username already exists' })
+    formRef.value?.validateField?.('username')
+    return false
+  }
+
+  const emailExists = await store.userExists({
+    email,
+    excludeId,
+    companyId: currentCompanyId,
+  })
+
+  if (emailExists) {
+    store.setErrors({ email: 'Email already exists for this company' })
+    formRef.value?.validateField?.('email')
+    return false
+  }
+
+  return true
+}
+
 async function applyCurrentFilters(page = 1) {
   clearTimeout(liveSearchTimer)
   await store.fetchUsers(page)
@@ -429,6 +528,15 @@ function handlePageSizeChange(size) {
 
 function getRoleName(user) {
   return user?.roleName || user?.roles?.[0]?.name || 'N/A'
+}
+
+function getUserSortValue(user, key) {
+  if (key === 'id') return getUserId(user) ?? 0
+  if (key === 'username') return user?.username ?? user?.userName ?? user?.UserName ?? ''
+  if (key === 'email') return user?.email ?? user?.Email ?? ''
+  if (key === 'roleName') return getRoleName(user)
+  if (key === 'status') return isUserActive(user) ? 'active' : 'inactive'
+  return user?.[key] ?? ''
 }
 
 function getRoleValue(role) {
@@ -449,19 +557,9 @@ function isUserActive(user) {
 }
 
 function buildUserPayload() {
-  const currentCompanyId = Number(localStorage.getItem('companyId') || localStorage.getItem('selectedCompanyId') || 0)
-  const internalCompanyIds = (authStore.userCompanies || [])
-    .map(c => Number(c.id || c.companyId || c.CompanyId))
-    .filter(id => Number.isFinite(id) && id > 0)
-
-  if (internalCompanyIds.length === 0 && currentCompanyId > 0) {
-    internalCompanyIds.push(currentCompanyId)
-  }
-  
   const payload = {
     username: form.value.username?.trim(),
     email: form.value.email?.trim(),
-    companyIds: internalCompanyIds,
     hrmEmployeeId: form.value.hrmEmployeeId,
     uStatus: !!form.value.uStatus,
     uType: form.value.uType,
@@ -487,9 +585,9 @@ function openModal(item = null) {
   if (item) {
     isEdit.value = true
     form.value = {
-      id: item.id ?? null,
-      username: item.username ?? '',
-      email: item.email ?? '',
+      id: getUserId(item),
+      username: item.username ?? item.userName ?? item.UserName ?? '',
+      email: item.email ?? item.Email ?? '',
       password: '',
       companyIds: Array.isArray(item.companyIds) ? [...item.companyIds] : [],
       hrmEmployeeId: item.hrmEmployeeId ?? 2147483647,
@@ -529,6 +627,9 @@ async function saveUser() {
   if (!valid) return
 
   store.clearErrors()
+  const unique = await validateUniqueUserBeforeSave()
+  if (!unique) return
+
   const payload = buildUserPayload()
 
   try {
@@ -541,6 +642,11 @@ async function saveUser() {
     isModalOpen.value = false
     await store.fetchUsers(pagination.value.current_page)
   } catch (error) {
+    const serverMessage = error?.response?.data?.message || error?.response?.data?.title || error?.message
+    if (serverMessage) {
+      console.error('Error saving user:', serverMessage, error?.response?.data || error)
+      return
+    }
     console.error('Error saving user:', error)
   }
 }

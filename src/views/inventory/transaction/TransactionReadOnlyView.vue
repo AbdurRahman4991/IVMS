@@ -245,7 +245,20 @@ onMounted(async () => {
   }
 })
 
-const handlePrint = () => window.print()
+const handlePrint = async () => {
+  if (typeof config.onPrint === 'function') {
+    try {
+      loading.value = true
+      await config.onPrint(recordId.value)
+    } catch (err) {
+      showApiError(err, 'Failed to print')
+    } finally {
+      loading.value = false
+    }
+  } else {
+    window.print()
+  }
+}
 </script>
 
 <style scoped>

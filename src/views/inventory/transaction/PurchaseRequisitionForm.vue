@@ -517,14 +517,28 @@ const costCenters = computed(() => costCenterStore.costCenters.map((costCenter) 
   name: firstValue(costCenter, ['name', 'Name', 'costCenterName', 'CostCenterName'], 'N/A'),
 })).filter((costCenter) => costCenter.id))
 
+const getWarehouseIdFromRow = (row = {}) => normalizeId(firstValue(row, [
+  'warehouse_id',
+  'warehouseId',
+  'WarehouseId',
+  'wareHouseId',
+  'WareHouseId',
+  'invWarehouseId',
+  'InvWarehouseId',
+  'invWareHouseId',
+  'InvWareHouseId',
+  'locationId',
+  'LocationId',
+]))
+
 const warehouses = computed(() => warehouseStore.warehouses.map((warehouse) => ({
-  id: normalizeId(firstValue(warehouse, ['id', 'Id', 'warehouseId', 'WarehouseId', 'invWarehouseId', 'InvWarehouseId'])),
+  id: getWarehouseIdFromRow(warehouse) || normalizeId(firstValue(warehouse, ['id', 'Id'])),
   name: firstValue(warehouse, ['name', 'Name', 'warehouseName', 'WarehouseName', 'warehouse_name'], 'N/A'),
 })).filter((warehouse) => warehouse.id))
 
 const racks = computed(() => rackStore.racks.map((rack) => ({
   id: normalizeId(firstValue(rack, ['id', 'Id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
-  warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId'])),
+  warehouse_id: getWarehouseIdFromRow(rack),
   name: firstValue(rack, ['name', 'Name', 'rackName', 'RackName', 'rack_name'], 'N/A'),
 })).filter((rack) => rack.id && (!itemForm.warehouse_id || !rack.warehouse_id || String(rack.warehouse_id) === String(itemForm.warehouse_id))))
 
@@ -567,6 +581,8 @@ const itemForm = reactive({
     invItemId: null,
     item_name: '',
     code: '',
+    category_name: '',
+    group_name: '',
     warehouse_id: null,
     wareHouseId: null,
     warehouse_name: '',
@@ -691,6 +707,30 @@ const getItemDisplayName = (item = {}) => {
   const code = getItemCode(item)
   return code && !String(name).includes(`(${code})`) ? `${name} (${code})` : name
 }
+const categoryNameKeys = [
+  'category_name',
+  'categoryName',
+  'CategoryName',
+  'itemCategoryName',
+  'ItemCategoryName',
+  'invItemCategoryName',
+  'InvItemCategoryName',
+  'invCategoryName',
+  'InvCategoryName',
+  'category',
+]
+const groupNameKeys = [
+  'group_name',
+  'groupName',
+  'GroupName',
+  'itemGroupName',
+  'ItemGroupName',
+  'invItemGroupName',
+  'InvItemGroupName',
+  'invGroupName',
+  'InvGroupName',
+  'group',
+]
 const getUnitId = (item = {}) => normalizeId(firstValue(item, [
   'unit_id',
   'unitId',
@@ -722,11 +762,21 @@ const hydrateItemUnitIds = () => {
   }))
 }
 
-const applyMetadata = (metadata = {}) => {
-  itemForm.item_name = firstValue(metadata, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name'], itemForm.item_name)
-  itemForm.code = getItemCode(metadata) || itemForm.code
-  itemForm.category_name = firstValue(metadata, ['category_name', 'categoryName', 'CategoryName', 'category'], itemForm.category_name || 'General')
-  itemForm.group_name = firstValue(metadata, ['group_name', 'groupName', 'GroupName', 'itemGroupName'], itemForm.group_name || 'Standard')
+const applyMetadata = (metadata = {}, options = {}) => {
+  const preserveItemMaster = !!options.preserveItemMaster
+
+  if (!preserveItemMaster || !itemForm.item_name) {
+    itemForm.item_name = firstValue(metadata, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name'], itemForm.item_name)
+  }
+  if (!preserveItemMaster || !itemForm.code) {
+    itemForm.code = getItemCode(metadata) || itemForm.code
+  }
+  if (!preserveItemMaster || !itemForm.category_name) {
+    itemForm.category_name = firstValue(metadata, categoryNameKeys, itemForm.category_name || '')
+  }
+  if (!preserveItemMaster || !itemForm.group_name) {
+    itemForm.group_name = firstValue(metadata, groupNameKeys, itemForm.group_name || '')
+  }
   itemForm.unit_id = resolveUnitId(metadata) || itemForm.unit_id
   itemForm.unit_name = firstValue(metadata, ['unit_name', 'unitName', 'UnitName', 'unit'], itemForm.unit_name || 'Pcs')
   itemForm.brand_origin = firstValue(metadata, ['brand_origin', 'brandOrigin', 'BrandOrigin', 'originName'], itemForm.brand_origin)
@@ -740,8 +790,8 @@ const applyMetadata = (metadata = {}) => {
   if (!Number(itemForm.proposed_rate)) itemForm.proposed_rate = lastPrice
 }
 
-const refreshItemMetadata = async () => {
-  if (!itemForm.item_id || !itemForm.warehouse_id) {
+const refreshItemMetadata = async (options = {}) => {
+  if (!itemForm.item_id) {
     itemForm.current_stock = '0.0000'
     itemForm.last_purchase_price = '0.00'
     return
@@ -752,7 +802,7 @@ const refreshItemMetadata = async () => {
     companyId: localStorage.getItem('companyId'),
     rackId: itemForm.rack_id,
   })
-  applyMetadata(metadata || {})
+  applyMetadata(metadata || {}, options)
 }
 
 const onItemChange = async (val) => {
@@ -760,8 +810,8 @@ const onItemChange = async (val) => {
   if (selected) {
     itemForm.item_name = getItemName(selected)
     itemForm.code = getItemCode(selected)
-    itemForm.category_name = firstValue(selected, ['category_name', 'categoryName', 'CategoryName'], 'General')
-    itemForm.group_name = firstValue(selected, ['group_name', 'groupName', 'GroupName'], 'Standard')
+    itemForm.category_name = firstValue(selected, categoryNameKeys, '')
+    itemForm.group_name = firstValue(selected, groupNameKeys, '')
     itemForm.unit_name = firstValue(selected, ['unit_name', 'unitName', 'UnitName'], 'Pcs')
     itemForm.unit_id = resolveUnitId({ ...selected, unit_name: itemForm.unit_name }) || null
   }
@@ -786,12 +836,12 @@ const onWarehouseChange = async () => {
   itemForm.current_stock = '0.0000'
   itemForm.last_purchase_price = '0.00'
   await fetchItems(lastItemQuery.value)
-  await refreshItemMetadata()
+  await refreshItemMetadata({ preserveItemMaster: true })
 }
 
 const onRackChange = async () => {
   await fetchItems(lastItemQuery.value)
-  await refreshItemMetadata()
+  await refreshItemMetadata({ preserveItemMaster: true })
 }
 
 const normalizeCompareValue = (value) => String(value ?? '').trim().toLowerCase()
