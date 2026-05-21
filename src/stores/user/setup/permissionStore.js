@@ -7,7 +7,24 @@ const normalizeValidationErrors = (backendErrors) => {
         return {};
     }
     return Object.entries(backendErrors).reduce((acc, [key, value]) => {
-        acc[key] = Array.isArray(value) ? value[0] : value;
+        let normalizedKey = key;
+        if (key) {
+            // Explicitly handle PascalCase fields used on the backend
+            if (key.toLowerCase() === "rresourcename") {
+                normalizedKey = "rResourceName";
+            } else if (key.toLowerCase() === "rdisplayname") {
+                normalizedKey = "rDisplayName";
+            } else if (key.toLowerCase() === "rmid") {
+                normalizedKey = "rmId";
+            } else if (key.toLowerCase() === "rstatus") {
+                normalizedKey = "rStatus";
+            } else if (key.toLowerCase() === "rtag") {
+                normalizedKey = "rTag";
+            } else {
+                normalizedKey = key.charAt(0).toLowerCase() + key.slice(1);
+            }
+        }
+        acc[normalizedKey] = Array.isArray(value) ? value[0] : value;
         return acc;
     }, {});
 };
@@ -130,7 +147,7 @@ export const usePermissionStore = defineStore("permission", {
                 await this.fetchResources(1);
                 return res.data;
             } catch (err) {
-                if (err.response?.status === 422) {
+                if (err.response?.status === 400 || err.response?.status === 422) {
                     this.setErrors(err.response.data.validationErrors || err.response.data.errors);
                 }
                 this.error = err.response?.data?.message || "Failed to create resource";
@@ -149,7 +166,7 @@ export const usePermissionStore = defineStore("permission", {
                 toastr.success("Resource updated successfully");
                 await this.fetchResources(this.pagination.current_page);
             } catch (err) {
-                if (err.response?.status === 422) {
+                if (err.response?.status === 400 || err.response?.status === 422) {
                     this.setErrors(err.response.data.validationErrors || err.response.data.errors);
                 }
                 this.error = err.response?.data?.message || "Update failed";
