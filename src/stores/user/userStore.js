@@ -13,6 +13,18 @@ const normalizeValidationErrors = (backendErrors) => {
     }, {});
 };
 
+const extractErrorMessage = (error, fallback = "Request failed") => {
+    const data = error?.response?.data;
+    if (typeof data === "string") return data;
+
+    return data?.message
+        || data?.title
+        || data?.error
+        || data?.detail
+        || error?.message
+        || fallback;
+};
+
 const extractItems = (response) => {
     const data = response?.data?.data ?? response?.data ?? {};
     return data?.items ?? data ?? [];
@@ -31,14 +43,70 @@ const extractPagination = (response, fallbackPerPage = 10) => {
 
 const defaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "id",
+    SortDirection: "desc",
 });
 
 const cleanParams = (params = {}) => {
     return Object.fromEntries(
         Object.entries(params).filter(([, value]) => value !== "" && value !== null && value !== undefined)
     );
+};
+
+const normalizeText = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+const getUserId = (user = {}) => user.id ?? user.userId ?? user.UserId ?? null;
+const getUserCompanyIds = (user = {}) => {
+    const ids = [];
+    const directIds = user.companyIds ?? user.CompanyIds ?? user.company_ids;
+
+    if (Array.isArray(directIds)) {
+        ids.push(...directIds);
+    }
+
+    const companies = user.companies ?? user.Companies ?? user.assign_users ?? user.assignUsers ?? [];
+    if (Array.isArray(companies)) {
+        ids.push(...companies.map(company => company.id ?? company.companyId ?? company.CompanyId ?? company.cId ?? company.CId));
+    }
+
+    const directCompanyId = user.companyId ?? user.CompanyId ?? user.cmnCompanyId ?? user.CmnCompanyId ?? null;
+    if (directCompanyId) ids.push(directCompanyId);
+
+    return ids
+        .map(id => Number(id))
+        .filter(id => Number.isFinite(id) && id > 0);
+};
+
+const userBelongsToCompany = (user = {}, companyId = null) => {
+    const normalizedCompanyId = Number(companyId);
+    if (!normalizedCompanyId) return true;
+
+    const userCompanyIds = getUserCompanyIds(user);
+    return userCompanyIds.length === 0 || userCompanyIds.includes(normalizedCompanyId);
+};
+
+const getSortableValue = (user = {}, key = "id") => {
+    if (key === "id") return getUserId(user);
+    if (key === "username") return user.username ?? user.userName ?? user.UserName ?? "";
+    if (key === "email") return user.email ?? user.Email ?? "";
+    if (key === "roleName") return user.roleName ?? user.roles?.[0]?.name ?? "";
+    if (key === "status") return user.uStatus ?? user.status ?? user.is_active ?? "";
+    return user[key] ?? "";
+};
+
+const sortUsers = (users = [], sortColumn = "id", sortDirection = "desc") => {
+    const column = sortColumn || "id";
+    const direction = String(sortDirection || "desc").toLowerCase();
+
+    return [...users].sort((a, b) => {
+        const aValue = getSortableValue(a, column);
+        const bValue = getSortableValue(b, column);
+        const result = String(aValue ?? "").localeCompare(String(bValue ?? ""), undefined, {
+            numeric: true,
+            sensitivity: "base",
+        });
+
+        return direction === "desc" ? -result : result;
+    });
 };
 
 export const useUserStore = defineStore("userStore", {
@@ -73,15 +141,21 @@ export const useUserStore = defineStore("userStore", {
         async fetchUsers(page = 1) {
             this.loading = true;
             this.error = null;
+            const currentCompanyId = localStorage.getItem("companyId") || localStorage.getItem("selectedCompanyId") || null;
 
             try {
                 const response = await userService.getUsers(cleanParams({
                     PageNumber: page,
                     PageSize: this.pagination.per_page,
+                    CompanyId: currentCompanyId,
                     ...this.filters,
                 }));
 
-                this.users = extractItems(response);
+                this.users = sortUsers(
+                    extractItems(response).filter(user => userBelongsToCompany(user, currentCompanyId)),
+                    this.filters.SortColumn,
+                    this.filters.SortDirection
+                );
                 this.pagination = extractPagination(response, this.pagination.per_page);
             } catch (error) {
                 this.error = error.response?.data?.message || "Failed to fetch users";
@@ -90,6 +164,44 @@ export const useUserStore = defineStore("userStore", {
                 throw error;
             } finally {
                 this.loading = false;
+            }
+        },
+
+        async userExists({ username = "", email = "", excludeId = null, companyId = null } = {}) {
+            const normalizedUsername = normalizeText(username);
+            const normalizedEmail = normalizeText(email);
+            if (!normalizedUsername && !normalizedEmail) return false;
+
+            const isDuplicateUser = (user = {}) => {
+                const sameId = excludeId !== null && excludeId !== undefined && String(getUserId(user)) === String(excludeId);
+                const sameCompany = !normalizedUsername && normalizedEmail
+                    ? userBelongsToCompany(user, companyId)
+                    : true;
+                const sameUsername = normalizedUsername && normalizeText(user.username ?? user.userName ?? user.UserName) === normalizedUsername;
+                const sameEmail = normalizedEmail && normalizeText(user.email ?? user.Email) === normalizedEmail;
+
+                return sameCompany && !sameId && (sameUsername || sameEmail);
+            };
+
+            if (this.users.some(isDuplicateUser)) {
+                return true;
+            }
+
+            const searchTerm = username || email;
+            try {
+                const response = await userService.getUsers(cleanParams({
+                    SearchTerm: searchTerm,
+                    PageNumber: 1,
+                    PageSize: 1000,
+                    SortColumn: "id",
+                    SortDirection: "desc",
+                    CompanyId: companyId,
+                }));
+
+                return extractItems(response).some(isDuplicateUser);
+            } catch (error) {
+                console.warn("User uniqueness check failed; allowing save to continue.", extractErrorMessage(error), error);
+                return false;
             }
         },
 
@@ -154,7 +266,7 @@ export const useUserStore = defineStore("userStore", {
                     this.setErrors(error.response.data.validationErrors || error.response.data.errors);
                 }
 
-                this.error = error.response?.data?.message || "Failed to create user";
+                this.error = extractErrorMessage(error, "Failed to create user");
                 toastr.error(this.error);
                 throw error;
             } finally {
@@ -184,7 +296,7 @@ export const useUserStore = defineStore("userStore", {
                     this.setErrors(error.response.data.validationErrors || error.response.data.errors);
                 }
 
-                this.error = error.response?.data?.message || "Failed to update user";
+                this.error = extractErrorMessage(error, "Failed to update user");
                 toastr.error(this.error);
                 throw error;
             } finally {
