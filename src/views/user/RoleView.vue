@@ -1,13 +1,56 @@
 <template>
-  <div class="mob role-page">
-    <div class="flex justify-between items-center mb-4">
-      <div>
-        <h2 class="text-xl font-semibold text-gray-700 flex items-center gap-2">
-          <el-icon><Lock /></el-icon> Role Management
-        </h2>
-        <p class="text-xs text-gray-500 mt-1">Role wise permission mapping</p>
+  <div class="mob role-page !pt-2">
+    <!-- Header & Filters Combined -->
+    <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
+      <!-- Title & Filters Wrapper -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <!-- Title -->
+        <div>
+          <h2 class="text-base font-bold text-gray-700 flex items-center gap-2 whitespace-nowrap">
+            <el-icon><Lock /></el-icon> Role Management
+          </h2>
+        </div>
+
+        <!-- Filters Form -->
+        <el-form :inline="true" :model="roleStore.filters" size="small" class="role-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
+          <el-form-item label="Search" class="!mb-0">
+            <el-input
+              v-model="roleStore.filters.SearchTerm"
+              placeholder="Role name"
+              clearable
+              class="!w-44"
+            />
+          </el-form-item>
+
+          <el-form-item label="Sort By" class="!mb-0">
+            <el-select v-model="roleStore.filters.SortColumn" placeholder="Column" clearable class="!w-40">
+              <el-option label="Role Name" value="name" />
+              <el-option label="Created Date" value="createdDate" />
+              <el-option label="Updated Date" value="updatedDate" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item label="Order" class="!mb-0">
+            <el-select v-model="roleStore.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+              <el-option label="Ascending" value="asc" />
+              <el-option label="Descending" value="desc" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item class="!mb-0">
+            <el-tooltip content="Clear All Filters" placement="top">
+              <el-button
+                class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3"
+                @click="resetFilters"
+              >
+                Reset
+              </el-button>
+            </el-tooltip>
+          </el-form-item>
+        </el-form>
       </div>
 
+      <!-- New Role Action Button -->
       <el-tooltip content="Create New Role" placement="top">
         <el-button
           v-can:add="'roleToolStripMenuItem'"
@@ -19,67 +62,29 @@
       </el-tooltip>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-      <div class="bg-white border border-gray-200 rounded shadow-sm p-4 flex items-center gap-3">
-        <div class="w-10 h-10 rounded bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700">
+    <!-- Small Stat Cards (made more compact too) -->
+    <div class="grid grid-cols-2 gap-3 mb-3">
+      <div class="bg-white border border-gray-200 rounded shadow-sm px-3 py-1.5 flex items-center gap-2">
+        <div class="w-7 h-7 rounded bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-700 text-xs">
           <el-icon><UserFilled /></el-icon>
         </div>
-        <div>
-          <div class="text-2xl font-bold text-gray-800">{{ roleStore.pagination.total }}</div>
-          <div class="text-xs font-semibold text-gray-500 uppercase">Total Roles</div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-sm font-bold text-gray-800">{{ roleStore.pagination.total }}</span>
+          <span class="text-[10px] font-semibold text-gray-500 uppercase">Total Roles</span>
         </div>
       </div>
-      <div class="bg-white border border-gray-200 rounded shadow-sm p-4 flex items-center gap-3">
-        <div class="w-10 h-10 rounded bg-green-50 border border-green-100 flex items-center justify-center text-green-700">
+      <div class="bg-white border border-gray-200 rounded shadow-sm px-3 py-1.5 flex items-center gap-2">
+        <div class="w-7 h-7 rounded bg-green-50 border border-green-100 flex items-center justify-center text-green-700 text-xs">
           <el-icon><CircleCheck /></el-icon>
         </div>
-        <div>
-          <div class="text-2xl font-bold text-gray-800">{{ permissionRows.length }}</div>
-          <div class="text-xs font-semibold text-gray-500 uppercase">Total Permissions</div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-sm font-bold text-gray-800">{{ permissionRows.length }}</span>
+          <span class="text-[10px] font-semibold text-gray-500 uppercase">Total Permissions</span>
         </div>
       </div>
     </div>
 
-    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" :model="roleStore.filters" size="small" class="role-filter-form">
-        <el-form-item label="Search" class="!mb-1">
-          <el-input
-            v-model="roleStore.filters.SearchTerm"
-            placeholder="Role name"
-            clearable
-            class="!w-44"
-          />
-        </el-form-item>
-
-        <el-form-item label="Sort By" class="!mb-1">
-          <el-select v-model="roleStore.filters.SortColumn" placeholder="Column" clearable class="!w-40">
-            <el-option label="Role Name" value="name" />
-            <el-option label="Created Date" value="createdDate" />
-            <el-option label="Updated Date" value="updatedDate" />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item label="Order" class="!mb-1">
-          <el-select v-model="roleStore.filters.SortDirection" placeholder="Order" clearable class="!w-28">
-            <el-option label="Ascending" value="asc" />
-            <el-option label="Descending" value="desc" />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item class="!mb-1">
-          <el-tooltip content="Clear All Filters" placement="top">
-            <el-button
-              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
-              @click="resetFilters"
-            >
-              Reset
-            </el-button>
-          </el-tooltip>
-        </el-form-item>
-      </el-form>
-    </div>
-
-    <div v-loading="roleStore.loading" class="max-h-[600px] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
+    <div v-loading="roleStore.loading" class="max-h-[calc(100vh-14.5em)] overflow-y-auto overflow-x-auto border border-gray-300 rounded shadow-sm bg-white">
       <table class="min-w-full border-collapse text-xs">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
@@ -878,10 +883,11 @@ watch(
 
 .role-filter-form :deep(.el-form-item) {
   margin-right: 8px;
+  margin-bottom: 0 !important;
 }
 
 .role-filter-form :deep(.el-form-item__label) {
-  padding-right: 6px;
+  padding-right: 4px;
   font-size: 12px;
   font-weight: 600;
 }

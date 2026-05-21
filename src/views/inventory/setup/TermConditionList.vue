@@ -1,64 +1,54 @@
 <template>
-  <div class="mob">
-    <!-- Header Section -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4 bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-      <div>
-        <h2 class="text-xl md:text-2xl font-bold text-gray-800 flex items-center gap-2">
-          <el-icon class="text-indigo-600"><Document /></el-icon>
-          Terms & Condition
-        </h2>
-        <p class="text-sm text-gray-500 mt-1">Manage purchase order terms and conditions</p>
+  <div class="mob !pt-2">
+    <!-- Header & Filters Combined -->
+    <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
+      <!-- Title & Filters Wrapper -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <!-- Title -->
+        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">Terms & Condition</h2>
+
+        <!-- Filters Form -->
+        <el-form :inline="true" :model="store.filters" size="small" class="term-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
+          <el-form-item label="Search" class="!mb-0">
+            <el-input v-model="store.filters.SearchTerm" placeholder="Subject / Terms" clearable class="!w-60" />
+          </el-form-item>
+          <el-form-item label="Sort By" class="!mb-0">
+            <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44" @change="applyFilters">
+              <el-option label="Subject" value="subject" />
+              <el-option label="Company" value="company_id" />
+              <el-option label="Status" value="status" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Order" class="!mb-0">
+            <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28" @change="applyFilters">
+              <el-option label="Asc" value="asc" />
+              <el-option label="Desc" value="desc" />
+            </el-select>
+          </el-form-item>
+          <el-form-item class="!mb-0">
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3" @click="resetFilters">
+              Reset
+            </el-button>
+          </el-form-item>
+        </el-form>
       </div>
 
-      <div class="flex items-center gap-2">
+      <!-- Actions Wrapper -->
+      <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
-          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold px-4 md:px-6 shadow-sm shadow-blue-100 transition-all rounded-lg" @click="$router.back()">
-            <el-icon class="mr-1"><Back /></el-icon> Back
-          </el-button>
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold px-3" size="small" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip content="Add New Terms" placement="top">
           <el-button 
             v-can:add="'styleDetailToolStripMenuItem'"
-            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-4 md:px-8 shadow-sm shadow-indigo-100 transition-all rounded-lg hidden md:inline-flex" 
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-3" 
+            size="small"
             @click="openModal()"
           >
-            <el-icon class="mr-1"><Plus /></el-icon> Add New
+            + Add New
           </el-button>
         </el-tooltip>
       </div>
-    </div>
-
-    <div class="bg-white border border-gray-100 rounded-xl shadow-sm p-4 mb-4">
-      <el-form :inline="true" :model="store.filters" size="small" class="term-filter-form">
-        <el-form-item label="Search">
-          <el-input v-model="store.filters.SearchTerm" placeholder="Subject / Terms" clearable class="!w-60" />
-        </el-form-item>
-        <el-form-item label="Sort By">
-          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
-            <el-option label="Subject" value="subject" />
-            <el-option label="Company" value="company_id" />
-            <el-option label="Status" value="status" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="Order">
-          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
-            <el-option label="Asc" value="asc" />
-            <el-option label="Desc" value="desc" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <div class="flex gap-2">
-            <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="applyFilters">
-              <el-icon class="mr-1"><Search /></el-icon>
-              Search
-            </el-button>
-            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">
-              <el-icon class="mr-1"><Refresh /></el-icon>
-              Reset
-            </el-button>
-          </div>
-        </el-form-item>
-      </el-form>
     </div>
 
     <!-- Table Section (Desktop) -->
@@ -419,7 +409,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, Delete, Back, Document, Close, Check, Search, Refresh } from '@element-plus/icons-vue'
 import { usePrcPurchaseOrderTcStore } from '@/stores/prcPurchaseOrderTcStore'
@@ -591,10 +581,26 @@ const handleDelete = async (id) => {
   }
 }
 
+let liveSearchTimer = null
+
 onMounted(async () => {
   await store.fetchItems(1)
   await store.fetchCompanies?.()
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => store.filters.SearchTerm,
+  () => {
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      applyFilters()
+    }, 350)
+  }
+)
 </script>
 
 <style scoped>
@@ -625,7 +631,7 @@ onMounted(async () => {
 
 .term-table-shell {
   width: 100%;
-  max-height: calc(100vh - 15em);
+  max-height: calc(100vh - 11em);
   overflow: auto;
   border: 1px solid #dbe3ef;
   border-radius: 8px;
@@ -651,10 +657,11 @@ onMounted(async () => {
 
 .term-filter-form :deep(.el-form-item) {
   margin-right: 8px;
+  margin-bottom: 0 !important;
 }
 
 .term-filter-form :deep(.el-form-item__label) {
-  padding-right: 6px;
+  padding-right: 4px;
   font-size: 12px;
   font-weight: 600;
 }

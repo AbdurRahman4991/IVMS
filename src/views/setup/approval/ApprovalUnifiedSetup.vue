@@ -1,49 +1,57 @@
 <template>
-  <div class="mob">
-    <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-semibold text-gray-700">Unified Approval Setup</h2>
-      <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none font-bold" @click="$router.back()">Back</el-button>
-    </div>
+  <div class="mob !pt-2">
+    <!-- Header & Filters Combined -->
+    <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
+      <!-- Title & Filters Wrapper -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <!-- Title -->
+        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">Unified Approval Setup</h2>
 
-    <div class="bg-white p-4 border border-gray-200 rounded shadow-sm mb-4">
-      <el-form :inline="true" size="small">
-        <el-form-item label="Transaction Type">
-          <el-select
-            v-model="selectedTransactionTypeId"
-            placeholder="Select Type"
-            class="!w-64"
-            filterable
-            @change="loadSetup"
-          >
-            <el-option
-              v-for="s in processStore.items"
-              :key="s.id"
-              :label="`${s.processName} (${s.shortName}) - ${getFlowStatus(s)}`"
-              :value="s.id"
+        <!-- Filters Form -->
+        <el-form :inline="true" size="small" class="unified-setup-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
+          <el-form-item label="Transaction Type" class="!mb-0">
+            <el-select
+              v-model="selectedTransactionTypeId"
+              placeholder="Select Type"
+              class="!w-64"
+              filterable
+              @change="loadSetup"
+            >
+              <el-option
+                v-for="s in processStore.items"
+                :key="s.id"
+                :label="`${s.processName} (${s.shortName}) - ${getFlowStatus(s)}`"
+                :value="s.id"
+              />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item v-if="selectedTransactionTypeId" label="Flow Status" class="!mb-0">
+            <el-tag :type="flowStatusTagType" effect="dark" class="font-bold min-w-24 text-center">
+              {{ currentFlowStatus }}
+            </el-tag>
+          </el-form-item>
+          
+          <el-form-item label="Approval On" class="!mb-0">
+            <el-switch
+              v-model="store.currentUnifiedSetup.isApprovalOn"
+              active-text="ON"
+              inactive-text="OFF"
+              :disabled="!canEditCurrentFlow"
+              @click="warnIfCurrentFlowLocked"
             />
-          </el-select>
-        </el-form-item>
+          </el-form-item>
 
-        <el-form-item v-if="selectedTransactionTypeId" label="Flow Status">
-          <el-tag :type="flowStatusTagType" effect="dark" class="font-bold min-w-24 text-center">
-            {{ currentFlowStatus }}
-          </el-tag>
-        </el-form-item>
-        
-        <el-form-item label="Approval On">
-          <el-switch
-            v-model="store.currentUnifiedSetup.isApprovalOn"
-            active-text="ON"
-            inactive-text="OFF"
-            :disabled="!canEditCurrentFlow"
-            @click="warnIfCurrentFlowLocked"
-          />
-        </el-form-item>
+          <el-form-item class="!mb-0">
+            <el-button type="primary" @click="loadSetup" :loading="store.loading">Load</el-button>
+          </el-form-item>
+        </el-form>
+      </div>
 
-        <el-form-item>
-          <el-button type="primary" @click="loadSetup" :loading="store.loading">Load</el-button>
-        </el-form-item>
-      </el-form>
+      <!-- Actions Wrapper -->
+      <div class="flex gap-2">
+        <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none font-bold px-3" size="small" @click="$router.back()">Back</el-button>
+      </div>
     </div>
 
     <div v-if="selectedTransactionTypeId" class="bg-white p-4 border border-gray-200 rounded shadow-sm relative min-h-[400px]">
@@ -340,4 +348,15 @@ onMounted(() => {
   border: 1px solid #eee; border-radius: 4px;
 }
 th { font-size: 11px; font-weight: 800; background: var(--table-header-bg); color: var(--table-header-color); }
+
+.unified-setup-filter-form :deep(.el-form-item) {
+  margin-right: 8px;
+  margin-bottom: 0 !important;
+}
+
+.unified-setup-filter-form :deep(.el-form-item__label) {
+  padding-right: 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
 </style>

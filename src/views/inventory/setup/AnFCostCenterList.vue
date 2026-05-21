@@ -1,59 +1,57 @@
 <template>
-  <div class="mob">
-    <!-- Header Section -->
-    <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-semibold text-gray-700">AnF Cost Center Lists</h2>
+  <div class="mob !pt-2">
+    <!-- Header & Filters Combined -->
+    <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
+      <!-- Title & Filters Wrapper -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <!-- Title -->
+        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">Cost Centers</h2>
 
+        <!-- Filters Form -->
+        <el-form :inline="true" :model="store.filters" size="small" class="cost-center-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
+          <el-form-item label="Search" class="!mb-0">
+            <el-input v-model="store.filters.SearchTerm" placeholder="Code / Cost center name" clearable class="!w-60" />
+          </el-form-item>
+          <el-form-item label="Sort By" class="!mb-0">
+            <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44" @change="applyFilters">
+              <el-option label="Code" value="code" />
+              <el-option label="Name" value="name" />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Order" class="!mb-0">
+            <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28" @change="applyFilters">
+              <el-option label="Asc" value="asc" />
+              <el-option label="Desc" value="desc" />
+            </el-select>
+          </el-form-item>
+          <el-form-item class="!mb-0">
+            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3" @click="resetFilters">
+              Reset
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <!-- Actions Wrapper -->
       <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
-          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold px-3" size="small" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button 
             v-can:add="'costCenterToolStripMenuItem'" 
-            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" 
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-3" 
+            size="small"
             @click="openModal()"
           >
-            + Add {{ title }}
+            + Add New
           </el-button>
         </el-tooltip>
       </div>
     </div>
 
-    <div class="bg-white border border-gray-100 rounded-xl shadow-sm p-4 mb-4">
-      <el-form :inline="true" :model="store.filters" size="small" class="cost-center-filter-form">
-        <el-form-item label="Search">
-          <el-input v-model="store.filters.SearchTerm" placeholder="Code / Cost center name" clearable class="!w-60" />
-        </el-form-item>
-        <el-form-item label="Sort By">
-          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
-            <el-option label="Code" value="code" />
-            <el-option label="Name" value="name" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="Order">
-          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
-            <el-option label="Asc" value="asc" />
-            <el-option label="Desc" value="desc" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <div class="flex gap-2">
-            <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="applyFilters">
-              <el-icon class="mr-1"><Search /></el-icon>
-              Search
-            </el-button>
-            <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">
-              <el-icon class="mr-1"><Refresh /></el-icon>
-              Reset
-            </el-button>
-          </div>
-        </el-form-item>
-      </el-form>
-    </div>
-
     <!-- Table Section (Desktop) -->
-    <div v-loading="store.loading" class="cost-center-table-shell hidden md:block max-h-[550px] overflow-y-auto overflow-x-auto border border-gray-100 rounded-xl shadow-sm mt-2 bg-white text-gray-700">
+    <div v-loading="store.loading" class="cost-center-table-shell hidden md:block mt-2 bg-white text-gray-700">
       <table class="cost-center-list-table min-w-full table-fixed border-collapse">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 uppercase font-black">
           <tr>
@@ -236,7 +234,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
 import { Plus, Edit, Delete, Search, Refresh } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
@@ -340,9 +338,25 @@ async function saveCostCenter() {
   }
 }
 
+let liveSearchTimer = null
+
 onMounted(() => {
   store.fetchCostCenters(1)
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => store.filters.SearchTerm,
+  () => {
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      applyFilters()
+    }, 350)
+  }
+)
 </script>
 
 <style scoped>
@@ -372,7 +386,13 @@ onMounted(() => {
 }
 
 .cost-center-table-shell {
-  scrollbar-width: thin;
+  width: 100%;
+  max-height: calc(100vh - 11em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
 }
 
 .cost-center-list-table {
@@ -394,12 +414,14 @@ onMounted(() => {
 }
 
 .cost-center-filter-form :deep(.el-form-item) {
-  margin-bottom: 8px;
+  margin-right: 8px;
+  margin-bottom: 0 !important;
 }
 
 .cost-center-filter-form :deep(.el-form-item__label) {
+  padding-right: 4px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .cost-center-table-row:nth-child(even) .td {
