@@ -1,75 +1,70 @@
 <template>
-  <div class="mob">
-    <!-- Header Section -->
-    <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-semibold text-gray-700">Approval Processes</h2>
+  <div class="mob !pt-2">
+    <!-- Header & Filters Combined -->
+    <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
+      <!-- Title & Filters Wrapper -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <!-- Title -->
+        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">Approval Processes</h2>
 
+        <!-- Filters Form -->
+        <el-form :inline="true" :model="store.filters" size="small" class="approval-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
+          <el-form-item label="Search" class="!mb-0">
+            <el-input
+              v-model="store.filters.SearchTerm"
+              placeholder="Search processes..."
+              clearable
+              class="!w-44"
+            />
+          </el-form-item>
+
+          <el-form-item label="Sort By" class="!mb-0">
+            <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36" @change="onSearch">
+              <el-option label="ID" value="Id" />
+              <el-option label="Process Name" value="ProcessName" />
+              <el-option label="Short Name" value="ShortName" />
+              <el-option label="Table Name" value="TableName" />
+              <el-option label="Form Name" value="FormName" />
+              <el-option label="Module ID" value="ModuleId" />
+              <el-option label="Transaction Type ID" value="TransactionTypeId" />
+              <el-option label="Transaction Type" value="TransactionType" />
+              <el-option label="Status" value="IsActive" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item label="Order" class="!mb-0">
+            <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28" @change="onSearch">
+              <el-option label="Ascending" value="ASC" />
+              <el-option label="Descending" value="DESC" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item class="!mb-0">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <!-- Actions Wrapper -->
       <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
-          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
+          <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold px-3" size="small" @click="$router.back()">Back</el-button>
         </el-tooltip>
         <el-tooltip content="Add New Approval Process" placement="top">
           <el-button 
-            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex" 
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex px-3" 
+            size="small"
             @click="openModal()"
           >
             + Add New
           </el-button>
         </el-tooltip>
       </div>
-    </div>
-
-    <!-- Filter Toolbar -->
-    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
-      <el-form :inline="true" :model="store.filters" size="small" class="approval-filter-form">
-        <el-form-item label="Search" class="!mb-1">
-          <el-input
-            v-model="store.filters.SearchTerm"
-            placeholder="Search processes..."
-            clearable
-            class="!w-56"
-            @keyup.enter="onSearch"
-          />
-        </el-form-item>
-
-        <el-form-item label="Sort By" class="!mb-1">
-          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44" @change="onSearch">
-            <el-option label="ID" value="Id" />
-            <el-option label="Process Name" value="ProcessName" />
-            <el-option label="Short Name" value="ShortName" />
-            <el-option label="Table Name" value="TableName" />
-            <el-option label="Form Name" value="FormName" />
-            <el-option label="Module ID" value="ModuleId" />
-            <el-option label="Transaction Type ID" value="TransactionTypeId" />
-            <el-option label="Transaction Type" value="TransactionType" />
-            <el-option label="Status" value="IsActive" />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item label="Order" class="!mb-1">
-          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28" @change="onSearch">
-            <el-option label="Ascending" value="ASC" />
-            <el-option label="Descending" value="DESC" />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item class="!mb-1">
-          <el-button
-            type="primary"
-            class="font-bold px-4"
-            @click="onSearch"
-            :loading="store.loading"
-          >
-            Search
-          </el-button>
-          <el-button
-            class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
-            @click="resetFilters"
-          >
-            Reset
-          </el-button>
-        </el-form-item>
-      </el-form>
     </div>
 
     <!-- Table Section -->
@@ -208,8 +203,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useApprovalProcessStore } from '@/stores/setup/approvalProcessStore'
+
+let liveSearchTimer = null
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 import approvalProcessService from '@/services/approvalProcessService'
@@ -326,12 +323,26 @@ async function saveItem() {
 onMounted(() => {
   onSearch()
 })
+
+onBeforeUnmount(() => {
+  clearTimeout(liveSearchTimer)
+})
+
+watch(
+  () => store.filters.SearchTerm,
+  () => {
+    clearTimeout(liveSearchTimer)
+    liveSearchTimer = setTimeout(() => {
+      onSearch()
+    }, 350)
+  }
+)
 </script>
 
 <style scoped>
 .approval-table-shell {
   width: 100%;
-  max-height: calc(100vh - 15em);
+  max-height: calc(100vh - 11em);
   overflow: auto;
   border: 1px solid #dbe3ef;
   border-radius: 8px;
@@ -388,10 +399,11 @@ onMounted(() => {
 
 .approval-filter-form :deep(.el-form-item) {
   margin-right: 8px;
+  margin-bottom: 0 !important;
 }
 
 .approval-filter-form :deep(.el-form-item__label) {
-  padding-right: 6px;
+  padding-right: 4px;
   font-size: 12px;
   font-weight: 600;
 }

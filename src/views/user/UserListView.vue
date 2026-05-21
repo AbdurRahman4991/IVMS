@@ -1,95 +1,94 @@
 <template>
-  <div class="mob">
-    <!-- Header -->
-    <div class="flex justify-between items-center mb-4 px-1">
-      <h2 class="text-xl font-semibold text-gray-700">Users List</h2>
-      <el-tooltip :content="'Add New ' + title" placement="top">
-        <el-button
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold"
-          @click="openModal()"
-          v-can="'userInfoToolStripMenuItem'"
-        >
-          + Add {{ title }}
-        </el-button>
-      </el-tooltip>
-    </div>
+  <div class="mob !pt-2">
+    <!-- Header & Filters Combined -->
+    <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
+      <!-- Title & Filters Wrapper -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <!-- Title -->
+        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">Users List</h2>
 
-    <!-- Filters -->
-    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
-      <el-form :inline="true" :model="store.filters" size="small" class="user-filter-form">
-        <el-form-item label="Search" class="!mb-1">
-          <el-input
-            v-model="store.filters.SearchTerm"
-            placeholder="Username / Email / Role"
-            clearable
-            class="!w-52"
-            @keyup.enter="searchUsers"
-          />
-        </el-form-item>
-
-        <el-form-item label="Status" class="!mb-1">
-          <el-select v-model="store.filters.uStatus" placeholder="Select Status" clearable class="!w-36" @change="searchUsers">
-            <el-option label="All" value="" />
-            <el-option label="Active" :value="true" />
-            <el-option label="Inactive" :value="false" />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item label="Company" class="!mb-1">
-          <el-select
-            v-model="store.filters.CompanyId"
-            placeholder="All Companies"
-            filterable
-            class="!w-52"
-            @change="searchUsers"
-          >
-            <el-option label="All" :value="0" />
-            <el-option
-              v-for="company in validCompanies"
-              :key="getCompanyValue(company)"
-              :label="company.name || company.companyName || 'N/A'"
-              :value="getCompanyValue(company)"
+        <!-- Filters Form -->
+        <el-form :inline="true" :model="store.filters" size="small" class="user-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
+          <el-form-item label="Search" class="!mb-0">
+            <el-input
+              v-model="store.filters.SearchTerm"
+              placeholder="Username / Email / Role"
+              clearable
+              class="!w-44"
+              @keyup.enter="searchUsers"
             />
-          </el-select>
-        </el-form-item>
+          </el-form-item>
 
-        <el-form-item label="Sort By" class="!mb-1">
-          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-40" @change="searchUsers">
-            <el-option label="ID" value="id" />
-            <el-option label="Username" value="username" />
-            <el-option label="Email" value="email" />
-            <el-option label="Role" value="roleName" />
-            <el-option label="Status" value="status" />
-          </el-select>
-        </el-form-item>
+          <el-form-item label="Status" class="!mb-0">
+            <el-select v-model="store.filters.uStatus" placeholder="Select Status" clearable class="!w-32" @change="searchUsers">
+              <el-option label="All" value="" />
+              <el-option label="Active" :value="true" />
+              <el-option label="Inactive" :value="false" />
+            </el-select>
+          </el-form-item>
 
-        <el-form-item label="Order" class="!mb-1">
-          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28" @change="searchUsers">
-            <el-option label="Ascending" value="asc" />
-            <el-option label="Descending" value="desc" />
-          </el-select>
-        </el-form-item>
+          <el-form-item label="Company" class="!mb-0">
+            <el-select
+              v-model="store.filters.CompanyId"
+              placeholder="All Companies"
+              filterable
+              class="!w-44"
+              @change="searchUsers"
+            >
+              <el-option label="All" :value="0" />
+              <el-option
+                v-for="company in validCompanies"
+                :key="getCompanyValue(company)"
+                :label="company.name || company.companyName || 'N/A'"
+                :value="getCompanyValue(company)"
+              />
+            </el-select>
+          </el-form-item>
 
-        <el-form-item class="!mb-1">
+          <el-form-item label="Sort By" class="!mb-0">
+            <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36" @change="searchUsers">
+              <el-option label="ID" value="id" />
+              <el-option label="Username" value="username" />
+              <el-option label="Email" value="email" />
+              <el-option label="Role" value="roleName" />
+              <el-option label="Status" value="status" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item label="Order" class="!mb-0">
+            <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28" @change="searchUsers">
+              <el-option label="Ascending" value="asc" />
+              <el-option label="Descending" value="desc" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item class="!mb-0">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <!-- Add New Button -->
+      <div>
+        <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button
-            class="!bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none hover:opacity-90 font-bold px-4"
-            @click="searchUsers"
-            :loading="store.loading"
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold"
+            @click="openModal()"
+            v-can="'userInfoToolStripMenuItem'"
           >
-            Search
+            + Add {{ title }}
           </el-button>
-          <el-button
-            class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
-            @click="resetFilters"
-          >
-            Reset
-          </el-button>
-        </el-form-item>
-      </el-form>
+        </el-tooltip>
+      </div>
     </div>
 
     <!-- Table Desktop -->
-    <div v-loading="store.loading" class="hidden md:block max-h-[calc(100vh-15em)] overflow-y-auto overflow-x-auto border rounded shadow mt-2 bg-white">
+    <div v-loading="store.loading" class="hidden md:block max-h-[calc(100vh-11em)] overflow-y-auto overflow-x-auto border rounded shadow mt-2 bg-white">
       <table class="user-list-table min-w-full table-fixed border-collapse">
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 uppercase font-black">
           <tr>
@@ -957,11 +956,13 @@ watch(
 <style scoped>
 .user-filter-form :deep(.el-form-item) {
   margin-right: 8px;
+  margin-bottom: 0 !important;
 }
 
 .user-filter-form :deep(.el-form-item__label) {
   font-weight: 600;
   font-size: 12px;
+  padding-right: 4px;
 }
 
 .th {

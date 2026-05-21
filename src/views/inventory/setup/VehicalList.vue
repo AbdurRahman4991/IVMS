@@ -1,8 +1,55 @@
 <template>
-  <div class="mob">
-    <div class="flex justify-between items-center mb-4">
-      <h2 class="text-xl font-semibold text-gray-700">Vehical Lists</h2>
+  <div class="mob !pt-2">
+    <!-- Header & Filters Combined -->
+    <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
+      <!-- Title & Filters Wrapper -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <!-- Title -->
+        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">Vehical Lists</h2>
 
+        <!-- Filters Form -->
+        <el-form :inline="true" :model="store.filters" size="small" class="vehical-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
+          <el-form-item label="Search" class="!mb-0">
+            <el-input
+              v-model="store.filters.SearchTerm"
+              placeholder="Vehicle / Registration / Department / Driver"
+              clearable
+              class="!w-72"
+            />
+          </el-form-item>
+
+          <el-form-item label="Sort By" class="!mb-0">
+            <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
+              <el-option label="Vehical No" value="vehical_no" />
+              <el-option label="Registration" value="vehical_reg_no" />
+              <el-option label="Department" value="department" />
+              <el-option label="Employee" value="employee" />
+              <el-option label="Driver" value="name_of_driver" />
+              <el-option label="Status" value="is_active" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item label="Order" class="!mb-0">
+            <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+              <el-option label="Ascending" value="asc" />
+              <el-option label="Descending" value="desc" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item class="!mb-0">
+            <el-tooltip content="Clear All Filters" placement="top">
+              <el-button
+                class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
+                @click="resetFilters"
+              >
+                Reset
+              </el-button>
+            </el-tooltip>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <!-- Actions Button -->
       <div class="flex gap-2">
         <el-tooltip content="Go Back" placement="top">
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold" @click="$router.back()">Back</el-button>
@@ -17,48 +64,6 @@
           </el-button>
         </el-tooltip>
       </div>
-    </div>
-
-    <div class="bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mt-4 mb-4">
-      <el-form :inline="true" :model="store.filters" size="small" class="vehical-filter-form">
-        <el-form-item label="Search" class="!mb-1">
-          <el-input
-            v-model="store.filters.SearchTerm"
-            placeholder="Vehicle / Registration / Department / Driver"
-            clearable
-            class="!w-72"
-          />
-        </el-form-item>
-
-        <el-form-item label="Sort By" class="!mb-1">
-          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
-            <el-option label="Vehical No" value="vehical_no" />
-            <el-option label="Registration" value="vehical_reg_no" />
-            <el-option label="Department" value="department" />
-            <el-option label="Employee" value="employee" />
-            <el-option label="Driver" value="name_of_driver" />
-            <el-option label="Status" value="is_active" />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item label="Order" class="!mb-1">
-          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
-            <el-option label="Ascending" value="asc" />
-            <el-option label="Descending" value="desc" />
-          </el-select>
-        </el-form-item>
-
-        <el-form-item class="!mb-1">
-          <el-tooltip content="Clear All Filters" placement="top">
-            <el-button
-              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4"
-              @click="resetFilters"
-            >
-              Reset
-            </el-button>
-          </el-tooltip>
-        </el-form-item>
-      </el-form>
     </div>
 
     <div v-loading="store.loading" class="vehical-table-shell hidden md:block mt-2">
