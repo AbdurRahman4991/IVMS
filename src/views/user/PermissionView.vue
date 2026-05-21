@@ -330,7 +330,38 @@ import { issueReturnRules } from '@/validation/Rules'
 const store = usePermissionStore()
 const moduleStore = useModuleStore()
 const title = 'Permission'
-const rules = issueReturnRules
+
+const validateResourceNameUnique = (rule, value, callback) => {
+  if (!value) {
+    callback(new Error('Resource name is required'))
+    return
+  }
+  
+  const trimmedVal = String(value).trim().toLowerCase()
+  
+  const isDuplicate = (store.resources || []).some(r => {
+    const rId = r.rId ?? r.id ?? r.RId ?? r.Id
+    if (isEdit.value && rId !== undefined && rId !== null && String(rId) === String(form.rId)) {
+      return false
+    }
+    const rName = r.rResourceName ?? r.RResourceName
+    return rName && String(rName).trim().toLowerCase() === trimmedVal
+  })
+  
+  if (isDuplicate) {
+    callback(new Error(`Resource name '${value}' already exists.`))
+  } else {
+    callback()
+  }
+}
+
+const rules = {
+  ...issueReturnRules,
+  rResourceName: [
+    { required: true, message: 'Resource name is required', trigger: 'blur' },
+    { validator: validateResourceNameUnique, trigger: 'blur' }
+  ]
+}
 
 const isModalOpen = ref(false)
 const isEdit = ref(false)
@@ -367,7 +398,8 @@ const getResourceValue = (row = {}, key) => {
 const validModules = computed(() => {
   return (moduleStore.modules || [])
     .map((mod) => {
-      const id = Number(mod.id ?? mod.Id ?? mod.smId ?? mod.SmId ?? mod.moduleId ?? mod.ModuleId)
+      const rawId = mod.id ?? mod.Id ?? mod.smId ?? mod.SmId ?? mod.moduleId ?? mod.ModuleId
+      const id = rawId !== undefined && rawId !== null ? String(rawId).trim() : ''
       const name = mod.moduleName
         ?? mod.ModuleName
         ?? mod.name
@@ -378,7 +410,7 @@ const validModules = computed(() => {
 
       return { ...mod, id, name }
     })
-    .filter((mod) => Number.isFinite(mod.id) && mod.id > 0 && mod.name)
+    .filter((mod) => mod.id !== '' && mod.name)
 })
 
 const filteredResources = computed(() => {
@@ -425,8 +457,19 @@ const filteredResources = computed(() => {
 })
 
 function getModuleName(id) {
-  if (!id) return 'N/A'
-  const mod = validModules.value.find(m => String(m.id) === String(id))
+  if (id === null || id === undefined || id === '') return 'N/A'
+  const mod = validModules.value.find(m => {
+    if (m.id === undefined || m.id === null) return false
+    // Direct string match
+    if (String(m.id).trim() === String(id).trim()) return true
+    // Numeric match (e.g. "02" vs "2")
+    const mNum = Number(m.id)
+    const idNum = Number(id)
+    if (!isNaN(mNum) && !isNaN(idNum)) {
+      return mNum === idNum
+    }
+    return false
+  })
   return mod ? mod.name : id
 }
 
