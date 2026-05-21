@@ -45,6 +45,7 @@ const defaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "id",
     SortDirection: "desc",
+    CompanyId: 0,
 });
 
 const cleanParams = (params = {}) => {
@@ -81,7 +82,7 @@ const userBelongsToCompany = (user = {}, companyId = null) => {
     if (!normalizedCompanyId) return true;
 
     const userCompanyIds = getUserCompanyIds(user);
-    return userCompanyIds.length === 0 || userCompanyIds.includes(normalizedCompanyId);
+    return userCompanyIds.includes(normalizedCompanyId);
 };
 
 const getSortableValue = (user = {}, key = "id") => {
@@ -141,18 +142,21 @@ export const useUserStore = defineStore("userStore", {
         async fetchUsers(page = 1) {
             this.loading = true;
             this.error = null;
-            const currentCompanyId = localStorage.getItem("companyId") || localStorage.getItem("selectedCompanyId") || null;
+            const selectedCompanyId = Number(this.filters.CompanyId ?? 0);
+            const filterCompanyId = Number.isFinite(selectedCompanyId) && selectedCompanyId > 0 ? selectedCompanyId : 0;
+            const isActive = this.filters.uStatus === "" ? null : this.filters.uStatus;
 
             try {
                 const response = await userService.getUsers(cleanParams({
                     PageNumber: page,
                     PageSize: this.pagination.per_page,
-                    CompanyId: currentCompanyId,
                     ...this.filters,
-                }));
+                    CompanyId: filterCompanyId,
+                    IsActive: isActive,
+                }), { skipCompanyContext: true });
 
                 this.users = sortUsers(
-                    extractItems(response).filter(user => userBelongsToCompany(user, currentCompanyId)),
+                    extractItems(response).filter(user => userBelongsToCompany(user, filterCompanyId)),
                     this.filters.SortColumn,
                     this.filters.SortDirection
                 );

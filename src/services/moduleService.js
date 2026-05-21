@@ -8,8 +8,8 @@ export const moduleService = {
    * Fetch paginated modules.
    * @param {Object} params - Query params (PageNumber, PageSize, etc.).
    */
-  getModules(params) {
-    return api.get('smodules', { params });
+  getModules(params = {}, config = {}) {
+    return api.get('smodules', { params, ...config });
   },
 
   /**

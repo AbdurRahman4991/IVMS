@@ -212,7 +212,13 @@
           <el-row :gutter="16">
             <el-col :xs="24" :md="12">
               <el-form-item label="Vehical No" prop="vehical_no">
-                <el-input v-model="form.vehical_no" maxlength="30" show-word-limit placeholder="Enter vehical no" />
+                <el-input
+                  v-model="form.vehical_no"
+                  maxlength="30"
+                  show-word-limit
+                  placeholder="Enter vehical no"
+                  @input="onVehicalNoInput"
+                />
               </el-form-item>
             </el-col>
 
@@ -382,6 +388,14 @@ function rowSerial(index) {
   return (store.pagination.current_page - 1) * store.pagination.per_page + index + 1
 }
 
+function normalizeVehicalNo(value) {
+  return String(value ?? '').toUpperCase()
+}
+
+function onVehicalNoInput(value) {
+  form.vehical_no = normalizeVehicalNo(value)
+}
+
 function resetForm() {
   form.id = null
   form.vehical_no = ''
@@ -409,7 +423,7 @@ async function openModal(item = null) {
     try {
       const details = await store.fetchVehical(item.id)
       form.id = details.id ?? item.id ?? null
-      form.vehical_no = details.vehical_no ?? ''
+      form.vehical_no = normalizeVehicalNo(details.vehical_no)
       form.vehical_reg_no = details.vehical_reg_no ?? ''
       form.department = details.department ?? ''
       form.employee = details.employee ?? ''
@@ -451,7 +465,7 @@ async function saveVehical() {
   try {
     const payload = {
       id: form.id,
-      vehical_no: form.vehical_no,
+      vehical_no: normalizeVehicalNo(form.vehical_no),
       vehical_reg_no: form.vehical_reg_no,
       department: form.department,
       employee: form.employee,

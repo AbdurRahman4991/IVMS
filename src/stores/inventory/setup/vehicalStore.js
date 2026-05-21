@@ -50,7 +50,7 @@ const cleanPayload = (payload = {}) => {
         const isNullish = value === null || value === undefined;
 
         if (!isEmptyString && !isNullish) {
-            data[key] = typeof value === "string" ? value.trim() : value;
+            data[key] = key === "vehicalNo" ? normalizeUpperText(value) : typeof value === "string" ? value.trim() : value;
         }
     });
 
@@ -91,11 +91,12 @@ const normalizeActive = (value) => {
 };
 
 const normalizeText = (value) => String(value ?? "").trim();
+const normalizeUpperText = (value) => normalizeText(value).toUpperCase();
 
 const normalizeVehical = (vehical = {}) => ({
     ...vehical,
     id: vehical.id ?? vehical.ID ?? vehical.Id ?? null,
-    vehical_no: normalizeText(vehical.vehical_no ?? vehical.vehicalNo ?? vehical.VehicalNo ?? vehical.Vehical_No),
+    vehical_no: normalizeUpperText(vehical.vehical_no ?? vehical.vehicalNo ?? vehical.VehicalNo ?? vehical.Vehical_No),
     vehical_reg_no: normalizeText(vehical.vehical_reg_no ?? vehical.vehicalRegNo ?? vehical.VehicalRegNo ?? vehical.Vehical_Reg_No),
     department: normalizeText(vehical.department ?? vehical.Department),
     employee: normalizeText(vehical.employee ?? vehical.Employee),

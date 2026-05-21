@@ -69,7 +69,7 @@
             <th class="th border-gray-100">Name</th>
             <th class="th border-gray-100">Short Name</th>
             <th class="th w-[130px] text-center border-gray-100">Company Count</th>
-            <th class="th w-[130px] text-center border-gray-100">Action</th>
+            <th class="th w-[190px] text-center border-gray-100">Action</th>
           </tr>
         </thead>
 
@@ -89,12 +89,22 @@
                   class="!bg-blue-50 !text-blue-700 !border-blue-200 hover:!bg-blue-100 font-bold px-3 rounded-full"
                   @click="openViewCompaniesModal(row)"
                 >
-                  {{ getCompanyCount(row) }} Cos
+                  {{ getCompanyCount(row) }} 
                 </el-button>
               </el-tooltip>
             </td>
 
-            <td class="td text-center space-x-2">
+            <td class="td text-center">
+              <div class="flex justify-center gap-1">
+                <el-tooltip content="Assign Companies" placement="top">
+                  <el-button
+                    size="small"
+                    class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none font-bold"
+                    @click="openAssignCompanyModal(row)"
+                  >
+                    Assign
+                  </el-button>
+                </el-tooltip>
               <el-tooltip content="Edit Department" placement="top">
                 <el-button 
                   size="small" 
@@ -104,6 +114,7 @@
                   Edit
                 </el-button>
               </el-tooltip>
+              </div>
             </td>
           </tr>
 
@@ -141,6 +152,13 @@
         </div>
 
         <div class="mt-2 flex justify-end gap-2">
+          <el-button
+            size="small"
+            class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none font-bold shadow-sm"
+            @click="openAssignCompanyModal(row)"
+          >
+            Assign
+          </el-button>
           <el-button 
             size="small"
             class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] border-none font-bold shadow-sm"
@@ -271,6 +289,98 @@
       </template>
     </el-dialog>
 
+    <!-- ASSIGN COMPANIES MODAL -->
+    <el-dialog
+      v-model="assignCompanyModalOpen"
+      width="95%"
+      :style="{ maxWidth: '800px' }"
+      class="item-dialog !rounded-xl"
+      :close-on-click-modal="false"
+      destroy-on-close
+    >
+      <template #header>
+        <div class="flex flex-col">
+          <span class="text-lg font-bold text-gray-800">Assign Companies to {{ currentDepartment?.name }}</span>
+          <span class="text-xs text-gray-500">Select the companies this department belongs to</span>
+        </div>
+      </template>
+
+      <div v-loading="store.submitting || companyStore.loading">
+        <div class="form-card">
+          <!-- Search & Select All -->
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+            <el-input
+              v-model="companySearchQuery"
+              placeholder="Search companies..."
+              clearable
+              class="w-full md:!w-64"
+            >
+              <template #prefix>
+                <el-icon><Search /></el-icon>
+              </template>
+            </el-input>
+
+            <div class="flex items-center gap-4">
+              <span class="text-xs font-bold text-blue-700 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
+                Selected: {{ selectedCompanyIds.length }}
+              </span>
+              <el-checkbox v-model="isAllCompaniesSelected" label="Select All" class="!mr-0 font-bold" />
+            </div>
+          </div>
+
+          <!-- Company Table -->
+          <div class="bg-white rounded-lg border border-blue-100 overflow-hidden">
+            <div class="max-h-[450px] overflow-y-auto">
+              <table class="mapping-list-table min-w-full table-fixed border-collapse">
+                <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] uppercase font-black sticky top-0 z-20">
+                  <tr>
+                    <th class="th w-[50px] text-center border-gray-100">SL</th>
+                    <th class="th w-[50px] text-center border-gray-100">
+                      <el-checkbox v-model="isAllCompaniesSelected" class="!h-auto" />
+                    </th>
+                    <th class="th border-gray-100">Company Name</th>
+                    <th class="th w-[150px] text-center border-gray-100">Code</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="(company, index) in filteredAssignCompanies" :key="getCompanyValue(company)" class="mapping-table-row">
+                    <td class="td text-center text-gray-500 font-semibold">{{ index + 1 }}</td>
+                    <td class="td text-center">
+                      <el-checkbox v-model="selectedCompanyIds" :label="getCompanyValue(company)" class="!h-auto !mr-0" />
+                    </td>
+                    <td class="td font-medium text-gray-700">{{ company.name || company.companyName || 'N/A' }}</td>
+                    <td class="td text-center">
+                      <span class="text-[10px] font-bold bg-gray-50 px-2 py-0.5 rounded border border-gray-100 text-gray-600">
+                        {{ company.code || company.companyCode || '-' }}
+                      </span>
+                    </td>
+                  </tr>
+                  <tr v-if="filteredAssignCompanies.length === 0">
+                    <td colspan="4" class="td text-center py-10 text-gray-400 italic">No companies match your search.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <p v-if="assignCompanyError" class="text-xs text-red-500 mt-3 font-semibold">{{ assignCompanyError }}</p>
+        </div>
+      </div>
+
+      <template #footer>
+        <div class="flex justify-end gap-2">
+          <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6" @click="assignCompanyModalOpen = false">Cancel</el-button>
+          <el-button
+            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm"
+            :loading="store.submitting"
+            @click="saveCompanyAssignment"
+          >
+            Save Mapping
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
+
     <!-- Mobile FAB for Add Department -->
     <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'userInfoToolStripMenuItem'">
         <button
@@ -289,9 +399,12 @@
 <script setup>
 import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
+import { Search } from '@element-plus/icons-vue'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { useCompanyStore } from '@/stores/user/setup/companyStore'
 
 const store = useDepartmentStore()
+const companyStore = useCompanyStore()
 const title = 'Department'
 
 const isModalOpen = ref(false)
@@ -299,6 +412,11 @@ const isEdit = ref(false)
 const saving = ref(false)
 const viewCompaniesModalOpen = ref(false)
 const selectedRowForView = ref(null)
+const assignCompanyModalOpen = ref(false)
+const currentDepartment = ref(null)
+const companySearchQuery = ref('')
+const selectedCompanyIds = ref([])
+const assignCompanyError = ref('')
 const rules = {
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
   shortName: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
@@ -357,6 +475,57 @@ const selectedCompaniesForView = computed(() => {
   return Array.isArray(row.companies) ? row.companies : []
 })
 
+const validCompanies = computed(() => {
+  return (companyStore.companies || []).filter(company => getCompanyValue(company) > 0)
+})
+
+const filteredAssignCompanies = computed(() => {
+  const query = companySearchQuery.value.trim().toLowerCase()
+  if (!query) return validCompanies.value
+
+  return validCompanies.value.filter(company => {
+    const name = String(company.name || company.companyName || '').toLowerCase()
+    const code = String(company.code || company.companyCode || '').toLowerCase()
+    return name.includes(query) || code.includes(query)
+  })
+})
+
+const isAllCompaniesSelected = computed({
+  get: () => {
+    if (filteredAssignCompanies.value.length === 0) return false
+    return filteredAssignCompanies.value.every(company => selectedCompanyIds.value.includes(getCompanyValue(company)))
+  },
+  set: (checked) => {
+    const filteredIds = filteredAssignCompanies.value.map(getCompanyValue).filter(id => id > 0)
+    if (checked) {
+      selectedCompanyIds.value = [...new Set([...selectedCompanyIds.value, ...filteredIds])]
+      return
+    }
+
+    selectedCompanyIds.value = selectedCompanyIds.value.filter(id => !filteredIds.includes(id))
+  },
+})
+
+function getCompanyValue(company = {}) {
+  const nestedCompany = company.company ?? company.Company ?? company.cmnCompany ?? company.CmnCompany ?? {}
+  return Number(
+    company.id
+    ?? company.Id
+    ?? company.companyId
+    ?? company.CompanyId
+    ?? company.cmnCompanyId
+    ?? company.CmnCompanyId
+    ?? company.cId
+    ?? nestedCompany.id
+    ?? nestedCompany.Id
+    ?? nestedCompany.companyId
+    ?? nestedCompany.CompanyId
+    ?? nestedCompany.cmnCompanyId
+    ?? nestedCompany.CmnCompanyId
+    ?? 0
+  )
+}
+
 function getStoreError(key) {
   const error = store.errors?.[key]
   return Array.isArray(error) ? error[0] : error
@@ -384,6 +553,60 @@ function handleEditFromView() {
   const row = selectedRowForView.value
   viewCompaniesModalOpen.value = false
   openModal(row)
+}
+
+function getAssignedCompanyIds(row = {}) {
+  const ids = []
+
+  if (Array.isArray(row.companyIds)) ids.push(...row.companyIds)
+  if (Array.isArray(row.CompanyIds)) ids.push(...row.CompanyIds)
+
+  const assigned = row.companies || row.Companies || []
+  if (Array.isArray(assigned)) {
+    ids.push(...assigned.map(getCompanyValue))
+  }
+
+  return [...new Set(ids.map(Number).filter(id => Number.isFinite(id) && id > 0))]
+}
+
+async function openAssignCompanyModal(row) {
+  currentDepartment.value = row
+  assignCompanyError.value = ''
+  companySearchQuery.value = ''
+  selectedCompanyIds.value = getAssignedCompanyIds(row)
+
+  const departmentId = row?.id
+  if (departmentId) {
+    const assignedIds = await store.getAssignedCompanyIds(departmentId)
+    selectedCompanyIds.value = [...new Set((assignedIds || []).map(Number).filter(id => Number.isFinite(id) && id > 0))]
+  }
+
+  assignCompanyModalOpen.value = true
+}
+
+async function saveCompanyAssignment() {
+  assignCompanyError.value = ''
+  const departmentId = currentDepartment.value?.id
+
+  if (!departmentId) {
+    assignCompanyError.value = 'Department not found.'
+    return
+  }
+
+  if (selectedCompanyIds.value.length === 0) {
+    assignCompanyError.value = 'At least one company is required.'
+    return
+  }
+
+  const success = await store.syncDepartmentCompanies({
+    departmentId: Number(departmentId),
+    companyIds: selectedCompanyIds.value.map(Number),
+  })
+
+  if (!success) return
+
+  assignCompanyModalOpen.value = false
+  await store.fetchDepartments(store.pagination?.current_page ?? 1)
 }
 
 async function openModal(item = null) {
@@ -450,6 +673,8 @@ async function saveDepartment() {
 }
 
 onMounted(() => {
+  companyStore.pagination.per_page = 1000
+  companyStore.fetchCompanies(1)
   store.fetchDepartments(1)
 })
 
