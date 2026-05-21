@@ -49,7 +49,8 @@
       </div>
 
       <!-- Actions Wrapper -->
-      <div class="flex gap-2">
+      <div class="inventory-setup-header-actions flex flex-wrap items-center gap-2">
+        <SetupPdfDownloadButton entity-name="approvalStage" :title="title" />
         <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none font-bold px-3" size="small" @click="$router.back()">Back</el-button>
       </div>
     </div>
@@ -134,6 +135,7 @@
 </template>
 
 <script setup>
+import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloadButton.vue'
 import { computed, ref, onMounted } from 'vue'
 import { useApprovalSetupStore } from '@/stores/approvalSetupStore'
 import { useApprovalProcessStore } from '@/stores/setup/approvalProcessStore'
@@ -145,6 +147,7 @@ import Swal from 'sweetalert2'
 const store = useApprovalSetupStore()
 const processStore = useApprovalProcessStore()
 const userStore = useUserStore()
+const title = 'Unified Approval Setup'
 const selectedTransactionTypeId = ref(null)
 const blockedFlowText = 'এই approval flow running আছে। Complete অথবা Back করে Draft করলে edit/delete করা যাবে।'
 

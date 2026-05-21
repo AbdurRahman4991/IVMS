@@ -110,6 +110,7 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
         },
         loading: false,
         submitting: false,
+        lastDashboardFetch: null,
         pagination: { current_page: 1, last_page: 1, per_page: 10, total: 0 },
         filters: {
             TransactionType: "",
@@ -161,7 +162,12 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
             }
         },
 
-        async fetchDashboardSummary() {
+        async fetchDashboardSummary(force = false) {
+            const now = Date.now();
+            if (!force && this.lastDashboardFetch && (now - this.lastDashboardFetch < 60000)) {
+                return;
+            }
+
             this.loading = true;
             try {
                 const res = await commonApprovalService.getDashboardSummary();
@@ -180,6 +186,7 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
                     pendingByDocumentType: root.pendingByDocumentType ?? root.PendingByDocumentType ?? [],
                     recentActivities: root.recentActivities ?? root.RecentActivities ?? []
                 };
+                this.lastDashboardFetch = now;
             } catch (err) {
                 console.error("fetchDashboardSummary failed:", err);
                 toastr.error("Failed to load approval dashboard");

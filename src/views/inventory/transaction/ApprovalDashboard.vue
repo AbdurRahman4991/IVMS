@@ -6,7 +6,7 @@
         <p class="text-xs font-semibold text-slate-500">Current user wise approval, reject and cancel summary</p>
       </div>
       <div class="flex items-center gap-2">
-        <el-button :icon="Refresh" :loading="store.loading" class="!font-bold" @click="loadDashboard">Refresh</el-button>
+        <el-button :icon="Refresh" :loading="store.loading" class="!font-bold" @click="() => loadDashboard(true)">Refresh</el-button>
         <el-button type="primary" class="!font-bold" @click="router.push('/document-approvals')">Document Approval</el-button>
       </div>
     </div>
@@ -141,7 +141,7 @@ const formatDate = (value) => {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString()
 }
 
-const loadDashboard = () => store.fetchDashboardSummary()
+const loadDashboard = (force = false) => store.fetchDashboardSummary(force)
 
-onMounted(loadDashboard)
+onMounted(() => loadDashboard(false))
 </script>

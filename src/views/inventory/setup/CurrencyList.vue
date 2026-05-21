@@ -48,7 +48,8 @@
       </div>
 
       <!-- Actions Wrapper -->
-      <div class="flex gap-2">
+      <div class="inventory-setup-header-actions flex flex-wrap items-center gap-2">
+        <SetupPdfDownloadButton entity-name="currency" :title="title" />
         <el-tooltip content="Go Back to Previous Page" placement="top">
           <el-button class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold px-3" size="small" @click="$router.back()">
             <el-icon class="mr-1"><ArrowLeft /></el-icon> Back
@@ -109,6 +110,7 @@
 
             <td class="td text-center">
               <div class="flex justify-center gap-1">
+                <SetupRecordViewButton entity-name="currency" :record-id="row.id ?? row.Id" :title="title" />
                 <el-tooltip content="Edit Currency" placement="top">
                   <el-button
                     v-can:edit="'curToolStripMenuItem'"
@@ -169,6 +171,7 @@
         </div>
 
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
+          <SetupRecordViewButton entity-name="currency" :record-id="row.id ?? row.Id" :title="title" />
           <el-button
             v-can:edit="'curToolStripMenuItem'"
             size="small"
@@ -266,6 +269,8 @@
 </template>
 
 <script setup>
+import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloadButton.vue'
+import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, ArrowLeft, Check, Delete } from '@element-plus/icons-vue'

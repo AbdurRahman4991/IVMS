@@ -201,8 +201,8 @@
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
-        :current-page="store.pagination.current_page"
-        :page-size="store.pagination.per_page"
+        v-model:current-page="store.pagination.current_page"
+        v-model:page-size="store.pagination.per_page"
         :page-sizes="[10, 25, 50, 100]"
         @size-change="onPageSizeChange"
         :total="store.pagination.total"

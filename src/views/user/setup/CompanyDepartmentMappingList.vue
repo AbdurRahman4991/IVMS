@@ -2,7 +2,10 @@
   <div class="mob">
     <div class="flex justify-between items-center mb-4">
       <h2 class="text-xl font-semibold text-gray-700">Department-Company Mapping</h2>
-      <el-button class="bg-[var(--info-btn-bg)] text-white border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+      <div class="inventory-setup-header-actions flex flex-wrap items-center gap-2">
+        <SetupPdfDownloadButton entity-name="departmentCompanyMapping" :title="title" />
+        <el-button class="bg-[var(--info-btn-bg)] text-white border-none hover:opacity-90" @click="$router.back()">Back</el-button>
+      </div>
     </div>
 
     <!-- Table Section -->
@@ -24,6 +27,7 @@
             </td>
             <td class="td text-gray-800">{{ row.name }}</td>
             <td class="td text-center">
+              <SetupRecordViewButton entity-name="department" :record-id="row.id ?? row.Id" :title="title" />
               <el-tag
                 type="primary"
                 effect="light"
@@ -77,6 +81,7 @@
         </div>
 
         <div class="mt-2 flex justify-end">
+          <SetupRecordViewButton entity-name="department" :record-id="row.id ?? row.Id" :title="title" />
           <el-button 
             size="small"
             class="border-none font-bold shadow-sm"
@@ -186,11 +191,14 @@
 </template>
 
 <script setup>
+import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloadButton.vue'
+import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useCompanyDepartmentMappingStore } from '@/stores/user/setup/companyDepartmentMappingStore'
 import { Search } from '@element-plus/icons-vue'
 
 const store = useCompanyDepartmentMappingStore()
+const title = 'Department-Company Mapping'
 const isModalOpen = ref(false)
 const currentDept = ref(null)
 const searchQuery = ref('')
