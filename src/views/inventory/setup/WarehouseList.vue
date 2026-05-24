@@ -563,18 +563,12 @@ async function saveWarehouse() {
   saving.value = true
   try {
     const payload = {
-      warehouseTypeId: form.warehouse_type_id,
-      wareHouseTypeId: form.warehouse_type_id,
-      invWareHouseTypeId: form.warehouse_type_id,
-      code: form.code,
-      name: form.name,
-      locationId: form.location_id,
-      cmnLocationId: form.location_id,
-      businessId: form.business_id,
-      companyId: getCurrentCompanyId(),
-      cmnCompanyId: getCurrentCompanyId(),
-      phone: form.phone,
-      status: activeToStatus(form.active),
+      WareHouseTypeId: form.warehouse_type_id,
+      Code: form.code,
+      Name: form.name,
+      LocationId: form.location_id,
+      Phone: form.phone,
+      Status: activeToStatus(form.active),
     }
 
     if (isEdit.value) {

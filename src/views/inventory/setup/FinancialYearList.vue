@@ -18,12 +18,6 @@
             />
           </el-form-item>
 
-                    <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Name" value="name" />
@@ -341,12 +335,10 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { useFinancialYearStore } from '@/stores/inventory/setup/financialYearStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useFinancialYearStore()
-const companyStore = useCompanyStore()
 const moduleStore = useModuleStore()
 const title = 'Financial Year'
 
@@ -575,8 +567,6 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
-  await companyStore.fetchCompanies(1)
   await store.fetchFinancialYears(1)
   moduleStore.pagination.per_page = 100
   await moduleStore.fetchModules(1).catch(() => {})

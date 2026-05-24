@@ -134,7 +134,10 @@ export const useItemCategoryStore = defineStore("category", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.categories = extractItems(res).map(normalizeCategory);
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.categories;
@@ -166,6 +169,38 @@ export const useItemCategoryStore = defineStore("category", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 return this.fetchCategories(page);
+            }
+        },
+
+        async categoryNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameCategoryName = (category) => {
+                const normalizedCategory = normalizeCategory(category);
+                const sameName = String(normalizedCategory.name ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(normalizedCategory.id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.categories.some(isSameCategoryName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameCategoryName);
+            } catch (err) {
+                console.warn("Category name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

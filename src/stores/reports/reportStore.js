@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import api from '@/plugins/axios'
+import { getApiErrorMessage } from '@/utils/errorHandler'
 import {
   getReportFilterSource,
   loadFilterOptions,
@@ -409,14 +410,14 @@ export const useReportStore = defineStore('reportStore', {
 
       try {
         const request = payload || this.buildRunPayload()
-        const res = await api.post(`reports/run/${reportCode}`, request)
+        const res = await api.post(`reports/run/${reportCode}`, request, { suppressAuthRedirect: true })
         const data = unwrapResponse(res) || {}
         this.rows = read(data, 'items', 'Items') || []
         this.pagination = normalizePagination(data, request)
         this.hasLoaded = true
         return data
       } catch (err) {
-        this.error = err?.response?.data?.message || err?.message || 'Failed to run report'
+        this.error = getApiErrorMessage(err, 'Failed to run report')
         throw err
       } finally {
         this.loading = false
@@ -427,7 +428,7 @@ export const useReportStore = defineStore('reportStore', {
       this.exportLoading = true
       try {
         const request = payload || this.buildRunPayload({ pageNumber: 1, pageSize: 100000 })
-        const res = await api.post(`reports/export-excel/${reportCode}`, request, { responseType: 'blob' })
+        const res = await api.post(`reports/export-excel/${reportCode}`, request, { responseType: 'blob', suppressAuthRedirect: true })
         downloadBlob(res.data, buildDownloadName(res.headers, `${reportCode}.xlsx`))
       } finally {
         this.exportLoading = false
@@ -438,7 +439,7 @@ export const useReportStore = defineStore('reportStore', {
       this.exportLoading = true
       try {
         const request = payload || this.buildRunPayload({ pageNumber: 1, pageSize: 100000 })
-        const res = await api.post(`reports/export-pdf/${reportCode}`, request, { responseType: 'blob' })
+        const res = await api.post(`reports/export-pdf/${reportCode}`, request, { responseType: 'blob', suppressAuthRedirect: true })
         downloadBlob(res.data, buildDownloadName(res.headers, `${reportCode}.pdf`))
       } finally {
         this.exportLoading = false

@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -132,7 +131,10 @@ export const useBrandStore = defineStore("brand", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.brands = extractItems(res).map(normalizeBrand);
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.brands;
@@ -164,6 +166,38 @@ export const useBrandStore = defineStore("brand", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 return this.fetchBrands(page);
+            }
+        },
+
+        async brandNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameBrandName = (brand) => {
+                const normalizedBrand = normalizeBrand(brand);
+                const sameName = String(normalizedBrand.brand ?? normalizedBrand.name ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(normalizedBrand.id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.brands.some(isSameBrandName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameBrandName);
+            } catch (err) {
+                console.warn("Brand name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

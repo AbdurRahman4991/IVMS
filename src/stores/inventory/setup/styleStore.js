@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -131,7 +130,10 @@ export const useStyleStore = defineStore("style", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.styles = extractItems(res).map(normalizeStyle);
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.styles;
@@ -163,6 +165,38 @@ export const useStyleStore = defineStore("style", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 return this.fetchStyles(page);
+            }
+        },
+
+        async styleNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameStyleName = (style) => {
+                const normalizedStyle = normalizeStyle(style);
+                const sameName = String(normalizedStyle.style ?? normalizedStyle.name ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(normalizedStyle.id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.styles.some(isSameStyleName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameStyleName);
+            } catch (err) {
+                console.warn("Style name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

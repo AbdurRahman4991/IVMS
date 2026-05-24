@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -131,7 +130,10 @@ export const useItemUnitStore = defineStore("itemUnit", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.setUnits(extractItems(res));
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.uoms;
@@ -163,6 +165,38 @@ export const useItemUnitStore = defineStore("itemUnit", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 return this.fetchItemUnits(page);
+            }
+        },
+
+        async itemUnitNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameUnitName = (unit) => {
+                const unitName = unit?.name ?? unit?.Name ?? unit?.unitName ?? unit?.UnitName;
+                const sameName = String(unitName ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(unit?.id ?? unit?.Id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.uoms.some(isSameUnitName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameUnitName);
+            } catch (err) {
+                console.warn("Item unit name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

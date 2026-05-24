@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -101,7 +100,10 @@ export const useGradeStore = defineStore("grade", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.grades = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
@@ -132,6 +134,38 @@ export const useGradeStore = defineStore("grade", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 this.fetchGrades(page);
+            }
+        },
+
+        async gradeNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameGradeName = (grade) => {
+                const gradeName = grade?.grade || grade?.name || grade?.gradeName || grade?.GradeName;
+                const sameName = String(gradeName ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(grade?.id ?? grade?.Id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.grades.some(isSameGradeName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameGradeName);
+            } catch (err) {
+                console.warn("Grade name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

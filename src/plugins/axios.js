@@ -38,7 +38,7 @@ api.interceptors.request.use((config) => {
 
     // ✅ Body injection for POST/PUT/PATCH
     // ⚠️ CRITICAL: SKIP for switch-company requests to allow target ID to pass through.
-    const skipBodyCompanyIdRoutes = ['switch-company', 'inv-mrrs', 'inv-ware-house-types', 'hrm-departments'];
+    const skipBodyCompanyIdRoutes = ['switch-company', 'inv-mrrs', 'inv-ware-house-types', 'hrm-departments', 'reports/run', 'reports/export-excel', 'reports/export-pdf'];
     const shouldSkipBodyCompanyId = skipBodyCompanyIdRoutes.some((route) => config.url?.includes(route));
 
     if (companyId && ['post', 'put', 'patch'].includes(config.method) && !shouldSkipBodyCompanyId && !skipCompanyContext) {
@@ -55,7 +55,8 @@ api.interceptors.response.use(
     (res) => res,
     (err) => {
         const status = err.response?.status;
-        if ([401, 403].includes(status)) {
+        const suppressAuthRedirect = err.config?.suppressAuthRedirect === true;
+        if ([401, 403].includes(status) && !suppressAuthRedirect) {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
             localStorage.removeItem('permissions');

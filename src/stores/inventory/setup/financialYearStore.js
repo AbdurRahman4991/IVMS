@@ -7,7 +7,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -93,7 +92,10 @@ export const useFinancialYearStore = defineStore("financialYear", {
             };
 
             try {
-                const res = await api.get("cmn-transactional-years", { params });
+                const res = await api.get("cmn-transactional-years", {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.financialYears = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {

@@ -67,8 +67,10 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import { Setting } from '@element-plus/icons-vue'
 import { useReportStore } from '@/stores/reports/reportStore'
+import { getApiErrorMessage } from '@/utils/errorHandler'
 
 const store = useReportStore()
 const sortState = ref({ prop: '', order: '' })
@@ -107,7 +109,9 @@ function onSortChange(sort) {
 
 function reloadPage(pageNumber) {
   store.pagination.pageNumber = pageNumber || 1
-  store.runReport()
+  store.runReport().catch((err) => {
+    ElMessage.error(getApiErrorMessage(err, 'Report run failed'))
+  })
 }
 
 function summaryMethod({ columns: tableColumns, data }) {

@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',
-  CompanyId: null,
 })
 
 const buildFilterParams = (filters = {}) => {
@@ -171,7 +170,10 @@ export const useItemGroupStore = defineStore('itemGroup', {
       }
 
       try {
-        const res = await api.get(ENDPOINT, { params })
+        const res = await api.get(ENDPOINT, {
+          params,
+          skipCompanyContext: true,
+        })
         this.setGroups(extractCollection(res.data).map(normalizeGroup))
         this.pagination = extractPagination(res.data, this.pagination.per_page)
         return this.groups
@@ -235,7 +237,10 @@ export const useItemGroupStore = defineStore('itemGroup', {
       }
 
       try {
-        const res = await api.get(ENDPOINT, { params })
+        const res = await api.get(ENDPOINT, {
+          params,
+          skipCompanyContext: true,
+        })
         return extractCollection(res.data).some(isSameGroupName)
       } catch (err) {
         console.warn('Item group name check failed; allowing save to continue.', err)

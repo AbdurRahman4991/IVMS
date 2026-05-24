@@ -18,12 +18,6 @@
             />
           </el-form-item>
 
-                    <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Custom Code" value="custom_code" />
@@ -231,6 +225,7 @@
               <el-form-item label="Style Name" prop="style">
                 <el-input v-model="form.style" placeholder="Enter style" />
               </el-form-item>
+              <p v-if="store.errors?.style || store.errors?.name || store.errors?.StyleName || store.errors?.styleName" class="text-xs text-red-500 mt-1">{{ firstError(store.errors.style || store.errors.name || store.errors.StyleName || store.errors.styleName) }}</p>
 
               <el-form-item label="Status" prop="active">
                 <el-checkbox v-model="form.active"> Active ?</el-checkbox>
@@ -261,11 +256,9 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useStyleStore } from '@/stores/inventory/setup/styleStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useStyleStore()
-const companyStore = useCompanyStore()
 const title = 'Style'
 
 const isModalOpen = ref(false)
@@ -291,7 +284,7 @@ function statusToActive(status) {
 
 const rules = {
   custom_code: [{ required: true, message: 'Custom Code is required', trigger: 'blur' }],
-  style: [{ required: true, message: 'Style is required', trigger: 'blur' }],
+  style: [{ required: true, validator: validateStyleName, trigger: 'blur' }],
 }
 
 const styleFields = [
@@ -337,6 +330,27 @@ function isActiveStatus(status) {
 function getSortableValue(row, key) {
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
   return row?.[key]
+}
+
+function firstError(error) {
+  return Array.isArray(error) ? error[0] : error
+}
+
+async function validateStyleName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Style is required'))
+    return
+  }
+
+  try {
+    const exists = await store.styleNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Style already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Style name validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 function resetForm() {
@@ -399,9 +413,9 @@ async function saveStyle() {
   try {
     const payload = {
       id: form.id,
-      custom_code: form.custom_code,
-      style: form.style,
-      status: activeToStatus(form.active),
+      CustomCode: form.custom_code,
+      StyleName: form.style,
+      IsActive: isActiveStatus(form.active),
     }
 
     if (isEdit.value) {
@@ -440,8 +454,6 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
-  await companyStore.fetchCompanies(1)
   await store.fetchStyles(1)
 })
 

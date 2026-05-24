@@ -309,7 +309,7 @@ const staticMenuGroups = [
             path: '/financial-lists',
             permission: 'financialYearToolStripMenuItem',
           },
-          { name: 'Item List', path: '/item-lists', permission: 'itemToolStripMenuItem' },
+         
           {
             name: 'Item Group List',
             path: '/item-group-lists',
@@ -336,6 +336,7 @@ const staticMenuGroups = [
           { name: 'Style List', path: '/style-lists', permission: 'styleDetailToolStripMenuItem' },
         ],
       },
+       { name: 'Item List', path: '/item-lists', permission: 'itemToolStripMenuItem' },
       { name: 'Supplier  List', path: '/supplier-lists', permission: 'supplierToolStripMenuItem' },
       {
         name: 'Cost Center List',
