@@ -22,7 +22,12 @@
               <el-row :gutter="10">
                 <el-col :xs="24" :md="8">
                   <el-form-item label="Code" prop="code">
-                    <el-input v-model="form.code" placeholder="Auto Generated" readonly />
+                    <el-input
+                      v-model="form.code"
+                      :placeholder="codeLoading ? 'Generating...' : 'Auto Generated'"
+                      readonly
+                      class="font-mono"
+                    />
                   </el-form-item>
 
                   <el-form-item label="Name" prop="name">
@@ -411,6 +416,8 @@ const originStore = useOriginStore()
 const saving = ref(false)
 const formRef = ref(null)
 const lastAutoBarcode = ref('')
+const codeLoading = ref(false)
+let codeRequestId = 0
 
 const categoryOptions = computed(() => categoryStore.categories || [])
 const groupOptions = computed(() => groupStore.groups?.length ? groupStore.groups : groupStore.items_groups || [])
@@ -468,18 +475,33 @@ const form = reactive({
 })
 
 watch(() => form.category_id, async (newCategoryId) => {
+  const requestId = ++codeRequestId
+
   if (!newCategoryId) {
     form.code = ''
     return
   }
-  
+
+  form.code = ''
+  codeLoading.value = true
+
   try {
     const nextCode = await itemStore.fetchNextCode(newCategoryId)
+    if (requestId !== codeRequestId) return
+
     if (nextCode) {
       form.code = nextCode
+    } else {
+      ElMessage.warning('Selected category has no code prefix configured.')
     }
   } catch (e) {
-    console.error('Failed to fetch next item code for category')
+    if (requestId === codeRequestId) {
+      ElMessage.error('Failed to generate item code.')
+    }
+  } finally {
+    if (requestId === codeRequestId) {
+      codeLoading.value = false
+    }
   }
 })
 

@@ -18,6 +18,12 @@
             />
           </el-form-item>
 
+                    <el-form-item label="Company" class="!mb-0">
+            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
+              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
+            </el-select>
+          </el-form-item>
+
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Vehical No" value="vehical_no" />
@@ -312,9 +318,11 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useVehicalStore } from '@/stores/inventory/setup/vehicalStore'
+import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useVehicalStore()
+const companyStore = useCompanyStore()
 const title = 'Vehical'
 
 const isModalOpen = ref(false)
@@ -519,6 +527,8 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
+  companyStore.pagination.per_page = 1000
+  await companyStore.fetchCompanies(1)
   await store.fetchVehicals(1).catch((error) => showApiError(error, 'Failed to load vehicals'))
 })
 

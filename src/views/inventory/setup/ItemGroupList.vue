@@ -18,6 +18,12 @@
             />
           </el-form-item>
 
+          <el-form-item label="Company" class="!mb-0">
+            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
+              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
+            </el-select>
+          </el-form-item>
+
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Name" value="name" />
@@ -337,10 +343,12 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Plus } from '@element-plus/icons-vue'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
+import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemGroupStore()
 const categoryStore = useItemCategoryStore()
+const companyStore = useCompanyStore()
 const title = 'Item Group'
 
 const isModalOpen = ref(false)
@@ -671,8 +679,10 @@ async function handleDelete(id) {
 }
 
 onMounted(async () => {
+  companyStore.pagination.per_page = 1000
   try {
     await Promise.all([
+      companyStore.fetchCompanies(1),
       store.fetchItemGroups(1),
       categoryStore.fetchCategories(1),
     ])

@@ -234,14 +234,28 @@
                     header-cell-class-name="!bg-gray-50 !text-[#64748B] !font-bold !text-[11px] uppercase tracking-wider"
                   >
                     <el-table-column type="index" label="#" width="60" align="center" />
-                    <el-table-column label="Approve" width="100" align="center">
+                    <el-table-column label="Action" width="200" align="center">
                       <template #default="{ row }">
-                        <el-checkbox v-model="row.isApproveChecked" :disabled="isApprovalItemReadonly(row)" @change="handleItemApproveChange(row)" />
-                      </template>
-                    </el-table-column>
-                    <el-table-column label="Reject" width="100" align="center">
-                      <template #default="{ row }">
-                        <el-checkbox v-model="row.isRejectChecked" :disabled="isApprovalItemReadonly(row)" @change="handleItemRejectChange(row)" />
+                          <div class="flex items-center gap-1 bg-white p-1 rounded-lg w-max mx-auto border border-gray-200 shadow-sm">
+                            <button 
+                              class="flex items-center gap-1 px-3 py-1.5 rounded-md text-[11px] font-bold transition-all duration-200"
+                              :class="row.isApproveChecked || row.alreadyApproved || row.isApproved ? 'bg-green-50 text-green-600' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'"
+                              :disabled="isApprovalItemReadonly(row)"
+                              @click="!isApprovalItemReadonly(row) && (row.isApproveChecked = !row.isApproveChecked, row.isApproveChecked && (row.isRejectChecked = false), handleItemApproveChange(row))"
+                            >
+                              <el-icon v-if="row.isApproveChecked || row.alreadyApproved || row.isApproved"><Check /></el-icon>
+                              Approve
+                            </button>
+                            <button 
+                              class="flex items-center gap-1 px-3 py-1.5 rounded-md text-[11px] font-bold transition-all duration-200"
+                              :class="row.isRejectChecked || row.alreadyRejected || row.isRejected ? 'bg-red-50 text-red-600' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'"
+                              :disabled="isApprovalItemReadonly(row)"
+                              @click="!isApprovalItemReadonly(row) && (row.isRejectChecked = !row.isRejectChecked, row.isRejectChecked && (row.isApproveChecked = false), handleItemRejectChange(row))"
+                            >
+                              <el-icon v-if="row.isRejectChecked || row.alreadyRejected || row.isRejected"><Close /></el-icon>
+                              Reject
+                            </button>
+                          </div>
                       </template>
                     </el-table-column>
                     <el-table-column prop="itemCode" label="Item Code" width="150">

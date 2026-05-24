@@ -42,6 +42,17 @@ const cleanPayload = (payload = {}) => {
         }
     });
 
+    const prefix = data.prefix ?? data.Prefix ?? data.code ?? data.Code ?? data.custom_code ?? data.customCode;
+    const postFix = data.postFix ?? data.PostFix ?? data.postfix ?? data.short_name ?? data.shortName ?? data.ShortName;
+
+    if (prefix !== undefined) {
+        data.prefix = String(prefix).trim().toUpperCase();
+    }
+
+    if (postFix !== undefined) {
+        data.postFix = postFix;
+    }
+
     return data;
 };
 
@@ -79,9 +90,11 @@ const normalizeStatus = (status) => {
 const normalizeCategory = (category = {}) => ({
     ...category,
     id: category.id ?? category.Id ?? null,
-    code: category.code ?? category.Code ?? category.custom_code ?? category.customCode ?? "",
+    code: category.code ?? category.Code ?? category.prefix ?? category.Prefix ?? category.custom_code ?? category.customCode ?? "",
     name: category.name ?? category.Name ?? category.categoryName ?? category.CategoryName ?? "",
-    short_name: category.short_name ?? category.shortName ?? category.ShortName ?? "",
+    short_name: category.short_name ?? category.shortName ?? category.ShortName ?? category.postFix ?? category.PostFix ?? "",
+    prefix: category.prefix ?? category.Prefix ?? category.code ?? category.Code ?? "",
+    postFix: category.postFix ?? category.PostFix ?? category.short_name ?? category.shortName ?? category.ShortName ?? "",
     remarks: category.remarks ?? category.Remarks ?? category.note ?? category.description ?? "",
     status: normalizeStatus(category.status ?? category.Status ?? category.active ?? category.isActive ?? category.IsActive),
 });

@@ -28,9 +28,10 @@
       :data="sortedRows"
       border
       stripe
+      size="small"
       show-summary
       :summary-method="summaryMethod"
-      max-height="560"
+      max-height="600"
       class="report-table"
       empty-text="No report data"
       @sort-change="onSortChange"
@@ -56,6 +57,7 @@
         :total="store.pagination.totalCount"
         layout="total, sizes, prev, pager, next, jumper"
         background
+        small
         @size-change="reloadPage(1)"
         @current-change="reloadPage"
       />
@@ -121,7 +123,6 @@ function summaryMethod({ columns: tableColumns, data }) {
 <style scoped>
 .report-table-shell {
   width: 100%;
-  margin-top: 14px;
 }
 
 .report-table-toolbar {
@@ -129,7 +130,7 @@ function summaryMethod({ columns: tableColumns, data }) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .report-count {
@@ -137,16 +138,19 @@ function summaryMethod({ columns: tableColumns, data }) {
   align-items: baseline;
   gap: 6px;
   color: #334155;
-  font-size: 13px;
+  font-size: 11px;
 }
 
 .report-count strong {
   color: #0f172a;
-  font-size: 18px;
+  font-size: 14px;
 }
 
 .report-table {
   width: 100%;
+  font-size: 12px;
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .column-menu {
@@ -160,13 +164,27 @@ function summaryMethod({ columns: tableColumns, data }) {
 .report-pagination {
   display: flex;
   justify-content: flex-end;
-  margin-top: 12px;
+  margin-top: 10px;
   overflow-x: auto;
 }
 
-:deep(.el-table__header-wrapper th) {
-  background: #f8fafc;
+.report-table :deep(.el-table__header th) {
+  background-color: #f1f5f9;
   color: #334155;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 6px 4px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.report-table :deep(.el-table__row td) {
+  padding: 5px 4px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.report-table :deep(.el-table__row:hover > td) {
+  background-color: #f8fafc !important;
+  transition: all 0.2s ease;
 }
 
 @media (max-width: 640px) {

@@ -18,6 +18,12 @@
             />
           </el-form-item>
 
+                    <el-form-item label="Company" class="!mb-0">
+            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
+              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
+            </el-select>
+          </el-form-item>
+
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Name" value="name" />
@@ -275,10 +281,12 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, ArrowLeft, Check, Delete } from '@element-plus/icons-vue'
 import { useCurrencyStore } from '@/stores/inventory/setup/currencyStore'
+import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 import { issueReturnRules } from '@/validation/Rules'
 
 const store = useCurrencyStore()
+const companyStore = useCompanyStore()
 const title = 'Currency'
 
 const isModalOpen = ref(false)
@@ -460,6 +468,8 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
+  companyStore.pagination.per_page = 1000
+  await companyStore.fetchCompanies(1)
   await store.fetchCurrencies(1)
 })
 

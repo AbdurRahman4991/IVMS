@@ -11,13 +11,13 @@
       </el-button>
     </div>
 
-    <section class="bg-white px-3 py-3 border border-gray-200 rounded shadow-sm mt-4 mb-4">
+    <section class="bg-white px-3 py-2 border border-gray-200 rounded-lg shadow-sm mt-2 mb-3">
       <el-form :model="store.filters" size="small" label-position="top" class="report-filter-grid">
         <el-form-item
           v-for="field in fields"
           :key="field.key"
           :label="field.label"
-          class="!mb-1"
+          class="!mb-0"
           :style="fieldGridStyle(field)"
         >
           <el-input
@@ -103,7 +103,7 @@
           </el-checkbox>
         </el-form-item>
 
-        <div class="report-actions">
+        <div class="report-actions mt-2">
           <el-button
             class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none hover:opacity-90 font-bold"
             :loading="store.loading"
@@ -153,7 +153,7 @@
       </el-form>
     </section>
 
-    <section class="report-print-shell bg-white border border-gray-200 rounded shadow-sm">
+    <section class="report-print-shell bg-white border border-gray-200 rounded-lg shadow-sm">
       <div class="report-heading">
         <h2>AMAN GROUP LTD</h2>
         <p>Head Office: 2 Ishakha Avenue, Sector-6, Uttara, Dhaka-1230</p>
@@ -177,6 +177,7 @@
           :data="pagedRows"
           border
           stripe
+          size="small"
           show-summary
           :summary-method="summaryMethod"
           :max-height="tableHeight"
@@ -337,15 +338,16 @@ watch(
 .report-filter-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 10px 12px;
+  gap: 8px 12px;
   align-items: end;
 }
 
 .report-filter-grid :deep(.el-form-item__label) {
   font-weight: 600;
-  font-size: 12px;
+  font-size: 11px;
   color: #475569;
   line-height: 1.2;
+  margin-bottom: 2px !important;
 }
 
 .report-actions {
@@ -354,37 +356,41 @@ watch(
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  padding-top: 2px;
+  padding-top: 4px;
 }
 
 .report-actions :deep(.el-button) {
   margin-left: 0;
+  padding: 6px 12px;
+  font-size: 12px;
 }
 
 .report-print-shell {
-  padding: 16px;
+  padding: 12px;
 }
 
 .report-heading {
   text-align: center;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
   color: #1f2937;
 }
 
 .report-heading h2 {
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 800;
+  margin: 0;
 }
 
 .report-heading h3 {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .report-heading p {
-  font-size: 12px;
+  font-size: 11px;
   color: #64748b;
+  margin: 0;
 }
 
 .report-table-shell {
@@ -397,19 +403,33 @@ watch(
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .dynamic-report-table {
   width: 100%;
   font-size: 12px;
+  border-radius: 6px;
+  overflow: hidden;
 }
 
 .dynamic-report-table :deep(.el-table__header th) {
-  background-color: var(--table-header-bg);
-  color: var(--table-header-color);
+  background-color: #f1f5f9;
+  color: #334155;
   text-transform: uppercase;
   font-weight: 700;
+  padding: 6px 4px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.dynamic-report-table :deep(.el-table__row td) {
+  padding: 5px 4px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.dynamic-report-table :deep(.el-table__row:hover > td) {
+  background-color: #f8fafc !important;
+  transition: all 0.2s ease;
 }
 
 @media (max-width: 768px) {
@@ -431,6 +451,11 @@ watch(
   .report-actions,
   .table-toolbar {
     display: none;
+  }
+  .report-print-shell {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
   }
 }
 </style>

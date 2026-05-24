@@ -9,6 +9,7 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
+    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
