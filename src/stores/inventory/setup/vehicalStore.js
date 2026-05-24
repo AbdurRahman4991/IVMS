@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -144,7 +143,10 @@ export const useVehicalStore = defineStore("vehical", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.vehicals = extractItems(res).map(normalizeVehical);
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.vehicals;
@@ -176,6 +178,38 @@ export const useVehicalStore = defineStore("vehical", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 return this.fetchVehicals(page);
+            }
+        },
+
+        async vehicalNoExists(vehicalNo, excludeId = null) {
+            const normalizedNo = normalizeUpperText(vehicalNo);
+            if (!normalizedNo) return false;
+
+            const isSameVehicalNo = (vehical) => {
+                const normalizedVehical = normalizeVehical(vehical);
+                const sameNo = normalizeUpperText(normalizedVehical.vehical_no) === normalizedNo;
+                const sameId = excludeId !== null && excludeId !== undefined && String(normalizedVehical.id) === String(excludeId);
+                return sameNo && !sameId;
+            };
+
+            if (this.vehicals.some(isSameVehicalNo)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: vehicalNo,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameVehicalNo);
+            } catch (err) {
+                console.warn("Vehical no check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

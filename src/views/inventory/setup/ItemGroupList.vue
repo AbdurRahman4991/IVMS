@@ -18,12 +18,6 @@
             />
           </el-form-item>
 
-          <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Name" value="name" />
@@ -260,8 +254,8 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter group name" />
               </el-form-item>
-              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3">
-                {{ store.errors.name[0] || store.errors.name }}
+              <p v-if="getStoreError('name') || getStoreError('GroupName') || getStoreError('groupName')" class="text-xs text-red-500 mt-1 mb-3">
+                {{ getStoreError('name') || getStoreError('GroupName') || getStoreError('groupName') }}
               </p>
 
               <el-form-item label="Category" prop="category_id">
@@ -343,12 +337,10 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Plus } from '@element-plus/icons-vue'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemGroupStore()
 const categoryStore = useItemCategoryStore()
-const companyStore = useCompanyStore()
 const title = 'Item Group'
 
 const isModalOpen = ref(false)
@@ -455,8 +447,8 @@ async function validateGroupName(_rule, value, callback) {
   }
 
   try {
-    const exists = await store.itemGroupNameExists(name, isEdit.value ? form.id : null, getCurrentCompanyId())
-    if (exists) callback(new Error('Group name already exists for this company'))
+    const exists = await store.itemGroupNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Group name already exists'))
     else callback()
   } catch (error) {
     console.warn('Item group name validation failed; allowing save to continue.', error)
@@ -679,10 +671,8 @@ async function handleDelete(id) {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
   try {
     await Promise.all([
-      companyStore.fetchCompanies(1),
       store.fetchItemGroups(1),
       categoryStore.fetchCategories(1),
     ])

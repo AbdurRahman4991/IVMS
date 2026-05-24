@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -101,7 +100,10 @@ export const useColorStore = defineStore("color", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.colors = extractItems(res);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
@@ -132,6 +134,38 @@ export const useColorStore = defineStore("color", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 this.fetchColors(page);
+            }
+        },
+
+        async colorNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameColorName = (color) => {
+                const colorName = color?.color || color?.name || color?.colorName || color?.ColorName;
+                const sameName = String(colorName ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(color?.id ?? color?.Id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.colors.some(isSameColorName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameColorName);
+            } catch (err) {
+                console.warn("Color name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

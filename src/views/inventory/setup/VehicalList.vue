@@ -18,12 +18,6 @@
             />
           </el-form-item>
 
-                    <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Vehical No" value="vehical_no" />
@@ -234,6 +228,7 @@
                   @input="onVehicalNoInput"
                 />
               </el-form-item>
+              <p v-if="store.errors?.vehicalNo || store.errors?.VehicalNo || store.errors?.vehical_no" class="text-xs text-red-500 mt-1">{{ firstError(store.errors.vehicalNo || store.errors.VehicalNo || store.errors.vehical_no) }}</p>
             </el-col>
 
             <el-col :xs="24" :md="12">
@@ -318,11 +313,9 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useVehicalStore } from '@/stores/inventory/setup/vehicalStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useVehicalStore()
-const companyStore = useCompanyStore()
 const title = 'Vehical'
 
 const isModalOpen = ref(false)
@@ -346,7 +339,7 @@ const form = reactive({
 })
 
 const rules = {
-  vehical_no: [{ required: true, message: 'Vehical No is required', trigger: 'blur' }],
+  vehical_no: [{ required: true, validator: validateVehicalNo, trigger: 'blur' }],
   vehical_reg_no: [{ required: true, message: 'Registration No is required', trigger: 'blur' }],
 }
 
@@ -406,8 +399,29 @@ function rowSerial(index) {
   return (store.pagination.current_page - 1) * store.pagination.per_page + index + 1
 }
 
+function firstError(error) {
+  return Array.isArray(error) ? error[0] : error
+}
+
 function normalizeVehicalNo(value) {
   return String(value ?? '').toUpperCase()
+}
+
+async function validateVehicalNo(_rule, value, callback) {
+  const vehicalNo = normalizeVehicalNo(value).trim()
+  if (!vehicalNo) {
+    callback(new Error('Vehical No is required'))
+    return
+  }
+
+  try {
+    const exists = await store.vehicalNoExists(vehicalNo, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Vehical No already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Vehical no validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 function onVehicalNoInput(value) {
@@ -483,15 +497,15 @@ async function saveVehical() {
   try {
     const payload = {
       id: form.id,
-      vehical_no: normalizeVehicalNo(form.vehical_no),
-      vehical_reg_no: form.vehical_reg_no,
-      department: form.department,
-      employee: form.employee,
-      working_unit: form.working_unit,
-      division: form.division,
-      name_of_driver: form.name_of_driver,
-      employee_id: form.employee_id,
-      is_active: form.is_active,
+      VehicalNo: normalizeVehicalNo(form.vehical_no),
+      VehicalRegNo: form.vehical_reg_no,
+      Department: form.department,
+      Employee: form.employee,
+      WorkingUnit: form.working_unit,
+      Division: form.division,
+      NameOfDriver: form.name_of_driver,
+      EmployeeId: form.employee_id,
+      IsActive: form.is_active,
     }
 
     if (isEdit.value) {
@@ -527,8 +541,6 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
-  await companyStore.fetchCompanies(1)
   await store.fetchVehicals(1).catch((error) => showApiError(error, 'Failed to load vehicals'))
 })
 

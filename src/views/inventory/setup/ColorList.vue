@@ -13,12 +13,6 @@
             <el-input v-model="store.filters.SearchTerm" placeholder="Code / Color / Color Code" clearable class="!w-56" />
           </el-form-item>
 
-                    <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Custom Code" value="customCode" />
@@ -197,7 +191,9 @@
               <el-form-item label="Color Name" prop="color">
                 <el-input v-model="form.color" placeholder="Enter color name" clearable />
               </el-form-item>
-              <p v-if="store.errors?.color || store.errors?.name" class="text-xs text-red-500 mt-1">{{ firstError(store.errors.color || store.errors.name) }}</p>
+              <p v-if="store.errors?.color || store.errors?.name || store.errors?.ColorName || store.errors?.colorName" class="text-xs text-red-500 mt-1">
+                {{ firstError(store.errors.color || store.errors.name || store.errors.ColorName || store.errors.colorName) }}
+              </p>
             </el-col>
 
             <el-col :span="24">
@@ -233,11 +229,9 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useColorStore } from '@/stores/inventory/setup/colorStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useColorStore()
-const companyStore = useCompanyStore()
 const title = 'Color'
 
 const isModalOpen = ref(false)
@@ -257,7 +251,7 @@ const form = reactive({
 
 const rules = {
   customCode: [{ required: true, message: 'Custom Code is required', trigger: 'blur' }],
-  color: [{ required: true, message: 'Color name is required', trigger: 'blur' }],
+  color: [{ required: true, validator: validateColorName, trigger: 'blur' }],
 }
 
 const colorFields = [
@@ -305,6 +299,23 @@ function getSortableValue(row, key) {
 
 function firstError(error) {
   return Array.isArray(error) ? error[0] : error
+}
+
+async function validateColorName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Color name is required'))
+    return
+  }
+
+  try {
+    const exists = await store.colorNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Color name already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Color name validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 function getCustomCode(row) {
@@ -390,13 +401,11 @@ async function saveColor() {
   saving.value = true
   try {
     const payload = {
-      customCode: form.customCode,
-      custom_code: form.customCode,
-      color: form.color,
-      name: form.color,
-      colorCode: form.colorCode,
-      color_code: form.colorCode,
-      status: activeToStatus(form.active),
+      id: form.id,
+      CustomCode: form.customCode,
+      ColorName: form.color,
+      ColorCode: form.colorCode,
+      IsActive: activeToStatus(form.active),
     }
 
     if (isEdit.value) {
@@ -433,8 +442,6 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
-  await companyStore.fetchCompanies(1)
   await store.fetchColors(1)
 })
 

@@ -5,7 +5,7 @@
       <!-- Title & Filters Wrapper -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
         <!-- Title -->
-        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">Unit of Measurement (UoM) Lists</h2>
+        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">Unit (UoM) Lists</h2>
 
         <!-- Filters Form -->
         <el-form :inline="true" :model="store.filters" size="small" class="uom-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
@@ -16,12 +16,6 @@
               clearable
               class="!w-56"
             />
-          </el-form-item>
-
-          <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All Companies" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
           </el-form-item>
 
           <el-form-item label="Sort By" class="!mb-0">
@@ -253,6 +247,9 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Liter" />
               </el-form-item>
+              <p v-if="getStoreError('name') || getStoreError('Name')" class="text-xs text-red-500 mt-1 mb-3">
+                {{ getStoreError('name') || getStoreError('Name') }}
+              </p>
 
               <el-form-item label="Short Name" prop="short_name">
                 <el-input v-model="form.short_name" placeholder="Ltr" />
@@ -312,11 +309,9 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemUnitStore()
-const companyStore = useCompanyStore()
 const title = 'UoM'
 
 const isModalOpen = ref(false)
@@ -344,7 +339,7 @@ function statusToActive(status) {
 }
 
 const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  name: [{ required: true, validator: validateUnitName, trigger: 'blur' }],
   short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
 }
 
@@ -397,6 +392,28 @@ function getSortableValue(row, key) {
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
   if (key === 'is_at_actual') return row?.is_at_actual ? 'yes' : 'no'
   return row?.[key]
+}
+
+function getStoreError(key) {
+  const error = store.errors?.[key]
+  return Array.isArray(error) ? error[0] : error
+}
+
+async function validateUnitName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Name is required'))
+    return
+  }
+
+  try {
+    const exists = await store.itemUnitNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Unit name already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Item unit name validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 function resetForm() {
@@ -465,12 +482,12 @@ async function saveUom() {
   try {
     const payload = {
       id: form.id,
-      name: form.name,
-      short_name: form.short_name,
-      conversion_value: form.conversion_value,
-      base_unit_id: form.base_unit_id,
-      is_at_actual: form.is_at_actual ? 1 : 0,
-      status: activeToStatus(form.active),
+      Name: form.name,
+      ShortName: form.short_name,
+      ConversionValue: form.conversion_value,
+      BaseUnitId: form.base_unit_id,
+      Isatactual: Boolean(form.is_at_actual),
+      Status: Boolean(form.active),
     }
 
     if (isEdit.value) {
@@ -509,20 +526,7 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
-  const user = JSON.parse(localStorage.getItem('user') || '{}')
-  const defaultCompanyId = Number(localStorage.getItem('companyId')) 
-    || Number(localStorage.getItem('selectedCompanyId')) 
-    || Number(user.companyId || user.CompanyId || user.cmnCompanyId)
-  
-  if (defaultCompanyId && defaultCompanyId > 0 && !store.filters.CompanyId) {
-    store.filters.CompanyId = defaultCompanyId
-  }
-
-  await Promise.all([
-    companyStore.fetchCompanies(1),
-    store.fetchItemUnits(1),
-  ])
+  await store.fetchItemUnits(1)
 })
 
 onBeforeUnmount(() => {

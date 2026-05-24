@@ -44,6 +44,7 @@ import { Refresh } from '@element-plus/icons-vue'
 import ReportFilterForm from '@/components/reports/ReportFilterForm.vue'
 import ReportTable from '@/components/reports/ReportTable.vue'
 import { useReportStore } from '@/stores/reports/reportStore'
+import { getApiErrorMessage } from '@/utils/errorHandler'
 
 const route = useRoute()
 const store = useReportStore()
@@ -64,7 +65,7 @@ async function runReport() {
     store.pagination.pageNumber = 1
     await store.runReport(reportCode())
   } catch (err) {
-    ElMessage.error(err?.response?.data?.message || 'Report run failed')
+    ElMessage.error(getApiErrorMessage(err, 'Report run failed'))
   }
 }
 
@@ -72,7 +73,7 @@ async function exportExcel() {
   try {
     await store.exportExcel(reportCode())
   } catch (err) {
-    ElMessage.error(err?.response?.data?.message || 'Excel export failed')
+    ElMessage.error(getApiErrorMessage(err, 'Excel export failed'))
   }
 }
 
@@ -80,7 +81,7 @@ async function exportPdf() {
   try {
     await store.exportPdf(reportCode())
   } catch (err) {
-    ElMessage.error(err?.response?.data?.message || 'PDF export failed')
+    ElMessage.error(getApiErrorMessage(err, 'PDF export failed'))
   }
 }
 

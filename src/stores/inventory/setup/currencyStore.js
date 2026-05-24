@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -121,7 +120,10 @@ export const useCurrencyStore = defineStore("currency", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.currencies = extractItems(res).map(normalizeCurrency);
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.currencies;
@@ -153,6 +155,38 @@ export const useCurrencyStore = defineStore("currency", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 return this.fetchCurrencies(page);
+            }
+        },
+
+        async currencyNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameCurrencyName = (currency) => {
+                const currencyName = currency?.name ?? currency?.Name ?? currency?.currencyName ?? currency?.CurrencyName;
+                const sameName = String(currencyName ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(currency?.id ?? currency?.Id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.currencies.some(isSameCurrencyName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameCurrencyName);
+            } catch (err) {
+                console.warn("Currency name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

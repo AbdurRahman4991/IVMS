@@ -18,12 +18,6 @@
             />
           </el-form-item>
 
-                    <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Name" value="name" />
@@ -240,7 +234,9 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Dollar" />
               </el-form-item>
-              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
+              <p v-if="getStoreError('name') || getStoreError('Name')" class="text-xs text-red-500 mt-1">
+                {{ getStoreError('name') || getStoreError('Name') }}
+              </p>
 
               <el-form-item label="Short Name" prop="short_name">
                 <el-input v-model="form.short_name" placeholder="USD" />
@@ -281,19 +277,15 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, ArrowLeft, Check, Delete } from '@element-plus/icons-vue'
 import { useCurrencyStore } from '@/stores/inventory/setup/currencyStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
-import { issueReturnRules } from '@/validation/Rules'
 
 const store = useCurrencyStore()
-const companyStore = useCompanyStore()
 const title = 'Currency'
 
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
-const rules = issueReturnRules
 let liveSearchTimer = null
 let suppressNextFilterFetch = false
 
@@ -312,11 +304,11 @@ function statusToActive(status) {
   return isActiveStatus(status)
 }
 
-// const rules = {
-//   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-//   short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
-//   symbol: [{ required: true, message: 'Symbol is required', trigger: 'blur' }],
-// }
+const rules = {
+  name: [{ required: true, validator: validateCurrencyName, trigger: 'blur' }],
+  short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
+  symbol: [{ required: true, message: 'Symbol is required', trigger: 'blur' }],
+}
 
 const currencyFields = [
   { key: 'name', label: 'Name' },
@@ -362,6 +354,28 @@ function isActiveStatus(status) {
 function getSortableValue(row, key) {
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
   return row?.[key]
+}
+
+function getStoreError(key) {
+  const error = store.errors?.[key]
+  return Array.isArray(error) ? error[0] : error
+}
+
+async function validateCurrencyName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Name is required'))
+    return
+  }
+
+  try {
+    const exists = await store.currencyNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Currency name already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Currency name validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 function resetForm() {
@@ -426,10 +440,10 @@ async function saveCurrency() {
   try {
     const payload = {
       id: form.id,
-      name: form.name,
-      short_name: form.short_name,
-      symbol: form.symbol,
-      status: activeToStatus(form.active),
+      Name: form.name,
+      ShortName: form.short_name,
+      Symbol: form.symbol,
+      Status: Boolean(form.active),
     }
 
     if (isEdit.value) {
@@ -468,8 +482,6 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
-  await companyStore.fetchCompanies(1)
   await store.fetchCurrencies(1)
 })
 

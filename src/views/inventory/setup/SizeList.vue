@@ -18,12 +18,6 @@
             />
           </el-form-item>
 
-                    <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Custom Code" value="custom_code" />
@@ -225,6 +219,7 @@
               <el-form-item label="Size" prop="size">
                 <el-input v-model="form.size" placeholder="Enter size" />
               </el-form-item>
+              <p v-if="store.errors?.size || store.errors?.name || store.errors?.SizeName || store.errors?.sizeName" class="text-xs text-red-500 mt-1">{{ firstError(store.errors.size || store.errors.name || store.errors.SizeName || store.errors.sizeName) }}</p>
 
               <el-form-item label="Status" prop="status">
                 <el-checkbox v-model="form.active"> Active ?</el-checkbox>
@@ -266,11 +261,9 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useSizeStore } from '@/stores/inventory/setup/SizeStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useSizeStore()
-const companyStore = useCompanyStore()
 const title = 'Size'
 
 const isModalOpen = ref(false)
@@ -296,7 +289,7 @@ function statusToActive(status) {
 
 const rules = {
   custom_code: [{ required: true, message: 'Custom Code is required', trigger: 'blur' }],
-  size: [{ required: true, message: 'Size is required', trigger: 'blur' }],
+  size: [{ required: true, validator: validateSizeName, trigger: 'blur' }],
 }
 
 const sizeFields = [
@@ -342,6 +335,27 @@ function isActiveStatus(status) {
 function getSortableValue(row, key) {
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
   return row?.[key]
+}
+
+function firstError(error) {
+  return Array.isArray(error) ? error[0] : error
+}
+
+async function validateSizeName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Size is required'))
+    return
+  }
+
+  try {
+    const exists = await store.sizeNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Size already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Size name validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 function resetForm() {
@@ -401,9 +415,9 @@ async function saveSize() {
   try {
     const payload = {
       id: form.id,
-      custom_code: form.custom_code,
-      size: form.size,
-      status: activeToStatus(form.active),
+      CustomCode: form.custom_code,
+      SizeName: form.size,
+      IsActive: isActiveStatus(form.active),
     }
 
     if (isEdit.value) {
@@ -437,8 +451,6 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
-  await companyStore.fetchCompanies(1)
   await store.fetchSizes(1)
 })
 

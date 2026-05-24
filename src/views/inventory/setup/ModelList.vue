@@ -18,12 +18,6 @@
             />
           </el-form-item>
 
-                    <el-form-item label="Company" class="!mb-0">
-            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
-              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Custom Code" value="custom_code" />
@@ -226,6 +220,7 @@
               <el-form-item label="Model" prop="model">
                 <el-input v-model="form.model" placeholder="Enter model" />
               </el-form-item>
+              <p v-if="store.errors?.model || store.errors?.name || store.errors?.ModelName || store.errors?.modelName" class="text-xs text-red-500 mt-1">{{ firstError(store.errors.model || store.errors.name || store.errors.ModelName || store.errors.modelName) }}</p>
 
               <el-form-item label="Status" prop="status">
                 <el-checkbox v-model="form.active"> Active ?</el-checkbox>
@@ -267,11 +262,9 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useModelStore } from '@/stores/inventory/setup/modelStore'
-import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useModelStore()
-const companyStore = useCompanyStore()
 const title = 'Model'
 
 const isModalOpen = ref(false)
@@ -297,7 +290,7 @@ function statusToActive(status) {
 
 const rules = {
   custom_code: [{ required: true, message: 'Custom Code is required', trigger: 'blur' }],
-  model: [{ required: true, message: 'Model is required', trigger: 'blur' }],
+  model: [{ required: true, validator: validateModelName, trigger: 'blur' }],
 }
 
 const modelFields = [
@@ -342,6 +335,27 @@ function isActiveStatus(status) {
 function getSortableValue(row, key) {
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
   return row?.[key]
+}
+
+function firstError(error) {
+  return Array.isArray(error) ? error[0] : error
+}
+
+async function validateModelName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Model is required'))
+    return
+  }
+
+  try {
+    const exists = await store.modelNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Model already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Model name validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 function resetForm() {
@@ -401,9 +415,9 @@ async function saveModel() {
   try {
     const payload = {
       id: form.id,
-      custom_code: form.custom_code,
-      model: form.model,
-      status: activeToStatus(form.active),
+      CustomCode: form.custom_code,
+      ModelName: form.model,
+      IsActive: isActiveStatus(form.active),
     }
 
     if (isEdit.value) {
@@ -437,8 +451,6 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  companyStore.pagination.per_page = 1000
-  await companyStore.fetchCompanies(1)
   await store.fetchModels(1)
 })
 

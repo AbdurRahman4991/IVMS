@@ -225,6 +225,7 @@
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter category name" />
               </el-form-item>
+              <p v-if="store.errors?.name || store.errors?.Name" class="text-xs text-red-500 mt-1">{{ firstError(store.errors.name || store.errors.Name) }}</p>
 
               <el-form-item label="Short Name" prop="short_name">
                 <el-input v-model="form.short_name" placeholder="Enter short name" />
@@ -304,7 +305,7 @@ function statusToActive(status) {
 
 const rules = {
   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  name: [{ required: true, validator: validateCategoryName, trigger: 'blur' }],
   short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
 }
 
@@ -359,6 +360,27 @@ function getSortableValue(row, key) {
   }
 
   return row?.[key]
+}
+
+function firstError(error) {
+  return Array.isArray(error) ? error[0] : error
+}
+
+async function validateCategoryName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Name is required'))
+    return
+  }
+
+  try {
+    const exists = await store.categoryNameExists(name, isEdit.value ? form.id : null)
+    if (exists) callback(new Error('Name already exists'))
+    else callback()
+  } catch (error) {
+    console.warn('Category name validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 function resetForm() {
@@ -425,11 +447,11 @@ async function saveCategory() {
   try {
     const payload = {
       id: form.id,
-      code: form.code,
-      name: form.name,
-      short_name: form.short_name,
-      remarks: form.remarks,
-      status: activeToStatus(form.active),
+      Code: form.code,
+      Name: form.name,
+      ShortName: form.short_name,
+      Remarks: form.remarks,
+      IsActive: isActiveStatus(form.active),
     }
 
     if (isEdit.value) {

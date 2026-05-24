@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -120,7 +119,10 @@ export const useModelStore = defineStore("model", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.models = extractItems(res).map(normalizeModel);
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.models;
@@ -152,6 +154,38 @@ export const useModelStore = defineStore("model", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 return this.fetchModels(page);
+            }
+        },
+
+        async modelNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameModelName = (model) => {
+                const normalizedModel = normalizeModel(model);
+                const sameName = String(normalizedModel.model ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(normalizedModel.id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.models.some(isSameModelName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameModelName);
+            } catch (err) {
+                console.warn("Model name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

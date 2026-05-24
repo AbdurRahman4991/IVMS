@@ -9,7 +9,6 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     SortColumn: "",
     SortDirection: "",
-    CompanyId: null,
 });
 
 const buildFilterParams = (filters = {}) => {
@@ -131,7 +130,10 @@ export const useSizeStore = defineStore("size", {
             };
 
             try {
-                const res = await api.get(ENDPOINT, { params });
+                const res = await api.get(ENDPOINT, {
+                    params,
+                    skipCompanyContext: true,
+                });
                 this.sizes = extractItems(res).map(normalizeSize);
                 this.pagination = extractPagination(res, this.pagination.per_page);
                 return this.sizes;
@@ -163,6 +165,38 @@ export const useSizeStore = defineStore("size", {
         goToPage(page) {
             if (page >= 1 && page <= this.pagination.last_page) {
                 return this.fetchSizes(page);
+            }
+        },
+
+        async sizeNameExists(name, excludeId = null) {
+            const normalizedName = String(name ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+            if (!normalizedName) return false;
+
+            const isSameSizeName = (size) => {
+                const normalizedSize = normalizeSize(size);
+                const sameName = String(normalizedSize.size ?? normalizedSize.name ?? "").trim().replace(/\s+/g, " ").toLowerCase() === normalizedName;
+                const sameId = excludeId !== null && excludeId !== undefined && String(normalizedSize.id) === String(excludeId);
+                return sameName && !sameId;
+            };
+
+            if (this.sizes.some(isSameSizeName)) {
+                return true;
+            }
+
+            try {
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        SearchTerm: name,
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                    skipCompanyContext: true,
+                });
+
+                return extractItems(res).some(isSameSizeName);
+            } catch (err) {
+                console.warn("Size name check failed; allowing save to continue.", err);
+                return false;
             }
         },
 

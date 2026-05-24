@@ -434,10 +434,10 @@ async function saveWarehouseType() {
   saving.value = true
   try {
     const payload = {
-      name: form.name.trim(),
-      accountCode: 0,
-      description: form.description,
-      status: !!form.status,
+      Name: form.name.trim(),
+      AccountCode: 0,
+      Description: form.description,
+      Status: !!form.status,
     }
 
     if (isEdit.value) {
