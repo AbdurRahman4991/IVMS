@@ -14,15 +14,15 @@
           </div>
         </div>
         <div class="flex gap-2">
-          <el-tooltip content="Print" placement="top">
+          <el-tooltip content="Download PDF" placement="top">
             <el-button
               v-can:print="config.permission"
               size="small"
               class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[60px] !h-7 !px-2 text-xs shadow-sm"
               @click="handlePrint"
             >
-              <el-icon class="mr-1"><Printer /></el-icon>
-              Print
+              <el-icon class="mr-1"><Document /></el-icon>
+              Download PDF
             </el-button>
           </el-tooltip>
           <el-tooltip content="Edit" placement="top" v-if="canEdit">
@@ -127,7 +127,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Edit, Printer } from '@element-plus/icons-vue'
+import { ArrowLeft, Edit, Printer, Document } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import { showApiError } from '@/utils/errorHandler'

@@ -282,6 +282,34 @@ export const usePOStore = defineStore('poStore', {
         console.error('Fetch approval PO items failed:', err)
         return []
       }
+    },
+
+    async downloadPOPdf(id) {
+      try {
+        const response = await api.get(`prc-purchase-orders/${id}/print`, {
+          responseType: 'blob',
+        })
+        return response.data
+      } catch (err) {
+        console.error('Download PO PDF failed:', err)
+        toastr.error(getApiErrorMessage(err, 'Failed to download Purchase Order PDF'))
+        throw err
+      }
+    },
+
+    async downloadPOListPdf() {
+      try {
+        const params = buildFilterParams(this.filters)
+        const response = await api.get('prc-purchase-orders/export-all/pdf', {
+          params,
+          responseType: 'blob',
+        })
+        return response.data
+      } catch (err) {
+        console.error('Download PO List PDF failed:', err)
+        toastr.error(getApiErrorMessage(err, 'Failed to download Purchase Orders PDF'))
+        throw err
+      }
     }
   }
 })

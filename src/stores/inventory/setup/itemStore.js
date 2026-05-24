@@ -231,6 +231,17 @@ export const useItemStore = defineStore("item", {
             }
         },
 
+        async fetchNextCode(categoryId) {
+            try {
+                if (!categoryId) return "";
+                const res = await api.get(`${ENDPOINT}/next-code/${categoryId}`);
+                return res?.data?.data || res?.data?.Data || res?.data || "";
+            } catch (err) {
+                console.error("Failed to fetch next code:", err);
+                return "";
+            }
+        },
+
         async fetchItem(id) {
             this.loading = true;
             this.clearErrors();

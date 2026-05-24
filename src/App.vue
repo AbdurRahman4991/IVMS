@@ -1,11 +1,11 @@
 <template>
   <!-- Navbar -->
   <header class="bg-white shadow-md fixed top-0 inset-x-0 z-50">
-    <div class="container mx-auto flex flex-row justify-between items-center py-1 lg:py-2 px-4 gap-2 lg:gap-4">
+    <div class="container mx-auto flex flex-row justify-between items-center py-0.5 lg:py-1 px-4 gap-2 lg:gap-4">
       <div class="flex items-center gap-2 lg:gap-4">
         <!-- Logo + Title Group -->
         <h1 class="flex items-center gap-2 text-base lg:text-lg font-bold tracking-tight">
-          <img class="h-6 lg:h-8 w-auto object-contain" :src="companyLogo" alt="logo" />
+          <img class="h-5 lg:h-6.5 w-auto object-contain" :src="companyLogo" alt="logo" />
         </h1>
       </div>
 
@@ -19,7 +19,7 @@
                   console.log('[UI] Manual Switch Change:', e.target.value);
                   auth.switchCompany(e.target.value);
               }"
-              class="bg-blue-50/70 border-2 border-primary/70 text-slate-800 text-[9px] lg:text-xs font-black rounded lg:rounded-xl focus:ring-2 focus:ring-primary/40 focus:border-primary block w-full py-1 lg:py-2.5 px-1 lg:px-2 transition-all outline-none cursor-pointer hover:bg-white hover:border-primary shadow-sm shadow-blue-100"
+              class="bg-blue-50/70 border-2 border-primary/70 text-slate-800 text-[9px] lg:text-xs font-black rounded lg:rounded-xl focus:ring-2 focus:ring-primary/40 focus:border-primary block w-full py-0.5 lg:py-1 px-1 lg:px-2 transition-all outline-none cursor-pointer hover:bg-white hover:border-primary shadow-sm shadow-blue-100"
               :disabled="auth.Loading"
             >
               <option disabled value="">Switch</option>
@@ -51,7 +51,7 @@
              <el-tooltip content="View Profile and Account Options" placement="bottom">
                <button
                  @click="toggleDropdown"
-                 class="flex items-center gap-1 bg-primary hover:bg-secondary px-3 py-2 rounded text-sm font-medium transition text-white"
+                 class="flex items-center gap-1 bg-primary hover:bg-secondary px-2 py-1 rounded text-sm font-medium transition text-white"
                >
                  <span>{{ auth.user?.name || 'User' }}</span>
                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -138,7 +138,7 @@
     <Menubar v-if="auth.token" ref="menubarRef" />
   </header>
   <!-- Main Content -->
-  <main class="mt-[60px] lg:mt-[100px]" v-if="auth.token">
+  <main class="mt-[42px] lg:mt-[72px]" v-if="auth.token">
     <SplashScreen v-if="showSplash || !isAppReady" @loaded="onSplashComplete" />
     <router-view v-if="isAppReady" />
   </main>

@@ -87,12 +87,14 @@
 
             <td v-for="f in rackFields" :key="f.key" class="td">
               <template v-if="f.key === 'status'">
-                <span
-                  class="rack-table-chip px-3 py-1 rounded-full font-semibold"
-                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-                >
-                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
-                </span>
+                <el-switch
+                  :model-value="isActiveStatus(row?.status)"
+                  active-text="Active"
+                  inactive-text="Inactive"
+                  inline-prompt
+                  style="--el-switch-on-color: #10b981; --el-switch-off-color: #ef4444"
+                  @change="handleStatusToggle(row)"
+                />
               </template>
 
               <template v-else-if="f.key === 'name'">
@@ -152,9 +154,14 @@
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
-          <span :class="isActiveStatus(row?.status) ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
-            {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
-          </span>
+          <el-switch
+            :model-value="isActiveStatus(row?.status)"
+            active-text="Active"
+            inactive-text="Inactive"
+            inline-prompt
+            style="--el-switch-on-color: #10b981; --el-switch-off-color: #ef4444"
+            @change="handleStatusToggle(row)"
+          />
         </div>
 
         <div class="flex flex-col">
@@ -444,7 +451,7 @@ function getRackName(row) {
 }
 
 function getWarehouseId(row) {
-  return row?.warehouse_id || row?.warehouseId || row?.invWareHouseId || null
+  return row?.wareHouseId || row?.warehouseId || row?.warehouse_id || row?.invWareHouseId || null
 }
 
 function getRackTypeId(row) {
@@ -482,11 +489,35 @@ function isActiveStatus(status) {
 }
 
 function activeToStatus(active) {
-  return active ? '1' : '0'
+  return !!active
 }
 
 function statusToActive(status) {
   return isActiveStatus(status)
+}
+
+async function handleStatusToggle(row) {
+  const newActive = !isActiveStatus(row?.status)
+  const payload = {
+    id: row.id ?? row.Id,
+    code: row.code ?? '',
+    name: getRackName(row) === 'N/A' ? '' : getRackName(row),
+    wareHouseId: getWarehouseId(row),
+    warehouseId: getWarehouseId(row),
+    warehouse_id: getWarehouseId(row),
+    rack_type_id: getRackTypeId(row),
+    rackTypeId: getRackTypeId(row),
+    location: row.location ?? '',
+    remarks: row.remarks ?? '',
+    status: newActive,
+  }
+
+  try {
+    await store.updateRack(payload)
+    ElMessage.success(`Rack status updated to ${newActive ? 'Active' : 'Inactive'}`)
+  } catch (error) {
+    showApiError(error, 'Failed to update status')
+  }
 }
 
 function resetForm() {
@@ -552,8 +583,9 @@ async function saveRack() {
       id: form.id,
       code: form.code,
       name: form.name,
-      warehouse_id: form.warehouse_id,
+      wareHouseId: form.warehouse_id,
       warehouseId: form.warehouse_id,
+      warehouse_id: form.warehouse_id,
       rack_type_id: form.rack_type_id,
       rackTypeId: form.rack_type_id,
       location: form.location,

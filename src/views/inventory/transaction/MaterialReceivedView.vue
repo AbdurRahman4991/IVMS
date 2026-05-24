@@ -30,6 +30,11 @@ const config = {
   referenceTypeText: 'Purchase Order',
   detailKeys: ['details', 'Details', 'items', 'Items', 'mrrDetails', 'MrrDetails'],
   remarksKeys: ['remarks', 'Remarks'],
+  onPrint: async (id) => {
+    const blob = await store.downloadMRRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+  },
   masterFields: [
     { label: 'MRR Ref No', keys: ['mrr_no', 'mrrNo', 'refNo', 'RefNo', 'transNo'], class: 'font-bold text-blue-700' },
     { label: 'MRR Date', keys: ['date', 'receivedDate', 'ReceivedDate'], type: 'date' },

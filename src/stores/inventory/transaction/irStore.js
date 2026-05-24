@@ -304,6 +304,29 @@ export const useIRStore = defineStore('irStore', {
 
     resetFilters() {
       this.filters = getDefaultFilters()
+    },
+
+    async downloadIRPdf(id) {
+      try {
+        const res = await api.get(`inv-issues/${id}/print`, { responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download IR PDF failed:', err)
+        toastr.error('Failed to download Issue Requisition PDF')
+        throw err
+      }
+    },
+
+    async downloadIRListPdf() {
+      try {
+        const params = buildFilterParams(this.filters)
+        const res = await api.get(`inv-issues/export-all/pdf`, { params, responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download IR List PDF failed:', err)
+        toastr.error('Failed to download Issue Requisition List PDF')
+        throw err
+      }
     }
   }
 })

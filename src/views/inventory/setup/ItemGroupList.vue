@@ -12,7 +12,7 @@
           <el-form-item label="Search" class="!mb-0">
             <el-input
               v-model="store.filters.SearchTerm"
-              placeholder="Code / Name / Remarks"
+              placeholder="Name / Category"
               clearable
               class="!w-56"
             />
@@ -20,9 +20,8 @@
 
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
-              <el-option label="Code" value="code" />
               <el-option label="Name" value="name" />
-              <el-option label="Remarks" value="remarks" />
+              <el-option label="Category" value="category_name" />
               <el-option label="Status" value="status" />
             </el-select>
           </el-form-item>
@@ -99,15 +98,29 @@
 
             <td v-for="field in groupFields" :key="field.key" class="td">
               <template v-if="field.key === 'status'">
-                <span
-                  class="item-group-table-chip px-3 py-1 rounded-full font-semibold"
-                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-                >
-                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
-                </span>
+                <div class="flex items-center justify-center gap-2">
+                  <el-switch
+                    :model-value="isActiveStatus(row?.status)"
+                    inline-prompt
+                    active-text="ON"
+                    inactive-text="OFF"
+                    :loading="isStatusUpdating(row)"
+                    style="--el-switch-on-color: var(--save-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
+                    @change="(value) => updateGroupStatus(row, value)"
+                  />
+                  <span
+                    class="item-group-table-chip px-2 py-0.5 rounded-full font-semibold"
+                    :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                  >
+                    {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
+                  </span>
+                </div>
               </template>
               <template v-else-if="field.key === 'name'">
                 <span class="font-semibold text-slate-800">{{ row?.[field.key] || 'N/A' }}</span>
+              </template>
+              <template v-else-if="field.key === 'category_name'">
+                {{ getCategoryName(row) }}
               </template>
               <template v-else>
                 {{ row?.[field.key] || 'N/A' }}
@@ -158,24 +171,24 @@
           <span class="text-xs font-bold text-gray-400">
             #{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
           </span>
-          <span
-            :class="isActiveStatus(row?.status)
-              ? 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-green-100 text-green-700'
-              : 'px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-red-100 text-red-700'"
-          >
-            {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
-          </span>
+          <el-switch
+            :model-value="isActiveStatus(row?.status)"
+            inline-prompt
+            active-text="ON"
+            inactive-text="OFF"
+            size="small"
+            :loading="isStatusUpdating(row)"
+            style="--el-switch-on-color: var(--save-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
+            @change="(value) => updateGroupStatus(row, value)"
+          />
         </div>
 
         <div class="flex flex-col">
-          <p v-if="row.code" class="text-[10px] font-bold text-blue-500 uppercase tracking-widest">
-            {{ row.code }}
-          </p>
           <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight">
             {{ row.name || '-' }}
           </h3>
-          <p v-if="row.remarks" class="text-xs text-gray-500 font-medium italic mb-1">
-            {{ row.remarks }}
+          <p class="text-xs text-blue-600 font-semibold">
+            {{ getCategoryName(row) }}
           </p>
         </div>
 
@@ -238,13 +251,6 @@
         <div class="form-card">
           <el-row :gutter="16">
             <el-col :xs="24" :md="24">
-              <el-form-item label="Code" prop="code">
-                <el-input v-model="form.code" placeholder="Enter group code" />
-              </el-form-item>
-              <p v-if="store.errors?.code" class="text-xs text-red-500 mt-1 mb-3">
-                {{ store.errors.code[0] || store.errors.code }}
-              </p>
-
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter group name" />
               </el-form-item>
@@ -252,18 +258,38 @@
                 {{ store.errors.name[0] || store.errors.name }}
               </p>
 
-              <el-form-item label="Remarks" prop="remarks">
-                <el-input
-                  v-model="form.remarks"
-                  type="textarea"
-                  :rows="3"
-                  resize="none"
-                  placeholder="Enter remarks"
-                />
+              <el-form-item label="Category" prop="category_id">
+                <el-select
+                  v-model="form.category_id"
+                  placeholder="Select category"
+                  filterable
+                  clearable
+                  class="w-full"
+                  :loading="categoryStore.loading"
+                >
+                  <el-option
+                    v-for="category in categoryStore.categories"
+                    :key="category.id"
+                    :label="getCategoryOptionLabel(category)"
+                    :value="category.id"
+                  />
+                </el-select>
               </el-form-item>
+              <p v-if="store.errors?.categoryId || store.errors?.category_id" class="text-xs text-red-500 mt-1 mb-3">
+                {{ getStoreError('categoryId') || getStoreError('category_id') }}
+              </p>
 
               <el-form-item label="Status" prop="active">
-                <el-checkbox v-model="form.active">Active ?</el-checkbox>
+                <div class="flex items-center gap-3">
+                  <el-switch
+                    v-model="form.active"
+                    inline-prompt
+                    active-text="ON"
+                    inactive-text="OFF"
+                    style="--el-switch-on-color: var(--save-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
+                  />
+                  <p class="font-semibold text-slate-800">{{ form.active ? 'Active Group' : 'Inactive Group' }}</p>
+                </div>
               </el-form-item>
             </el-col>
           </el-row>
@@ -310,34 +336,37 @@ import { computed, reactive, ref, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Delete, Edit, Plus } from '@element-plus/icons-vue'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
+import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemGroupStore()
+const categoryStore = useItemCategoryStore()
 const title = 'Item Group'
 
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const statusUpdatingIds = ref(new Set())
 let liveSearchTimer = null
 let suppressNextFilterFetch = false
 
 const form = reactive({
   id: null,
-  code: '',
+  category_id: null,
   name: '',
-  remarks: '',
+  company_id: null,
   active: true,
 })
 
 const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  name: [{ required: true, validator: validateGroupName, trigger: 'blur' }],
+  category_id: [{ required: true, message: 'Category is required', trigger: 'change' }],
 }
 
 const groupFields = [
-  { key: 'code', label: 'Code' },
   { key: 'name', label: 'Name' },
-  { key: 'remarks', label: 'Remarks' },
+  { key: 'category_name', label: 'Category' },
   { key: 'status', label: 'Status' },
 ]
 
@@ -349,9 +378,8 @@ const filteredGroups = computed(() => {
 
   if (search) {
     rows = rows.filter((row) => [
-      row?.code,
       row?.name,
-      row?.remarks,
+      getCategoryName(row),
       isActiveStatus(row?.status) ? 'active' : 'inactive',
     ].some((value) => String(value ?? '').toLowerCase().includes(search)))
   }
@@ -375,9 +403,94 @@ function isActiveStatus(status) {
   return String(status ?? '1') === '1' || status === true || String(status).toLowerCase() === 'true'
 }
 
+function getStoredUser() {
+  try {
+    return JSON.parse(localStorage.getItem('user') || '{}') || {}
+  } catch {
+    return {}
+  }
+}
+
+function firstValue(source, keys, fallback = null) {
+  for (const key of keys) {
+    const value = source?.[key]
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return fallback
+}
+
+function normalizeId(value) {
+  const id = Number(value)
+  return Number.isFinite(id) && id > 0 ? id : null
+}
+
+function getCurrentCompanyId() {
+  return normalizeId(localStorage.getItem('companyId'))
+    || normalizeId(localStorage.getItem('selectedCompanyId'))
+    || normalizeId(firstValue(getStoredUser(), ['companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId']))
+}
+
+function getCurrentUserId() {
+  return normalizeId(firstValue(getStoredUser(), ['id', 'Id', 'userId', 'UserId', 'user_id', 'UserID', 'employeeId', 'EmployeeId']))
+}
+
+function getStoreError(key) {
+  const error = store.errors?.[key]
+  return Array.isArray(error) ? error[0] : error
+}
+
+async function validateGroupName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback(new Error('Group Name is required'))
+    return
+  }
+
+  try {
+    const exists = await store.itemGroupNameExists(name, isEdit.value ? form.id : null, getCurrentCompanyId())
+    if (exists) callback(new Error('Group name already exists for this company'))
+    else callback()
+  } catch (error) {
+    console.warn('Item group name validation failed; allowing save to continue.', error)
+    callback()
+  }
+}
+
 function getSortableValue(row, key) {
+  if (key === 'category_name') return getCategoryName(row)
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
   return row?.[key]
+}
+
+function getCategoryId(row = {}) {
+  return row?.category_id
+    ?? row?.categoryId
+    ?? row?.CategoryId
+    ?? row?.CategoryID
+    ?? row?.itemCategoryId
+    ?? row?.ItemCategoryId
+    ?? row?.invItemCategoryId
+    ?? row?.InvItemCategoryId
+    ?? null
+}
+
+function getCategoryName(row = {}) {
+  const directName = row?.category_name
+    ?? row?.categoryName
+    ?? row?.CategoryName
+    ?? row?.itemCategoryName
+    ?? row?.ItemCategoryName
+    ?? row?.category?.name
+    ?? row?.category?.Name
+
+  if (directName) return directName
+
+  const category = categoryStore.categories.find((item) => String(item.id) === String(getCategoryId(row)))
+  return category ? getCategoryOptionLabel(category) : 'N/A'
+}
+
+function getCategoryOptionLabel(category = {}) {
+  return category?.name ?? category?.Name ?? category?.categoryName ?? category?.CategoryName ?? `Category #${category?.id}`
 }
 
 function activeToStatus(active) {
@@ -391,9 +504,9 @@ function statusToActive(status) {
 function resetForm() {
   Object.assign(form, {
     id: null,
-    code: '',
+    category_id: null,
     name: '',
-    remarks: '',
+    company_id: getCurrentCompanyId(),
     active: true,
   })
   store.clearErrors()
@@ -414,9 +527,9 @@ async function openModal(item = null) {
       const details = await store.getItemGroup(item.id)
       Object.assign(form, {
         id: details.id,
-        code: details.code ?? '',
+        category_id: getCategoryId(details),
         name: details.name ?? '',
-        remarks: details.remarks ?? '',
+        company_id: details.company_id ?? details.companyId ?? details.cmnCompanyId ?? details.CmnCompanyId ?? getCurrentCompanyId(),
         active: statusToActive(details.status),
       })
     } catch {
@@ -427,6 +540,67 @@ async function openModal(item = null) {
   }
 
   isModalOpen.value = true
+}
+
+function getGroupId(row) {
+  return row?.id ?? row?.Id ?? null
+}
+
+function isStatusUpdating(row) {
+  const id = getGroupId(row)
+  return id !== null && statusUpdatingIds.value.has(id)
+}
+
+function setStatusUpdating(id, updating) {
+  const nextIds = new Set(statusUpdatingIds.value)
+  if (updating) nextIds.add(id)
+  else nextIds.delete(id)
+  statusUpdatingIds.value = nextIds
+}
+
+function buildGroupPayload(active = form.active, source = form) {
+  const name = String(source.name ?? '').trim()
+  const companyId = normalizeId(source.company_id ?? source.companyId ?? source.CmnCompanyId ?? source.cmnCompanyId) || getCurrentCompanyId()
+  const categoryId = getCategoryId(source)
+  const currentUserId = getCurrentUserId()
+  const now = new Date().toISOString()
+
+  const payload = {
+    id: source.id ?? source.Id,
+    ID: source.id ?? source.Id,
+    CategoryID: categoryId,
+    GroupName: name,
+    IsActive: !!active,
+    CmnCompanyId: companyId,
+  }
+
+  if (isEdit.value || source.id || source.Id) {
+    payload.UpdateBy = currentUserId
+    payload.UpdateDate = now
+  } else {
+    payload.CreateBy = currentUserId
+    payload.CreateDate = now
+  }
+
+  return payload
+}
+
+async function updateGroupStatus(row, active) {
+  const id = getGroupId(row)
+  if (!id) return
+
+  setStatusUpdating(id, true)
+  try {
+    await store.updateItemGroup(buildGroupPayload(active, { ...row, id }))
+    row.status = activeToStatus(active)
+    row.IsActive = !!active
+    ElMessage.success(`Item Group ${active ? 'activated' : 'inactivated'} successfully!`)
+    await store.fetchItemGroups(store.pagination?.current_page ?? 1)
+  } catch (error) {
+    showApiError(error, 'Failed to update Item Group status')
+  } finally {
+    setStatusUpdating(id, false)
+  }
 }
 
 function onPageChange(page) {
@@ -451,14 +625,7 @@ async function saveGroup() {
 
   saving.value = true
   try {
-    const payload = {
-      id: form.id,
-      name: form.name.trim(),
-      status: activeToStatus(form.active),
-    }
-
-    if (form.code?.trim()) payload.code = form.code.trim()
-    if (form.remarks?.trim()) payload.remarks = form.remarks.trim()
+    const payload = buildGroupPayload()
 
     if (isEdit.value) {
       await store.updateItemGroup(payload)
@@ -505,7 +672,10 @@ async function handleDelete(id) {
 
 onMounted(async () => {
   try {
-    await store.fetchItemGroups(1)
+    await Promise.all([
+      store.fetchItemGroups(1),
+      categoryStore.fetchCategories(1),
+    ])
   } catch (error) {
     showApiError(error, 'Failed to load item groups')
   }

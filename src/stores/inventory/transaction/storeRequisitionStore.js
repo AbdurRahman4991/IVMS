@@ -241,6 +241,29 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
 
     resetFilters() {
       this.filters = getDefaultFilters()
+    },
+
+    async downloadSRPdf(id) {
+      try {
+        const res = await api.get(`inv-store-requisitions/${id}/print`, { responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download SR PDF failed:', err)
+        toastr.error('Failed to download Store Requisition PDF')
+        throw err
+      }
+    },
+
+    async downloadSRListPdf() {
+      try {
+        const params = buildFilterParams(this.filters)
+        const res = await api.get(`inv-store-requisitions/export-all/pdf`, { params, responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download SR List PDF failed:', err)
+        toastr.error('Failed to download Store Requisitions List PDF')
+        throw err
+      }
     }
   }
 })

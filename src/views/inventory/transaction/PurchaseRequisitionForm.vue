@@ -109,10 +109,10 @@
           </span>
         </span>
       </legend>
-      <el-form :model="itemForm" :rules="itemRules" ref="itemFormRef" size="small" label-position="top" class="dense-item-form">
+      <el-form :model="itemForm" ref="itemFormRef" size="small" label-position="top" class="dense-item-form">
         <el-row :gutter="5">
           <el-col :span="6">
-            <el-form-item label="Item Name" prop="item_id">
+            <el-form-item label="Item Name" prop="item_id" :error="itemErrors.item_id" :show-message="false">
               <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" placeholder="--Select--" @change="onItemChange">
                 <el-option v-for="i in items" :key="getItemId(i)" :label="getItemLabel(i)" :value="getItemId(i)" />
               </el-select>
@@ -135,7 +135,7 @@
             </el-form-item>
           </el-col>
           <el-col :span="4">
-            <el-form-item label="Ware House" prop="warehouse_id">
+            <el-form-item label="Ware House" prop="warehouse_id" :error="itemErrors.warehouse_id" :show-message="false">
               <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="--Select--" @change="onWarehouseChange">
                 <el-option
                   v-if="itemForm.warehouse_id && !warehouses.some(w => String(w.id) === String(itemForm.warehouse_id))"
@@ -155,8 +155,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="3">
-            <el-form-item label="Req Quantity" prop="quantity">
-              <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" />
+            <el-form-item label="Req Quantity" prop="quantity" :error="itemErrors.quantity" :show-message="false">
+              <el-input-number v-model="itemForm.quantity" :min="1" controls-position="right" class="!w-full" @change="onQuantityChange" />
             </el-form-item>
             <p v-if="itemErrors.quantity" class="text-xs text-red-500 mt-1">{{ itemErrors.quantity }}</p>
           </el-col>
@@ -199,8 +199,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="2">
-            <el-form-item label="Priority" prop="priority">
-              <el-select v-model="itemForm.priority" class="w-full" placeholder="--Select--">
+            <el-form-item label="Priority" prop="priority" :error="itemErrors.priority" :show-message="false">
+              <el-select v-model="itemForm.priority" class="w-full" placeholder="--Select--" @change="onPriorityChange">
                 <el-option label="Low" :value="0" />
                 <el-option label="Medium" :value="1" />
                 <el-option label="High" :value="2" />
@@ -209,8 +209,8 @@
             <p v-if="itemErrors.priority" class="text-xs text-red-500 mt-1">{{ itemErrors.priority }}</p>
           </el-col>
           <el-col :span="2">
-            <el-form-item label="Required Date" prop="required_date">
-              <el-date-picker v-model="itemForm.required_date" type="date" size="small" class="!w-full" format="DD-MMMM-YYYY" />
+            <el-form-item label="Required Date" prop="required_date" :error="itemErrors.required_date" :show-message="false">
+              <el-date-picker v-model="itemForm.required_date" type="date" size="small" class="!w-full" format="DD-MMMM-YYYY" @change="onRequiredDateChange" />
             </el-form-item>
             <p v-if="itemErrors.required_date" class="text-xs text-red-500 mt-1">{{ itemErrors.required_date }}</p>
           </el-col>
@@ -831,6 +831,9 @@ const refreshItemMetadata = async (options = {}) => {
 }
 
 const onItemChange = async (val) => {
+  if (normalizeId(val)) {
+    itemErrors.item_id = ''
+  }
   const selected = items.value.find(i => getItemId(i) === val)
   if (selected) {
     itemForm.item_name = getItemName(selected)
@@ -857,6 +860,9 @@ const onReferenceTypeChange = async () => {
 }
 
 const onWarehouseChange = async () => {
+  if (normalizeId(itemForm.warehouse_id)) {
+    itemErrors.warehouse_id = ''
+  }
   itemForm.rack_id = null
   itemForm.current_stock = '0.0000'
   itemForm.last_purchase_price = '0.00'
@@ -867,6 +873,24 @@ const onWarehouseChange = async () => {
 const onRackChange = async () => {
   await fetchItems(lastItemQuery.value)
   await refreshItemMetadata({ preserveItemMaster: true })
+}
+
+const onPriorityChange = (val) => {
+  if (isPriorityValid(val)) {
+    itemErrors.priority = ''
+  }
+}
+
+const onRequiredDateChange = (val) => {
+  if (val && dayjs(val).isValid()) {
+    itemErrors.required_date = ''
+  }
+}
+
+const onQuantityChange = (val) => {
+  if (Number(val || 0) > 0) {
+    itemErrors.quantity = ''
+  }
 }
 
 const normalizeCompareValue = (value) => String(value ?? '').trim().toLowerCase()
@@ -915,36 +939,37 @@ const addItem = async () => {
   itemErrors.quantity = ''
   itemErrors.required_date = ''
   itemErrors.priority = ''
-  const valid = await itemFormRef.value?.validate?.().catch(() => false)
-  if (!valid) return
+
   const payloadValues = getItemPayloadValues(itemForm)
   const invItemId = normalizeId(payloadValues.invItemId)
   const wareHouseId = normalizeId(payloadValues.wareHouseId)
   const priorityLevel = normalizePriority(payloadValues.priorityLevel)
   const requiredDateValue = payloadValues.requiredDate
+
+  let hasError = false
   if (!invItemId) {
-    itemErrors.item_id = 'Please select item name'
-    ElMessage.warning('Please select item name')
-    return
+    itemErrors.item_id = 'Item Name is required'
+    hasError = true
   }
   if (!wareHouseId) {
-    itemErrors.warehouse_id = 'Please select warehouse'
-    ElMessage.warning('Please select warehouse')
-    return
+    itemErrors.warehouse_id = 'Ware House is required'
+    hasError = true
   }
   if (Number(itemForm.quantity || 0) <= 0) {
     itemErrors.quantity = 'Req Quantity must be greater than 0'
-    ElMessage.warning('Req Quantity must be greater than 0')
-    return
+    hasError = true
   }
   if (priorityLevel === null) {
-    itemErrors.priority = 'Please select priority'
-    ElMessage.warning('Please select priority')
-    return
+    itemErrors.priority = 'Priority is required'
+    hasError = true
   }
   if (!requiredDateValue || !dayjs(requiredDateValue).isValid()) {
-    itemErrors.required_date = 'Please select required date'
-    ElMessage.warning('Please select required date')
+    itemErrors.required_date = 'Required Date is required'
+    hasError = true
+  }
+
+  if (hasError) {
+    ElMessage.warning('Please fill in all required fields')
     return
   }
   const warehouse = warehouses.value.find(w => String(w.id) === String(wareHouseId))

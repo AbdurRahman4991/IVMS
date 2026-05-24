@@ -10,7 +10,7 @@
         :key="item.name"
         :to="item.path"
         v-can="item.permission"
-        class="py-2 hover:text-gray-200 transition-colors"
+        class="py-1 lg:py-1.5 hover:text-gray-200 transition-colors"
         active-class="active-menu-item"
       >
         {{ item.name }}
@@ -21,7 +21,7 @@
         <!-- Group header that triggers dropdown -->
 
         <button
-          class="py-2 px-2 font-semibold hover:text-gray-200 transition-colors flex items-center gap-1"
+          class="py-1 lg:py-1.5 px-2 font-semibold hover:text-gray-200 transition-colors flex items-center gap-1"
           :class="{ 'text-white font-bold underline': isGroupActive(group) }"
         >
           {{ group.name }}
@@ -530,7 +530,7 @@ const isGroupActive = (group) => {
 }
 .active-menu-item {
   font-weight: bold;
-  padding: 0.5rem 1rem;
+  padding: 0.3rem 0.6rem;
   background-color: var(--menu-active-bg) !important;
   color: var(--menu-text) !important;
 }
