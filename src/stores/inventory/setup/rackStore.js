@@ -113,7 +113,7 @@ export const useRackStore = defineStore("rack", {
         async fetchWarehouses() {
             this.dropdownLoading = true;
             try {
-                const res = await api.get("api/v1/inv-warehouses", {
+                const res = await api.get("inv-warehouses", {
                     params: { PageNumber: 1, PageSize: 1000 },
                 });
                 this.warehouses = extractItems(res);

@@ -117,15 +117,18 @@
               </template>
             </td>
 
-            <td class="td" v-can="'costCenterToolStripMenuItem'">
-              <SetupRecordViewButton entity-name="company" :record-id="row.id ?? row.Id" :title="title" />
-              <button
-                type="button"
-                @click="openModal(row)"
-                class="px-3 py-1 bg-[var(--primary-btn-bg)] text-[var(--primary-btn-color)] font-bold rounded mr-2 hover:opacity-90 transition-all shadow-sm"
-              >
-                Edit
-              </button>
+            <td class="td text-center" v-can="'costCenterToolStripMenuItem'">
+              <div class="flex justify-center gap-1">
+                <SetupRecordViewButton entity-name="company" :record-id="row.id ?? row.Id" :title="title" />
+                <el-tooltip content="Edit Company" placement="top">
+                  <el-button
+                    size="small"
+                    :icon="Edit"
+                    class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
+                    @click="openModal(row)"
+                  />
+                </el-tooltip>
+              </div>
             </td>
           </tr>
 
@@ -168,12 +171,12 @@
             <div v-if="row?.address" class="flex items-start gap-2"><strong class="text-gray-400">Address:</strong> <span class="leading-tight">{{ row.address }}</span></div>
         </div>
 
-        <div class="mt-2 flex justify-end gap-2" v-can="'user-edit'">
+        <div class="mt-2 flex justify-end gap-2 border-t pt-3" v-can="'costCenterToolStripMenuItem'">
           <SetupRecordViewButton entity-name="company" :record-id="row.id ?? row.Id" :title="title" />
           <el-button 
             size="small"
             class="border-none font-bold shadow-sm"
-            style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;"
+            style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
             @click="openModal(row)"
           >
             Edit
@@ -356,7 +359,7 @@ import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloa
 import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, Edit } from '@element-plus/icons-vue'
 import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { useCompanyGroupStore } from '@/stores/user/setup/companyGroupStore'
 import { issueReturnRules } from '@/validation/Rules'

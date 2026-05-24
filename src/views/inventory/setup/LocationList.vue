@@ -89,12 +89,14 @@
 
             <td v-for="f in locationFields" :key="f.key" class="td">
               <template v-if="f.key === 'status'">
-                <span
-                  class="location-table-chip px-3 py-1 rounded-full font-semibold"
-                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-                >
-                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
-                </span>
+                <el-switch
+                  :model-value="isActiveStatus(row?.isActive)"
+                  active-text="Active"
+                  inactive-text="Inactive"
+                  inline-prompt
+                  style="--el-switch-on-color: #10b981; --el-switch-off-color: #ef4444"
+                  @change="handleStatusToggle(row)"
+                />
               </template>
 
               <template v-else-if="f.key === 'location'">
@@ -103,6 +105,10 @@
 
               <template v-else-if="f.key === 'locationAddress'">
                 {{ getLocationAddress(row) }}
+              </template>
+
+              <template v-else-if="f.key === 'country'">
+                {{ getCountryName(row?.countryId) }}
               </template>
 
               <template v-else>
@@ -150,16 +156,21 @@
            class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
-          <span :class="isActiveStatus(row?.status) ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
-            {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
-          </span>
+          <el-switch
+            :model-value="isActiveStatus(row?.isActive)"
+            active-text="Active"
+            inactive-text="Inactive"
+            inline-prompt
+            style="--el-switch-on-color: #10b981; --el-switch-off-color: #ef4444"
+            @change="handleStatusToggle(row)"
+          />
         </div>
 
         <div class="flex flex-col">
           <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ getLocationName(row) }}</h3>
           <p v-if="getLocationAddress(row) !== 'N/A'" class="text-xs text-gray-500 line-clamp-2 mt-1">{{ getLocationAddress(row) }}</p>
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">
-            {{ [row?.city, row?.district, row?.country].filter(Boolean).join(', ') || 'N/A' }}
+            {{ [row?.city, row?.district, getCountryName(row?.countryId)].filter(Boolean).join(', ') || 'N/A' }}
           </p>
         </div>
 
@@ -242,7 +253,9 @@
               <el-form-item label="Location" prop="location">
                 <el-input v-model="form.location" placeholder="House-17" />
               </el-form-item>
-              <p v-if="store.errors?.location" class="text-xs text-red-500 mt-1">{{ store.errors.location[0] }}</p>
+              <p v-if="store.errors?.location || store.errors?.locationName || store.errors?.LocationName" class="text-xs text-red-500 mt-1">
+                {{ (store.errors.location || store.errors.locationName || store.errors.LocationName)[0] }}
+              </p>
             </el-col>
 
             <el-col :xs="24" :md="12">
@@ -258,11 +271,13 @@
                     v-for="country in countryOptions"
                     :key="country.id ?? country.value"
                     :label="country.label"
-                    :value="country.value"
+                    :value="country.id"
                   />
                 </el-select>
               </el-form-item>
-              <p v-if="store.errors?.country" class="text-xs text-red-500 mt-1">{{ store.errors.country[0] }}</p>
+              <p v-if="store.errors?.country || store.errors?.countryId || store.errors?.CountryId" class="text-xs text-red-500 mt-1">
+                {{ (store.errors.country || store.errors.countryId || store.errors.CountryId)[0] }}
+              </p>
             </el-col>
 
             <el-col :span="24">
@@ -272,7 +287,9 @@
                   placeholder="House-17, Sector-5, Uttara, Dhaka-1230"
                 />
               </el-form-item>
-              <p v-if="store.errors?.address" class="text-xs text-red-500 mt-1">{{ store.errors.address[0] }}</p>
+              <p v-if="store.errors?.address || store.errors?.locationAddress || store.errors?.LocationAddress" class="text-xs text-red-500 mt-1">
+                {{ (store.errors.address || store.errors.locationAddress || store.errors.LocationAddress)[0] }}
+              </p>
             </el-col>
 
             <el-col :xs="24" :md="12">
@@ -330,8 +347,14 @@
             </el-col>
 
             <el-col :xs="24" :md="12">
-              <el-form-item label="Active ?" prop="active">
-                <el-checkbox v-model="form.active"></el-checkbox>
+              <el-form-item label="Status" prop="active">
+                <el-switch
+                  v-model="form.active"
+                  active-text="Active"
+                  inactive-text="Inactive"
+                  inline-prompt
+                  style="--el-switch-on-color: #10b981; --el-switch-off-color: #ef4444"
+                />
               </el-form-item>
             </el-col>
           </el-row>
@@ -384,7 +407,7 @@ const form = reactive({
   city: '',
   district: '',
   division: '',
-  country: 'Bangladesh',
+  country: 1,
   active: true,
 })
 
@@ -417,8 +440,8 @@ const filteredLocations = computed(() => {
         getLocationAddress(row),
         row?.city,
         row?.district,
-        row?.country,
-        isActiveStatus(row?.status) ? 'active' : 'inactive',
+        getCountryName(row?.countryId),
+        isActiveStatus(row?.isActive) ? 'active' : 'inactive',
       ].some((value) => String(value ?? '').toLowerCase().includes(search))
     })
   }
@@ -426,18 +449,22 @@ const filteredLocations = computed(() => {
   if (sortColumn && sortDirection) {
     rows.sort((a, b) => {
       const aValue = sortColumn === 'status'
-        ? (isActiveStatus(a?.status) ? 'active' : 'inactive')
+        ? (isActiveStatus(a?.isActive) ? 'active' : 'inactive')
         : sortColumn === 'location'
           ? getLocationName(a)
           : sortColumn === 'locationAddress'
             ? getLocationAddress(a)
+          : sortColumn === 'country'
+            ? getCountryName(a?.countryId)
           : a?.[sortColumn]
       const bValue = sortColumn === 'status'
-        ? (isActiveStatus(b?.status) ? 'active' : 'inactive')
+        ? (isActiveStatus(b?.isActive) ? 'active' : 'inactive')
         : sortColumn === 'location'
           ? getLocationName(b)
           : sortColumn === 'locationAddress'
             ? getLocationAddress(b)
+          : sortColumn === 'country'
+            ? getCountryName(b?.countryId)
           : b?.[sortColumn]
       const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
         numeric: true,
@@ -471,6 +498,39 @@ function statusToActive(status) {
   return isActiveStatus(status)
 }
 
+function getCountryName(countryId) {
+  if (!countryId) return 'N/A'
+  const c = store.countries.find(x => x.id === countryId || x.countryId === countryId)
+  return c ? c.name : 'N/A'
+}
+
+async function handleStatusToggle(row) {
+  const newActive = !isActiveStatus(row?.isActive)
+  const payload = {
+    id: row.id ?? row.Id,
+    locationName: row.locationName ?? row.location ?? row.name ?? '',
+    locationAddress: row.locationAddress ?? row.address ?? '',
+    vatnumber: row.vatnumber ?? row.vat_number ?? '',
+    tinnumber: row.tinnumber ?? row.tin_number ?? '',
+    street: row.street ?? '',
+    block: row.block ?? '',
+    zipCode: row.zipCode ?? (row.zip_code ? Number(row.zip_code) : null),
+    thana: row.thana ?? '',
+    city: row.city ?? '',
+    district: row.district ?? '',
+    division: row.division ?? '',
+    countryId: row.countryId ?? (row.country ? Number(row.country) : 1),
+    isActive: newActive,
+  }
+
+  try {
+    await store.updateLocation(payload)
+    ElMessage.success(`Location status updated to ${newActive ? 'Active' : 'Inactive'}`)
+  } catch (error) {
+    showApiError(error, 'Failed to update status')
+  }
+}
+
 function resetForm() {
   form.id = null
   form.location = ''
@@ -484,7 +544,7 @@ function resetForm() {
   form.city = ''
   form.district = ''
   form.division = ''
-  form.country = 'Bangladesh'
+  form.country = 1
   form.active = true
   formRef.value?.clearValidate?.()
 }
@@ -500,19 +560,19 @@ function openModal(item = null) {
   if (item) {
     isEdit.value = true
     form.id = item.id ?? null
-    form.location = item.location ?? item.name ?? item.locationName ?? ''
+    form.location = item.locationName ?? item.location ?? item.name ?? ''
     form.address = item.locationAddress ?? item.address ?? ''
-    form.vat_number = item.vat_number ?? ''
-    form.tin_number = item.tin_number ?? ''
+    form.vat_number = item.vatnumber ?? item.vat_number ?? ''
+    form.tin_number = item.tinnumber ?? item.tin_number ?? ''
     form.street = item.street ?? ''
     form.block = item.block ?? ''
-    form.zip_code = item.zip_code ?? ''
+    form.zip_code = item.zipCode ?? item.zip_code ?? ''
     form.thana = item.thana ?? ''
     form.city = item.city ?? ''
     form.district = item.district ?? ''
     form.division = item.division ?? ''
-    form.country = item.country ?? 'Bangladesh'
-    form.active = statusToActive(item.status)
+    form.country = item.countryId ?? item.country ?? 1
+    form.active = statusToActive(item.isActive ?? item.status)
   } else {
     isEdit.value = false
   }
@@ -545,20 +605,19 @@ async function saveLocation() {
   try {
     const payload = {
       id: form.id,
-      location: form.location,
-      address: form.address,
+      locationName: form.location,
       locationAddress: form.address,
-      vat_number: form.vat_number,
-      tin_number: form.tin_number,
+      vatnumber: form.vat_number,
+      tinnumber: form.tin_number,
       street: form.street,
       block: form.block,
-      zip_code: form.zip_code,
+      zipCode: form.zip_code ? Number(form.zip_code) : null,
       thana: form.thana,
       city: form.city,
       district: form.district,
       division: form.division,
-      country: form.country,
-      status: activeToStatus(form.active),
+      countryId: form.country ? Number(form.country) : null,
+      isActive: form.active,
     }
 
     if (isEdit.value) {

@@ -112,12 +112,14 @@
             <td class="td whitespace-normal break-words leading-snug">{{ user.email || 'N/A' }}</td>
             <td class="td whitespace-normal break-words leading-snug">{{ getRoleName(user) }}</td>
             <td class="td text-center">
-              <span
-                class="user-table-chip px-3 py-1 rounded-full font-semibold text-[11px]"
-                :class="isUserActive(user) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-              >
-                {{ isUserActive(user) ? 'Active' : 'Inactive' }}
-              </span>
+              <el-switch
+                :model-value="isUserActive(user)"
+                active-text="Active"
+                inactive-text="Inactive"
+                inline-prompt
+                style="--el-switch-on-color: #10b981; --el-switch-off-color: #ef4444"
+                @change="handleStatusToggle(user)"
+              />
             </td>
             <td class="td text-center">
               <el-button 
@@ -172,12 +174,14 @@
       <div v-for="(user, index) in sortedUsers" :key="user.id" class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</span>
-          <span
-            class="px-2 py-0.5 rounded-full text-[10px] font-bold"
-            :class="isUserActive(user) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-          >
-            {{ isUserActive(user) ? 'Active' : 'Inactive' }}
-          </span>
+          <el-switch
+            :model-value="isUserActive(user)"
+            active-text="Active"
+            inactive-text="Inactive"
+            inline-prompt
+            style="--el-switch-on-color: #10b981; --el-switch-off-color: #ef4444"
+            @change="handleStatusToggle(user)"
+          />
         </div>
 
         <div class="flex flex-col">
@@ -493,6 +497,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { ElMessageBox } from 'element-plus'
 import { Edit, Delete, Search } from '@element-plus/icons-vue'
+import Swal from 'sweetalert2'
 import { useUserStore } from '@/stores/user/userStore'
 import { useRoleStore } from '@/stores/user/setup/roleStore'
 import { useCompanyStore } from '@/stores/user/setup/companyStore'
@@ -757,6 +762,51 @@ function getCompanyValue(company) {
 
 function isUserActive(user) {
   return user?.uStatus === true || user?.status === true || user?.status === 'active' || user?.is_active === 1 || user?.is_active === true
+}
+
+async function handleStatusToggle(user) {
+  const newStatus = !isUserActive(user)
+  const displayName = user?.username || 'this user'
+
+  const result = await Swal.fire({
+    title: 'Are you sure?',
+    text: `Do you want to ${newStatus ? 'activate' : 'deactivate'} user "${displayName}"?`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: newStatus ? '#10b981' : '#d33',
+    cancelButtonColor: '#3085d6',
+    confirmButtonText: `Yes, ${newStatus ? 'activate' : 'deactivate'}!`,
+    cancelButtonText: 'Cancel'
+  })
+
+  if (!result.isConfirmed) {
+    return
+  }
+
+  const companyIds = getAssignedCompanyIds(user)
+  const payload = {
+    id: getUserId(user),
+    username: user.username,
+    email: user.email,
+    hrmEmployeeId: user.hrmEmployeeId ?? 2147483647,
+    uStatus: newStatus,
+    uType: user.uType ?? 2147483647,
+    roleId: user.roleId ?? getRoleValue(user.roles?.[0]) ?? null,
+    companyIds,
+  }
+
+  try {
+    await store.updateUser(payload)
+    Swal.fire({
+      title: 'Success!',
+      text: `User "${displayName}" is now ${newStatus ? 'Active' : 'Inactive'}.`,
+      icon: 'success',
+      timer: 1500,
+      showConfirmButton: false
+    })
+  } catch (error) {
+    console.error('Failed to toggle user status:', error)
+  }
 }
 
 function buildUserPayload() {
