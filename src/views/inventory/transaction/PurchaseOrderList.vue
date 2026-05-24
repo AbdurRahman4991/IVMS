@@ -2,15 +2,26 @@
   <div class="mob pr-list !p-1">
     <div class="flex justify-between items-center mb-1">
       <h2 class="text-lg font-bold text-gray-700 leading-none">Purchase Order List</h2>
-      <el-tooltip content="Create New Purchase Order" placement="top">
-        <el-button
-          v-can:add="'purchaseOrderTSMI'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
-          @click="$router.push('/purchase-order-create')"
-        >
-          <el-icon class="mr-1"><Plus /></el-icon> New PO
-        </el-button>
-      </el-tooltip>
+      <div class="flex gap-2">
+        <el-tooltip content="Download All/Filtered Records as PDF" placement="top">
+          <el-button
+            v-can:print="'purchaseOrderTSMI'"
+            class="!bg-purple-600 !text-white border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            @click="handleDownloadListPdf"
+          >
+            <el-icon class="mr-1"><Document /></el-icon> Download PDF
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Create New Purchase Order" placement="top">
+          <el-button
+            v-can:add="'purchaseOrderTSMI'"
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            @click="$router.push('/purchase-order-create')"
+          >
+            <el-icon class="mr-1"><Plus /></el-icon> New PO
+          </el-button>
+        </el-tooltip>
+      </div>
     </div>
 
     <div class="bg-white px-2 py-0.5 border border-gray-200 rounded shadow-sm mb-1">
@@ -182,6 +193,15 @@
                     @click="$router.push(`/purchase-order-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
+                <el-tooltip content="Print Purchase Order" placement="top">
+                  <el-button
+                    v-can:print="'purchaseOrderTSMI'"
+                    size="small"
+                    :icon="Printer"
+                    class="!bg-purple-600 !text-white !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="handlePrint(getRowId(row), getRefNo(row))"
+                  />
+                </el-tooltip>
                 <el-tooltip content="Edit Purchase Order" placement="top" v-if="canEdit(row)">
                   <el-button
                     v-can:edit="'purchaseOrderTSMI'"
@@ -234,7 +254,7 @@ import { useRouter } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
 import { showApiError } from '@/utils/errorHandler'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
-import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete, Printer, Document } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = usePOStore()
@@ -386,6 +406,40 @@ const canEdit = (row = {}) => {
 }
 const getTotalPrice = (row = {}) => row.totalPrice ?? row.total_price ?? row.totalAmount ?? row.total_amount ?? 0
 const getRemarks = (row = {}) => row.remarks || row.remark || 'N/A'
+
+const handlePrint = async (id, refNo) => {
+  try {
+    const blob = await store.downloadPOPdf(id)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    const cleanRefNo = String(refNo || id).replace(/[\/\\]/g, '-')
+    link.download = `PurchaseOrder_${cleanRefNo}.pdf`
+    link.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('Purchase Order PDF downloaded successfully!')
+  } catch (error) {
+    ElMessage.error('Failed to download Purchase Order PDF')
+  }
+}
+
+const handleDownloadListPdf = async () => {
+  try {
+    store.loading = true
+    const blob = await store.downloadPOListPdf()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `PurchaseOrders_List_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.pdf`
+    link.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('Purchase Orders List PDF downloaded successfully!')
+  } catch (error) {
+    ElMessage.error('Failed to download Purchase Orders List PDF')
+  } finally {
+    store.loading = false
+  }
+}
 </script>
 
 <style scoped>

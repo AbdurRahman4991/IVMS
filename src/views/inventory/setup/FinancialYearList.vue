@@ -99,6 +99,10 @@
                 <span class="font-semibold text-slate-800">{{ getFinancialYearName(row) }}</span>
               </template>
 
+              <template v-else-if="f.key === 'moduleId'">
+                <span class="font-semibold text-slate-600">{{ getModuleName(row?.moduleId) }}</span>
+              </template>
+
               <template v-else-if="f.key === 'startDate'">
                 {{ getStartDate(row) }}
               </template>
@@ -158,7 +162,10 @@
         </div>
 
         <div class="flex flex-col">
-          <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ getFinancialYearName(row) }}</h3>
+          <div class="flex justify-between items-center">
+            <h3 class="font-bold text-gray-800 text-lg uppercase italic tracking-tight leading-tight">{{ getFinancialYearName(row) }}</h3>
+            <span class="text-[10px] font-extrabold bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded border border-indigo-100 uppercase">{{ getModuleName(row?.moduleId) }}</span>
+          </div>
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1 italic">{{ getStartDate(row) }} - {{ getEndDate(row) }}</p>
         </div>
 
@@ -242,6 +249,20 @@
               <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1">{{ firstError(store.errors.name) }}</p>
             </el-col>
 
+            <el-col :span="24">
+              <el-form-item label="Module" prop="moduleId">
+                <el-select v-model="form.moduleId" placeholder="Select module" clearable class="w-full">
+                  <el-option
+                    v-for="mod in modulesList"
+                    :key="mod.id"
+                    :label="mod.displayName || mod.moduleName"
+                    :value="mod.id"
+                  />
+                </el-select>
+              </el-form-item>
+              <p v-if="store.errors?.moduleId" class="text-xs text-red-500 mt-1">{{ firstError(store.errors.moduleId) }}</p>
+            </el-col>
+
             <el-col :xs="24" :md="12">
               <el-form-item label="Start Date" prop="startDate">
                 <el-date-picker
@@ -314,9 +335,11 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { useFinancialYearStore } from '@/stores/inventory/setup/financialYearStore'
+import { useModuleStore } from '@/stores/user/setup/moduleStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useFinancialYearStore()
+const moduleStore = useModuleStore()
 const title = 'Financial Year'
 
 const isModalOpen = ref(false)
@@ -331,6 +354,7 @@ const form = reactive({
   name: '',
   startDate: '',
   endDate: '',
+  moduleId: '',
   active: true,
 })
 
@@ -338,10 +362,12 @@ const rules = {
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
   startDate: [{ required: true, message: 'Start Date is required', trigger: 'change' }],
   endDate: [{ required: true, message: 'End Date is required', trigger: 'change' }],
+  moduleId: [{ required: true, message: 'Module is required', trigger: 'change' }],
 }
 
 const financialYearFields = [
   { key: 'name', label: 'Name' },
+  { key: 'moduleId', label: 'Module' },
   { key: 'startDate', label: 'Start Date' },
   { key: 'endDate', label: 'End Date' },
   { key: 'status', label: 'Status' },
@@ -358,6 +384,7 @@ const filteredFinancialYears = computed(() => {
     rows = rows.filter((row) => {
       return [
         getFinancialYearName(row),
+        getModuleName(row?.moduleId),
         getStartDate(row),
         getEndDate(row),
         isActiveStatus(row?.status) ? 'active' : 'inactive',
@@ -383,6 +410,7 @@ const filteredFinancialYears = computed(() => {
 
 function getSortableValue(row, key) {
   if (key === 'name') return getFinancialYearName(row)
+  if (key === 'moduleId') return getModuleName(row?.moduleId)
   if (key === 'startDate') return getStartDate(row)
   if (key === 'endDate') return getEndDate(row)
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
@@ -393,16 +421,34 @@ function firstError(error) {
   return Array.isArray(error) ? error[0] : error
 }
 
+const modulesList = computed(() => {
+  if (moduleStore.modules && moduleStore.modules.length > 0) {
+    return moduleStore.modules
+  }
+  return [
+    { id: 'IIS', displayName: 'Inventory Issue', moduleName: 'Inventory Issue' },
+    { id: 'SR', displayName: 'Store Requisition', moduleName: 'Store Requisition' },
+    { id: 'PR', displayName: 'Purchase Requisition', moduleName: 'Purchase Requisition' },
+    { id: 'PO', displayName: 'Purchase Order', moduleName: 'Purchase Order' },
+    { id: 'MMR', displayName: 'Material Receive', moduleName: 'Material Receive' },
+  ]
+})
+
+function getModuleName(moduleId) {
+  const mod = modulesList.value.find(x => x.id === moduleId)
+  return mod ? (mod.displayName || mod.moduleName) : (moduleId || 'N/A')
+}
+
 function getFinancialYearName(row) {
   return row?.name || row?.yearName || row?.financialYearName || row?.transactionalYearName || 'N/A'
 }
 
 function getStartDate(row) {
-  return row?.startDate || row?.start_date || row?.fromDate || 'N/A'
+  return row?.openingDate || row?.OpeningDate || row?.startDate || row?.start_date || row?.fromDate || 'N/A'
 }
 
 function getEndDate(row) {
-  return row?.endDate || row?.end_date || row?.toDate || 'N/A'
+  return row?.closingDate || row?.ClosingDate || row?.endDate || row?.end_date || row?.toDate || 'N/A'
 }
 
 function isActiveStatus(status) {
@@ -422,6 +468,7 @@ function resetForm() {
   form.name = ''
   form.startDate = ''
   form.endDate = ''
+  form.moduleId = ''
   form.active = true
   formRef.value?.clearValidate?.()
 }
@@ -440,6 +487,7 @@ function openModal(item = null) {
     form.name = getFinancialYearName(item) === 'N/A' ? '' : getFinancialYearName(item)
     form.startDate = getStartDate(item) === 'N/A' ? '' : getStartDate(item)
     form.endDate = getEndDate(item) === 'N/A' ? '' : getEndDate(item)
+    form.moduleId = item.moduleId ?? item.ModuleId ?? ''
     form.active = statusToActive(item.status)
   } else {
     isEdit.value = false
@@ -477,10 +525,9 @@ async function saveFinancialYear() {
   try {
     const payload = {
       name: form.name,
-      startDate: form.startDate,
-      start_date: form.startDate,
-      endDate: form.endDate,
-      end_date: form.endDate,
+      openingDate: form.startDate,
+      closingDate: form.endDate,
+      moduleId: form.moduleId,
       status: activeToStatus(form.active),
     }
 
@@ -521,6 +568,8 @@ const handleDelete = async (id) => {
 
 onMounted(async () => {
   await store.fetchFinancialYears(1)
+  moduleStore.pagination.per_page = 100
+  await moduleStore.fetchModules(1).catch(() => {})
 })
 
 onBeforeUnmount(() => {

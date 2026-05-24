@@ -386,6 +386,29 @@ export const useMRRStore = defineStore('mrrStore', {
         console.error('Fetch approval MRR items failed:', err)
         return []
       }
+    },
+
+    async downloadMRRPdf(id) {
+      try {
+        const res = await api.get(`${ENDPOINT}/${id}/print`, { responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download MRR PDF failed:', err)
+        toastr.error('Failed to download MRR PDF')
+        throw err
+      }
+    },
+
+    async downloadMRRListPdf() {
+      try {
+        const filterParams = buildFilterParams(this.filters)
+        const res = await api.get(`${ENDPOINT}/export-all/pdf`, { params: filterParams, responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download MRR List PDF failed:', err)
+        toastr.error('Failed to download MRR List PDF')
+        throw err
+      }
     }
   }
 })

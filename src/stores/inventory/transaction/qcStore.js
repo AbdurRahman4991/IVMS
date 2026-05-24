@@ -211,6 +211,30 @@ export const useQCStore = defineStore('qcStore', {
 
     resetFilters() {
       this.filters = getDefaultFilters()
+    },
+
+    async downloadQCPdf(id) {
+      try {
+        const res = await api.get(`inv-quality-controls/${id}/print`, { responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download QC PDF failed:', err)
+        toastr.error('Failed to download QC PDF')
+        throw err
+      }
+    },
+
+    async downloadQCListPdf() {
+      try {
+        const params = buildFilterParams(this.filters)
+        const res = await api.get(`inv-quality-controls/export-all/pdf`, { params, responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download QC List PDF failed:', err)
+        toastr.error('Failed to download QC List PDF')
+        throw err
+      }
     }
   }
 })
+

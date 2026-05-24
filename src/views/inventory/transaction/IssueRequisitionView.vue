@@ -27,6 +27,23 @@ const config = {
   listPath: '/issue-requisition-lists',
   editPath: '/issue-requisition-edit',
   fetchRecord: (id) => store.fetchIR(id),
+  onPrint: async (id) => {
+    try {
+      const blob = await store.downloadIRPdf(id)
+      const url = URL.createObjectURL(blob)
+      const safeRefNo = String(store.currentIR?.refNo || store.currentIR?.RefNo || id).replace(/[\/\\?%*:|"<>\s]/g, '-')
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `IssueRequisition_${safeRefNo}.pdf`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      ElMessage.success('PDF downloaded successfully!')
+    } catch (err) {
+      showApiError(err, 'Failed to download Issue Requisition PDF')
+    }
+  },
   referenceTypeText: 'Store Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'issueDetails', 'IssueDetails'],
   remarksKeys: ['remarks', 'Remarks', 'reason'],

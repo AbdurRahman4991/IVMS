@@ -2,15 +2,26 @@
   <div class="mob ir-list !p-1">
     <div class="flex justify-between items-center mb-1">
       <h2 class="text-lg font-bold text-gray-700 leading-none">Issue List</h2>
-      <el-tooltip content="Create New Issue" placement="top">
-        <el-button
-          v-can:add="'issueToolStripMenuItem'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
-          @click="$router.push('/issue-requisition-create')"
-        >
-          <el-icon class="mr-1"><Plus /></el-icon> New Issue
-        </el-button>
-      </el-tooltip>
+      <div class="flex gap-2">
+        <el-tooltip content="Download All/Filtered Records as PDF" placement="top">
+          <el-button
+            v-can:print="'issueToolStripMenuItem'"
+            class="!bg-purple-600 !text-white border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            @click="handleDownloadListPdf"
+          >
+            <el-icon class="mr-1"><Document /></el-icon> Download PDF
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Create New Issue" placement="top">
+          <el-button
+            v-can:add="'issueToolStripMenuItem'"
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            @click="$router.push('/issue-requisition-create')"
+          >
+            <el-icon class="mr-1"><Plus /></el-icon> New Issue
+          </el-button>
+        </el-tooltip>
+      </div>
     </div>
 
     <div class="bg-white px-2 py-0.5 border border-gray-200 rounded shadow-sm mb-1">
@@ -146,6 +157,15 @@
                     @click="$router.push(`/issue-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
+                <el-tooltip content="Print Issue" placement="top">
+                  <el-button
+                    v-can:print="'issueToolStripMenuItem'"
+                    size="small"
+                    :icon="Printer"
+                    class="!bg-purple-600 !text-white !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="handlePrint(getRowId(row), getRefNo(row))"
+                  />
+                </el-tooltip>
                 <el-tooltip content="Edit Issue" placement="top" v-if="isStatusZero(row)">
                   <el-button
                     v-can:edit="'issueToolStripMenuItem'"
@@ -194,7 +214,7 @@ import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
 import { showApiError } from '@/utils/errorHandler'
-import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete, Printer, Document } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useIRStore()
@@ -224,6 +244,48 @@ const handleSearch = () => store.fetchIRs(1)
 const resetFilters = () => {
   store.resetFilters()
   store.fetchIRs(1)
+}
+
+const handlePrint = async (id, refNo) => {
+  try {
+    store.loading = true
+    const blob = await store.downloadIRPdf(id)
+    const url = URL.createObjectURL(blob)
+    const safeRefNo = String(refNo || id).replace(/[\/\\?%*:|"<>\s]/g, '-')
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `IssueRequisition_${safeRefNo}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('PDF downloaded successfully!')
+  } catch (err) {
+    showApiError(err, 'Failed to download Issue Requisition PDF')
+  } finally {
+    store.loading = false
+  }
+}
+
+const handleDownloadListPdf = async () => {
+  try {
+    store.loading = true
+    const blob = await store.downloadIRListPdf()
+    const url = URL.createObjectURL(blob)
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `IssueRequisitions_List_${dateStr}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('List PDF downloaded successfully!')
+  } catch (err) {
+    showApiError(err, 'Failed to download Issue Requisitions List PDF')
+  } finally {
+    store.loading = false
+  }
 }
 
 const handlePageChange = (page) => store.fetchIRs(page)

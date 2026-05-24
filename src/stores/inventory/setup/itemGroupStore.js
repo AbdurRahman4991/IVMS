@@ -30,26 +30,64 @@ const buildFilterParams = (filters = {}) => {
   return params
 }
 
+const cleanPayload = (payload = {}) => {
+  const data = {}
+
+  Object.entries(payload).forEach(([key, value]) => {
+    const isEmptyString = typeof value === 'string' && value.trim() === ''
+    const isNullish = value === null || value === undefined
+
+    if (!isEmptyString && !isNullish) {
+      data[key] = value
+    }
+  })
+
+  return data
+}
+
 function normalizeStatus(status) {
   if (typeof status === 'boolean') return status ? '1' : '0'
-  return String(status ?? '1') === '1' ? '1' : '0'
+  return String(status ?? '1') === '1' || String(status).toLowerCase() === 'true' ? '1' : '0'
 }
+
+const normalizeName = (value) => String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+const extractCompanyId = (item = {}) => item.company_id ?? item.companyId ?? item.CompanyId ?? item.cmnCompanyId ?? item.CmnCompanyId ?? item.business_id ?? item.businessId ?? null
 
 function normalizeGroup(group = {}) {
   return {
     ...group,
     id: group.id ?? group.Id ?? null,
-    code: group.code ?? group.Code ?? group.group_code ?? group.groupCode ?? '',
     name: group.name ?? group.Name ?? group.group_name ?? group.groupName ?? group.GroupName ?? '',
-    category_id: group.category_id ?? group.categoryId ?? group.CategoryId ?? null,
+    category_id: group.category_id
+      ?? group.categoryId
+      ?? group.CategoryId
+      ?? group.CategoryID
+      ?? group.itemCategoryId
+      ?? group.ItemCategoryId
+      ?? group.invItemCategoryId
+      ?? group.InvItemCategoryId
+      ?? null,
+    category_name: group.category_name
+      ?? group.categoryName
+      ?? group.CategoryName
+      ?? group.itemCategoryName
+      ?? group.ItemCategoryName
+      ?? group.category?.name
+      ?? group.category?.Name
+      ?? '',
     address: group.address ?? '',
     phone: group.phone ?? group.contact ?? '',
     email: group.email ?? '',
     web: group.web ?? '',
     icon: group.icon ?? '',
     description: group.description ?? '',
-    remarks: group.remarks ?? group.note ?? group.description ?? '',
+    company_id: extractCompanyId(group),
     status: normalizeStatus(group.status ?? group.Status ?? group.active ?? group.isActive ?? group.IsActive),
+    is_active: group.isActive ?? group.IsActive ?? group.active ?? group.status ?? group.Status ?? true,
+    create_by: group.createBy ?? group.CreateBy ?? null,
+    create_date: group.createDate ?? group.CreateDate ?? null,
+    update_by: group.updateBy ?? group.UpdateBy ?? null,
+    update_date: group.updateDate ?? group.UpdateDate ?? null,
   }
 }
 
@@ -167,12 +205,49 @@ export const useItemGroupStore = defineStore('itemGroup', {
       }
     },
 
+    async itemGroupNameExists(name, excludeId = null, companyId = null) {
+      const normalizedName = normalizeName(name)
+      if (!normalizedName) return false
+
+      const isSameGroupName = (item) => {
+        const groupName = item?.name ?? item?.Name ?? item?.group_name ?? item?.groupName ?? item?.GroupName
+        const sameName = normalizeName(groupName) === normalizedName
+        const sameId = excludeId !== null && excludeId !== undefined && String(item?.id ?? item?.Id) === String(excludeId)
+        const itemCompanyId = extractCompanyId(item)
+        const sameCompany = !companyId || !itemCompanyId || String(itemCompanyId) === String(companyId)
+
+        return sameName && sameCompany && !sameId
+      }
+
+      if (this.groups.some(isSameGroupName)) {
+        return true
+      }
+
+      const params = {
+        SearchTerm: name,
+        PageNumber: 1,
+        PageSize: 1000,
+      }
+
+      if (companyId) {
+        params.CompanyId = companyId
+      }
+
+      try {
+        const res = await api.get(ENDPOINT, { params })
+        return extractCollection(res.data).some(isSameGroupName)
+      } catch (err) {
+        console.warn('Item group name check failed; allowing save to continue.', err)
+        return false
+      }
+    },
+
     async addItemGroup(payload) {
       this.submitting = true
       this.clearErrors()
 
       try {
-        const res = await api.post(ENDPOINT, payload)
+        const res = await api.post(ENDPOINT, cleanPayload(payload))
         const newGroup = extractEntity(res.data)
         this.setGroups([newGroup, ...this.groups])
         this.pagination.total += 1
@@ -193,7 +268,7 @@ export const useItemGroupStore = defineStore('itemGroup', {
       this.clearErrors()
 
       try {
-        const res = await api.patch(`${ENDPOINT}/${payload.id}`, payload)
+        const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload))
         const updatedGroup = extractEntity(res.data)
         const index = this.groups.findIndex((group) => group.id === payload.id)
 

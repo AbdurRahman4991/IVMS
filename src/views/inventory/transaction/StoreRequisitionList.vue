@@ -2,15 +2,25 @@
   <div class="mob store-requisition-list !p-1">
     <div class="flex justify-between items-center mb-1">
       <h2 class="text-lg font-bold text-gray-700 leading-none">Store Requisition List</h2>
-      <el-tooltip content="Create New Store Requisition" placement="top">
-        <el-button
-          v-can:add="'storeRequisitionToolStripMenuItem'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
-          @click="$router.push('/store-requisition-create')"
-        >
-          <el-icon class="mr-1"><Plus /></el-icon> New Requisition
-        </el-button>
-      </el-tooltip>
+      <div class="flex gap-2">
+        <el-tooltip content="Download SR List PDF" placement="top">
+          <el-button
+            class="!bg-purple-600 !text-white border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            @click="handleDownloadListPdf"
+          >
+            <el-icon class="mr-1"><Printer /></el-icon> Download PDF
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Create New Store Requisition" placement="top">
+          <el-button
+            v-can:add="'storeRequisitionToolStripMenuItem'"
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            @click="$router.push('/store-requisition-create')"
+          >
+            <el-icon class="mr-1"><Plus /></el-icon> New Requisition
+          </el-button>
+        </el-tooltip>
+      </div>
     </div>
 
     <div class="bg-white px-2 py-0.5 border border-gray-200 rounded shadow-sm mb-1">
@@ -160,6 +170,14 @@
                     @click="$router.push(`/store-requisition-view/${getRowId(row)}`)"
                   />
                 </el-tooltip>
+                <el-tooltip content="Print Store Requisition" placement="top">
+                  <el-button
+                    size="small"
+                    :icon="Printer"
+                    class="!bg-purple-600 !text-white !border-none hover:opacity-90 shadow-sm transition-all"
+                    @click="handlePrint(getRowId(row), getRefNo(row))"
+                  />
+                </el-tooltip>
                 <el-tooltip content="Edit Store Requisition" placement="top" v-if="canEdit(row)">
                   <el-button
                     v-can:edit="'storeRequisitionToolStripMenuItem'"
@@ -208,7 +226,7 @@ import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRequisitionStore'
 import { showApiError } from '@/utils/errorHandler'
-import { Plus, View, Edit, Delete } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete, Printer } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useStoreRequisitionStore()
@@ -238,6 +256,48 @@ const handleSearch = () => store.fetchStoreRequisitions(1)
 const resetFilters = () => {
   store.resetFilters()
   store.fetchStoreRequisitions(1)
+}
+
+const handlePrint = async (id, refNo) => {
+  try {
+    store.loading = true
+    const blob = await store.downloadSRPdf(id)
+    const url = URL.createObjectURL(blob)
+    const safeRefNo = String(refNo || id).replace(/[\/\\?%*:|"<>\s]/g, '-')
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `StoreRequisition_${safeRefNo}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('PDF downloaded successfully!')
+  } catch (err) {
+    showApiError(err, 'Failed to download Store Requisition PDF')
+  } finally {
+    store.loading = false
+  }
+}
+
+const handleDownloadListPdf = async () => {
+  try {
+    store.loading = true
+    const blob = await store.downloadSRListPdf()
+    const url = URL.createObjectURL(blob)
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `StoreRequisitions_List_${dateStr}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('List PDF downloaded successfully!')
+  } catch (err) {
+    showApiError(err, 'Failed to download Store Requisitions List PDF')
+  } finally {
+    store.loading = false
+  }
 }
 
 const handlePageChange = (page) => store.fetchStoreRequisitions(page)

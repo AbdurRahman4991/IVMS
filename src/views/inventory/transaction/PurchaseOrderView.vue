@@ -38,6 +38,11 @@ const config = {
   listPath: '/purchase-order-lists',
   editPath: '/purchase-order-edit',
   fetchRecord: (id) => store.fetchPO(id),
+  onPrint: async (id) => {
+    const blob = await store.downloadPOPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+  },
   referenceTypeText: 'Purchase Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'purchaseOrderDetails', 'PurchaseOrderDetails'],
   remarksKeys: ['remarks', 'Remarks'],
