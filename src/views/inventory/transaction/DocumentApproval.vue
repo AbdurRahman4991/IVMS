@@ -128,31 +128,50 @@
                 </div>
                 <!-- Action Buttons -->
                 <div class="flex gap-2">
-                   <el-button-group>
-                      <el-button size="small" class="!bg-green-600 !text-white !border-none" :disabled="selectedDoc.canApprove === false" @click="openActionModal('Approve')">Approve</el-button>
-                      <el-button size="small" class="!bg-red-600 !text-white !border-none" :disabled="selectedDoc.canReject === false" @click="openActionModal('Reject')">Reject</el-button>
-                      <el-button size="small" class="!bg-orange-500 !text-white !border-none" :disabled="selectedDoc.canSendBack === false" @click="openActionModal('SendBack')">Back</el-button>
-                   </el-button-group>
+                   <button 
+                     class="group relative flex items-center justify-center gap-2 px-5 py-2 rounded-lg font-semibold text-[13px] transition-all duration-200 outline-none"
+                     :class="selectedDoc.canApprove === false && !hasCheckedItems ? 'bg-slate-50 text-slate-400 border border-slate-200 cursor-not-allowed' : 'bg-[#10B981] text-white hover:bg-[#059669] shadow-[0_1px_2px_rgba(0,0,0,0.1),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_4px_6px_-1px_rgba(16,185,129,0.3)] active:scale-[0.98] border border-transparent'"
+                     :disabled="selectedDoc.canApprove === false && !hasCheckedItems" 
+                     @click="openActionModal('Approve')"
+                   >
+                     <el-icon class="text-sm transition-transform group-hover:scale-110"><Check /></el-icon> Approve
+                   </button>
+                   <button 
+                     class="group relative flex items-center justify-center gap-2 px-5 py-2 rounded-lg font-semibold text-[13px] transition-all duration-200 outline-none"
+                     :class="selectedDoc.canReject === false && !hasCheckedItems ? 'bg-slate-50 text-slate-400 border border-slate-200 cursor-not-allowed' : 'bg-[#EF4444] text-white hover:bg-[#DC2626] shadow-[0_1px_2px_rgba(0,0,0,0.1),inset_0_1px_0_rgba(255,255,255,0.2)] hover:shadow-[0_4px_6px_-1px_rgba(239,68,68,0.3)] active:scale-[0.98] border border-transparent'"
+                     :disabled="selectedDoc.canReject === false && !hasCheckedItems" 
+                     @click="openActionModal('Reject')"
+                   >
+                     <el-icon class="text-sm transition-transform group-hover:scale-110"><Close /></el-icon> Reject
+                   </button>
+                   <button 
+                     class="group relative flex items-center justify-center gap-2 px-5 py-2 rounded-lg font-semibold text-[13px] transition-all duration-200 outline-none"
+                     :class="selectedDoc.canSendBack === false && !hasCheckedItems ? 'bg-slate-50 text-slate-400 border border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 border border-slate-300 shadow-sm hover:shadow-md active:scale-[0.98]'"
+                     :disabled="selectedDoc.canSendBack === false && !hasCheckedItems" 
+                     @click="openActionModal('SendBack')"
+                   >
+                     <el-icon class="text-sm transition-transform group-hover:-translate-x-0.5"><Back /></el-icon> Back
+                   </button>
                 </div>
              </div>
              
              <!-- Master Info Stats -->
              <div class="grid grid-cols-4 gap-4 mt-6">
-                <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50">
-                    <span class="text-[9px] font-black text-blue-400 uppercase tracking-widest block mb-1">Party</span>
-                    <span class="text-xs font-bold text-slate-700 truncate block">{{ getMap(selectedDoc, 'supplier') || getMap(selectedDoc, 'warehouse') || 'N/A' }}</span>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm">
+                    <span class="text-[10px] font-semibold text-slate-400 uppercase block mb-0.5">Party</span>
+                    <span class="text-sm font-semibold text-slate-700 truncate block">{{ getMap(selectedDoc, 'supplier') || getMap(selectedDoc, 'warehouse') || 'N/A' }}</span>
                 </div>
-                <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50">
-                    <span class="text-[9px] font-black text-blue-400 uppercase tracking-widest block mb-1">Department</span>
-                    <span class="text-xs font-bold text-slate-700 truncate block">{{ getMap(selectedDoc, 'department') || 'N/A' }}</span>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm">
+                    <span class="text-[10px] font-semibold text-slate-400 uppercase block mb-0.5">Department</span>
+                    <span class="text-sm font-semibold text-slate-700 truncate block">{{ getMap(selectedDoc, 'department') || 'N/A' }}</span>
                 </div>
-                <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100/50">
-                    <span class="text-[9px] font-black text-blue-400 uppercase tracking-widest block mb-1">Requested By</span>
-                    <span class="text-xs font-bold text-slate-700 truncate block">{{ getMap(selectedDoc, 'requestedBy') || 'N/A' }}</span>
+                <div class="bg-white p-3.5 rounded-xl border border-slate-100 shadow-sm">
+                    <span class="text-[10px] font-semibold text-slate-400 uppercase block mb-0.5">Requested By</span>
+                    <span class="text-sm font-semibold text-slate-700 truncate block">{{ getMap(selectedDoc, 'requestedBy') || 'N/A' }}</span>
                 </div>
-                <div class="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100/50">
-                    <span class="text-[9px] font-black text-emerald-400 uppercase tracking-widest block mb-1">Status</span>
-                    <span class="text-xs font-black text-emerald-700 uppercase tracking-tighter">{{ getMap(selectedDoc, 'status') || 'N/A' }}</span>
+                <div class="bg-emerald-50/50 p-3.5 rounded-xl border border-emerald-100 shadow-sm">
+                    <span class="text-[10px] font-semibold text-emerald-500 uppercase block mb-0.5">Status</span>
+                    <span class="text-sm font-bold text-emerald-700 block">{{ getMap(selectedDoc, 'status') || 'N/A' }}</span>
                 </div>
              </div>
           </div>
@@ -163,55 +182,70 @@
                 <el-tab-pane label="ITEM DETAILS" name="items" class="h-full overflow-hidden flex flex-col">
                    <div v-loading="detailsLoading" class="flex-1 overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden custom-scroll mt-2">
                       <table class="min-w-full border-collapse text-[11px]">
-                         <thead class="bg-[var(--table-header-bg)] font-black text-[var(--table-header-color)] uppercase tracking-tighter sticky top-0 z-10 border-b border-slate-100">
-                            <tr>
-                               <th class="p-3 text-center w-12">#</th>
-                               <th class="p-3 text-center w-20">
-                                   Approve
-                                   <div class="mt-1">
-                                       <el-checkbox v-model="selectAllApprove" :indeterminate="isApproveIndeterminate" @change="handleSelectAllApprove" />
+                          <thead class="bg-gradient-to-r from-blue-50 to-indigo-50/50 backdrop-blur-sm font-black text-blue-800 uppercase tracking-widest sticky top-0 z-10 border-b border-blue-100">
+                             <tr>
+                                <th class="p-4 text-center w-12 rounded-tl-xl text-blue-600">#</th>
+                                <th class="p-4 text-center w-52">
+                                   <div class="flex flex-col items-center gap-2">
+                                      <span class="text-blue-700">Action</span>
+                                      <!-- Master Toggle -->
+                                      <div class="flex items-center p-1 rounded-lg border border-slate-200 shadow-[0_1px_2px_rgba(0,0,0,0.05)] bg-slate-50/50 backdrop-blur-sm">
+                                         <button 
+                                            class="px-3 py-1.5 rounded-md text-[10px] font-bold transition-all duration-200 focus:outline-none"
+                                            :class="selectAllApprove ? 'bg-white text-[#10B981] shadow-sm ring-1 ring-inset ring-slate-200' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'"
+                                            @click="handleSelectAllApprove(!selectAllApprove)"
+                                         >ALL OK</button>
+                                         <button 
+                                            class="px-3 py-1.5 rounded-md text-[10px] font-bold transition-all duration-200 focus:outline-none"
+                                            :class="selectAllReject ? 'bg-white text-[#EF4444] shadow-sm ring-1 ring-inset ring-slate-200' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'"
+                                            @click="handleSelectAllReject(!selectAllReject)"
+                                         >ALL REJECT</button>
+                                      </div>
                                    </div>
-                               </th>
-                               <th class="p-3 text-center w-20">
-                                   Reject
-                                   <div class="mt-1">
-                                       <el-checkbox v-model="selectAllReject" :indeterminate="isRejectIndeterminate" @change="handleSelectAllReject" />
-                                   </div>
-                               </th>
-                               <th class="p-3 text-left">Category / Group</th>
-                               <th class="p-3 text-left">Code</th>
-                               <th class="p-3 text-left">Item Name</th>
-                               <th class="p-3 text-left">Warehouse / Rack</th>
-                               <th class="p-3 text-left">Unit</th>
-                               <th class="p-3 text-right">Qty</th>
-                               <th class="p-3 text-right">Rate</th>
-                               <th class="p-3 text-right">Amount</th>
-                               <th class="p-3 text-center w-24">Status</th>
-                               <th class="p-3 text-left">Remarks</th>
-                            </tr>
-                         </thead>
+                                </th>
+                                <th class="p-4 text-left">Category / Group</th>
+                                <th class="p-4 text-left">Code</th>
+                                <th class="p-4 text-left">Item Name</th>
+                                <th class="p-4 text-left">Warehouse / Rack</th>
+                                <th class="p-4 text-left">Unit</th>
+                                <th class="p-4 text-right">Qty</th>
+                                <th class="p-4 text-right">Rate</th>
+                                <th class="p-4 text-right text-indigo-700">Amount</th>
+                                <th class="p-4 text-center w-24">Status</th>
+                                <th class="p-4 text-left rounded-tr-xl">Remarks</th>
+                             </tr>
+                          </thead>
                           <tbody>
                              <tr v-for="(item, idx) in detailsData" :key="idx" 
-                                class="border-b last:border-0 hover:bg-gray-50 transition-colors"
+                                class="border-b border-slate-100 last:border-0 hover:bg-slate-50 transition-all duration-300 group"
                                 :class="{
-                                  'bg-green-50': item.isApproved && item.alreadyApproved,
-                                  '!bg-red-50': item.isRejected
+                                  'bg-gradient-to-r from-green-50/80 to-white border-l-4 border-l-green-500': item.isApproved || item.alreadyApproved,
+                                  'bg-gradient-to-r from-red-50/80 to-white border-l-4 border-l-red-500': item.isRejected || item.alreadyRejected,
+                                  'border-l-4 border-l-transparent bg-white': !item.isApproved && !item.alreadyApproved && !item.isRejected && !item.alreadyRejected
                                 }">
-                               <td class="p-3 text-center text-slate-300 font-bold">{{ idx + 1 }}</td>
-                               <td class="p-3 text-center">
-                                   <el-checkbox 
-                                      v-model="item.isApproved" 
-                                      :disabled="isItemReadonly(item)"
-                                      @change="onItemApproveChange(item)"
-                                   />
-                               </td>
-                               <td class="p-3 text-center">
-                                   <el-checkbox 
-                                      v-model="item.isRejected" 
-                                      :disabled="isItemReadonly(item)"
-                                      @change="onItemRejectChange(item)"
-                                   />
-                               </td>
+                                <td class="p-4 text-center text-slate-400 font-bold text-xs">{{ idx + 1 }}</td>
+                                <td class="p-4 text-center">
+                                    <div class="flex items-center p-1 rounded-lg w-max mx-auto bg-slate-50/80 border border-slate-200 shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] transition-colors">
+                                      <button 
+                                        class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-all duration-200 focus:outline-none"
+                                        :class="item.isApproved || item.alreadyApproved ? 'bg-white text-[#10B981] shadow-sm ring-1 ring-inset ring-slate-200 scale-[1.02]' : 'text-slate-500 hover:bg-slate-100/50 hover:text-slate-700'"
+                                        :disabled="isItemReadonly(item)"
+                                        @click="!isItemReadonly(item) && (item.isApproved = !item.isApproved, item.isApproved && (item.isRejected = false), onItemApproveChange(item))"
+                                      >
+                                        <el-icon v-if="item.isApproved || item.alreadyApproved"><Check /></el-icon>
+                                        Approve
+                                      </button>
+                                      <button 
+                                        class="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-all duration-200 focus:outline-none"
+                                        :class="item.isRejected || item.alreadyRejected ? 'bg-white text-[#EF4444] shadow-sm ring-1 ring-inset ring-slate-200 scale-[1.02]' : 'text-slate-500 hover:bg-slate-100/50 hover:text-slate-700'"
+                                        :disabled="isItemReadonly(item)"
+                                        @click="!isItemReadonly(item) && (item.isRejected = !item.isRejected, item.isRejected && (item.isApproved = false), onItemRejectChange(item))"
+                                      >
+                                        <el-icon v-if="item.isRejected || item.alreadyRejected"><Close /></el-icon>
+                                        Reject
+                                      </button>
+                                    </div>
+                                </td>
                                <td class="p-3">
                                    <div class="font-bold text-slate-700">{{ item.categoryName || '-' }}</div>
                                    <div class="text-[9px] text-slate-400">{{ item.groupName || '-' }}</div>
@@ -325,7 +359,7 @@ import { useUserStore } from '@/stores/user/userStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
-import { ArrowRight, Document, Check } from '@element-plus/icons-vue'
+import { ArrowRight, Document, Check, Close, Back } from '@element-plus/icons-vue'
 import commonApprovalService from '@/services/commonApprovalService'
 import ApprovalTimeline from '@/components/approval/ApprovalTimeline.vue'
 import toastr from 'toastr'
@@ -343,9 +377,13 @@ const selectedDoc = ref(null)
 const selectedDocId = ref(null)
 
 const detailsLoading = ref(false)
-const detailsData = ref([])
 const historyLoading = ref(false)
+const detailsData = ref([])
 const historyList = ref([])
+
+const hasCheckedItems = computed(() => {
+  return detailsData.value.some(i => i.isApproved || i.isRejected)
+})
 
 const selectAllApprove = ref(false)
 const selectAllReject = ref(false)

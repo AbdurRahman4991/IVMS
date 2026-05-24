@@ -1,13 +1,13 @@
 <template>
   <section class="report-filter-shell">
-    <el-form label-position="top" @submit.prevent="emitRun">
+    <el-form size="small" label-position="top" @submit.prevent="emitRun">
       <div class="report-filter-grid">
         <el-form-item
           v-for="field in store.visibleFields"
           :key="field.key"
           :label="field.label"
           :required="field.isRequired"
-          class="report-filter-item"
+          class="report-filter-item !mb-0"
         >
           <el-input
             v-if="field.inputType === 'text' || field.inputType === 'string'"
@@ -200,13 +200,13 @@ function emitRun() {
 <style scoped>
 .report-filter-shell {
   width: 100%;
-  padding: 14px 0 8px;
+  padding: 4px 0 2px;
 }
 
 .report-filter-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 16px;
+  gap: 8px 12px;
 }
 
 .report-filter-item {
@@ -218,14 +218,15 @@ function emitRun() {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 16px;
+  margin-top: 10px;
 }
 
 :deep(.el-form-item__label) {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  color: #334155;
-  line-height: 1.25;
+  color: #475569;
+  line-height: 1.2;
+  margin-bottom: 2px !important;
 }
 
 :deep(.el-select),

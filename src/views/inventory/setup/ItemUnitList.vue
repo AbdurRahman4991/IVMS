@@ -18,6 +18,12 @@
             />
           </el-form-item>
 
+          <el-form-item label="Company" class="!mb-0">
+            <el-select v-model="store.filters.CompanyId" placeholder="All Companies" clearable class="!w-44">
+              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
+            </el-select>
+          </el-form-item>
+
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Name" value="name" />
@@ -306,9 +312,11 @@ import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete } from '@element-plus/icons-vue'
 import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
+import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useItemUnitStore()
+const companyStore = useCompanyStore()
 const title = 'UoM'
 
 const isModalOpen = ref(false)
@@ -501,7 +509,20 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
-  await store.fetchItemUnits(1)
+  companyStore.pagination.per_page = 1000
+  const user = JSON.parse(localStorage.getItem('user') || '{}')
+  const defaultCompanyId = Number(localStorage.getItem('companyId')) 
+    || Number(localStorage.getItem('selectedCompanyId')) 
+    || Number(user.companyId || user.CompanyId || user.cmnCompanyId)
+  
+  if (defaultCompanyId && defaultCompanyId > 0 && !store.filters.CompanyId) {
+    store.filters.CompanyId = defaultCompanyId
+  }
+
+  await Promise.all([
+    companyStore.fetchCompanies(1),
+    store.fetchItemUnits(1),
+  ])
 })
 
 onBeforeUnmount(() => {

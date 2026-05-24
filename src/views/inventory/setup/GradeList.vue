@@ -13,6 +13,12 @@
             <el-input v-model="store.filters.SearchTerm" placeholder="Code / Grade" clearable class="!w-56" />
           </el-form-item>
 
+                    <el-form-item label="Company" class="!mb-0">
+            <el-select v-model="store.filters.CompanyId" placeholder="All" clearable class="!w-44">
+              <el-option v-for="company in companyStore.companies" :key="company.id" :label="company.name" :value="company.id" />
+            </el-select>
+          </el-form-item>
+
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Custom Code" value="customCode" />
@@ -209,9 +215,11 @@ import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
 import { useGradeStore } from '@/stores/inventory/setup/gradeStore'
+import { useCompanyStore } from '@/stores/user/setup/companyStore'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useGradeStore()
+const companyStore = useCompanyStore()
 const title = 'Grade'
 
 const isModalOpen = ref(false)
@@ -395,6 +403,8 @@ const handleDelete = async (id) => {
 }
 
 onMounted(async () => {
+  companyStore.pagination.per_page = 1000
+  await companyStore.fetchCompanies(1)
   await store.fetchGrades(1)
 })
 

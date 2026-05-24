@@ -249,7 +249,12 @@
               <el-row :gutter="16">
                 <el-col :xs="24" :md="12">
                   <el-form-item label="Code" prop="code">
-                    <el-input v-model="form.code" placeholder="GI-229" />
+                    <el-input
+                      v-model="form.code"
+                      :placeholder="codeLoading ? 'Generating...' : 'Auto Generated'"
+                      :readonly="!isEdit"
+                      class="font-mono"
+                    />
                   </el-form-item>
 
                   <el-form-item label="Name" prop="name">
@@ -519,6 +524,8 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
+const codeLoading = ref(false)
+let codeRequestId = 0
 const rules = {
   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
@@ -642,6 +649,40 @@ function getSortableValue(row, key) {
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
   if (key === 'is_service_item') return isServiceItem(row?.is_service_item) ? 'service' : 'stock'
   return row?.[key]
+}
+
+async function generateNextCodeForCategory(categoryId) {
+  const requestId = ++codeRequestId
+
+  if (!categoryId) {
+    form.code = ''
+    return ''
+  }
+
+  form.code = ''
+  codeLoading.value = true
+
+  try {
+    const nextCode = await store.fetchNextCode(categoryId)
+    if (requestId !== codeRequestId) return ''
+
+    if (nextCode) {
+      form.code = nextCode
+      return nextCode
+    }
+
+    ElMessage.warning('Selected category has no code prefix configured.')
+    return ''
+  } catch (error) {
+    if (requestId === codeRequestId) {
+      ElMessage.error('Failed to generate item code.')
+    }
+    return ''
+  } finally {
+    if (requestId === codeRequestId) {
+      codeLoading.value = false
+    }
+  }
 }
 
 function resetForm() {
@@ -809,6 +850,11 @@ async function resetFilters() {
 
 async function saveItem() {
   if (!formRef.value) return
+
+  if (!isEdit.value && form.category_id && !form.code) {
+    await generateNextCodeForCategory(form.category_id)
+  }
+
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
@@ -890,6 +936,14 @@ watch(
     }, 350)
   },
   { deep: true },
+)
+
+watch(
+  () => form.category_id,
+  async (categoryId) => {
+    if (isEdit.value || !isModalOpen.value) return
+    await generateNextCodeForCategory(categoryId)
+  },
 )
 </script>
 
