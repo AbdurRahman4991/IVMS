@@ -320,12 +320,10 @@ async function saveOrigin() {
   saving.value = true
   try {
     const payload = {
-      id: form.id,
-      origin_type: form.origin_type,
-      custom_code: form.custom_code,
-      origin: form.origin,
-      country: form.country,
-      status: activeToStatus(form.active),
+      Id: form.id,
+      CustomCode: form.custom_code,
+      OriginName: form.origin,
+      IsActive: form.active,
     }
 
     if (isEdit.value) {
