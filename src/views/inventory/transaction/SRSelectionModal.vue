@@ -24,7 +24,7 @@
             </el-select>
           </el-form-item>
           <el-form-item label="Search" class="!mb-1">
-            <el-input v-model="store.modalFilters.SearchTerm" placeholder="Ref No / Remarks" class="!w-44" @input="handleSearch" clearable />
+            <el-input v-model="store.modalFilters.SearchTerm" placeholder="Ref No / Remarks" class="!w-44" @input="handleSearchInput" clearable />
           </el-form-item>
           <el-form-item class="!mb-1">
             <el-button size="small" class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-4" @click="resetFilters">Reset</el-button>
@@ -118,7 +118,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onBeforeUnmount } from 'vue'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { CaretTop, CaretBottom } from '@element-plus/icons-vue'
@@ -141,6 +141,7 @@ const visible = computed({
 const selectedIds = ref([])
 const selectedSRs = ref([])
 const processing = ref(false)
+let searchTimer = null
 
 const getSrId = (row = {}) => row.id
   ?? row.Id
@@ -175,6 +176,15 @@ const onOpen = () => {
 const handleSearch = () => {
   store.fetchApprovalSRs(1)
 }
+
+const handleSearchInput = () => {
+  clearTimeout(searchTimer)
+  const searchTerm = store.modalFilters.SearchTerm?.trim() || ''
+  if (searchTerm && searchTerm.length < 3) return
+  searchTimer = setTimeout(handleSearch, 300)
+}
+
+onBeforeUnmount(() => clearTimeout(searchTimer))
 
 const resetFilters = () => {
   store.modalFilters = {

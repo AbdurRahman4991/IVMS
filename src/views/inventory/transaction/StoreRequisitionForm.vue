@@ -228,6 +228,31 @@
       </div>
     </div>
 
+    <!-- Floating Action Buttons -->
+    <div class="fixed bottom-6 right-6 z-[50] flex gap-3 p-3 bg-white/90 backdrop-blur-sm rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-slate-200">
+      <el-tooltip content="Save Store Requisition" placement="top">
+        <el-button
+          v-if="isEdit"
+          v-can:edit="'storeRequisitionToolStripMenuItem'"
+          size="small"
+          :loading="saving"
+          class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow"
+          @click="handleSave('Open')"
+        >Update</el-button>
+        <el-button
+          v-else
+          v-can:add="'storeRequisitionToolStripMenuItem'"
+          size="small"
+          :loading="saving"
+          class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow"
+          @click="handleSave('Open')"
+        >Save</el-button>
+      </el-tooltip>
+      <el-tooltip content="Cancel and Go Back" placement="top">
+        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/store-requisition-lists')">Cancel</el-button>
+      </el-tooltip>
+    </div>
+
   </div>
 </template>
 

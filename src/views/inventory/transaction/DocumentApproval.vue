@@ -98,7 +98,7 @@
               <span class="text-xs font-black" :class="selectedDocId === getMap(doc, 'documentId') ? 'text-white' : 'text-slate-800'">{{ getMap(doc, 'refNo') }}</span>
               <span class="text-[9px] font-bold" :class="selectedDocId === getMap(doc, 'documentId') ? 'text-blue-100' : 'text-slate-400'">{{ formatDate(getMap(doc, 'date')) }}</span>
             </div>
-            <p class="text-[10px] font-bold truncate" :class="selectedDocId === getMap(doc, 'documentId') ? 'text-blue-200' : 'text-blue-600'">{{ getMap(doc, 'supplier') || getMap(doc, 'warehouse') || 'N/A' }}</p>
+            <p class="text-[10px] font-bold truncate" :class="selectedDocId === getMap(doc, 'documentId') ? 'text-blue-200' : 'text-blue-600'">{{ getQueueSubtitle(doc) }}</p>
             <div class="mt-2 flex items-center justify-between">
               <span class="text-[9px] px-1.5 py-0.5 rounded font-bold" :class="selectedDocId === getMap(doc, 'documentId') ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'">{{ getMap(doc, 'department') || getMap(doc, 'type') }}</span>
               <el-icon class="transform transition-all" :class="selectedDocId === getMap(doc, 'documentId') ? 'text-white' : 'text-slate-300 group-hover:text-blue-500'"><ArrowRight /></el-icon>
@@ -493,7 +493,8 @@ const getMap = (row, field) => {
     department: ['departmentName', 'DepartmentName', 'DeptName'],
     supplier: ['supplierName', 'partyName', 'PartyName', 'SupplierName', 'partyCode', 'PartyCode'],
     warehouse: ['warehouseName', 'WarehouseName'],
-    requestedBy: ['requestedByName', 'RequestedByName', 'originator', 'Originator', 'requestedBy'],
+    requestedBy: ['requestedByName', 'RequestedByName', 'originatorName', 'OriginatorName', 'originator', 'Originator', 'requestedBy'],
+    createdBy: ['createdByName', 'CreatedByName'],
     status: ['status', 'Status', 'approvalStatus', 'ApprovalStatus'],
     approvalStatus: ['approvalStatusTitle', 'approvalStatus', 'approvalStatusName'],
     currentLevel: ['currentLevel', 'CurrentLevel', 'approvalStage', 'ApprovalStage']
@@ -505,6 +506,14 @@ const getMap = (row, field) => {
     }
   }
   return ''
+}
+
+const getQueueSubtitle = (doc) => {
+  if (getMap(doc, 'type') === 'PR') {
+    return `Created by: ${getMap(doc, 'createdBy') || getMap(doc, 'requestedBy') || 'N/A'}`
+  }
+
+  return getMap(doc, 'supplier') || getMap(doc, 'warehouse') || getMap(doc, 'requestedBy') || 'N/A'
 }
 
 const formatDate = (d) => {
