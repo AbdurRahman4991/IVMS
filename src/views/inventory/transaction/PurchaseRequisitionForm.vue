@@ -700,7 +700,6 @@ const loadDropdowns = async () => {
   rackStore.pagination.per_page = 1000
   itemUnitStore.pagination.per_page = 1000
   warehouseStore.filters.CompanyId = getCurrentCompanyId()
-  rackStore.racks = []
 
   const results = await Promise.allSettled([
     departmentStore.fetchDepartments(1),
@@ -725,11 +724,8 @@ const fetchRacksForWarehouse = async (warehouseId) => {
 
   if (!normalizedWarehouseId) return
 
-  rackStore.filters.CompanyId = getCurrentCompanyId()
-  rackStore.filters.WarehouseId = normalizedWarehouseId
-
   try {
-    await rackStore.fetchRacks(1)
+    await rackStore.fetchRacksByWarehouse(normalizedWarehouseId)
   } catch (error) {
     console.error('Rack dropdown load failed:', error)
   }

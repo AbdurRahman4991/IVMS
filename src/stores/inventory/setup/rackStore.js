@@ -110,6 +110,24 @@ export const useRackStore = defineStore("rack", {
             }
         },
 
+        async fetchRacksByWarehouse(warehouseId) {
+            this.loading = true;
+            this.error = null;
+
+            try {
+                const res = await api.get(`inv-racks/by-warehouse/${warehouseId}`);
+                this.racks = extractItems(res);
+                return this.racks;
+            } catch (err) {
+                this.racks = [];
+                this.error = getApiErrorMessage(err, "Failed to load Warehouse Racks");
+                toastr.error(this.error);
+                throw err;
+            } finally {
+                this.loading = false;
+            }
+        },
+
         async fetchWarehouses() {
             this.dropdownLoading = true;
             try {
