@@ -299,7 +299,6 @@ export const usePRStore = defineStore('prStore', {
             const res = await api.get(`inv-purchase-requisitions/item-metadata/${itemId}`, {
               params: buildFilterParams({
                 warehouseId: filters.warehouseId,
-                companyId: filters.companyId,
                 rackId: filters.rackId,
               }),
             })
@@ -431,4 +430,3 @@ export const usePRStore = defineStore('prStore', {
     }
   }
 })
-
