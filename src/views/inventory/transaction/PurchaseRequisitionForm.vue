@@ -149,7 +149,7 @@
           </el-col>
           <el-col :span="3">
             <el-form-item label="Rack">
-              <el-select v-model="itemForm.rack_id" class="w-full" placeholder="--Select--" @change="onRackChange">
+              <el-select v-model="itemForm.rack_id" class="w-full" placeholder="--Select--" :disabled="!itemForm.warehouse_id" :loading="rackStore.loading" @change="onRackChange">
                 <el-option v-for="r in racks" :key="r.id" :label="r.name" :value="r.id" />
               </el-select>
             </el-form-item>
@@ -546,10 +546,33 @@ const getWarehouseIdFromRow = (row = {}) => normalizeId(firstValue(row, [
   'LocationId',
 ]))
 
+const getCompanyIdFromRow = (row = {}) => normalizeId(firstValue(row, [
+  'company_id',
+  'companyId',
+  'CompanyId',
+  'cmnCompanyId',
+  'CmnCompanyId',
+]))
+
+const getWarehouseOptionId = (warehouse = {}) => normalizeId(firstValue(warehouse, [
+  'id',
+  'Id',
+  'warehouse_id',
+  'warehouseId',
+  'WarehouseId',
+  'wareHouseId',
+  'WareHouseId',
+  'invWarehouseId',
+  'InvWarehouseId',
+  'invWareHouseId',
+  'InvWareHouseId',
+]))
+
 const warehouses = computed(() => warehouseStore.warehouses.map((warehouse) => ({
-  id: getWarehouseIdFromRow(warehouse) || normalizeId(firstValue(warehouse, ['id', 'Id'])),
+  id: getWarehouseOptionId(warehouse),
+  company_id: getCompanyIdFromRow(warehouse),
   name: firstValue(warehouse, ['name', 'Name', 'warehouseName', 'WarehouseName', 'warehouse_name'], 'N/A'),
-})).filter((warehouse) => warehouse.id))
+})).filter((warehouse) => warehouse.id && (!warehouse.company_id || warehouse.company_id === getCurrentCompanyId())))
 
 const racks = computed(() => rackStore.racks.map((rack) => ({
   id: normalizeId(firstValue(rack, ['id', 'Id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
@@ -601,6 +624,8 @@ const itemForm = reactive({
     warehouse_id: null,
     wareHouseId: null,
     warehouse_name: '',
+    rack_id: null,
+    rack_name: '',
     quantity: 1,
     unit_id: null,
     invUnitId: null,
@@ -674,13 +699,14 @@ const loadDropdowns = async () => {
   warehouseStore.pagination.per_page = 1000
   rackStore.pagination.per_page = 1000
   itemUnitStore.pagination.per_page = 1000
+  warehouseStore.filters.CompanyId = getCurrentCompanyId()
+  rackStore.racks = []
 
   const results = await Promise.allSettled([
     departmentStore.fetchDepartments(1),
     projectStore.fetchProjectSegments(1),
     costCenterStore.fetchCostCenters(1),
     warehouseStore.fetchWarehouses(1),
-    rackStore.fetchRacks(1),
     itemUnitStore.fetchItemUnits(1),
   ])
 
@@ -690,6 +716,22 @@ const loadDropdowns = async () => {
 
   if (!form.department_id && departments.value.length) {
     form.department_id = departments.value[0].id
+  }
+}
+
+const fetchRacksForWarehouse = async (warehouseId) => {
+  const normalizedWarehouseId = normalizeId(warehouseId)
+  rackStore.racks = []
+
+  if (!normalizedWarehouseId) return
+
+  rackStore.filters.CompanyId = getCurrentCompanyId()
+  rackStore.filters.WarehouseId = normalizedWarehouseId
+
+  try {
+    await rackStore.fetchRacks(1)
+  } catch (error) {
+    console.error('Rack dropdown load failed:', error)
   }
 }
 
@@ -884,8 +926,10 @@ const onWarehouseChange = async () => {
     itemErrors.warehouse_id = ''
   }
   itemForm.rack_id = null
+  itemForm.rack_name = ''
   itemForm.current_stock = '0.0000'
   itemForm.last_purchase_price = '0.00'
+  await fetchRacksForWarehouse(itemForm.warehouse_id)
   await fetchItems(lastItemQuery.value)
   await refreshItemMetadata({ preserveItemMaster: true })
 }
@@ -994,6 +1038,12 @@ const addItem = async () => {
   }
   const warehouse = warehouses.value.find(w => String(w.id) === String(wareHouseId))
   const rack = racks.value.find(r => String(r.id) === String(itemForm.rack_id))
+
+  if (!warehouse) {
+    itemErrors.warehouse_id = 'Please select a warehouse for the current company'
+    ElMessage.warning(itemErrors.warehouse_id)
+    return
+  }
   
   const row = {
     ...itemForm,
@@ -1077,7 +1127,7 @@ const resetEditedRejectedApprovalFields = (payload = {}, item = {}) => {
   }
 }
 
-const editItem = (idx) => {
+const editItem = async (idx) => {
   const item = form.items[idx]
   if (!item) return
   if (!canEditRejectedDetailOnly(item)) {
@@ -1100,6 +1150,7 @@ const editItem = (idx) => {
     isApproved: !!item.isApproved,
     isRejected: !!item.isRejected,
   })
+  await fetchRacksForWarehouse(warehouseId)
 
   // Rule 21: Block editing approved items
   if (item.isApproved) {
@@ -1117,6 +1168,7 @@ const editItem = (idx) => {
 }
 
 const resetItemForm = () => {
+  rackStore.racks = []
   Object.assign(itemForm, {
     item_id: null,
     item_name: '',
