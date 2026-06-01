@@ -36,7 +36,8 @@ const normalizePendingItem = (item = {}) => ({
     departmentName: item.departmentName ?? item.DepartmentName ?? item.deptName ?? item.DeptName ?? "",
     supplierName: item.supplierName ?? item.SupplierName ?? item.partyName ?? item.PartyName ?? "",
     warehouseName: item.warehouseName ?? item.WarehouseName ?? "",
-    requestedByName: item.requestedByName ?? item.RequestedByName ?? item.originator ?? item.Originator ?? "",
+    requestedByName: item.requestedByName ?? item.RequestedByName ?? item.originatorName ?? item.OriginatorName ?? item.originator ?? item.Originator ?? "",
+    createdByName: item.createdByName ?? item.CreatedByName ?? "",
     status: item.status ?? item.Status ?? "Pending",
     approvalStatus: item.approvalStatus ?? item.ApprovalStatus ?? "Pending"
 });

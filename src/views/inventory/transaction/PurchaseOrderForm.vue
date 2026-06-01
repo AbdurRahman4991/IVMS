@@ -340,12 +340,22 @@
                 <el-input v-model="purchaseOrderForm.subject" placeholder="Purchase Order for Supply" class="flex-1" />
              </div>
              <div>
-                <span class="text-[11px] font-bold text-slate-700 block mb-1">Terms and Condition:</span>
-                <div class="flex gap-2">
+                <span class="text-[11px] font-bold text-slate-700 block mb-1">Terms and Condition Smart Note:</span>
+                <div class="flex gap-2 items-stretch">
                    <el-tooltip content="Fetch Preset Terms" placement="top">
                       <el-button size="small" class="!text-[10px] !h-10 !px-2 bg-white !border-slate-300 hover:!border-[var(--primary-btn-bg)] hover:!text-[var(--primary-btn-bg)] transition-colors" @click="openTCModal">Select New TC</el-button>
                    </el-tooltip>
-                   <el-input v-model="purchaseOrderForm.termsAndConditions" type="textarea" :rows="4" class="flex-1 shadow-sm" />
+                   <div class="po-smart-note flex-1">
+                     <QuillEditor
+                       v-model:content="purchaseOrderForm.termsAndConditions"
+                       content-type="html"
+                       theme="snow"
+                       :toolbar="smartNoteToolbar"
+                       :read-only="isMasterReadonly"
+                       placeholder="Write or select purchase order terms and conditions..."
+                       class="po-smart-note-editor"
+                     />
+                   </div>
                 </div>
              </div>
           </div>
@@ -464,6 +474,8 @@ import toastr from 'toastr'
 import { showApiError } from '@/utils/errorHandler'
 import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import PRSelectionModal from './PRSelectionModal.vue'
+import { QuillEditor } from '@vueup/vue-quill'
+import '@vueup/vue-quill/dist/vue-quill.snow.css'
 
 const router = useRouter()
 const route = useRoute()
@@ -474,6 +486,13 @@ const categoryStore = useItemCategoryStore()
 const groupStore = useItemGroupStore()
 const itemStore = useItemStore()
 const itemUnitStore = useItemUnitStore()
+
+const smartNoteToolbar = [
+  ['bold', 'italic', 'underline'],
+  [{ list: 'ordered' }, { list: 'bullet' }],
+  [{ align: [] }],
+  ['clean']
+]
 
 const isEdit = ref(false)
 const isTCModalOpen = ref(false)
@@ -1811,6 +1830,49 @@ const applyTC = (tc, closeModal = true) => {
   font-size: 10px !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
+}
+
+.po-smart-note {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.po-smart-note-editor :deep(.ql-toolbar) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid #e2e8f0;
+  background: #f8fafc;
+}
+
+.po-smart-note-editor :deep(.ql-toolbar .ql-formats) {
+  margin-right: 4px;
+}
+
+.po-smart-note-editor :deep(.ql-container) {
+  min-height: 82px;
+  border: 0;
+  font-family: inherit;
+}
+
+.po-smart-note-editor :deep(.ql-editor) {
+  min-height: 82px;
+  max-height: 150px;
+  overflow-y: auto;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.po-smart-note-editor :deep(.ql-editor.ql-blank::before) {
+  color: #94a3b8;
+  font-style: italic;
 }
 
 .item-list-header {
