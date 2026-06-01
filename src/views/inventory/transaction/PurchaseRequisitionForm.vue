@@ -421,6 +421,14 @@ const firstValue = (row = {}, keys = [], fallback = '') => {
   return fallback
 }
 
+const firstTextValue = (row = {}, keys = [], fallback = '') => {
+  const value = firstValue(row, keys, fallback)
+  if (value && typeof value === 'object') {
+    return firstValue(value, ['name', 'Name', 'categoryName', 'CategoryName', 'groupName', 'GroupName'], fallback)
+  }
+  return value ?? fallback
+}
+
 const dateFormats = [
   'YYYY-MM-DDTHH:mm:ss',
   'YYYY-MM-DDTHH:mm:ss.SSS',
@@ -742,7 +750,12 @@ const categoryNameKeys = [
   'InvItemCategoryName',
   'invCategoryName',
   'InvCategoryName',
+  'itemCategory',
+  'ItemCategory',
+  'invItemCategory',
+  'InvItemCategory',
   'category',
+  'Category',
 ]
 const groupNameKeys = [
   'group_name',
@@ -754,7 +767,12 @@ const groupNameKeys = [
   'InvItemGroupName',
   'invGroupName',
   'InvGroupName',
+  'itemGroup',
+  'ItemGroup',
+  'invItemGroup',
+  'InvItemGroup',
   'group',
+  'Group',
 ]
 const getUnitId = (item = {}) => normalizeId(firstValue(item, [
   'unit_id',
@@ -797,10 +815,10 @@ const applyMetadata = (metadata = {}, options = {}) => {
     itemForm.code = getItemCode(metadata) || itemForm.code
   }
   if (!preserveItemMaster || !itemForm.category_name) {
-    itemForm.category_name = firstValue(metadata, categoryNameKeys, itemForm.category_name || '')
+    itemForm.category_name = firstTextValue(metadata, categoryNameKeys, itemForm.category_name || '')
   }
   if (!preserveItemMaster || !itemForm.group_name) {
-    itemForm.group_name = firstValue(metadata, groupNameKeys, itemForm.group_name || '')
+    itemForm.group_name = firstTextValue(metadata, groupNameKeys, itemForm.group_name || '')
   }
   itemForm.unit_id = resolveUnitId(metadata) || itemForm.unit_id
   itemForm.unit_name = firstValue(metadata, ['unit_name', 'unitName', 'UnitName', 'unit'], itemForm.unit_name || 'Pcs')
@@ -827,23 +845,25 @@ const refreshItemMetadata = async (options = {}) => {
     companyId: localStorage.getItem('companyId'),
     rackId: itemForm.rack_id,
   })
-  applyMetadata(metadata || {}, options)
+  if (metadata && typeof metadata === 'object' && Object.keys(metadata).length) {
+    applyMetadata(metadata, options)
+  }
 }
 
 const onItemChange = async (val) => {
   if (normalizeId(val)) {
     itemErrors.item_id = ''
   }
-  const selected = items.value.find(i => getItemId(i) === val)
+  const selected = items.value.find(i => String(getItemId(i)) === String(val))
   if (selected) {
     itemForm.item_name = getItemName(selected)
     itemForm.code = getItemCode(selected)
-    itemForm.category_name = firstValue(selected, categoryNameKeys, '')
-    itemForm.group_name = firstValue(selected, groupNameKeys, '')
+    itemForm.category_name = firstTextValue(selected, categoryNameKeys, '')
+    itemForm.group_name = firstTextValue(selected, groupNameKeys, '')
     itemForm.unit_name = firstValue(selected, ['unit_name', 'unitName', 'UnitName'], 'Pcs')
     itemForm.unit_id = resolveUnitId({ ...selected, unit_name: itemForm.unit_name }) || null
   }
-  await refreshItemMetadata()
+  await refreshItemMetadata({ preserveItemMaster: !!selected })
 }
 
 const onReferenceTypeChange = async () => {
