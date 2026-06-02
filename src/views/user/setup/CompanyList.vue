@@ -502,6 +502,7 @@ function resetForm() {
   // form.status = '1'
   previewIcon.value = ''
 
+  store.clearErrors()
   formRef.value?.clearValidate?.()
 }
 
@@ -585,7 +586,7 @@ async function saveCompany() {
 
   } catch (e) {
     console.log(e.response)
-    ElMessage.error(e?.response?.data?.message || 'Something went wrong!')
+    ElMessage.error(store.errors?.name?.[0] || e?.response?.data?.message || 'Something went wrong!')
   } finally {
     saving.value = false
   }

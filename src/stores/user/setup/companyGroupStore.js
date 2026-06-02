@@ -28,28 +28,15 @@ function normalizeGroup(group = {}) {
 }
 
 function buildGroupPayload(payload = {}) {
-  const body = {
+  return {
     name: String(payload.name ?? '').trim(),
     address: String(payload.address ?? '').trim() || null,
     contactNo: String(payload.contactNo ?? payload.phone ?? '').trim() || null,
     email: String(payload.email ?? '').trim() || null,
-    logo: payload.logo ?? payload.icon ?? null,
-    remarks: String(payload.remarks ?? payload.description ?? '').trim() || null,
+    logo: String(payload.logo ?? payload.icon ?? '').trim() || null,
+    remarks: String(payload.remarks ?? '').trim() || null,
     web: String(payload.web ?? '').trim() || null,
   }
-
-  const shortName = String(payload.shortName ?? payload.code ?? '').trim()
-  const description = String(payload.description ?? '').trim()
-
-  if (shortName) body.shortName = shortName
-  if (description) body.description = description
-  if (payload.status !== undefined && payload.status !== null) {
-    body.status = normalizeStatus(payload.status) === '1'
-  }
-
-  return Object.fromEntries(
-    Object.entries(body).filter(([, value]) => value !== undefined)
-  )
 }
 
 function unwrapPayload(payload) {

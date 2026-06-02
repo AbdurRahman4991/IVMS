@@ -12,7 +12,7 @@
           <el-form-item label="Search" class="!mb-0">
             <el-input
               v-model="store.filters.SearchTerm"
-              placeholder="Code / Name / Phone / Address"
+              placeholder="Name / Phone / Address"
               clearable
               class="!w-44"
             />
@@ -20,11 +20,9 @@
 
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36">
-              <el-option label="Group Code" value="code" />
               <el-option label="Group Name" value="name" />
               <el-option label="Address" value="address" />
               <el-option label="Contact No." value="phone" />
-              <el-option label="Status" value="status" />
             </el-select>
           </el-form-item>
 
@@ -107,15 +105,6 @@
                 <span v-else class="text-gray-400">No Logo</span>
               </template>
 
-              <template v-else-if="field.key === 'status'">
-                <span
-                  class="company-group-table-chip px-3 py-1 rounded-full font-semibold"
-                  :class="String(row.status) === '1' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
-                >
-                  {{ String(row.status) === '1' ? 'Active' : 'Inactive' }}
-                </span>
-              </template>
-
               <template v-else>
                 {{ row[field.key] || '-' }}
               </template>
@@ -165,13 +154,6 @@
           <span class="text-xs font-bold text-gray-400">
             #{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}
           </span>
-          <span
-            :class="String(row.status) === '1'
-              ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700'
-              : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'"
-          >
-            {{ String(row.status) === '1' ? 'Active' : 'Inactive' }}
-          </span>
         </div>
 
         <div class="flex gap-4 items-center">
@@ -187,7 +169,6 @@
 
           <div class="flex flex-col">
             <h3 class="font-bold text-gray-800 text-lg">{{ row.name || '-' }}</h3>
-            <span class="text-sm font-mono text-gray-500">{{ row.code || '-' }}</span>
           </div>
         </div>
 
@@ -261,15 +242,8 @@
         <div class="form-card">
           <el-row :gutter="16">
             <el-col :xs="24" :md="14">
-              <el-form-item label="Group Code" prop="code">
-                <el-input v-model="form.code" placeholder="e.g. 1" />
-              </el-form-item>
-              <p v-if="store.errors?.code" class="text-xs text-red-500 mt-1 mb-3">
-                {{ store.errors.code[0] || store.errors.code }}
-              </p>
-
               <el-form-item label="Name" prop="name">
-                <el-input v-model="form.name" placeholder="Enter company group name" />
+                <el-input v-model="form.name" maxlength="100" show-word-limit placeholder="Enter company group name" />
               </el-form-item>
               <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3">
                 {{ store.errors.name[0] || store.errors.name }}
@@ -280,6 +254,8 @@
                   v-model="form.address"
                   type="textarea"
                   :rows="4"
+                  maxlength="200"
+                  show-word-limit
                   placeholder="Enter address"
                   resize="none"
                 />
@@ -290,6 +266,8 @@
                   v-model="form.remarks"
                   type="textarea"
                   :rows="3"
+                  maxlength="200"
+                  show-word-limit
                   placeholder="Optional remarks"
                   resize="none"
                 />
@@ -298,15 +276,15 @@
 
             <el-col :xs="24" :md="10">
               <el-form-item label="Contact No" prop="phone">
-                <el-input v-model="form.phone" placeholder="e.g. +8801XXXXXXXXX" />
+                <el-input v-model="form.phone" maxlength="100" show-word-limit placeholder="e.g. +8801XXXXXXXXX" />
               </el-form-item>
 
               <el-form-item label="Email" prop="email">
-                <el-input v-model="form.email" placeholder="e.g. info@domain.com" />
+                <el-input v-model="form.email" maxlength="100" show-word-limit placeholder="e.g. info@domain.com" />
               </el-form-item>
 
               <el-form-item label="Web" prop="web">
-                <el-input v-model="form.web" placeholder="e.g. www.domain.com" />
+                <el-input v-model="form.web" maxlength="100" show-word-limit placeholder="e.g. www.domain.com" />
               </el-form-item>
 
               <el-form-item label="Logo" prop="icon">
@@ -328,29 +306,9 @@
                   </div>
                 </el-upload>
               </el-form-item>
-
-              <el-form-item label="Status" prop="status" class="status-row">
-                <el-switch
-                  v-model="form.status"
-                  active-text="Active"
-                  active-value="1"
-                  inactive-value="0"
-                  inactive-text="Inactive"
-                />
-              </el-form-item>
             </el-col>
           </el-row>
 
-          <el-divider class="soft-divider" />
-          <el-form-item label="Description" prop="description">
-            <el-input
-              type="textarea"
-              v-model="form.description"
-              placeholder="Enter description"
-              :rows="3"
-              resize="none"
-            />
-          </el-form-item>
         </div>
       </el-form>
 
@@ -404,7 +362,6 @@ let suppressNextFilterFetch = false
 
 const form = reactive({
   id: null,
-  code: '',
   name: '',
   address: '',
   remarks: '',
@@ -412,21 +369,20 @@ const form = reactive({
   email: '',
   web: '',
   icon: null,
-  description: '',
-  status: '1',
 })
 
 const rules = {
-  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  name: [
+    { required: true, message: 'Name is required', trigger: 'blur' },
+    { max: 100, message: 'Name cannot exceed 100 characters', trigger: 'blur' },
+  ],
 }
 
 const groupCompanyFields = [
-  { key: 'code', label: 'Group Code' },
   { key: 'name', label: 'Group Name' },
   { key: 'address', label: 'Address' },
   { key: 'phone', label: 'Contact No.' },
   { key: 'icon', label: 'Logo' },
-  { key: 'status', label: 'Status' },
 ]
 
 const filteredGroups = computed(() => {
@@ -439,15 +395,12 @@ const filteredGroups = computed(() => {
   if (search) {
     rows = rows.filter((row) => {
       return [
-        row.code,
         row.name,
         row.address,
         row.phone,
         row.email,
         row.web,
         row.remarks,
-        row.description,
-        String(row.status) === '1' ? 'active' : 'inactive',
       ].some((value) => String(value ?? '').toLowerCase().includes(search))
     })
   }
@@ -497,7 +450,6 @@ function handleFileChange(file) {
 function resetForm() {
   Object.assign(form, {
     id: null,
-    code: '',
     name: '',
     address: '',
     remarks: '',
@@ -505,8 +457,6 @@ function resetForm() {
     email: '',
     web: '',
     icon: null,
-    description: '',
-    status: '1',
   })
 
   previewIcon.value = ''
@@ -540,7 +490,6 @@ async function openModal(item = null) {
       const details = await store.getGroup(item.id)
       Object.assign(form, {
         id: details.id,
-        code: details.code ?? '',
         name: details.name ?? '',
         address: details.address ?? '',
         remarks: details.remarks ?? '',
@@ -548,8 +497,6 @@ async function openModal(item = null) {
         email: details.email ?? '',
         web: details.web ?? '',
         icon: details.icon ?? null,
-        description: details.description ?? '',
-        status: String(details.status ?? '1'),
       })
       previewIcon.value = details.icon ?? ''
     } catch {
@@ -571,16 +518,13 @@ async function saveGroup() {
   try {
     const payload = {
       name: form.name.trim(),
-      status: String(form.status ?? '1') === '1',
     }
 
-    if (form.code?.trim()) payload.shortName = form.code.trim()
     if (form.address?.trim()) payload.address = form.address.trim()
     if (form.remarks?.trim()) payload.remarks = form.remarks.trim()
     if (form.phone?.trim()) payload.contactNo = form.phone.trim()
     if (form.email?.trim()) payload.email = form.email.trim()
     if (form.web?.trim()) payload.web = form.web.trim()
-    if (form.description?.trim()) payload.description = form.description.trim()
     if (form.icon) payload.logo = form.icon
 
     if (isEdit.value) {
@@ -718,15 +662,6 @@ watch(
   margin-top: 2px;
   font-size: 12px;
   color: #6b7a99;
-}
-
-.soft-divider {
-  margin: 10px 0 12px;
-}
-
-.status-row :deep(.el-form-item__content) {
-  display: flex;
-  align-items: center;
 }
 
 .company-group-table-shell {
