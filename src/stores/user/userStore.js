@@ -46,6 +46,7 @@ const defaultFilters = () => ({
     SortColumn: "id",
     SortDirection: "desc",
     CompanyId: 0,
+    RoleId: null,
 });
 
 const cleanParams = (params = {}) => {
