@@ -44,6 +44,10 @@ const cleanParams = (params = {}) => Object.fromEntries(
 
 const extractData = (response) => response?.data?.data ?? response?.data ?? {}
 
+const extractErrors = (error) => error.response?.data?.validationErrors
+  ?? error.response?.data?.ValidationErrors
+  ?? {}
+
 const sortCompanies = (companies = [], sortColumn = 'id', sortDirection = 'desc') => {
   const column = sortColumn || 'id'
   const direction = String(sortDirection || 'desc').toLowerCase()
@@ -76,6 +80,11 @@ export const useCompanyStore = defineStore('company', {
   }),
 
   actions: {
+    clearErrors() {
+      this.errors = {}
+      this.error = null
+    },
+
     async fetchCompanies(page = 1, options = {}) {
       this.loading = true
       this.error = null
@@ -118,6 +127,7 @@ export const useCompanyStore = defineStore('company', {
     },
 
 async addCompany(payload) {
+  this.clearErrors()
   try {
     const res = await api.post('cmn-companies', buildCompanyPayload(payload)) // ✅ FIXED
 
@@ -127,14 +137,17 @@ async addCompany(payload) {
     toastr.success('Company created successfully')
     return newCompany
   } catch (err) {
+    this.errors = extractErrors(err)
+    this.error = err.response?.data?.message || 'Failed to create company'
     console.error('Add failed:', err)
-    toastr.error(err.response?.data?.message || 'Failed to create company')
+    toastr.error(this.error)
     throw err
   }
 },
 
     async updateCompany(payload) {
      console.log("Update payload:", payload)
+      this.clearErrors()
       try {
         const res = await api.patch(`cmn-companies/${payload.id}`, buildCompanyPayload(payload))
 
@@ -147,8 +160,10 @@ async addCompany(payload) {
 
         toastr.success('Company updated successfully')
       } catch (err) {
+        this.errors = extractErrors(err)
+        this.error = err.response?.data?.message || 'Update failed'
         console.error('Update failed:', err)
-        toastr.error(err.response?.data?.message || 'Update failed')
+        toastr.error(this.error)
         throw err
       }
     },
