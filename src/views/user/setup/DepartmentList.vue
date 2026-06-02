@@ -74,6 +74,7 @@
             <th class="th w-[70px] text-center border-gray-100">SL</th>
             <th class="th border-gray-100">Name</th>
             <th class="th border-gray-100">Short Name</th>
+            <th class="th border-gray-100">Assigned Companies</th>
             <th class="th w-[130px] text-center border-gray-100">Company Count</th>
             <th class="th w-[190px] text-center border-gray-100">Action</th>
           </tr>
@@ -87,6 +88,7 @@
 
             <td class="td font-bold text-slate-800">{{ row.name }}</td>
             <td class="td">{{ row.shortName || '-' }}</td>
+            <td class="td">{{ getCompanyNames(row) }}</td>
 
             <td class="td text-center">
               <el-tooltip content="View Assigned Companies" placement="top">
@@ -126,7 +128,7 @@
           </tr>
 
           <tr v-if="!store.loading && filteredDepartments.length === 0">
-            <td colspan="5" class="td text-center text-gray-500 py-10 italic">
+            <td colspan="6" class="td text-center text-gray-500 py-10 italic">
               No departments found.
             </td>
           </tr>
@@ -156,6 +158,7 @@
         <div class="flex flex-col">
             <h3 class="font-bold text-gray-800 text-lg leading-tight">{{ row?.name }}</h3>
             <span class="text-xs font-mono text-gray-500">Short Name: {{ row?.shortName || 'N/A' }}</span>
+            <span class="text-xs text-gray-500">Assigned Companies: {{ getCompanyNames(row) }}</span>
         </div>
 
         <div class="mt-2 flex justify-end gap-2">
@@ -216,6 +219,28 @@
       >
         <div class="form-card">
           <el-row :gutter="16">
+            <el-col :span="24">
+              <el-form-item label="Assigned Companies" prop="companyIds">
+                <el-select
+                  v-model="form.companyIds"
+                  placeholder="Select companies"
+                  class="w-full"
+                  filterable
+                  multiple
+                  collapse-tags
+                  collapse-tags-tooltip
+                >
+                  <el-option
+                    v-for="company in validCompanies"
+                    :key="getCompanyValue(company)"
+                    :label="company.name || company.companyName"
+                    :value="getCompanyValue(company)"
+                  />
+                </el-select>
+              </el-form-item>
+              <p v-if="store.errors?.companyIds" class="text-xs text-red-500 mt-1"> {{ getStoreError('companyIds') }} </p>
+            </el-col>
+
             <el-col :span="24">
               <el-form-item label="Name" prop="name">
                 <el-input v-model="form.name" placeholder="Enter department name" />
@@ -428,6 +453,7 @@ const companySearchQuery = ref('')
 const selectedCompanyIds = ref([])
 const assignCompanyError = ref('')
 const rules = {
+  companyIds: [{ type: 'array', required: true, min: 1, message: 'At least one company is required', trigger: 'change' }],
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
   shortName: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
 }
@@ -438,6 +464,7 @@ let suppressNextFilterFetch = false
 
 const form = reactive({
   id: null,
+  companyIds: [],
   name: '',
   shortName: '',
 })
@@ -478,6 +505,15 @@ function getCompanyCount(row = {}) {
   if (Number.isFinite(Number(row.companyCount))) return Number(row.companyCount)
   if (Array.isArray(row.companyIds)) return row.companyIds.length
   return 0
+}
+
+function getCompanyNames(row = {}) {
+  const companies = Array.isArray(row.companies) ? row.companies : []
+  const names = companies
+    .map(company => company.name || company.companyName)
+    .filter(Boolean)
+
+  return names.length > 0 ? names.join(', ') : (row.companyName || '-')
 }
 
 const selectedCompaniesForView = computed(() => {
@@ -544,8 +580,10 @@ function getStoreError(key) {
 // Handlers
 function resetForm() {
   form.id = null
+  form.companyIds = []
   form.name = ''
   form.shortName  = ''
+  store.clearErrors()
   formRef.value?.clearValidate?.()
 }
 
@@ -625,6 +663,7 @@ async function openModal(item = null) {
   if (item) {
     isEdit.value = true
     form.id = item.id ?? null
+    form.companyIds = getAssignedCompanyIds(item)
     form.name = item.name ?? ''
     form.shortName = item.shortName ?? ''
   } else {
@@ -657,6 +696,7 @@ async function saveDepartment() {
   try {
     if (isEdit.value) {
       const payload = {
+        companyIds: form.companyIds.map(Number),
         name: form.name,
         shortName: form.shortName
       }
@@ -664,6 +704,7 @@ async function saveDepartment() {
       ElMessage.success('Department updated successfully!')
     } else {
       const payload = {
+        companyIds: form.companyIds.map(Number),
         name: form.name,
         shortName: form.shortName
       }
@@ -684,7 +725,7 @@ async function saveDepartment() {
 
 onMounted(() => {
   companyStore.pagination.per_page = 1000
-  companyStore.fetchCompanies(1)
+  companyStore.fetchCompanies(1, { skipCompanyContext: true })
   store.fetchDepartments(1)
 })
 
