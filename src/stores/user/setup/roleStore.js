@@ -120,6 +120,7 @@ const normalizeRole = (role = {}) => {
     ...role,
     id: role.id ?? role.roleId ?? role.RoleId ?? null,
     name: role.name ?? role.roleName ?? role.RoleName ?? '',
+    companyId: role.companyId ?? role.CompanyId ?? role.cId ?? role.CId ?? null,
     rolePermissions: normalizedRolePermissions,
     assignedPermissionCount: normalizedRolePermissions.length > 0
       ? countActiveRolePermissions(normalizedRolePermissions)
@@ -140,6 +141,7 @@ const mapRolePermissionForApi = (permission = {}) => ({
 
 const buildRolePayload = (payload = {}) => ({
   name: payload.name,
+  companyId: payload.companyId,
   rolePermissions: (payload.rolePermissions || payload.permissions || [])
     .filter(permission => permission.rp_add || permission.rp_ReadOnly || permission.rp_Edit || permission.rp_Delete || permission.rp_Print)
     .map(mapRolePermissionForApi),
@@ -150,6 +152,7 @@ const defaultFilters = () => ({
   SearchTerm: '',
   SortColumn: 'id',
   SortDirection: 'desc',
+  CompanyId: 0,
 })
 
 const cleanParams = (params = {}) => {
@@ -212,6 +215,7 @@ export const useRoleStore = defineStore('role', {
           SearchTerm: this.filters.SearchTerm,
           SortColumn: this.filters.SortColumn,
           SortDirection: this.filters.SortDirection,
+          CompanyId: Number(this.filters.CompanyId) || 0,
           PageNumber: page,
           PageSize: pageSize,
           ...extraParams,
@@ -238,6 +242,37 @@ export const useRoleStore = defineStore('role', {
     async searchRoles(search = '') {
       this.filters.SearchTerm = search
       return this.fetchRoles(1)
+    },
+
+    async roleExists({ name = '', excludeId = null, companyId = null } = {}) {
+      const normalizedName = String(name ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+      if (!normalizedName) return false
+
+      const isDuplicate = (role = {}) => {
+        const sameId = excludeId !== null && excludeId !== undefined && String(role.id) === String(excludeId)
+        const sameCompany = companyId ? String(role.companyId) === String(companyId) : true
+        const sameName = String(role.name ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === normalizedName
+
+        return !sameId && sameName && sameCompany
+      }
+
+      if (this.roles.some(isDuplicate)) {
+        return true
+      }
+
+      try {
+        const res = await roleService.getRoles(cleanParams({
+          SearchTerm: name,
+          CompanyId: companyId,
+          PageNumber: 1,
+          PageSize: 1000,
+        }))
+
+        return extractItems(res).map(normalizeRole).some(isDuplicate)
+      } catch (error) {
+        console.warn('Role uniqueness check failed; allowing save to continue.', error)
+        return false
+      }
     },
 
     async hydrateRolePermissionCounts() {

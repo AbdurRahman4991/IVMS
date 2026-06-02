@@ -22,6 +22,24 @@
             />
           </el-form-item>
 
+          <el-form-item label="Company" class="!mb-0">
+            <el-select
+              v-model="roleStore.filters.CompanyId"
+              placeholder="All Companies"
+              filterable
+              clearable
+              class="!w-44"
+            >
+              <el-option label="All" :value="0" />
+              <el-option
+                v-for="company in validCompanies"
+                :key="getCompanyValue(company)"
+                :label="company.name || company.companyName || 'N/A'"
+                :value="getCompanyValue(company)"
+              />
+            </el-select>
+          </el-form-item>
+
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="roleStore.filters.SortColumn" placeholder="Column" clearable class="!w-40">
               <el-option label="Role Name" value="name" />
@@ -89,7 +107,8 @@
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
             <th class="th w-[60px] text-center">SL</th>
-            <th class="th min-w-[220px]">Role Name</th>
+            <th class="th min-w-[200px]">Role Name</th>
+            <th class="th min-w-[200px]">Company</th>
             <th class="th w-[150px] text-center">Assigned Permissions</th>
             <th class="th w-[140px] text-center">Action</th>
           </tr>
@@ -102,6 +121,9 @@
                 <span class="w-2 h-2 rounded-full bg-blue-500"></span>
                 <span class="font-bold text-gray-800">{{ role.name || 'N/A' }}</span>
               </div>
+            </td>
+            <td class="td">
+              <span class="text-gray-700 font-medium">{{ getCompanyName(role.companyId) }}</span>
             </td>
             <td class="td text-center">
               <el-tag type="info" effect="light" round class="cursor-pointer" @click.stop="openRolePermissionModal(role)">
@@ -132,7 +154,7 @@
             </td>
           </tr>
           <tr v-if="!roleStore.loading && roles.length === 0">
-            <td colspan="4" class="td text-center text-gray-400 py-10 bg-gray-50">No roles found.</td>
+            <td colspan="5" class="td text-center text-gray-400 py-10 bg-gray-50">No roles found.</td>
           </tr>
         </tbody>
       </table>
@@ -179,9 +201,26 @@
 
       <div v-loading="dialogLoading" class="permission-mapper">
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>
-          <div class="bg-[var(--form-header-bg)] border border-gray-300 rounded p-3 mb-3">
-            <el-form-item label="Role Name" prop="name" class="!mb-0 max-w-xl">
+          <div class="bg-[var(--form-header-bg)] border border-gray-300 rounded p-3 mb-3 flex flex-wrap gap-4">
+            <el-form-item label="Role Name" prop="name" class="!mb-0 flex-1 min-w-[200px]">
               <el-input v-model="form.name" placeholder="Enter role name" clearable />
+            </el-form-item>
+
+            <el-form-item label="Company" prop="companyId" class="!mb-0 flex-1 min-w-[200px]">
+              <el-select
+                v-model="form.companyId"
+                placeholder="Select company"
+                class="w-full"
+                filterable
+                clearable
+              >
+                <el-option
+                  v-for="company in validCompanies"
+                  :key="getCompanyValue(company)"
+                  :label="company.name || company.companyName || 'N/A'"
+                  :value="getCompanyValue(company)"
+                />
+              </el-select>
             </el-form-item>
           </div>
         </el-form>
@@ -395,10 +434,31 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { CircleCheck, Close, Delete, Edit, Lock, Plus, Search, UserFilled } from '@element-plus/icons-vue'
 import { useRoleStore } from '@/stores/user/setup/roleStore'
 import { usePermissionStore } from '@/stores/user/setup/permissionStore'
+import { useCompanyStore } from '@/stores/user/setup/companyStore'
 
 const roleStore = useRoleStore()
 const permissionStore = usePermissionStore()
+const companyStore = useCompanyStore()
 const { roles, pagination } = storeToRefs(roleStore)
+const { companies } = storeToRefs(companyStore)
+
+const validCompanies = computed(() => {
+  return (companies.value || []).filter(company => getCompanyValue(company) > 0)
+})
+
+function getCompanyValue(company) {
+  return Number(company?.id ?? company?.companyId ?? company?.cId ?? 0)
+}
+
+function getCompanyName(companyId) {
+  const comp = validCompanies.value.find(c => getCompanyValue(c) === Number(companyId))
+  return comp?.name || comp?.companyName || 'N/A'
+}
+
+function getCurrentCompanyId() {
+  const companyId = Number(localStorage.getItem('companyId') || localStorage.getItem('selectedCompanyId') || 0)
+  return Number.isFinite(companyId) && companyId > 0 ? companyId : null
+}
 
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
@@ -413,6 +473,7 @@ let liveSearchTimer = null
 const form = reactive({
   id: null,
   name: '',
+  companyId: null,
   rolePermissions: [],
 })
 
@@ -431,7 +492,32 @@ const permissionFields = [
 ]
 
 const rules = {
-  name: [{ required: true, message: 'Role name is required', trigger: ['blur', 'change'] }],
+  name: [
+    { required: true, message: 'Role name is required', trigger: 'blur' },
+    { validator: validateUniqueRoleName, trigger: 'blur' }
+  ],
+  companyId: [{ required: true, message: 'Company is required', trigger: 'change' }],
+}
+
+async function validateUniqueRoleName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback()
+    return
+  }
+
+  try {
+    const exists = await roleStore.roleExists({
+      name,
+      excludeId: isEdit.value ? form.id : null,
+      companyId: form.companyId,
+    })
+    if (exists) callback(new Error('Role name already exists for this company'))
+    else callback()
+  } catch (error) {
+    console.warn('Role name uniqueness validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 const permissionRows = computed(() => {
@@ -700,6 +786,7 @@ function getAssignedCount(role = {}) {
 function resetForm() {
   form.id = null
   form.name = ''
+  form.companyId = null
   form.rolePermissions = []
   permissionSearch.value = ''
   formRef.value?.clearValidate?.()
@@ -729,6 +816,7 @@ function mergeRolePermissions(rolePermissions = []) {
 function fillRoleForm(details = {}) {
   form.id = details.id
   form.name = details.name
+  form.companyId = details.companyId ?? getCurrentCompanyId()
   mergeRolePermissions(details.rolePermissions || [])
 }
 
@@ -769,6 +857,7 @@ async function openRoleDialog(role = null) {
       fillRoleForm(details)
     } else {
       isEdit.value = false
+      form.companyId = getCurrentCompanyId()
     }
   } finally {
     dialogLoading.value = false
@@ -792,6 +881,7 @@ async function saveRole() {
   const payload = {
     id: form.id,
     name: form.name,
+    companyId: form.companyId,
     rolePermissions: form.rolePermissions.filter(hasAnyPermissionFlag),
   }
 
@@ -838,9 +928,11 @@ function resetFilters() {
 }
 
 onMounted(async () => {
+  companyStore.pagination.per_page = 1000
   await Promise.all([
     roleStore.fetchRoles(1),
     ensurePermissionsLoaded(),
+    companyStore.fetchCompanies(1),
   ])
 })
 

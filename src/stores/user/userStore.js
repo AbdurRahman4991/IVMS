@@ -55,7 +55,7 @@ const cleanParams = (params = {}) => {
 };
 
 const normalizeText = (value) => String(value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
-const getUserId = (user = {}) => user.id ?? user.userId ?? user.UserId ?? null;
+const getUserId = (user = {}) => user.id ?? user.userId ?? user.UserId ?? user.uId ?? user.UId ?? null;
 const getUserCompanyIds = (user = {}) => {
     const ids = [];
     const directIds = user.companyIds ?? user.CompanyIds ?? user.company_ids;
