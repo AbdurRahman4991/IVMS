@@ -11,8 +11,8 @@ function toNullableNumber(value) {
 
 const normalizeCompany = (company = {}) => ({
   ...company,
-  id: company.id ?? company.companyId ?? company.cId ?? null,
-  name: company.name ?? company.companyName ?? '',
+  id: company.id ?? company.Id ?? company.companyId ?? company.CompanyId ?? company.cId ?? company.CId ?? null,
+  name: company.name ?? company.Name ?? company.companyName ?? company.CompanyName ?? '',
   cmnGroupId: toNullableNumber(company.cmnGroupId ?? company.CmnGroupId ?? company.groupId ?? company.GroupId),
   contactNo: company.contactNo ?? company.phone ?? company.ContactNo ?? company.Phone ?? '',
   phone: company.phone ?? company.contactNo ?? company.Phone ?? company.ContactNo ?? '',
@@ -76,7 +76,7 @@ export const useCompanyStore = defineStore('company', {
   }),
 
   actions: {
-    async fetchCompanies(page = 1) {
+    async fetchCompanies(page = 1, options = {}) {
       this.loading = true
       this.error = null
       const params = cleanParams({
@@ -85,7 +85,10 @@ export const useCompanyStore = defineStore('company', {
         ...this.filters,
       })
       try {
-        const res = await api.get('cmn-companies', { params })
+        const res = await api.get('cmn-companies', {
+          params,
+          skipCompanyContext: options.skipCompanyContext === true,
+        })
         const data = extractData(res)
 
         this.companies = Array.isArray(data.items)

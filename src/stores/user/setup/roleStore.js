@@ -121,6 +121,7 @@ const normalizeRole = (role = {}) => {
     id: role.id ?? role.roleId ?? role.RoleId ?? null,
     name: role.name ?? role.roleName ?? role.RoleName ?? '',
     companyId: role.companyId ?? role.CompanyId ?? role.cId ?? role.CId ?? null,
+    companyName: role.companyName ?? role.CompanyName ?? role.company?.name ?? role.Company?.Name ?? '',
     rolePermissions: normalizedRolePermissions,
     assignedPermissionCount: normalizedRolePermissions.length > 0
       ? countActiveRolePermissions(normalizedRolePermissions)
@@ -141,7 +142,6 @@ const mapRolePermissionForApi = (permission = {}) => ({
 
 const buildRolePayload = (payload = {}) => ({
   name: payload.name,
-  companyId: payload.companyId,
   rolePermissions: (payload.rolePermissions || payload.permissions || [])
     .filter(permission => permission.rp_add || permission.rp_ReadOnly || permission.rp_Edit || permission.rp_Delete || permission.rp_Print)
     .map(mapRolePermissionForApi),
@@ -261,12 +261,15 @@ export const useRoleStore = defineStore('role', {
       }
 
       try {
-        const res = await roleService.getRoles(cleanParams({
-          SearchTerm: name,
-          CompanyId: companyId,
-          PageNumber: 1,
-          PageSize: 1000,
-        }))
+        const res = await roleService.getRoles(
+          cleanParams({
+            SearchTerm: name,
+            CompanyId: companyId,
+            PageNumber: 1,
+            PageSize: 1000,
+          }),
+          { skipCompanyContext: true },
+        )
 
         return extractItems(res).map(normalizeRole).some(isDuplicate)
       } catch (error) {
