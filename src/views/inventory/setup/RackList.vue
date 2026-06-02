@@ -499,14 +499,14 @@ function statusToActive(status) {
 async function handleStatusToggle(row) {
   const newActive = !isActiveStatus(row?.status)
   const payload = {
-    Id: row.id ?? row.Id,
-    Code: row.code ?? '',
-    Name: getRackName(row) === 'N/A' ? '' : getRackName(row),
-    WareHouseId: getWarehouseId(row),
-    RackTypeId: getRackTypeId(row),
-    Location: row.location ?? '',
-    Remarks: row.remarks ?? '',
-    Status: newActive,
+    id: row.id ?? row.Id,
+    code: row.code ?? '',
+    name: getRackName(row) === 'N/A' ? '' : getRackName(row),
+    wareHouseId: getWarehouseId(row),
+    rackTypeId: getRackTypeId(row),
+    location: row.location ?? '',
+    remarks: row.remarks ?? '',
+    status: newActive,
   }
 
   try {
@@ -577,14 +577,14 @@ async function saveRack() {
   saving.value = true
   try {
     const payload = {
-      Id: form.id,
-      Code: form.code,
-      Name: form.name,
-      WareHouseId: form.warehouse_id,
-      RackTypeId: form.rack_type_id,
-      Location: form.location,
-      Remarks: form.remarks,
-      Status: activeToStatus(form.active),
+      id: form.id,
+      code: form.code,
+      name: form.name,
+      wareHouseId: form.warehouse_id,
+      rackTypeId: form.rack_type_id,
+      location: form.location,
+      remarks: form.remarks,
+      status: activeToStatus(form.active),
     }
 
     if (isEdit.value) {
