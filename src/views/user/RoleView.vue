@@ -89,7 +89,8 @@
         <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 font-bold">
           <tr>
             <th class="th w-[60px] text-center">SL</th>
-            <th class="th min-w-[220px]">Role Name</th>
+            <th class="th min-w-[200px]">Role Name</th>
+            <th class="th min-w-[200px]">Company</th>
             <th class="th w-[150px] text-center">Assigned Permissions</th>
             <th class="th w-[140px] text-center">Action</th>
           </tr>
@@ -102,6 +103,9 @@
                 <span class="w-2 h-2 rounded-full bg-blue-500"></span>
                 <span class="font-bold text-gray-800">{{ role.name || 'N/A' }}</span>
               </div>
+            </td>
+            <td class="td">
+              <span class="text-gray-700 font-medium">{{ getCompanyName(role) }}</span>
             </td>
             <td class="td text-center">
               <el-tag type="info" effect="light" round class="cursor-pointer" @click.stop="openRolePermissionModal(role)">
@@ -132,7 +136,7 @@
             </td>
           </tr>
           <tr v-if="!roleStore.loading && roles.length === 0">
-            <td colspan="4" class="td text-center text-gray-400 py-10 bg-gray-50">No roles found.</td>
+            <td colspan="5" class="td text-center text-gray-400 py-10 bg-gray-50">No roles found.</td>
           </tr>
         </tbody>
       </table>
@@ -179,10 +183,11 @@
 
       <div v-loading="dialogLoading" class="permission-mapper">
         <el-form ref="formRef" :model="form" :rules="rules" label-position="top" @submit.prevent>
-          <div class="bg-[var(--form-header-bg)] border border-gray-300 rounded p-3 mb-3">
-            <el-form-item label="Role Name" prop="name" class="!mb-0 max-w-xl">
+          <div class="bg-[var(--form-header-bg)] border border-gray-300 rounded p-3 mb-3 flex flex-wrap gap-4">
+            <el-form-item label="Role Name" prop="name" class="!mb-0 flex-1 min-w-[200px]">
               <el-input v-model="form.name" placeholder="Enter role name" clearable />
             </el-form-item>
+
           </div>
         </el-form>
 
@@ -400,6 +405,20 @@ const roleStore = useRoleStore()
 const permissionStore = usePermissionStore()
 const { roles, pagination } = storeToRefs(roleStore)
 
+function getCompanyName(role = {}) {
+  return role.companyName
+    || role.CompanyName
+    || role.company?.name
+    || role.Company?.Name
+    || localStorage.getItem('companyName')
+    || 'N/A'
+}
+
+function getCurrentCompanyId() {
+  const companyId = Number(localStorage.getItem('companyId') || localStorage.getItem('selectedCompanyId') || 0)
+  return Number.isFinite(companyId) && companyId > 0 ? companyId : null
+}
+
 const dialogVisible = ref(false)
 const dialogLoading = ref(false)
 const permissionDialogVisible = ref(false)
@@ -431,7 +450,31 @@ const permissionFields = [
 ]
 
 const rules = {
-  name: [{ required: true, message: 'Role name is required', trigger: ['blur', 'change'] }],
+  name: [
+    { required: true, message: 'Role name is required', trigger: 'blur' },
+    { validator: validateUniqueRoleName, trigger: 'blur' }
+  ],
+}
+
+async function validateUniqueRoleName(_rule, value, callback) {
+  const name = String(value ?? '').trim()
+  if (!name) {
+    callback()
+    return
+  }
+
+  try {
+    const exists = await roleStore.roleExists({
+      name,
+      excludeId: isEdit.value ? form.id : null,
+      companyId: getCurrentCompanyId(),
+    })
+    if (exists) callback(new Error('Role name already exists for this company'))
+    else callback()
+  } catch (error) {
+    console.warn('Role name uniqueness validation failed; allowing save to continue.', error)
+    callback()
+  }
 }
 
 const permissionRows = computed(() => {

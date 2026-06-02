@@ -266,14 +266,14 @@
           <el-row :gutter="16">
             <el-col :span="24">
               <el-form-item label="Username" prop="username">
-                <el-input v-model="form.username" placeholder="Enter username" clearable />
+                <el-input v-model="form.username" placeholder="Enter username" maxlength="20" show-word-limit clearable />
               </el-form-item>
               <p v-if="store.errors.username" class="text-xs text-red-500 -mt-2 mb-2">{{ store.errors.username }}</p>
             </el-col>
 
             <el-col :span="24">
               <el-form-item label="Email " prop="email">
-                <el-input v-model="form.email" placeholder="Enter email address" clearable :readonly="isEdit" />
+                <el-input v-model="form.email" placeholder="Enter email address" maxlength="100" show-word-limit clearable />
               </el-form-item>
               <p v-if="store.errors.email" class="text-xs text-red-500 -mt-2 mb-2">{{ store.errors.email }}</p>
             </el-col>
@@ -585,10 +585,14 @@ const sortedUsers = computed(() => {
 })
 
 const rules = {
-  username: [{ required: true, validator: validateUniqueUsername, trigger: 'blur' }],
+  username: [
+    { required: true, validator: validateUniqueUsername, trigger: 'blur' },
+    { max: 20, message: 'Username cannot exceed 20 characters', trigger: 'blur' },
+  ],
   email: [
     { required: true, message: 'Email is required', trigger: 'blur' },
     { type: 'email', message: 'Enter a valid email address', trigger: 'blur' },
+    { max: 100, message: 'Email cannot exceed 100 characters', trigger: 'blur' },
     { validator: validateUniqueEmail, trigger: 'blur' },
   ],
   password: [
@@ -642,7 +646,7 @@ function getCurrentCompanyId() {
 }
 
 function getUserId(user) {
-  return user?.id ?? user?.userId ?? user?.UserId ?? null
+  return user?.id ?? user?.userId ?? user?.UserId ?? user?.uId ?? user?.UId ?? null
 }
 
 async function validateUniqueUsername(_rule, value, callback) {
@@ -735,7 +739,7 @@ function handlePageSizeChange(size) {
 }
 
 function getRoleName(user) {
-  return user?.roleName || user?.roles?.[0]?.name || 'N/A'
+  return user?.roleName || user?.RoleName || user?.roles?.[0]?.name || user?.Roles?.[0]?.Name || 'N/A'
 }
 
 function getUserSortValue(user, key) {
@@ -791,7 +795,7 @@ async function handleStatusToggle(user) {
     hrmEmployeeId: user.hrmEmployeeId ?? 2147483647,
     uStatus: newStatus,
     uType: user.uType ?? 2147483647,
-    roleId: user.roleId ?? getRoleValue(user.roles?.[0]) ?? null,
+    roleId: user.roleId ?? user.RoleId ?? getRoleValue(user.roles?.[0] ?? user.Roles?.[0]) ?? null,
     companyIds,
   }
 
@@ -839,6 +843,7 @@ function openModal(item = null) {
 
   if (item) {
     isEdit.value = true
+    const extractedRoleId = item.roleId ?? item.RoleId ?? getRoleValue(item.roles?.[0] ?? item.Roles?.[0]) ?? null;
     form.value = {
       id: getUserId(item),
       username: item.username ?? item.userName ?? item.UserName ?? '',
@@ -848,7 +853,7 @@ function openModal(item = null) {
       hrmEmployeeId: item.hrmEmployeeId ?? 2147483647,
       uStatus: isUserActive(item),
       uType: item.uType ?? 2147483647,
-      roleId: item.roleId ?? getRoleValue(item.roles?.[0]) ?? null,
+      roleId: extractedRoleId !== null && extractedRoleId !== undefined && extractedRoleId !== '' ? Number(extractedRoleId) : null,
     }
   } else {
     isEdit.value = false
