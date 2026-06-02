@@ -469,7 +469,7 @@ async function validateUniqueRoleName(_rule, value, callback) {
       excludeId: isEdit.value ? form.id : null,
       companyId: getCurrentCompanyId(),
     })
-    if (exists) callback(new Error('Role name already exists for this company'))
+    if (exists) callback(new Error('Role name already exists.'))
     else callback()
   } catch (error) {
     console.warn('Role name uniqueness validation failed; allowing save to continue.', error)

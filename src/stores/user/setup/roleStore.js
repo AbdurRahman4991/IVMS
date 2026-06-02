@@ -215,7 +215,6 @@ export const useRoleStore = defineStore('role', {
           SearchTerm: this.filters.SearchTerm,
           SortColumn: this.filters.SortColumn,
           SortDirection: this.filters.SortDirection,
-          CompanyId: Number(this.filters.CompanyId) || 0,
           PageNumber: page,
           PageSize: pageSize,
           ...extraParams,
@@ -250,10 +249,9 @@ export const useRoleStore = defineStore('role', {
 
       const isDuplicate = (role = {}) => {
         const sameId = excludeId !== null && excludeId !== undefined && String(role.id) === String(excludeId)
-        const sameCompany = companyId ? String(role.companyId) === String(companyId) : true
         const sameName = String(role.name ?? '').trim().replace(/\s+/g, ' ').toLowerCase() === normalizedName
 
-        return !sameId && sameName && sameCompany
+        return !sameId && sameName
       }
 
       if (this.roles.some(isDuplicate)) {
@@ -264,7 +262,6 @@ export const useRoleStore = defineStore('role', {
         const res = await roleService.getRoles(
           cleanParams({
             SearchTerm: name,
-            CompanyId: companyId,
             PageNumber: 1,
             PageSize: 1000,
           }),
