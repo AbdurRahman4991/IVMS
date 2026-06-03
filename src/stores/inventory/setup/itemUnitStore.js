@@ -109,7 +109,18 @@ export const useItemUnitStore = defineStore("itemUnit", {
 
     actions: {
         setUnits(units = []) {
-            const normalized = units.map(normalizeUnit);
+            let normalized = units.map(normalizeUnit);
+            
+            // Build a map of id -> name to find base unit names locally
+            const unitMap = new Map(normalized.map(u => [String(u.id), u.name]));
+            
+            normalized = normalized.map(u => {
+                if (!u.base_unit_name && u.base_unit_id) {
+                    u.base_unit_name = unitMap.get(String(u.base_unit_id)) || "";
+                }
+                return u;
+            });
+
             this.uoms = normalized;
             this.items_units = normalized;
         },

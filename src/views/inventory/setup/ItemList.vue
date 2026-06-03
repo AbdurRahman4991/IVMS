@@ -12,10 +12,44 @@
           <el-form-item label="Search" class="!mb-0">
             <el-input
               v-model="store.filters.SearchTerm"
-              placeholder="Code / Name / Category / Barcode"
+              placeholder="Code / Name / Category / Group / Barcode"
               clearable
               class="!w-64"
             />
+          </el-form-item>
+
+          <el-form-item label="Group" class="!mb-0">
+            <el-select
+              v-model="store.filters.GroupId"
+              placeholder="All groups"
+              clearable
+              filterable
+              class="!w-44"
+            >
+              <el-option
+                v-for="g in groupFilterOptions"
+                :key="g.id"
+                :label="g.name"
+                :value="g.id"
+              />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item label="Category" class="!mb-0">
+            <el-select
+              v-model="store.filters.CategoryId"
+              placeholder="All categories"
+              clearable
+              filterable
+              class="!w-44"
+            >
+              <el-option
+                v-for="c in (store.categories ?? [])"
+                :key="c.id"
+                :label="c.name"
+                :value="c.id"
+              />
+            </el-select>
           </el-form-item>
 
           <el-form-item label="Sort By" class="!mb-0">
@@ -252,7 +286,7 @@
                     <el-input
                       v-model="form.code"
                       :placeholder="codeLoading ? 'Generating...' : 'Auto Generated'"
-                      :readonly="!isEdit"
+                      readonly
                       class="font-mono"
                     />
                   </el-form-item>
@@ -615,8 +649,33 @@ const itemFields = [
   { key: 'is_service_item', label: 'Service?' },
 ]
 
+const groupFilterOptions = computed(() => {
+  const categoryId = store.filters.CategoryId
+  const groups = store.groups ?? []
+
+  if (!categoryId) return groups
+
+  const filteredGroups = groups.filter((group) => {
+    const groupCategoryId = getFilterId(group, [
+      'category_id',
+      'categoryId',
+      'CategoryId',
+      'itemCategoryId',
+      'ItemCategoryId',
+      'invItemCategoryId',
+      'InvItemCategoryId',
+    ])
+
+    return groupCategoryId && String(groupCategoryId) === String(categoryId)
+  })
+
+  return filteredGroups.length ? filteredGroups : groups
+})
+
 const filteredItems = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const categoryId = store.filters.CategoryId
+  const groupId = store.filters.GroupId
   const sortColumn = store.filters.SortColumn
   const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
   let rows = [...(store.items || [])]
@@ -632,6 +691,14 @@ const filteredItems = computed(() => {
       isActiveStatus(row?.status) ? 'active' : 'inactive',
       isServiceItem(row?.is_service_item) ? 'service' : 'stock',
     ].some((value) => String(value ?? '').toLowerCase().includes(search)))
+  }
+
+  if (categoryId) {
+    rows = rows.filter((row) => String(getFilterId(row, ['category_id', 'categoryId', 'CategoryId', 'invItemCategoryId', 'InvItemCategoryId']) ?? '') === String(categoryId))
+  }
+
+  if (groupId) {
+    rows = rows.filter((row) => String(getFilterId(row, ['group_id', 'groupId', 'GroupId', 'invItemGroupId', 'InvItemGroupId']) ?? '') === String(groupId))
   }
 
   if (sortColumn && sortDirection) {
@@ -653,6 +720,15 @@ function getSortableValue(row, key) {
   if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
   if (key === 'is_service_item') return isServiceItem(row?.is_service_item) ? 'service' : 'stock'
   return row?.[key]
+}
+
+function getFilterId(source = {}, keys = []) {
+  for (const key of keys) {
+    const value = source?.[key]
+    if (value !== undefined && value !== null && value !== '') return value
+  }
+
+  return null
 }
 
 async function generateNextCodeForCategory(categoryId) {
@@ -751,6 +827,26 @@ function getCreatedId(res, collection = []) {
   return res?.id ?? res?.Id ?? res?.data?.id ?? res?.data?.Id ?? collection?.[0]?.id ?? null
 }
 
+function toNullableNumber(value) {
+  if (value === '' || value === null || value === undefined) return null
+
+  const numberValue = Number(value)
+  return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : null
+}
+
+function firstValue(source = {}, keys = []) {
+  for (const key of keys) {
+    if (source[key] !== undefined && source[key] !== null && source[key] !== '') {
+      return source[key]
+    }
+  }
+  return null
+}
+
+function getDetailId(detail = {}, keys = []) {
+  return toNullableNumber(firstValue(detail, keys))
+}
+
 async function refreshCategoryGroupLists() {
   await Promise.all([
     categoryStore.fetchCategories?.(),
@@ -814,15 +910,23 @@ async function openModal(item = null) {
     form.id = detail.id ?? detail.Id
     form.code = detail.code ?? detail.Code ?? ''
     form.name = detail.name ?? detail.Name ?? ''
-    form.company_id = detail.company_id ?? detail.CompanyId ?? null
-    form.category_id = detail.category_id ?? detail.InvItemCategoryId ?? detail.CategoryId ?? null
-    form.group_id = detail.group_id ?? detail.InvItemGroupId ?? detail.GroupId ?? null
-    form.unit_id = detail.unit_id ?? null
+    form.company_id = getDetailId(detail, ['company_id', 'companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'])
+    form.category_id = getDetailId(detail, ['category_id', 'categoryId', 'CategoryId', 'invItemCategoryId', 'InvItemCategoryId'])
+    form.group_id = getDetailId(detail, ['group_id', 'groupId', 'GroupId', 'invItemGroupId', 'InvItemGroupId'])
+    form.unit_id = getDetailId(detail, ['unit_id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'])
 
     form.specification = detail.specification ?? ''
     form.color = detail.color ?? detail.color_id ?? ''
     form.type_style = detail.type_style ?? detail.style_id ?? null
-    form.brand_id = detail.brand_id ?? null
+    form.brand_id = getDetailId(detail, [
+      'brand_id',
+      'brandId',
+      'BrandId',
+      'itemBrandId',
+      'ItemBrandId',
+      'invItemBrandId',
+      'InvItemBrandId',
+    ]) ?? toNullableNumber(detail.brand?.id ?? detail.brand?.Id)
     form.model = detail.model ?? detail.model_id ?? null
 
     form.size = detail.size ?? detail.size_id ?? null
@@ -942,6 +1046,18 @@ watch(
     }, 350)
   },
   { deep: true },
+)
+
+watch(
+  () => store.filters.CategoryId,
+  () => {
+    if (!store.filters.GroupId) return
+
+    const selectedGroupAvailable = groupFilterOptions.value.some((group) => String(group.id) === String(store.filters.GroupId))
+    if (!selectedGroupAvailable) {
+      store.filters.GroupId = ''
+    }
+  },
 )
 
 watch(
