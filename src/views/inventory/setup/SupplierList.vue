@@ -94,6 +94,12 @@
                 </span>
               </template>
 
+              <template v-else-if="f.key === 'type'">
+                <div class="supplier-cell-text" :title="getSupplierTypeLabel(row?.type)">
+                    {{ getSupplierTypeLabel(row?.type) }}
+                </div>
+              </template>
+
               <!-- Other -->
               <template v-else>
                 <div class="supplier-cell-text" :title="row?.[f.key]">
@@ -170,7 +176,7 @@
         <div class="grid grid-cols-2 gap-y-4 gap-x-2 border-t border-gray-50 pt-4 px-1 relative z-1">
           <div class="flex flex-col">
             <span class="text-[10px] font-bold text-gray-400 uppercase">Type</span>
-            <span class="text-sm font-semibold text-gray-700 truncate">{{ row.type ?? 'N/A' }}</span>
+            <span class="text-sm font-semibold text-gray-700 truncate">{{ getSupplierTypeLabel(row.type) }}</span>
           </div>
           <div class="flex flex-col">
             <span class="text-[10px] font-bold text-gray-400 uppercase">Country</span>
@@ -242,48 +248,42 @@
     <el-dialog
       :title="isEdit ? 'Edit Supplier' : 'Add Supplier'"
       v-model="isModalOpen"
-      :width="windowWidth < 768 ? '95%' : '800px'"
-      class="supplier-dialog premium-modal"
+      width="95%"
+      :style="{ maxWidth: '760px' }"
+      class="supplier-dialog !rounded-xl"
       :close-on-click-modal="false"
+      destroy-on-close
       @close="handleDialogClose"
-      :show-close="false"
     >
-      <template #header>
-        <div class="flex justify-between items-center bg-gray-50/50 p-6 border-b border-gray-100 rounded-t-2xl">
-          <div>
-            <h3 class="text-xl font-black text-gray-800 flex items-center gap-2">
-              <el-icon class="text-orange-600"><component :is="isEdit ? Edit : Plus" /></el-icon>
-              {{ isEdit ? 'Edit Supplier' : 'Add New Supplier' }}
-            </h3>
-            <p class="text-xs text-gray-500 font-bold uppercase tracking-widest mt-1">Provide supplier information</p>
-          </div>
-          <el-button circle class="hover:bg-red-50 hover:text-red-500 border-none transition-colors" @click="isModalOpen = false">
-            <el-icon class="text-lg"><Close /></el-icon>
-          </el-button>
-        </div>
-      </template>
-
       <el-form
         ref="formRef"
         :model="form"
         :rules="rules"
-        :label-width="windowWidth < 768 ? '0' : '140px'"
-        :label-position="windowWidth < 768 ? 'top' : 'right'"
-        class="supplier-form p-6"
+        label-position="top"
+        class="supplier-form"
       >
-        <div class="form-card p-6 bg-orange-50/30 border border-orange-100 rounded-2xl">
-          <el-row :gutter="20">
+        <div class="form-card">
+          <el-row :gutter="16">
             <el-col :xs="24" :md="12">
               <el-form-item label="Code" prop="code">
-                <el-input v-model="form.code" placeholder="S001163" class="premium-input" />
+                <el-input
+                  v-model="form.code"
+                  class="!w-full"
+                  :placeholder="codeGenerating ? 'Generating supplier code...' : 'Supplier code'"
+                  :readonly="!isEdit || codeGenerating"
+                />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Type" prop="type">
-                <el-select v-model="form.type" class="w-full premium-select" placeholder="Select type" filterable>
-                  <el-option label="Local" value="Local" />
-                  <el-option label="Foreign" value="Foreign" />
+                <el-select v-model="form.type" class="w-full" placeholder="Select type" filterable clearable>
+                  <el-option
+                    v-for="type in supplierTypeOptions"
+                    :key="type.id"
+                    :label="type.name"
+                    :value="type.id"
+                  />
                 </el-select>
               </el-form-item>
               <p v-if="store.errors?.type" class="text-xs text-red-500 mt-1"> {{ store.errors.type[0] }} </p>
@@ -291,14 +291,14 @@
 
             <el-col :xs="24" :md="24">
               <el-form-item label="Name" prop="name">
-                <el-input v-model="form.name" placeholder="ABC Corp Ltd." class="premium-input" />
+                <el-input v-model="form.name" class="!w-full" placeholder="Enter supplier name" clearable />
               </el-form-item>
               <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1"> {{ store.errors.name[0] }} </p>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Country" prop="country">
-                <el-select v-model="form.country" class="w-full premium-select" placeholder="Select country" filterable>
+                <el-select v-model="form.country" class="w-full" placeholder="Select country" filterable clearable>
                   <el-option label="Bangladesh" value="Bangladesh" />
                   <el-option label="India" value="India" />
                   <el-option label="Pakistan" value="Pakistan" />
@@ -310,7 +310,7 @@
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Phone" prop="phone">
-                <el-input v-model="form.phone" placeholder="+880..." class="premium-input" />
+                <el-input v-model="form.phone" placeholder="Enter phone number" clearable />
               </el-form-item>
             </el-col>
 
@@ -321,45 +321,45 @@
                   type="textarea"
                   :rows="2"
                   resize="none"
-                  placeholder="Street, City, Zip"
-                  class="premium-input"
+                  placeholder="Enter address"
+                  clearable
                 />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Fax" prop="fax">
-                <el-input v-model="form.fax" placeholder="Fax number" class="premium-input" />
+                <el-input v-model="form.fax" placeholder="Enter fax number" clearable />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Email" prop="email">
-                <el-input v-model="form.email" placeholder="info@supplier.com" class="premium-input" />
+                <el-input v-model="form.email" placeholder="Enter email address" clearable />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Web" prop="web">
-                <el-input v-model="form.web" placeholder="www.supplier.com" class="premium-input" />
+                <el-input v-model="form.web" placeholder="Enter website" clearable />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Contact Person" prop="contact_person">
-                <el-input v-model="form.contact_person" placeholder="Manager Name" class="premium-input" />
+                <el-input v-model="form.contact_person" placeholder="Enter contact person" clearable />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Contact Phone" prop="contact_person_phone">
-                <el-input v-model="form.contact_person_phone" placeholder="Contact phone" class="premium-input" />
+                <el-input v-model="form.contact_person_phone" placeholder="Enter contact phone" clearable />
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="C/O Particulars" prop="co_particulars">
-                <el-input v-model="form.co_particulars" placeholder="Details" class="premium-input" />
+                <el-input v-model="form.co_particulars" placeholder="Enter c/o particulars" clearable />
               </el-form-item>
             </el-col>
 
@@ -370,37 +370,57 @@
                   type="textarea"
                   :rows="2"
                   resize="none"
-                  placeholder="Notes..."
-                  class="premium-input"
+                  placeholder="Enter remarks"
+                  clearable
                 />
               </el-form-item>
             </el-col>
 
-            <el-col :xs="12" :md="8">
+            <el-col :xs="24" :md="12">
               <el-form-item label="Is Elisted" prop="is_elisted">
-                <el-switch v-model="form.is_elisted" active-text="Yes" inactive-text="No" />
+                <div class="w-full rounded-xl border border-blue-100 bg-white px-4 py-2 flex items-center justify-between shadow-sm">
+                  <div>
+                    <p class="font-bold text-slate-800 text-sm">{{ form.is_elisted ? 'Elisted Supplier' : 'Not Elisted' }}</p>
+                    <p class="text-[10px] text-slate-500">Mark supplier as enlisted or not.</p>
+                  </div>
+                  <el-switch v-model="form.is_elisted" inline-prompt active-text="YES" inactive-text="NO" />
+                </div>
               </el-form-item>
               <p v-if="store.errors?.is_elisted" class="text-xs text-red-500 mt-1"> {{ store.errors.is_elisted[0] }} </p>
             </el-col>
 
-            <el-col :xs="12" :md="8">
-              <el-form-item label="Status" prop="status">
-                <el-switch v-model="form.active" active-text="Active" inactive-text="Inactive" />
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Status" prop="active">
+                <div class="w-full rounded-xl border border-blue-100 bg-white px-4 py-2 flex items-center justify-between shadow-sm">
+                  <div>
+                    <p class="font-bold text-slate-800 text-sm">{{ form.active ? 'Active Supplier' : 'Inactive Supplier' }}</p>
+                    <p class="text-[10px] text-slate-500">Enable or disable this supplier.</p>
+                  </div>
+                  <el-switch v-model="form.active" inline-prompt active-text="ON" inactive-text="OFF" />
+                </div>
               </el-form-item>
               <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1"> {{ store.errors.status[0] }} </p>
             </el-col>
           </el-row>
+
+          <div v-if="Object.keys(store.errors || {}).length > 0" class="mt-4 p-3 bg-red-50 border border-red-100 rounded-lg">
+            <p class="text-xs font-bold text-red-600 mb-1">Please correct the following errors:</p>
+            <ul class="list-disc list-inside">
+              <li v-for="(err, key) in store.errors" :key="key" class="text-[11px] text-red-500 font-medium capitalize">
+                {{ key }}: {{ Array.isArray(err) ? err[0] : err }}
+              </li>
+            </ul>
+          </div>
         </div>
       </el-form>
 
       <template #footer>
-        <div class="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50 rounded-b-2xl">
+        <div class="flex justify-end gap-2">
           <el-tooltip content="Cancel and Close" placement="top">
-            <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-8 !h-12 !rounded-xl shadow-lg shadow-red-100 transition-all active:scale-95" @click="isModalOpen = false">Cancel</el-button>
+            <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
           </el-tooltip>
           <el-tooltip :content="isEdit ? 'Update Supplier' : 'Save Supplier'" placement="top">
-            <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-12 !h-12 !rounded-xl shadow-lg shadow-orange-100 transition-all active:scale-95" @click="saveSupplier" :loading="saving || store.submitting">
-              <el-icon class="mr-2"><Check /></el-icon>
+            <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveSupplier" :loading="saving || store.submitting">
               {{ isEdit ? 'Update' : 'Save' }}
             </el-button>
           </el-tooltip>
@@ -415,9 +435,8 @@ import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloa
 import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Search, Edit, Delete, Back, UserFilled, Close, Check, Refresh } from '@element-plus/icons-vue'
+import { Plus, Edit, Delete, UserFilled } from '@element-plus/icons-vue'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
-import { issueReturnRules } from '@/validation/Rules'
 import { showApiError } from '@/utils/errorHandler'
 
 const store = useSupplierStore()
@@ -426,32 +445,57 @@ const title = 'Supplier'
 const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
+const codeGenerating = ref(false)
 const formRef = ref(null)
-const rules = issueReturnRules
-const filteredSuppliers = computed(() => store.suppliers || [])
+const rules = {
+  code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
+  name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  type: [{ required: true, message: 'Type is required', trigger: 'change' }],
+  country: [{ required: true, message: 'Country is required', trigger: 'change' }],
+  email: [{ type: 'email', message: 'Invalid email', trigger: 'blur' }],
+}
+
+const filteredSuppliers = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+  let rows = [...(store.suppliers || [])]
+
+  if (search) {
+    rows = rows.filter((row) => [
+      row.code,
+      row.name,
+      getSupplierTypeLabel(row.type),
+      row.country,
+      row.phone,
+      row.email,
+      row.status === '1' ? 'active' : 'inactive',
+      row.is_elisted ? 'yes' : 'no',
+    ].some((value) => String(value ?? '').toLowerCase().includes(search)))
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const result = String(getSortableValue(a, sortColumn) ?? '').localeCompare(String(getSortableValue(b, sortColumn) ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
 const supplierPaginationTotal = computed(() => {
   return Number(store.pagination?.total || 0) || filteredSuppliers.value.length || 0
 })
-
-// Modal Responsiveness logic
-const windowWidth = ref(window.innerWidth)
-const updateWidth = () => {
-    windowWidth.value = window.innerWidth
-}
-
-onMounted(() => {
-    window.addEventListener('resize', updateWidth)
-})
-
-onBeforeUnmount(() => {
-    window.removeEventListener('resize', updateWidth)
-})
+const supplierTypeOptions = computed(() => store.supplierTypes || [])
 
 const form = reactive({
   id: null,
   code: '',
   name: '',
-  type: 'Local',
+  type: null,
   address: '',
   country: 'Bangladesh',
   phone: '',
@@ -473,19 +517,36 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
+function getDefaultSupplierTypeId() {
+  return supplierTypeOptions.value[0]?.id ?? null
+}
+
+function toSupplierTypeId(value) {
+  const numericValue = Number(value)
+  return Number.isFinite(numericValue) && numericValue > 0 ? numericValue : null
+}
+
+function getSupplierTypeLabel(value) {
+  const typeId = toSupplierTypeId(value)
+  return supplierTypeOptions.value.find((type) => Number(type.id) === typeId)?.name ?? value ?? 'N/A'
+}
+
+async function resolveNextSupplierCode() {
+  return store.getNextSupplierCode()
+}
+
+function getSortableValue(row, key) {
+  if (key === 'status') return row?.status === '1' ? 'active' : 'inactive'
+  if (key === 'is_elisted') return row?.is_elisted ? 'yes' : 'no'
+  if (key === 'type') return getSupplierTypeLabel(row?.type)
+  return row?.[key]
+}
+
 function rowSerial(index) {
   const page = Number(store.pagination?.current_page || 1)
   const perPage = Number(store.pagination?.per_page || filteredSuppliers.value.length || 10)
   return ((page - 1) * perPage) + index + 1
 }
-
-// const rules = {
-//   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
-  // name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  // type: [{ required: true, message: 'Type is required', trigger: 'change' }],
-//   country: [{ required: true, message: 'Country is required', trigger: 'change' }],
-//   email: [{ type: 'email', message: 'Invalid email', trigger: 'blur' }],
-// }
 
 const supplierFields = [
   { key: 'code', label: 'Code' },
@@ -501,7 +562,7 @@ function resetForm() {
   form.id = null
   form.code = ''
   form.name = ''
-  form.type = 'Local'
+  form.type = getDefaultSupplierTypeId()
   form.address = ''
   form.country = 'Bangladesh'
   form.phone = ''
@@ -523,15 +584,22 @@ function handleDialogClose() {
 }
 
 async function openModal(item = null) {
+  if (!store.supplierTypes.length) {
+    await store.fetchSupplierTypes().catch((error) => showApiError(error, 'Failed to load Supplier Types'))
+  }
   resetForm()
+  isModalOpen.value = true
 
   if (item) {
     isEdit.value = true
-    const detail = item.id ? await store.fetchSupplier(item.id).catch(() => item) : item
+    const detail = item.id ? await store.fetchSupplier(item.id).catch((error) => {
+      showApiError(error, 'Failed to load Supplier details')
+      return item
+    }) : item
     form.id = detail.id ?? null
     form.code = detail.code ?? ''
     form.name = detail.name ?? ''
-    form.type = detail.type ?? 'Local'
+    form.type = toSupplierTypeId(detail.type) ?? getDefaultSupplierTypeId()
     form.address = detail.address ?? ''
     form.country = detail.country ?? 'Bangladesh'
     form.phone = detail.phone ?? ''
@@ -546,9 +614,15 @@ async function openModal(item = null) {
     form.active = statusToActive(detail.status)
   } else {
     isEdit.value = false
+    codeGenerating.value = true
+    try {
+      form.code = await resolveNextSupplierCode()
+    } catch (error) {
+      showApiError(error, 'Failed to generate Supplier code')
+    } finally {
+      codeGenerating.value = false
+    }
   }
-
-  isModalOpen.value = true
 }
 
 function onPageChange(page) {
@@ -573,26 +647,59 @@ async function saveSupplier() {
   if (!formRef.value) return
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
+  if (!form.code) {
+    ElMessage.error('Supplier code is required. Please generate supplier code first.')
+    return
+  }
+  const supplierTypeId = toSupplierTypeId(form.type)
+  if (!supplierTypeId) {
+    ElMessage.error('Supplier type is required.')
+    return
+  }
 
   saving.value = true
   try {
     const payload = {
       id: form.id,
+      invSupplierId: form.id,
       code: form.code,
+      Code: form.code,
       name: form.name,
-      type: form.type,
+      Name: form.name,
+      type: supplierTypeId,
+      Type: supplierTypeId,
       address: form.address,
+      Address: form.address,
       country: form.country,
+      Country: form.country,
       phone: form.phone,
+      Phone: form.phone,
       fax: form.fax,
+      Fax: form.fax,
       email: form.email,
+      Email: form.email,
       web: form.web,
+      Web: form.web,
+      website: form.web,
+      Website: form.web,
       contact_person: form.contact_person,
+      contactPerson: form.contact_person,
+      ContactPerson: form.contact_person,
       contact_person_phone: form.contact_person_phone,
+      contactPersonPhone: form.contact_person_phone,
+      ContactPersonPhone: form.contact_person_phone,
       remarks: form.remarks,
+      Remarks: form.remarks,
       co_particulars: form.co_particulars,
-      is_elisted: form.is_elisted ? 1 : 0,
-      status: activeToStatus(form.active),
+      coParticulars: form.co_particulars,
+      CoParticulars: form.co_particulars,
+      is_elisted: form.is_elisted,
+      isElisted: form.is_elisted,
+      IsElisted: form.is_elisted,
+      status: form.active,
+      Status: form.active,
+      isActive: form.active,
+      IsActive: form.active,
     }
 
     if (isEdit.value) {
@@ -635,7 +742,10 @@ const handleDelete = async (id) => {
 let liveSearchTimer = null
 
 onMounted(async () => {
-  await store.fetchSuppliers(1)
+  await Promise.all([
+    store.fetchSupplierTypes().catch((error) => showApiError(error, 'Failed to load Supplier Types')),
+    store.fetchSuppliers(1),
+  ])
 })
 
 onBeforeUnmount(() => {
@@ -726,41 +836,34 @@ watch(
     background-color: #fff7ed;
 }
 
-.supplier-dialog :deep(.el-dialog) {
-    @apply rounded-3xl overflow-hidden border-none shadow-2xl;
-}
-
-.supplier-dialog :deep(.el-dialog__header) {
-    @apply p-0;
+.form-card {
+  background: #eef5ff;
+  border: 1px solid #d7e6ff;
+  border-radius: 10px;
+  padding: 16px;
 }
 
 .supplier-dialog :deep(.el-dialog__body) {
-    @apply p-0;
+  padding-top: 8px;
+  padding-bottom: 20px;
 }
 
-.premium-input :deep(.el-input__wrapper) {
-    @apply rounded-xl bg-white border-gray-100 shadow-none hover:border-orange-300 transition-all;
+.supplier-form :deep(.el-form-item) {
+  margin-bottom: 12px;
 }
 
-.premium-select :deep(.el-input__wrapper) {
-    @apply rounded-xl bg-white border-gray-100 shadow-none hover:border-orange-300 transition-all;
+.supplier-form :deep(.el-form-item__label) {
+  font-weight: 600;
 }
 
-.custom-pagination :deep(.el-pager li) {
-    @apply rounded-lg font-bold border-none transition-all;
-}
+@media (max-width: 480px) {
+  .supplier-dialog :deep(.el-dialog__footer) {
+    padding: 10px;
+  }
 
-.custom-pagination :deep(.el-pager li.is-active) {
-    @apply bg-orange-600 !text-white shadow-lg shadow-orange-200;
-}
-
-/* Scrollbar Style */
-.max-h-\[600px\]::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-.max-h-\[600px\]::-webkit-scrollbar-thumb {
-    @apply bg-gray-200 rounded-full hover:bg-gray-300;
+  .supplier-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
 }
 </style>

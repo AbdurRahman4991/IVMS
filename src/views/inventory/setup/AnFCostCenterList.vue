@@ -159,7 +159,7 @@
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
+    <div v-if="costCenterPaginationTotal > 0" class="mt-4 flex justify-end">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
@@ -167,7 +167,7 @@
         :page-size="store.pagination.per_page"
         :page-sizes="[10, 25, 50, 100]"
         @size-change="onPageSizeChange"
-        :total="store.pagination.total"
+        :total="costCenterPaginationTotal"
         @current-change="onPageChange"
       />
     </div>
@@ -209,12 +209,17 @@
                   <el-input v-model="form.name" placeholder="Enter name" />
                 </el-form-item>
               </el-col>
-              <p v-if="store.errors?.name" class="text-xs text-red-500 mt-1 mb-3"> {{ store.errors.name[0] }} </p>
+              <p v-if="store.errors?.name || store.errors?.Name || store.errors?.costCenterName || store.errors?.CostCenterName" class="text-xs text-red-500 mt-1 mb-3">
+                {{ firstError(store.errors.name || store.errors.Name || store.errors.costCenterName || store.errors.CostCenterName) }}
+              </p>
               <el-col :span="24">
                 <el-form-item label="Reference Code" prop="code">
                   <el-input v-model="form.code" placeholder="Enter cost code" class="font-mono" />
                 </el-form-item>
               </el-col>
+              <p v-if="store.errors?.code || store.errors?.Code || store.errors?.costCode || store.errors?.CostCode" class="text-xs text-red-500 mt-1 mb-3">
+                {{ firstError(store.errors.code || store.errors.Code || store.errors.costCode || store.errors.CostCode) }}
+              </p>
            </el-row>
         </div>
       </el-form>
@@ -241,9 +246,9 @@ import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloa
 import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, reactive, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
-import { Plus, Edit, Delete, Search, Refresh } from '@element-plus/icons-vue'
-import { ElMessageBox } from 'element-plus'
-import { issueReturnRules } from '@/validation/Rules'
+import { Plus, Edit, Delete } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { showApiError } from '@/utils/errorHandler'
 
 const store = useCostCenterStore()
 const title = 'Cost Center'
@@ -252,8 +257,45 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const isViewOnly = ref(false)
 const formRef = ref()
-const rules = issueReturnRules
-const filteredCostCenters = computed(() => store.costCenters || [])
+let liveSearchTimer = null
+let suppressNextFilterFetch = false
+
+const rules = {
+  name: [{ required: true, message: 'Cost Center Name is required', trigger: 'blur' }],
+  code: [{ required: true, message: 'Reference Code is required', trigger: 'blur' }],
+}
+
+const filteredCostCenters = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+  let rows = [...(store.costCenters || [])]
+
+  if (search) {
+    rows = rows.filter((row) => [
+      getCostCenterCode(row),
+      getCostCenterName(row),
+    ].some((value) => String(value ?? '').toLowerCase().includes(search)))
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const result = String(getSortableValue(a, sortColumn) ?? '').localeCompare(String(getSortableValue(b, sortColumn) ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
+
+const costCenterPaginationTotal = computed(() => {
+  return String(store.filters.SearchTerm || '').trim()
+    ? filteredCostCenters.value.length
+    : Number(store.pagination?.total || 0) || filteredCostCenters.value.length || 0
+})
 
 const form = reactive({
   id: null,
@@ -271,11 +313,30 @@ const fields = [
   { key: 'name', label: 'Cost Center Name' },
 ]
 
+function firstError(error) {
+  return Array.isArray(error) ? error[0] : error
+}
+
+function getCostCenterCode(row) {
+  return row?.code ?? row?.Code ?? row?.costCode ?? row?.CostCode ?? row?.custom_code ?? ''
+}
+
+function getCostCenterName(row) {
+  return row?.name ?? row?.Name ?? row?.costCenterName ?? row?.CostCenterName ?? ''
+}
+
+function getSortableValue(row, key) {
+  if (key === 'code') return getCostCenterCode(row)
+  if (key === 'name') return getCostCenterName(row)
+  return row?.[key]
+}
+
 function resetForm() {
   form.id = null
   form.name = ''
   form.code = ''
   isViewOnly.value = false
+  store.clearErrors()
   formRef.value?.clearValidate?.()
 }
 
@@ -285,9 +346,9 @@ async function openModal(item = null, mode = 'create') {
     isEdit.value = mode === 'edit'
     isViewOnly.value = mode === 'view'
     const detail = item.id ? await store.fetchCostCenterById(item.id).catch(() => item) : item
-    form.id = detail.id
-    form.name = detail.name
-    form.code = detail.code
+    form.id = detail.id ?? item.id ?? item.Id ?? null
+    form.name = getCostCenterName(detail)
+    form.code = getCostCenterCode(detail)
   } else {
     isEdit.value = false
     isViewOnly.value = false
@@ -304,13 +365,14 @@ function onPageSizeChange(size) {
   onPageChange(1)
 }
 
-function applyFilters() {
-  store.fetchCostCenters(1)
+async function applyFilters() {
+  await store.fetchCostCenters(1)
 }
 
-function resetFilters() {
+async function resetFilters() {
+  suppressNextFilterFetch = true
   store.resetFilters()
-  store.fetchCostCenters(1)
+  await store.fetchCostCenters(1)
 }
 
 function confirmDelete(id) {
@@ -328,22 +390,45 @@ function confirmDelete(id) {
 }
 
 async function saveCostCenter() {
+  if (!formRef.value) return
   const valid = await formRef.value.validate().catch(() => false)
   if (!valid) return
 
   try {
-    if (isEdit.value) {
-      await store.updateCostCenter(form.id, { ...form })
-    } else {
-      await store.addCostCenter({ ...form })
+    const payload = {
+      id: form.id,
+      anfCostCenterId: form.id,
+      AnfCostCenterId: form.id,
+      costCenterId: form.id,
+      CostCenterId: form.id,
+      code: form.code,
+      Code: form.code,
+      costCode: form.code,
+      CostCode: form.code,
+      custom_code: form.code,
+      name: form.name,
+      Name: form.name,
+      costCenterName: form.name,
+      CostCenterName: form.name,
+      status: true,
+      Status: true,
     }
+
+    if (isEdit.value) {
+      await store.updateCostCenter(form.id, payload)
+      ElMessage.success('Cost Center updated successfully!')
+    } else {
+      await store.addCostCenter(payload)
+      ElMessage.success('Cost Center added successfully!')
+    }
+
     isModalOpen.value = false
+    resetForm()
+    await store.fetchCostCenters(store.pagination?.current_page ?? 1)
   } catch (e) {
-    console.error(e)
+    showApiError(e, store.error || 'Failed to save cost center')
   }
 }
-
-let liveSearchTimer = null
 
 onMounted(() => {
   store.fetchCostCenters(1)
@@ -354,13 +439,19 @@ onBeforeUnmount(() => {
 })
 
 watch(
-  () => store.filters.SearchTerm,
+  () => ({ ...store.filters }),
   () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
     clearTimeout(liveSearchTimer)
     liveSearchTimer = setTimeout(() => {
       applyFilters()
     }, 350)
-  }
+  },
+  { deep: true }
 )
 </script>
 

@@ -1,290 +1,272 @@
 <template>
-  <div class="mob">
-    <div class="flex justify-between items-center mb-2">
-      <h2 class="text-xl font-semibold text-gray-700">Add New Item</h2>
+  <div class="mob max-w-6xl mx-auto py-2 px-1 sm:px-2">
+    <div class="flex justify-between items-center mb-3">
+      <div>
+        <h2 class="text-2xl font-bold text-slate-800 tracking-tight">Add New Item</h2>
+        <p class="text-sm text-slate-500 mt-1">Create a new inventory item and assign its attributes.</p>
+      </div>
       <el-tooltip content="Go Back" placement="top">
-        <el-button class="border-none hover:opacity-90 font-bold" style="background-color: var(--list-btn-bg) !important; color: var(--list-btn-color) !important;" @click="$router.back()">Back</el-button>
+        <el-button 
+          class="!bg-white !text-slate-600 !border-slate-200 hover:!bg-slate-50 hover:!text-slate-900 font-semibold px-4 rounded-lg shadow-sm transition-all" 
+          @click="$router.back()"
+        >
+          Back to List
+        </el-button>
       </el-tooltip>
     </div>
 
-    <div class="form-container glass-panel pt-1 px-2 pb-2 rounded-xl shadow-2xl relative overflow-hidden">
-      <!-- Decorative background glow -->
-      <div class="absolute top-[-50px] right-[-50px] w-64 h-64 bg-blue-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob"></div>
-      <div class="absolute bottom-[-50px] left-[-50px] w-64 h-64 bg-purple-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 animate-blob animation-delay-2000"></div>
-
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" size="small" class="item-form relative z-10">
+    <div class="form-container bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="120px" label-position="top" size="default" class="item-form p-4 md:p-5">
         
         <!-- General Section -->
-        <div class="section-card mb-1 bg-white bg-opacity-60 backdrop-blur-md rounded-lg p-2 shadow-sm border border-gray-100">
-          <div class="section-header">
-            <h3 class="text-sm font-bold text-gray-800 mb-1 border-b pb-1 border-gray-200">General Information</h3>
+        <div class="mb-4">
+          <div class="flex items-center gap-2 mb-3 border-b border-slate-100 pb-1">
+            <div class="w-6 h-6 rounded-md bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-xs">1</div>
+            <h3 class="text-base font-bold text-slate-800">General Information</h3>
           </div>
-              <el-row :gutter="10">
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Company" prop="company_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="companySelectRef" v-model="form.company_id" endpoint="cmn-companies" placeholder="Select company" />
-                    </div>
-                  </el-form-item>
-                </el-col>
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Code" prop="code">
-                    <el-input
-                      v-model="form.code"
-                      :placeholder="codeLoading ? 'Generating...' : 'Auto Generated'"
-                      readonly
-                      class="font-mono"
-                    />
-                  </el-form-item>
-
-                  <el-form-item label="Name" prop="name">
-                    <el-input v-model="form.name" placeholder="Ball Pen (Blue)" />
-                  </el-form-item>
-                </el-col>
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Barcode" prop="barcode">
-                    <el-input v-model="form.barcode" placeholder="Barcode" />
-                  </el-form-item>
-                </el-col>
-              </el-row>
+          <el-row :gutter="24">
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Item Code" prop="code">
+                <el-input
+                  v-model="form.code"
+                  :placeholder="codeLoading ? 'Generating...' : 'Auto Generated'"
+                  readonly
+                  class="font-mono"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Item Name" prop="name">
+                <el-input v-model="form.name" placeholder="e.g. Ball Pen (Blue)" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Barcode" prop="barcode">
+                <el-input v-model="form.barcode" placeholder="Scan or enter barcode" />
+              </el-form-item>
+            </el-col>
+          </el-row>
         </div>
 
         <!-- Categorization Section -->
-        <div class="section-card mb-1 bg-white bg-opacity-60 backdrop-blur-md rounded-lg p-2 shadow-sm border border-gray-100">
-          <div class="section-header">
-            <h3 class="text-sm font-bold text-gray-800 mb-1 border-b pb-1 border-gray-200">Categorization</h3>
+        <div class="mb-4">
+          <div class="flex items-center gap-2 mb-3 border-b border-slate-100 pb-1">
+            <div class="w-6 h-6 rounded-md bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-xs">2</div>
+            <h3 class="text-base font-bold text-slate-800">Categorization</h3>
           </div>
-              <el-row :gutter="10">
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Category" prop="category_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="categorySelectRef" v-model="form.category_id" endpoint="item-categories" placeholder="Select category" />
-                      <el-tooltip content="Add New Category" placement="top">
-                        <el-button 
-                          v-can:add="'itemCategoryToolStripMenuItem'"
-                          class="border-none hover:opacity-90" 
-                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
-                          circle 
-                          @click="openSubModal('category')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
+          <el-row :gutter="24">
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Category" prop="category_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="categorySelectRef" v-model="form.category_id" endpoint="item-categories" placeholder="Select category" class="flex-1" />
+                  <el-tooltip content="Add New Category" placement="top">
+                    <el-button 
+                      v-can:add="'itemCategoryToolStripMenuItem'"
+                      class="!bg-indigo-50 !text-indigo-600 !border-indigo-100 hover:!bg-indigo-100 !px-3 font-bold" 
+                      @click="openSubModal('category')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
 
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Group" prop="group_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="groupSelectRef" v-model="form.group_id" endpoint="inv-item-groups" placeholder="Select group" />
-                      <el-tooltip content="Add New Group" placement="top">
-                        <el-button 
-                          v-can:add="'itemGroupToolStripMenuItem'"
-                          class="border-none hover:opacity-90" 
-                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
-                          circle 
-                          @click="openSubModal('group')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Group" prop="group_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="groupSelectRef" v-model="form.group_id" endpoint="inv-item-groups" placeholder="Select group" class="flex-1" />
+                  <el-tooltip content="Add New Group" placement="top">
+                    <el-button 
+                      v-can:add="'itemGroupToolStripMenuItem'"
+                      class="!bg-indigo-50 !text-indigo-600 !border-indigo-100 hover:!bg-indigo-100 !px-3 font-bold" 
+                      @click="openSubModal('group')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
 
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Unit" prop="unit_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="unitSelectRef" v-model="form.unit_id" endpoint="inv-units" placeholder="Select unit" />
-                      <el-tooltip content="Add New Unit" placement="top">
-                        <el-button 
-                          v-can:add="'unitOfMeasurementToolStripMenuItem'"
-                          class="border-none hover:opacity-90" 
-                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
-                          circle 
-                          @click="openSubModal('unit')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
-              </el-row>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Unit of Measurement" prop="unit_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="unitSelectRef" v-model="form.unit_id" endpoint="inv-units" placeholder="Select unit" class="flex-1" />
+                  <el-tooltip content="Add New Unit" placement="top">
+                    <el-button 
+                      v-can:add="'unitOfMeasurementToolStripMenuItem'"
+                      class="!bg-indigo-50 !text-indigo-600 !border-indigo-100 hover:!bg-indigo-100 !px-3 font-bold" 
+                      @click="openSubModal('unit')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
+          </el-row>
         </div>
 
         <!-- Attributes & Details Section -->
-        <div class="section-card mb-1 bg-white bg-opacity-60 backdrop-blur-md rounded-lg p-2 shadow-sm border border-gray-100">
-          <div class="section-header">
-            <h3 class="text-sm font-bold text-gray-800 mb-1 border-b pb-1 border-gray-200">Attributes & Details</h3>
+        <div class="mb-4">
+          <div class="flex items-center gap-2 mb-3 border-b border-slate-100 pb-1">
+            <div class="w-6 h-6 rounded-md bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-xs">3</div>
+            <h3 class="text-base font-bold text-slate-800">Attributes & Details</h3>
           </div>
-              <el-row :gutter="10">
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Specification" prop="specification">
-                    <el-input v-model="form.specification" placeholder="Specification" />
-                  </el-form-item>
+          
+          <el-row :gutter="24">
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Specification" prop="specification">
+                <el-input v-model="form.specification" placeholder="Technical specifications" />
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Color" prop="color_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="colorSelectRef" v-model="form.color_id" endpoint="inv-item-colors" placeholder="Select color" class="flex-1" />
+                  <el-tooltip content="Add New Color" placement="top">
+                    <el-button 
+                      v-can:add="'colorToolStripMenuItem'"
+                      class="!bg-slate-50 !text-slate-600 !border-slate-200 hover:!bg-slate-100 !px-3 font-bold" 
+                      @click="openSubModal('colorToolStripMenuItem')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Type/Style" prop="style_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="styleSelectRef" v-model="form.style_id" endpoint="inv-item-styles" placeholder="Select style" class="flex-1" />
+                  <el-tooltip content="Add New Style" placement="top">
+                    <el-button 
+                      v-can:add="'styleDetailToolStripMenuItem'"
+                      class="!bg-slate-50 !text-slate-600 !border-slate-200 hover:!bg-slate-100 !px-3 font-bold" 
+                      @click="openSubModal('styleDetailToolStripMenuItem')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
+          </el-row>
 
-                  <el-form-item label="Color" prop="color_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="colorSelectRef" v-model="form.color_id" endpoint="inv-item-colors" placeholder="Select color" />
-                      <el-tooltip content="Add New Color" placement="top">
-                        <el-button 
-                          v-can:add="'colorToolStripMenuItem'"
-                          class="border-none hover:opacity-90" 
-                          style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" 
-                          circle 
-                          @click="openSubModal('colorToolStripMenuItem')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
+          <el-row :gutter="24">
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Brand" prop="brand_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="brandSelectRef" v-model="form.brand_id" endpoint="inv-item-brands" placeholder="Select brand" class="flex-1" />
+                  <el-tooltip content="Add New Brand" placement="top">
+                    <el-button 
+                      v-can:add="'brandToolStripMenuItem'"
+                      class="!bg-slate-50 !text-slate-600 !border-slate-200 hover:!bg-slate-100 !px-3 font-bold" 
+                      @click="openSubModal('brandToolStripMenuItem')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Model" prop="model_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="modelSelectRef" v-model="form.model_id" endpoint="inv-item-models" placeholder="Select model" class="flex-1" />
+                  <el-tooltip content="Add New Model" placement="top">
+                    <el-button 
+                      v-can:add="'modelToolStripMenuItem'"
+                      class="!bg-slate-50 !text-slate-600 !border-slate-200 hover:!bg-slate-100 !px-3 font-bold" 
+                      @click="openSubModal('modelToolStripMenuItem')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Size" prop="size_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="sizeSelectRef" v-model="form.size_id" endpoint="inv-item-sizes" placeholder="Select size" class="flex-1" />
+                  <el-tooltip content="Add New Size" placement="top">
+                    <el-button 
+                      v-can:add="'sizeToolStripMenuItem'"
+                      class="!bg-slate-50 !text-slate-600 !border-slate-200 hover:!bg-slate-100 !px-3 font-bold" 
+                      @click="openSubModal('sizeToolStripMenuItem')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
+          </el-row>
 
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Type/Style" prop="style_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="styleSelectRef" v-model="form.style_id" endpoint="inv-item-styles" placeholder="Select type/style" />
-                      <el-tooltip content="Add New Type/Style" placement="top">
-                        <el-button 
-                          v-can:add="'styleDetailToolStripMenuItem'"
-                          class="border-none hover:opacity-90" 
-                          style="background-color: var(--primary-btn-bg) !important; color: var(--primary-btn-color) !important;" 
-                          circle 
-                          @click="openSubModal('styleDetailToolStripMenuItem')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
-
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Brand" prop="brand_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="brandSelectRef" v-model="form.brand_id" endpoint="inv-item-brands" placeholder="Select brand" />
-                      <el-tooltip content="Add New Brand" placement="top">
-                        <el-button 
-                          v-can:add="'brandToolStripMenuItem'"
-                          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" 
-                          circle 
-                          @click="openSubModal('brandToolStripMenuItem')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
-              </el-row>
-
-              <el-row :gutter="10">
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Model" prop="model_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="modelSelectRef" v-model="form.model_id" endpoint="inv-item-models" placeholder="Select model" />
-                      <el-tooltip content="Add New Model" placement="top">
-                        <el-button 
-                          v-can:add="'modelToolStripMenuItem'"
-                          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90" 
-                          circle 
-                          @click="openSubModal('modelToolStripMenuItem')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
-
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Size" prop="size_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="sizeSelectRef" v-model="form.size_id" endpoint="inv-item-sizes" placeholder="Select size" />
-                      <el-tooltip content="Add New Size" placement="top">
-                        <el-button 
-                          v-can:add="'sizeToolStripMenuItem'"
-                          class="border-none hover:opacity-90" 
-                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
-                          circle 
-                          @click="openSubModal('sizeToolStripMenuItem')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
-
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Grade" prop="grade_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="gradeSelectRef" v-model="form.grade_id" endpoint="inv-item-grades" placeholder="Select grade" />
-                      <el-tooltip content="Add New Grade" placement="top">
-                        <el-button 
-                          v-can:add="'gradeToolStripMenuItem'"
-                          class="border-none hover:opacity-90" 
-                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
-                          circle 
-                          @click="openSubModal('gradeToolStripMenuItem')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
-              </el-row>
-
-              <el-row :gutter="10">
-                <el-col :xs="24" :md="8">
-                  <el-form-item label="Origin" prop="origin_id">
-                    <div class="flex gap-2">
-                      <PaginatedSelect ref="originSelectRef" v-model="form.origin_id" endpoint="invitemorigins" placeholder="Select origin" />
-                      <el-tooltip content="Add New Origin" placement="top">
-                        <el-button 
-                          v-can:add="'originToolStripMenuItem'"
-                          class="border-none hover:opacity-90" 
-                          style="background-color: var(--add-btn-bg) !important; color: var(--add-btn-color) !important;" 
-                          circle 
-                          @click="openSubModal('originToolStripMenuItem')"
-                        >+</el-button>
-                      </el-tooltip>
-                    </div>
-                  </el-form-item>
-                </el-col>
-              </el-row>
+          <el-row :gutter="24">
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Grade" prop="grade_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="gradeSelectRef" v-model="form.grade_id" endpoint="inv-item-grades" placeholder="Select grade" class="flex-1" />
+                  <el-tooltip content="Add New Grade" placement="top">
+                    <el-button 
+                      v-can:add="'gradeToolStripMenuItem'"
+                      class="!bg-slate-50 !text-slate-600 !border-slate-200 hover:!bg-slate-100 !px-3 font-bold" 
+                      @click="openSubModal('gradeToolStripMenuItem')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :xs="24" :md="8">
+              <el-form-item label="Origin" prop="origin_id">
+                <div class="flex gap-2 w-full">
+                  <PaginatedSelect ref="originSelectRef" v-model="form.origin_id" endpoint="invitemorigins" placeholder="Select origin" class="flex-1" />
+                  <el-tooltip content="Add New Origin" placement="top">
+                    <el-button 
+                      v-can:add="'originToolStripMenuItem'"
+                      class="!bg-slate-50 !text-slate-600 !border-slate-200 hover:!bg-slate-100 !px-3 font-bold" 
+                      @click="openSubModal('originToolStripMenuItem')"
+                    >+</el-button>
+                  </el-tooltip>
+                </div>
+              </el-form-item>
+            </el-col>
+          </el-row>
         </div>
 
         <!-- Status & Settings Section -->
-        <div class="section-card mb-1 bg-white bg-opacity-60 backdrop-blur-md rounded-lg p-2 shadow-sm border border-gray-100">
-          <div class="section-header">
-            <h3 class="text-sm font-bold text-gray-800 mb-1 border-b pb-1 border-gray-200">Status & Settings</h3>
+        <div class="mb-2">
+          <div class="flex items-center gap-2 mb-3 border-b border-slate-100 pb-1">
+            <div class="w-6 h-6 rounded-md bg-red-50 text-red-600 flex items-center justify-center font-bold text-xs">4</div>
+            <h3 class="text-base font-bold text-slate-800">Status & Settings</h3>
           </div>
-              <el-row :gutter="10">
-                <el-col :xs="24" :md="12">
-                  <el-form-item label="Active ?" prop="active">
-                    <el-switch 
-                      v-model="form.active" 
-                      inline-prompt
-                      active-text="Yes"
-                      inactive-text="No"
-                      style="--el-switch-on-color: var(--primary-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
-                    />
-                  </el-form-item>
-                </el-col>
+          <div class="flex flex-col md:flex-row gap-6">
+            <el-form-item label="Active Status" prop="active" class="!mb-0">
+              <el-switch 
+                v-model="form.active" 
+                inline-prompt
+                active-text="Active"
+                inactive-text="Inactive"
+                style="--el-switch-on-color: #10b981; --el-switch-off-color: #ef4444"
+              />
+            </el-form-item>
 
-                <el-col :xs="24" :md="12">
-                  <el-form-item label="Is Service Item" prop="is_service_item">
-                    <el-switch 
-                      v-model="form.is_service_item" 
-                      inline-prompt
-                      active-text="Yes"
-                      inactive-text="No"
-                      style="--el-switch-on-color: var(--primary-btn-bg); --el-switch-off-color: var(--danger-btn-bg)"
-                    />
-                  </el-form-item>
-                </el-col>
-              </el-row>
+            <el-form-item label="Service Item" prop="is_service_item" class="!mb-0">
+              <el-switch 
+                v-model="form.is_service_item" 
+                inline-prompt
+                active-text="Yes"
+                inactive-text="No"
+                style="--el-switch-on-color: #3b82f6; --el-switch-off-color: #94a3b8"
+              />
+            </el-form-item>
+          </div>
         </div>
 
-        <div class="flex justify-end gap-4 mt-2 relative z-10">
-          <el-tooltip content="Discard and Back" placement="top">
-            <el-button class="btn-cancel font-bold px-4 py-1 rounded-full shadow-md transition-all duration-300" @click="$router.back()">Cancel</el-button>
-          </el-tooltip>
-          <el-tooltip content="Save New Item" placement="top">
-            <el-button 
-              v-can:add="'itemToolStripMenuItem'"
-              class="btn-save font-bold px-4 py-1 rounded-full shadow-lg transition-all duration-300" 
-              @click="saveItem" 
-              :loading="saving || itemStore.submitting"
-            >Save Item</el-button>
-          </el-tooltip>
+        <!-- Footer Actions -->
+        <div class="sticky bottom-0 bg-white border-t border-slate-200 p-3 -mx-4 md:-mx-5 -mb-4 md:-mb-5 mt-4 flex justify-end gap-3 z-50 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] rounded-b-2xl">
+          <el-button 
+            class="!bg-white !text-slate-600 !border-slate-200 hover:!bg-slate-50 hover:!text-slate-900 font-semibold px-6 rounded-lg transition-all" 
+            @click="$router.back()"
+          >
+            Cancel
+          </el-button>
+          <el-button 
+            v-can:add="'itemToolStripMenuItem'"
+            class="!bg-blue-600 !text-white !border-blue-600 hover:!bg-blue-700 hover:!border-blue-700 shadow-sm shadow-blue-200 font-semibold px-8 rounded-lg transition-all" 
+            @click="saveItem" 
+            :loading="saving || itemStore.submitting"
+          >
+            Save Item
+          </el-button>
         </div>
       </el-form>
     </div>
@@ -566,7 +548,6 @@ const subEntityConfigs = {
 
 const rules = {
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
-  company_id: [{ required: true, message: 'Company is required', trigger: 'change' }],
   category_id: [{ required: true, message: 'Category is required', trigger: 'change' }],
   group_id: [{ required: true, message: 'Group is required', trigger: 'change' }],
   unit_id: [{ required: true, message: 'Unit is required', trigger: 'change' }],

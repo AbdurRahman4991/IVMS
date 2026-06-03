@@ -64,7 +64,7 @@
           </p>
         </div>
         <div class="flex gap-2">
-          <el-button type="danger" size="small" :disabled="!canDeleteCurrentFlow" @click="deleteFlow">Delete Flow</el-button>
+          <!-- <el-button type="danger" size="small" :disabled="!canDeleteCurrentFlow" @click="deleteFlow">Delete Flow</el-button> -->
           <el-button type="success" size="small" :disabled="!canEditCurrentFlow" @click="addStep">+ Add Step</el-button>
         </div>
       </div>

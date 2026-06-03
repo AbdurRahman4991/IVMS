@@ -1,245 +1,288 @@
 <template>
-  <div class="mob">
-    <div class="flex justify-between items-center mb-4 px-1">
-      <h2 class="text-xl font-semibold text-gray-700">{{ reportTitle }}</h2>
+  <div class="mob !pt-2 report-page">
+    <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 min-w-0">
+        <h2 class="text-base font-bold text-gray-700 whitespace-nowrap">{{ reportTitle }}</h2>
 
-      <el-button
-        class="!bg-[var(--list-btn-bg)] !text-[var(--list-btn-color)] border-none hover:opacity-90 font-bold"
-        @click="$router.back()"
-      >
-        Back
-      </el-button>
+        <el-form :inline="true" :model="store.filters" size="small" class="report-filter-form flex flex-wrap items-center gap-x-2 gap-y-1 !mb-0">
+          <el-form-item
+            v-for="field in fields"
+            :key="field.key"
+            :label="field.label"
+            class="!mb-0"
+            :class="{ 'is-required-field': field.isRequired }"
+          >
+            <el-input
+              v-if="field.inputType === 'input' || field.inputType === 'text'"
+              v-model="store.filters[field.key]"
+              :placeholder="field.placeholder || `Enter ${field.label}`"
+              clearable
+              class="!w-44"
+              @keyup.enter="loadReport"
+              @change="onFieldChanged(field)"
+            />
+
+            <el-date-picker
+              v-else-if="field.inputType === 'date'"
+              v-model="store.filters[field.key]"
+              type="date"
+              value-format="YYYY-MM-DD"
+              :placeholder="field.placeholder || field.label"
+              class="!w-40"
+              @change="onFieldChanged(field)"
+            />
+
+            <el-date-picker
+              v-else-if="field.inputType === 'date-range'"
+              :model-value="getDateRangeValue(field)"
+              type="daterange"
+              value-format="YYYY-MM-DD"
+              range-separator="To"
+              start-placeholder="From"
+              end-placeholder="To"
+              class="!w-64"
+              @change="(value) => setDateRangeValue(field, value)"
+            />
+
+            <el-select
+              v-else-if="field.inputType === 'select'"
+              v-model="store.filters[field.key]"
+              :placeholder="field.placeholder || `Select ${field.label}`"
+              :multiple="field.isMultiple"
+              :loading="store.optionLoading[field.key]"
+              clearable
+              filterable
+              collapse-tags
+              collapse-tags-tooltip
+              class="!w-44"
+              @visible-change="(open) => open && ensureOptions(field)"
+              @change="onFieldChanged(field)"
+            >
+              <el-option
+                v-for="option in getFieldOptions(field)"
+                :key="`${field.key}-${option.value}`"
+                :label="option.label"
+                :value="option.value"
+              />
+            </el-select>
+
+            <el-select
+              v-else-if="field.inputType === 'autocomplete'"
+              v-model="store.filters[field.key]"
+              :placeholder="field.placeholder || `Search ${field.label}`"
+              :multiple="field.isMultiple"
+              :loading="store.optionLoading[field.key]"
+              remote
+              filterable
+              clearable
+              reserve-keyword
+              collapse-tags
+              collapse-tags-tooltip
+              class="!w-44"
+              :remote-method="(query) => remoteSearch(field, query)"
+              @visible-change="(open) => open && ensureOptions(field)"
+              @change="onFieldChanged(field)"
+            >
+              <el-option
+                v-for="option in getFieldOptions(field)"
+                :key="`${field.key}-${option.value}`"
+                :label="option.label"
+                :value="option.value"
+              />
+            </el-select>
+
+            <el-checkbox v-else-if="field.inputType === 'checkbox'" v-model="store.filters[field.key]" @change="onFieldChanged(field)">
+              {{ field.checkboxLabel || field.label }}
+            </el-checkbox>
+          </el-form-item>
+
+          <el-form-item label="Rows" class="!mb-0">
+            <el-select v-model="pageSize" class="!w-28" @change="currentPage = 1">
+              <el-option v-for="size in [10, 20, 50, 100]" :key="size" :label="String(size)" :value="size" />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item class="!mb-0">
+            <el-button
+              class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3"
+              @click="resetFilters"
+            >
+              Reset
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </div>
+
+      <div class="inventory-setup-header-actions flex flex-wrap items-center gap-2">
+        <el-tooltip content="Go Back" placement="top">
+          <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none hover:opacity-90 font-bold" :icon="ArrowLeft" @click="$router.back()">
+            Back
+          </el-button>
+        </el-tooltip>
+        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold" :icon="Search" :loading="store.loading" @click="loadReport">
+          Run Report
+        </el-button>
+        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] !border-none hover:opacity-90 font-bold" :icon="Download" :loading="store.exportLoading" :disabled="!store.hasLoaded" @click="exportExcel">
+          Excel
+        </el-button>
+        <el-button class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 font-bold" :icon="Document" :loading="store.exportLoading" :disabled="!store.hasLoaded" @click="exportPdf">
+          PDF
+        </el-button>
+        <el-popover placement="bottom-end" width="240" trigger="click">
+          <template #reference>
+            <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none hover:opacity-90 font-bold" :icon="View">
+              Columns
+            </el-button>
+          </template>
+          <div class="column-list">
+            <el-checkbox
+              v-for="column in store.columns"
+              :key="column.key"
+              :model-value="column.visible !== false"
+              @change="(value) => store.setColumnVisible(column.key, value)"
+            >
+              {{ column.label }}
+            </el-checkbox>
+          </div>
+        </el-popover>
+      </div>
     </div>
 
-    <section class="bg-white px-3 py-2 border border-gray-200 rounded-lg shadow-sm mt-2 mb-3">
-      <el-form :model="store.filters" size="small" label-position="top" class="report-filter-grid">
-        <el-form-item
-          v-for="field in fields"
-          :key="field.key"
-          :label="field.label"
-          class="!mb-0"
-          :style="fieldGridStyle(field)"
-        >
-          <el-input
-            v-if="field.inputType === 'input'"
-            v-model="store.filters[field.key]"
-            :placeholder="field.placeholder"
-            clearable
-            @keyup.enter="loadReport"
-            @change="onFieldChanged(field)"
-          />
+    <div class="report-meta-bar bg-white px-3 py-2 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="print-heading">
+        <strong>AMAN GROUP LTD</strong>
+        <span>Head Office: 2 Ishakha Avenue, Sector-6, Uttara, Dhaka-1230</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs font-semibold text-gray-600">
+        <span class="report-chip">Rows: {{ store.filteredRows.length }}</span>
+        <span class="report-chip">Columns: {{ columns.length }}</span>
+        <span class="report-chip">{{ activeFilterSummary }}</span>
+        <span class="report-chip">{{ tableRangeText }}</span>
+      </div>
+    </div>
 
-          <el-date-picker
-            v-else-if="field.inputType === 'date'"
-            v-model="store.filters[field.key]"
-            type="date"
-            value-format="YYYY-MM-DD"
-            :placeholder="field.placeholder"
-            class="!w-full"
-            @change="onFieldChanged(field)"
-          />
+    <div v-if="store.hasLoaded" v-loading="store.loading" class="hidden md:block max-h-[calc(100vh-15em)] overflow-y-auto overflow-x-auto border rounded shadow mt-2 bg-white">
+      <table class="report-list-table min-w-full table-fixed border-collapse">
+        <thead class="bg-[var(--table-header-bg)] text-[var(--table-header-color)] sticky top-0 z-10 uppercase font-black">
+          <tr>
+            <th class="th w-[70px] text-center border-gray-100">SL</th>
+            <th v-for="column in columns" :key="column.key" class="th border-gray-100">
+              {{ column.label }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, index) in pagedRows" :key="rowKey(row, index)" class="report-table-row hover:bg-blue-50/20 transition-colors">
+            <td class="td text-center font-semibold text-gray-600">{{ tableIndex(index) }}</td>
+            <td v-for="column in columns" :key="column.key" class="td whitespace-normal break-words leading-snug">
+              {{ formatCell(row[column.key]) }}
+            </td>
+          </tr>
+          <tr v-if="!store.loading && pagedRows.length === 0">
+            <td :colspan="columns.length + 1" class="td text-center text-gray-500 py-10 italic">No report data found.</td>
+          </tr>
+        </tbody>
+        <tfoot v-if="summaryValues.length">
+          <tr>
+            <td class="td text-center font-bold text-gray-700">Total</td>
+            <td v-for="column in columns" :key="column.key" class="td font-bold text-gray-700">
+              {{ summaryValuesByKey[column.key] ?? '' }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
 
-          <el-date-picker
-            v-else-if="field.inputType === 'date-range'"
-            :model-value="getDateRangeValue(field)"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            range-separator="To"
-            start-placeholder="From Date"
-            end-placeholder="To Date"
-            class="!w-full"
-            @change="(value) => setDateRangeValue(field, value)"
-          />
-
-          <el-select
-            v-else-if="field.inputType === 'select'"
-            v-model="store.filters[field.key]"
-            :placeholder="field.placeholder || `Select ${field.label}`"
-            :multiple="field.isMultiple"
-            :loading="store.optionLoading[field.key]"
-            clearable
-            filterable
-            collapse-tags
-            collapse-tags-tooltip
-            class="!w-full"
-            @visible-change="(open) => open && ensureOptions(field)"
-            @change="onFieldChanged(field)"
-          >
-            <el-option
-              v-for="option in getFieldOptions(field)"
-              :key="`${field.key}-${option.value}`"
-              :label="option.label"
-              :value="option.value"
-            />
-          </el-select>
-
-          <el-select
-            v-else-if="field.inputType === 'autocomplete'"
-            v-model="store.filters[field.key]"
-            :placeholder="field.placeholder || `Search ${field.label}`"
-            :multiple="field.isMultiple"
-            :loading="store.optionLoading[field.key]"
-            remote
-            filterable
-            clearable
-            reserve-keyword
-            collapse-tags
-            collapse-tags-tooltip
-            class="!w-full"
-            :remote-method="(query) => remoteSearch(field, query)"
-            @visible-change="(open) => open && ensureOptions(field)"
-            @change="onFieldChanged(field)"
-          >
-            <el-option
-              v-for="option in getFieldOptions(field)"
-              :key="`${field.key}-${option.value}`"
-              :label="option.label"
-              :value="option.value"
-            />
-          </el-select>
-
-          <el-checkbox v-else-if="field.inputType === 'checkbox'" v-model="store.filters[field.key]" @change="onFieldChanged(field)">
-            {{ field.checkboxLabel || field.label }}
-          </el-checkbox>
-        </el-form-item>
-
-        <div class="report-actions mt-2">
-          <el-button
-            class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] !border-none hover:opacity-90 font-bold"
-            :loading="store.loading"
-            @click="loadReport"
-          >
-            <el-icon><Search /></el-icon>
-            Run Report
-          </el-button>
-
-          <el-button
-            class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold"
-            @click="resetFilters"
-          >
-            <el-icon><Refresh /></el-icon>
-            Reset
-          </el-button>
-
-          <el-button :loading="store.exportLoading" :disabled="!store.hasLoaded" @click="exportExcel">
-            <el-icon><Download /></el-icon>
-            Export Excel
-          </el-button>
-
-          <el-button :loading="store.exportLoading" :disabled="!store.hasLoaded" @click="exportPdf">
-            <el-icon><Document /></el-icon>
-            Export PDF
-          </el-button>
-
-          <el-popover placement="bottom-end" width="220" trigger="click">
-            <template #reference>
-              <el-button>
-                <el-icon><View /></el-icon>
-                Columns
-              </el-button>
-            </template>
-            <div class="space-y-2">
-              <el-checkbox
-                v-for="column in store.columns"
-                :key="column.key"
-                :model-value="column.visible !== false"
-                @change="(value) => store.setColumnVisible(column.key, value)"
-              >
-                {{ column.label }}
-              </el-checkbox>
-            </div>
-          </el-popover>
+    <div v-if="store.hasLoaded" v-loading="store.loading" class="md:hidden mt-4 space-y-4 pb-20">
+      <div v-for="(row, index) in pagedRows" :key="rowKey(row, index)" class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
+        <div class="flex justify-between items-start">
+          <span class="text-xs font-bold text-gray-400">#{{ tableIndex(index) }}</span>
+          <span class="text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100 rounded-full px-2 py-0.5">{{ reportTitle }}</span>
         </div>
-      </el-form>
-    </section>
-
-    <section class="report-print-shell bg-white border border-gray-200 rounded-lg shadow-sm">
-      <div class="report-heading">
-        <h2>AMAN GROUP LTD</h2>
-        <p>Head Office: 2 Ishakha Avenue, Sector-6, Uttara, Dhaka-1230</p>
-        <h3>{{ reportTitle }}</h3>
-      </div>
-
-      <div v-if="store.hasLoaded" v-loading="store.loading" class="report-table-shell">
-        <div class="table-toolbar">
-          <span class="text-xs font-semibold text-gray-600">Rows: {{ store.filteredRows.length }}</span>
-          <el-pagination
-            v-model:current-page="currentPage"
-            v-model:page-size="pageSize"
-            :page-sizes="[10, 20, 50, 100]"
-            layout="sizes, prev, pager, next"
-            :total="store.filteredRows.length"
-            small
-          />
+        <div class="text-sm text-gray-600 space-y-2">
+          <p v-for="column in columns" :key="column.key" class="text-xs flex flex-col gap-0.5">
+            <strong class="text-gray-500">{{ column.label }}</strong>
+            <span class="font-medium text-gray-800 break-words">{{ formatCell(row[column.key]) }}</span>
+          </p>
         </div>
-
-        <el-table
-          :data="pagedRows"
-          border
-          stripe
-          size="small"
-          show-summary
-          :summary-method="summaryMethod"
-          :max-height="tableHeight"
-          class="dynamic-report-table"
-          empty-text="No report data found."
-        >
-          <el-table-column type="index" label="SL" width="70" fixed :index="tableIndex" />
-          <el-table-column
-            v-for="column in columns"
-            :key="column.key"
-            :prop="column.key"
-            :label="column.label"
-            min-width="150"
-            sortable
-            resizable
-            show-overflow-tooltip
-          />
-        </el-table>
       </div>
 
-      <div v-if="!store.hasLoaded" class="text-center text-gray-500 py-10 italic">
-        Select filters and click Run Report to view report.
+      <div v-if="!store.loading && pagedRows.length === 0" class="text-center text-gray-500 py-10 italic">
+        No report data found.
       </div>
-    </section>
+    </div>
+
+    <div v-if="!store.hasLoaded" class="empty-report bg-white border border-gray-200 rounded shadow-sm">
+      <div class="empty-icon">
+        <el-icon><Document /></el-icon>
+      </div>
+      <strong>Report data will appear here</strong>
+      <span>Select filters, then run the report.</span>
+    </div>
+
+    <div v-if="store.hasLoaded && store.filteredRows.length > 0" class="mt-4 flex justify-end pb-4">
+      <el-pagination
+        background
+        layout="total, sizes, prev, pager, next"
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="store.filteredRows.length"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Document, Download, Refresh, Search, View } from '@element-plus/icons-vue'
+import { ArrowLeft, Document, Download, Refresh, Search, View } from '@element-plus/icons-vue'
 import * as XLSX from 'xlsx'
 import { useReportStore } from '@/stores/reports/reportStore'
 
 const props = defineProps({
   reportKey: {
     type: String,
-    required: true
+    default: 'supplierList',
   },
   title: {
     type: String,
-    required: true
-  }
+    default: 'Reports',
+  },
 })
 
-const reportTitle = computed(() => props.title)
 const store = useReportStore()
+const reportTitle = computed(() => store.reportTitle || props.title)
 const fields = computed(() => store.visibleFields)
 const columns = computed(() => store.visibleColumns)
 const currentPage = ref(1)
 const pageSize = ref(20)
 const searchTimers = {}
-const tableHeight = computed(() => Math.max(window.innerHeight - 360, 360))
+
+const activeFilterCount = computed(() => {
+  return Object.values(store.filters || {}).filter((value) => {
+    if (Array.isArray(value)) return value.length > 0
+    if (value && typeof value === 'object') return Object.values(value).some(Boolean)
+    return value !== '' && value !== null && value !== undefined && value !== false
+  }).length
+})
+
+const activeFilterSummary = computed(() => {
+  if (store.loadingConfig) return 'Loading report setup'
+  return activeFilterCount.value ? `${activeFilterCount.value} filter selected` : 'Ready to generate report output'
+})
 
 const pagedRows = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value
   return store.filteredRows.slice(start, start + pageSize.value)
 })
 
-function fieldGridStyle(field) {
-  const span = Math.min(Math.max(Number(field.gridColumn || 4), 3), 12)
-  return { gridColumn: `span ${span}` }
-}
+const tableRangeText = computed(() => {
+  const total = store.filteredRows.length
+  if (!total) return 'No rows'
+  const start = (currentPage.value - 1) * pageSize.value + 1
+  const end = Math.min(start + pageSize.value - 1, total)
+  return `Showing ${start}-${end} of ${total}`
+})
 
 function getFieldOptions(field) {
   return field.options?.length ? field.options : store.fieldOptions[field.key] || []
@@ -314,15 +357,39 @@ function tableIndex(index) {
   return (currentPage.value - 1) * pageSize.value + index + 1
 }
 
-function summaryMethod({ columns: tableColumns }) {
-  return tableColumns.map((column, index) => {
-    if (index === 0) return 'Total'
-    const reportColumn = columns.value.find((item) => item.key === column.property)
-    if (reportColumn?.summary !== 'sum') return ''
-    const total = store.filteredRows.reduce((sum, row) => sum + Number(row[column.property] || 0), 0)
-    return Number.isFinite(total) ? total : ''
-  })
+function formatCell(value) {
+  if (value === null || value === undefined || value === '') return '-'
+  if (Array.isArray(value)) return value.join(', ')
+  if (typeof value === 'object') return JSON.stringify(value)
+  return value
 }
+
+function rowKey(row, index) {
+  return row.id || row.Id || row.code || row.Code || `${currentPage.value}-${index}`
+}
+
+const summaryValuesByKey = computed(() => {
+  return columns.value.reduce((totals, column) => {
+    if (column?.summary !== 'sum' && column?.summaryType !== 'sum') return totals
+    const total = store.filteredRows.reduce((sum, row) => sum + Number(row[column.key] || 0), 0)
+    if (Number.isFinite(total)) totals[column.key] = total
+    return totals
+  }, {})
+})
+
+const summaryValues = computed(() => Object.values(summaryValuesByKey.value).filter((value) => value !== ''))
+
+watch(pageSize, () => {
+  currentPage.value = 1
+})
+
+watch(
+  () => store.filteredRows.length,
+  () => {
+    const lastPage = Math.max(Math.ceil(store.filteredRows.length / pageSize.value), 1)
+    if (currentPage.value > lastPage) currentPage.value = lastPage
+  }
+)
 
 watch(
   () => props.reportKey,
@@ -335,126 +402,125 @@ watch(
 </script>
 
 <style scoped>
-.report-filter-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 8px 12px;
-  align-items: end;
-}
-
-.report-filter-grid :deep(.el-form-item__label) {
-  font-weight: 600;
-  font-size: 11px;
-  color: #475569;
-  line-height: 1.2;
-  margin-bottom: 2px !important;
-}
-
-.report-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  padding-top: 4px;
-}
-
-.report-actions :deep(.el-button) {
-  margin-left: 0;
-  padding: 6px 12px;
-  font-size: 12px;
-}
-
-.report-print-shell {
-  padding: 12px;
-}
-
-.report-heading {
-  text-align: center;
-  margin-bottom: 12px;
+.report-page {
   color: #1f2937;
 }
 
-.report-heading h2 {
-  font-size: 16px;
-  font-weight: 800;
-  margin: 0;
+.report-filter-form {
+  max-width: 100%;
 }
 
-.report-heading h3 {
-  font-size: 14px;
-  font-weight: 700;
-  margin-top: 2px;
+.is-required-field :deep(.el-form-item__label)::after {
+  content: "*";
+  margin-left: 3px;
+  color: #dc2626;
 }
 
-.report-heading p {
+.report-meta-bar {
+  font-size: 12px;
+}
+
+.print-heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  color: #1f2937;
+}
+
+.print-heading strong {
+  font-size: 13px;
+  line-height: 1.2;
+  font-weight: 900;
+}
+
+.print-heading span {
+  margin-top: 1px;
   font-size: 11px;
   color: #64748b;
-  margin: 0;
 }
 
-.report-table-shell {
-  width: 100%;
-  overflow: hidden;
-}
-
-.table-toolbar {
-  display: flex;
-  justify-content: space-between;
+.report-chip {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid #dbe3ef;
+  border-radius: 999px;
+  background: #f8fafc;
+  color: #475569;
 }
 
-.dynamic-report-table {
-  width: 100%;
+.report-list-table {
+  min-width: 980px;
   font-size: 12px;
-  border-radius: 6px;
-  overflow: hidden;
+  line-height: 1.4;
 }
 
-.dynamic-report-table :deep(.el-table__header th) {
-  background-color: #f1f5f9;
+.report-list-table tfoot .td {
+  background: #f8fafc;
+}
+
+.column-list {
+  display: grid;
+  gap: 6px;
+  max-height: 300px;
+  overflow: auto;
+}
+
+.empty-report {
+  min-height: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: #64748b;
+  text-align: center;
+}
+
+.empty-icon {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: #e8f1ff;
+  color: #2563eb;
+  font-size: 22px;
+}
+
+.empty-report strong {
+  font-size: 14px;
   color: #334155;
-  text-transform: uppercase;
-  font-weight: 700;
-  padding: 6px 4px;
-  border-bottom: 1px solid #e2e8f0;
 }
 
-.dynamic-report-table :deep(.el-table__row td) {
-  padding: 5px 4px;
-  border-bottom: 1px solid #f1f5f9;
+.empty-report span {
+  font-size: 12px;
 }
 
-.dynamic-report-table :deep(.el-table__row:hover > td) {
-  background-color: #f8fafc !important;
-  transition: all 0.2s ease;
-}
-
-@media (max-width: 768px) {
-  .report-filter-grid {
-    grid-template-columns: repeat(1, minmax(0, 1fr));
-  }
-
-  .report-filter-grid :deep(.el-form-item) {
-    grid-column: 1 / -1 !important;
-  }
-
-  .table-toolbar {
+@media (max-width: 767px) {
+  .report-meta-bar {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .inventory-setup-header-actions {
+    width: 100%;
+  }
+
+  .inventory-setup-header-actions .el-button {
+    flex: 1 1 calc(50% - 0.25rem);
   }
 }
 
 @media print {
-  .report-actions,
-  .table-toolbar {
-    display: none;
+  .report-page > .bg-white:first-child,
+  .report-meta-bar .report-chip,
+  .el-pagination {
+    display: none !important;
   }
-  .report-print-shell {
-    border: none !important;
-    box-shadow: none !important;
+
+  .report-page {
     padding: 0 !important;
   }
 }

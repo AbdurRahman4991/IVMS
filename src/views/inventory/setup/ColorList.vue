@@ -47,7 +47,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button
-            v-can:add="'styleDetailToolStripMenuItem'"
+            v-can:add="'colorToolStripMenuItem'"
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-3"
             size="small"
             @click="openModal()"
@@ -79,9 +79,9 @@
               <template v-if="f.key === 'status'">
                 <span
                   class="color-table-chip px-3 py-1 rounded-full font-semibold"
-                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                  :class="isActiveColor(row) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                 >
-                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
+                  {{ isActiveColor(row) ? 'Active' : 'Inactive' }}
                 </span>
               </template>
 
@@ -130,8 +130,8 @@
       <div v-for="(row, index) in filteredColors" :key="'card-'+(row.id ?? index)" class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
-          <span :class="isActiveStatus(row?.status) ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
-            {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
+          <span :class="isActiveColor(row) ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
+            {{ isActiveColor(row) ? 'Active' : 'Inactive' }}
           </span>
         </div>
 
@@ -146,7 +146,7 @@
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
           <SetupRecordViewButton entity-name="color" :record-id="row.id ?? row.Id" :title="title" />
           <el-button v-can:edit="'colorToolStripMenuItem'" size="small" class="border-none font-bold shadow-sm" style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;" @click="openModal(row)">Edit</el-button>
-          <el-button v-can:delete="'colorToolStripMenuItem'" size="small" class="border-none font-bold shadow-sm" style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;" @click="handleDelete(row.id)">Delete</el-button>
+          <!-- <el-button v-can:delete="'colorToolStripMenuItem'" size="small" class="border-none font-bold shadow-sm" style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;" @click="handleDelete(row.id)">Delete</el-button> -->
         </div>
       </div>
 
@@ -272,7 +272,7 @@ const filteredColors = computed(() => {
       getCustomCode(row),
       getColorName(row),
       getColorCode(row),
-      isActiveStatus(row?.status) ? 'active' : 'inactive',
+      isActiveColor(row) ? 'active' : 'inactive',
     ].some((value) => String(value ?? '').toLowerCase().includes(search)))
   }
 
@@ -293,7 +293,7 @@ function getSortableValue(row, key) {
   if (key === 'customCode') return getCustomCode(row)
   if (key === 'color') return getColorName(row)
   if (key === 'colorCode') return getColorCode(row)
-  if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
+  if (key === 'status') return isActiveColor(row) ? 'active' : 'inactive'
   return row?.[key]
 }
 
@@ -330,8 +330,16 @@ function getColorCode(row) {
   return row?.colorCode || row?.color_code || row?.hexCode || 'N/A'
 }
 
+function getStatusValue(row) {
+  return row?.status ?? row?.Status ?? row?.isActive ?? row?.IsActive ?? row?.active ?? row?.Active
+}
+
 function isActiveStatus(status) {
   return String(status ?? true) === '1' || status === true || String(status).toLowerCase() === 'true'
+}
+
+function isActiveColor(row) {
+  return isActiveStatus(getStatusValue(row))
 }
 
 function activeToStatus(active) {
@@ -367,7 +375,7 @@ async function openModal(item = null) {
       form.customCode = getCustomCode(details) === 'N/A' ? '' : getCustomCode(details)
       form.color = getColorName(details) === 'N/A' ? '' : getColorName(details)
       form.colorCode = getColorCode(details) === 'N/A' ? '' : getColorCode(details)
-      form.active = statusToActive(details.status)
+      form.active = statusToActive(getStatusValue(details))
     } catch (error) {
       showApiError(error, 'Failed to load color')
       return

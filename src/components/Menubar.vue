@@ -254,11 +254,11 @@ const staticMenuGroups = [
         path: '/setup/approval/process-levels',
         permission: 'approvalToolStripMenuItem',
       },
-      {
-        name: 'Approval Stages',
-        path: '/setup/approval/stages',
-        permission: 'approvalToolStripMenuItem',
-      },
+      // {
+      //   name: 'Approval Stages',
+      //   path: '/setup/approval/stages',
+      //   permission: 'approvalToolStripMenuItem',
+      // },
       {
         name: 'Approval Unified Setup',
         path: '/setup/approval/unified-setup',

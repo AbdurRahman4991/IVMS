@@ -67,6 +67,26 @@ const extractPagination = (response, fallbackPerPage = 100) => {
     };
 };
 
+const normalizeStatus = (status) => {
+    if (typeof status === "boolean") return status ? "1" : "0";
+    return String(status ?? "1") === "1" || String(status).toLowerCase() === "true" ? "1" : "0";
+};
+
+const normalizeGrade = (grade = {}) => {
+    const gradeName = grade.grade ?? grade.Grade ?? grade.name ?? grade.Name ?? grade.gradeName ?? grade.GradeName ?? "";
+
+    return {
+        ...grade,
+        id: grade.id ?? grade.Id ?? null,
+        customCode: grade.customCode ?? grade.CustomCode ?? grade.custom_code ?? grade.code ?? grade.Code ?? "",
+        grade: gradeName,
+        name: gradeName,
+        status: normalizeStatus(grade.status ?? grade.Status ?? grade.active ?? grade.Active ?? grade.isActive ?? grade.IsActive),
+    };
+};
+
+const extractEntity = (response) => normalizeGrade(response?.data?.data || response?.data?.Data || response?.data || response);
+
 export const useGradeStore = defineStore("grade", {
     state: () => ({
         grades: [],
@@ -104,7 +124,7 @@ export const useGradeStore = defineStore("grade", {
                     params,
                     skipCompanyContext: true,
                 });
-                this.grades = extractItems(res);
+                this.grades = extractItems(res).map(normalizeGrade);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load grades";
@@ -121,7 +141,7 @@ export const useGradeStore = defineStore("grade", {
 
             try {
                 const res = await api.get(`${ENDPOINT}/${id}`);
-                return res.data?.data || res.data?.Data || res.data;
+                return extractEntity(res);
             } catch (err) {
                 this.error = "Failed to load grade";
                 toastr.error(getApiErrorMessage(err, "Failed to load Grade"));
@@ -175,7 +195,7 @@ export const useGradeStore = defineStore("grade", {
 
             try {
                 const res = await api.post(ENDPOINT, cleanPayload(payload));
-                const newGrade = res.data?.data || res.data?.Data || res.data;
+                const newGrade = extractEntity(res);
 
                 this.grades.unshift(newGrade);
                 toastr.success("Grade created successfully");
@@ -198,7 +218,7 @@ export const useGradeStore = defineStore("grade", {
 
             try {
                 const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
-                const updatedGrade = res.data?.data || res.data?.Data || res.data;
+                const updatedGrade = extractEntity(res);
 
                 const index = this.grades.findIndex(b => b.id === payload.id);
                 if (index !== -1) {

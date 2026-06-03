@@ -57,7 +57,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button
-            v-can:add="'styleDetailToolStripMenuItem'"
+            v-can:add="'vehicalDetailToolStripMenuItem'"
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold hidden md:inline-flex"
             @click="openModal()"
           >
@@ -104,7 +104,7 @@
                 <SetupRecordViewButton entity-name="vehical" :record-id="row.id ?? row.Id" :title="title" />
                 <el-tooltip content="Edit Vehical" placement="top">
                   <el-button
-                    v-can:edit="'styleDetailToolStripMenuItem'"
+                    v-can:edit="'vehicalDetailToolStripMenuItem'"
                     size="small"
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
@@ -113,7 +113,7 @@
                 </el-tooltip>
                 <el-tooltip content="Delete Vehical" placement="top">
                   <el-button
-                    v-can:delete="'styleDetailToolStripMenuItem'"
+                    v-can:delete="'vehicalDetailToolStripMenuItem'"
                     size="small"
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold"
@@ -163,7 +163,7 @@
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
           <SetupRecordViewButton entity-name="vehical" :record-id="row.id ?? row.Id" :title="title" />
           <el-button
-            v-can:edit="'styleDetailToolStripMenuItem'"
+            v-can:edit="'vehicalDetailToolStripMenuItem'"
             size="small"
             class="border-none font-bold shadow-sm"
             style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
@@ -172,7 +172,7 @@
             Edit
           </el-button>
           <el-button
-            v-can:delete="'styleDetailToolStripMenuItem'"
+            v-can:delete="'vehicalDetailToolStripMenuItem'"
             size="small"
             class="border-none font-bold shadow-sm"
             style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
@@ -294,7 +294,7 @@
       </template>
     </el-dialog>
 
-    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'styleDetailToolStripMenuItem'">
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'vehicalDetailToolStripMenuItem'">
       <button
         @click="openModal()"
         class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
@@ -339,8 +339,7 @@ const form = reactive({
 })
 
 const rules = {
-  vehical_no: [{ required: true, validator: validateVehicalNo, trigger: 'blur' }],
-  vehical_reg_no: [{ required: true, message: 'Registration No is required', trigger: 'blur' }],
+  vehical_no: [{ validator: validateVehicalNo, trigger: 'blur' }],
 }
 
 const vehicalFields = [
@@ -410,7 +409,7 @@ function normalizeVehicalNo(value) {
 async function validateVehicalNo(_rule, value, callback) {
   const vehicalNo = normalizeVehicalNo(value).trim()
   if (!vehicalNo) {
-    callback(new Error('Vehical No is required'))
+    callback()
     return
   }
 

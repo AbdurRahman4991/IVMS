@@ -22,6 +22,7 @@ const createReportRoute = (path, name, title, reportKey = 'default', aliases = [
 })
 
 export default [
+  createReportRoute('/reports', 'reports', 'Reports', 'supplierList', ['/report']),
   {
     path: '/reports/:reportCode',
     name: 'dynamicReport',
