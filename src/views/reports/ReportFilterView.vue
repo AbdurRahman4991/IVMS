@@ -128,23 +128,58 @@
         <el-button class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 font-bold" :icon="Document" :loading="store.exportLoading" :disabled="!store.hasLoaded" @click="exportPdf">
           PDF
         </el-button>
-        <el-popover placement="bottom-end" width="240" trigger="click">
-          <template #reference>
-            <el-button class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none hover:opacity-90 font-bold" :icon="View">
-              Columns
-            </el-button>
-          </template>
-          <div class="column-list">
-            <el-checkbox
-              v-for="column in store.columns"
-              :key="column.key"
-              :model-value="column.visible !== false"
-              @change="(value) => store.setColumnVisible(column.key, value)"
-            >
-              {{ column.label }}
-            </el-checkbox>
+        <div class="column-manager" @click.stop>
+          <el-button
+            class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none hover:opacity-90 font-bold"
+            :icon="View"
+            :disabled="!availableColumns.length"
+            :aria-expanded="columnPanelOpen"
+            aria-haspopup="true"
+            @click="toggleColumnPanel"
+          >
+            Columns
+          </el-button>
+
+          <div v-if="columnPanelOpen" class="column-panel" role="menu" aria-label="Report columns">
+            <div class="column-panel-head">
+              <div>
+                <strong>Manage Columns</strong>
+                <span>{{ columns.length }} of {{ availableColumns.length }} visible</span>
+              </div>
+              <el-button size="small" class="!bg-gray-100 !text-gray-600 !border-gray-200 hover:!bg-gray-200 font-bold" @click="closeColumnPanel">
+                Close
+              </el-button>
+            </div>
+
+            <div class="column-panel-actions">
+              <el-button size="small" class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold" @click="showAllColumns">
+                Show All
+              </el-button>
+              <el-button size="small" class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold" @click="hideOptionalColumns">
+                Hide Optional
+              </el-button>
+            </div>
+
+            <div v-if="availableColumns.length" class="column-list">
+              <div
+                v-for="column in availableColumns"
+                :key="column.key"
+                class="column-option"
+                :class="{ disabled: isLastVisibleColumn(column) }"
+                role="menuitemcheckbox"
+                :aria-checked="column.visible !== false"
+              >
+                <el-checkbox
+                  :model-value="column.visible !== false"
+                  :disabled="isLastVisibleColumn(column)"
+                  @change="(value) => updateColumnVisibility(column, value)"
+                />
+                <span>{{ column.label }}</span>
+              </div>
+            </div>
+            <div v-else class="column-empty">No columns available.</div>
           </div>
-        </el-popover>
+        </div>
       </div>
     </div>
 
@@ -234,8 +269,9 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
-import { ArrowLeft, Document, Download, Refresh, Search, View } from '@element-plus/icons-vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import { ArrowLeft, Document, Download, Search, View } from '@element-plus/icons-vue'
 import * as XLSX from 'xlsx'
 import { useReportStore } from '@/stores/reports/reportStore'
 
@@ -254,8 +290,10 @@ const store = useReportStore()
 const reportTitle = computed(() => store.reportTitle || props.title)
 const fields = computed(() => store.visibleFields)
 const columns = computed(() => store.visibleColumns)
+const availableColumns = computed(() => store.columns || [])
 const currentPage = ref(1)
 const pageSize = ref(20)
+const columnPanelOpen = ref(false)
 const searchTimers = {}
 
 const activeFilterCount = computed(() => {
@@ -319,6 +357,7 @@ function onFieldChanged(field) {
 
 function resetFilters() {
   currentPage.value = 1
+  closeColumnPanel()
   store.resetFilters()
 }
 
@@ -368,6 +407,39 @@ function rowKey(row, index) {
   return row.id || row.Id || row.code || row.Code || `${currentPage.value}-${index}`
 }
 
+function toggleColumnPanel() {
+  if (!availableColumns.value.length) return
+  columnPanelOpen.value = !columnPanelOpen.value
+}
+
+function closeColumnPanel() {
+  columnPanelOpen.value = false
+}
+
+function isLastVisibleColumn(column) {
+  return column.visible !== false && columns.value.length <= 1
+}
+
+function updateColumnVisibility(column, visible) {
+  if (!column?.key) return
+  if (visible === false && isLastVisibleColumn(column)) {
+    ElMessage.warning('At least one column must remain visible.')
+    return
+  }
+  store.setColumnVisible(column.key, visible)
+}
+
+function showAllColumns() {
+  store.setAllColumnsVisible(true)
+}
+
+function hideOptionalColumns() {
+  const firstColumn = availableColumns.value[0]
+  availableColumns.value.forEach((column) => {
+    store.setColumnVisible(column.key, column.key === firstColumn?.key)
+  })
+}
+
 const summaryValuesByKey = computed(() => {
   return columns.value.reduce((totals, column) => {
     if (column?.summary !== 'sum' && column?.summaryType !== 'sum') return totals
@@ -395,10 +467,29 @@ watch(
   () => props.reportKey,
   async (reportKey) => {
     currentPage.value = 1
+    closeColumnPanel()
     await store.setReport(reportKey)
   },
   { immediate: true }
 )
+
+function handleDocumentClick() {
+  closeColumnPanel()
+}
+
+function handleDocumentKeydown(event) {
+  if (event.key === 'Escape') closeColumnPanel()
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleDocumentClick)
+  document.addEventListener('keydown', handleDocumentKeydown)
+})
+
+onBeforeUnmount(() => {
+  document.removeEventListener('click', handleDocumentClick)
+  document.removeEventListener('keydown', handleDocumentKeydown)
+})
 </script>
 
 <style scoped>
@@ -460,11 +551,113 @@ watch(
   background: #f8fafc;
 }
 
+.column-manager {
+  position: relative;
+  display: inline-flex;
+}
+
+.column-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  width: min(320px, calc(100vw - 24px));
+  overflow: hidden;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.16);
+}
+
+.column-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e5edf6;
+  background: #f8fafc;
+}
+
+.column-panel-head strong,
+.column-panel-head span {
+  display: block;
+}
+
+.column-panel-head strong {
+  font-size: 13px;
+  line-height: 1.2;
+  color: #172033;
+}
+
+.column-panel-head span {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #64748b;
+}
+
+.column-panel-actions {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.column-panel-actions :deep(.el-button) {
+  flex: 1 1 0;
+  margin-left: 0 !important;
+}
+
 .column-list {
   display: grid;
-  gap: 6px;
+  gap: 2px;
   max-height: 300px;
   overflow: auto;
+  padding: 8px;
+}
+
+.column-option {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.column-option:hover {
+  background: #eff6ff;
+}
+
+.column-option.disabled {
+  cursor: not-allowed;
+  color: #94a3b8;
+}
+
+.column-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.column-option :deep(.el-checkbox) {
+  height: auto;
+}
+
+.column-option :deep(.el-checkbox__label) {
+  display: none;
+}
+
+.column-empty {
+  padding: 18px 12px;
+  text-align: center;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .empty-report {
@@ -510,6 +703,20 @@ watch(
 
   .inventory-setup-header-actions .el-button {
     flex: 1 1 calc(50% - 0.25rem);
+  }
+
+  .column-manager {
+    flex: 1 1 calc(50% - 0.25rem);
+  }
+
+  .column-manager > .el-button {
+    width: 100%;
+  }
+
+  .column-panel {
+    left: 0;
+    right: auto;
+    width: min(340px, calc(100vw - 24px));
   }
 }
 
