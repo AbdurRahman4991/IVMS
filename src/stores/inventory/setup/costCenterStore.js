@@ -73,7 +73,7 @@ const extractPagination = (response, fallbackPerPage = 100) => {
 
 const normalizeCostCenter = (costCenter = {}) => ({
     ...costCenter,
-    id: costCenter.id ?? costCenter.Id ?? costCenter.costCenterId ?? costCenter.CostCenterId ?? null,
+    id: costCenter.id ?? costCenter.Id ?? costCenter.anfCostCenterId ?? costCenter.AnfCostCenterId ?? costCenter.costCenterId ?? costCenter.CostCenterId ?? null,
     code: costCenter.code ?? costCenter.Code ?? costCenter.costCode ?? costCenter.CostCode ?? costCenter.custom_code ?? "",
     name: costCenter.name ?? costCenter.Name ?? costCenter.costCenterName ?? costCenter.CostCenterName ?? "",
 });
@@ -184,7 +184,7 @@ export const useCostCenterStore = defineStore("costCenter", {
             try {
                 const res = await api.patch(`${ENDPOINT}/${id}`, cleanPayload(payload));
                 const updatedCostCenter = extractEntity(res);
-                const index = this.costCenters.findIndex((item) => item.id === id);
+                const index = this.costCenters.findIndex((item) => String(item.id) === String(id));
 
                 if (index !== -1) {
                     this.costCenters.splice(index, 1, updatedCostCenter);
@@ -208,7 +208,7 @@ export const useCostCenterStore = defineStore("costCenter", {
 
             try {
                 await api.delete(`${ENDPOINT}/${id}`);
-                this.costCenters = this.costCenters.filter((item) => item.id !== id);
+                this.costCenters = this.costCenters.filter((item) => String(item.id) !== String(id));
                 this.pagination.total = Math.max((this.pagination.total || 1) - 1, 0);
                 toastr.success("Cost Center deleted successfully");
             } catch (err) {

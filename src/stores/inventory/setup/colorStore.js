@@ -67,6 +67,28 @@ const extractPagination = (response, fallbackPerPage = 100) => {
     };
 };
 
+const normalizeStatus = (status) => {
+    if (typeof status === "boolean") return status ? "1" : "0";
+    return String(status ?? "1") === "1" || String(status).toLowerCase() === "true" ? "1" : "0";
+};
+
+const normalizeColor = (color = {}) => {
+    const colorName = color.color ?? color.Color ?? color.name ?? color.Name ?? color.colorName ?? color.ColorName ?? "";
+    const colorCode = color.colorCode ?? color.ColorCode ?? color.color_code ?? color.hexCode ?? color.HexCode ?? "";
+
+    return {
+        ...color,
+        id: color.id ?? color.Id ?? null,
+        customCode: color.customCode ?? color.CustomCode ?? color.custom_code ?? color.code ?? color.Code ?? "",
+        color: colorName,
+        name: colorName,
+        colorCode,
+        status: normalizeStatus(color.status ?? color.Status ?? color.active ?? color.Active ?? color.isActive ?? color.IsActive),
+    };
+};
+
+const extractEntity = (response) => normalizeColor(response?.data?.data || response?.data?.Data || response?.data || response);
+
 export const useColorStore = defineStore("color", {
     state: () => ({
         colors: [],
@@ -104,7 +126,7 @@ export const useColorStore = defineStore("color", {
                     params,
                     skipCompanyContext: true,
                 });
-                this.colors = extractItems(res);
+                this.colors = extractItems(res).map(normalizeColor);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load colors";
@@ -121,7 +143,7 @@ export const useColorStore = defineStore("color", {
 
             try {
                 const res = await api.get(`${ENDPOINT}/${id}`);
-                return res.data?.data || res.data?.Data || res.data;
+                return extractEntity(res);
             } catch (err) {
                 this.error = "Failed to load color";
                 toastr.error(getApiErrorMessage(err, "Failed to load Color"));
@@ -175,7 +197,7 @@ export const useColorStore = defineStore("color", {
 
             try {
                 const res = await api.post(ENDPOINT, cleanPayload(payload));
-                const newColor = res.data?.data || res.data?.Data || res.data;
+                const newColor = extractEntity(res);
 
                 this.colors.unshift(newColor);
                 toastr.success("Color created successfully");
@@ -198,7 +220,7 @@ export const useColorStore = defineStore("color", {
 
             try {
                 const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
-                const updatedColor = res.data?.data || res.data?.Data || res.data;
+                const updatedColor = extractEntity(res);
 
                 const index = this.colors.findIndex(b => b.id === payload.id);
                 if (index !== -1) {

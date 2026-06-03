@@ -202,7 +202,7 @@
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end pb-4">
+    <div v-if="termPaginationTotal > 0" class="mt-4 flex justify-end pb-4">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
@@ -210,7 +210,7 @@
         :page-size="store.pagination.per_page"
         :page-sizes="[10, 25, 50, 100]"
         @size-change="onPageSizeChange"
-        :total="store.pagination.total"
+        :total="termPaginationTotal"
         @current-change="onPageChange"
       />
     </div>
@@ -416,7 +416,7 @@ import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloa
 import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Edit, Delete, Back, Document, Close, Check, Search, Refresh } from '@element-plus/icons-vue'
+import { Plus, Edit, Delete, Close, Check } from '@element-plus/icons-vue'
 import { usePrcPurchaseOrderTcStore } from '@/stores/prcPurchaseOrderTcStore'
 import { showApiError } from '@/utils/errorHandler'
 
@@ -431,7 +431,44 @@ const isModalOpen = ref(false)
 const isEdit = ref(false)
 const saving = ref(false)
 const formRef = ref(null)
-const termRows = computed(() => store.items || [])
+const termRows = computed(() => {
+  const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const sortColumn = store.filters.SortColumn
+  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+  let rows = [...(store.items || [])]
+
+  if (search) {
+    rows = rows.filter((row) => [
+      getTermTitle(row),
+      getTermDescription(row),
+      getTermSubject(row),
+      getTermTopContent(row),
+      getTermBottomContent(row),
+      getTermSignature(row),
+      getTermEnclosure(row),
+      getTermCompany(row),
+      isActiveTerm(row) ? 'active' : 'inactive',
+    ].some((value) => String(value ?? '').toLowerCase().includes(search)))
+  }
+
+  if (sortColumn && sortDirection) {
+    rows.sort((a, b) => {
+      const result = String(getSortableValue(a, sortColumn) ?? '').localeCompare(String(getSortableValue(b, sortColumn) ?? ''), undefined, {
+        numeric: true,
+        sensitivity: 'base',
+      })
+      return sortDirection === 'desc' ? -result : result
+    })
+  }
+
+  return rows
+})
+
+const termPaginationTotal = computed(() => {
+  return String(store.filters.SearchTerm || '').trim()
+    ? termRows.value.length
+    : Number(store.pagination?.total || 0) || termRows.value.length || 0
+})
 
 // Modal Responsiveness logic
 const windowWidth = ref(window.innerWidth)
@@ -483,6 +520,52 @@ const rules = {
   status: [{ required: true, message: 'Status is required', trigger: 'change' }],
 }
 
+function getTermTitle(row) {
+  return row?.title ?? row?.Title ?? ''
+}
+
+function getTermDescription(row) {
+  return row?.tcdescription ?? row?.tcDescription ?? row?.TCDescription ?? row?.terms_condition ?? ''
+}
+
+function getTermSubject(row) {
+  return row?.subject ?? row?.Subject ?? ''
+}
+
+function getTermTopContent(row) {
+  return row?.top_content ?? row?.topContent ?? row?.TopContent ?? ''
+}
+
+function getTermBottomContent(row) {
+  return row?.bottom_text ?? row?.bottomContent ?? row?.BottomContent ?? ''
+}
+
+function getTermSignature(row) {
+  return row?.signature ?? row?.signatureContent ?? row?.SignatureContent ?? ''
+}
+
+function getTermEnclosure(row) {
+  return row?.enclosure ?? row?.enclosureContent ?? row?.EnclosureContent ?? ''
+}
+
+function getTermCompany(row) {
+  const companyId = row?.company_id ?? row?.companyId ?? row?.CompanyId
+  const company = (store.companies || []).find((item) => String(item.id) === String(companyId))
+  return row?.company_name ?? row?.companyName ?? row?.CompanyName ?? company?.name ?? companyId ?? ''
+}
+
+function isActiveTerm(row) {
+  const status = row?.status ?? row?.Status ?? row?.isActive ?? row?.IsActive
+  return String(status ?? '1') === '1' || status === true || String(status).toLowerCase() === 'true'
+}
+
+function getSortableValue(row, key) {
+  if (key === 'subject') return getTermSubject(row)
+  if (key === 'company_id') return getTermCompany(row)
+  if (key === 'status') return isActiveTerm(row) ? 'active' : 'inactive'
+  return row?.[key]
+}
+
 function resetForm() {
   form.id = null
   form.company_id = null
@@ -532,13 +615,14 @@ function onPageSizeChange(size) {
   onPageChange(1)
 }
 
-function applyFilters() {
-  store.fetchItems(1)
+async function applyFilters() {
+  await store.fetchItems(1)
 }
 
-function resetFilters() {
+async function resetFilters() {
+  suppressNextFilterFetch = true
   store.resetFilters()
-  store.fetchItems(1)
+  await store.fetchItems(1)
 }
 
 async function saveTerms() {
@@ -588,6 +672,7 @@ const handleDelete = async (id) => {
 }
 
 let liveSearchTimer = null
+let suppressNextFilterFetch = false
 
 onMounted(async () => {
   await store.fetchItems(1)
@@ -599,13 +684,19 @@ onBeforeUnmount(() => {
 })
 
 watch(
-  () => store.filters.SearchTerm,
+  () => ({ ...store.filters }),
   () => {
+    if (suppressNextFilterFetch) {
+      suppressNextFilterFetch = false
+      return
+    }
+
     clearTimeout(liveSearchTimer)
     liveSearchTimer = setTimeout(() => {
       applyFilters()
     }, 350)
-  }
+  },
+  { deep: true }
 )
 </script>
 

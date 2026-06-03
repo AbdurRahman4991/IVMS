@@ -46,7 +46,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button
-            v-can:add="'styleDetailToolStripMenuItem'"
+            v-can:add="'gradeToolStripMenuItem'"
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-3"
             size="small"
             @click="openModal()"
@@ -78,9 +78,9 @@
               <template v-if="f.key === 'status'">
                 <span
                   class="grade-table-chip px-3 py-1 rounded-full font-semibold"
-                  :class="isActiveStatus(row?.status) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
+                  :class="isActiveGrade(row) ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'"
                 >
-                  {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
+                  {{ isActiveGrade(row) ? 'Active' : 'Inactive' }}
                 </span>
               </template>
 
@@ -122,8 +122,8 @@
       <div v-for="(row, index) in filteredGrades" :key="'card-'+(row.id ?? index)" class="bg-white p-4 rounded-xl shadow border border-gray-100 flex flex-col gap-3">
         <div class="flex justify-between items-start">
           <span class="text-xs font-bold text-gray-400">#{{ (store.pagination.current_page - 1) * store.pagination.per_page + index + 1 }}</span>
-          <span :class="isActiveStatus(row?.status) ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
-            {{ isActiveStatus(row?.status) ? 'Active' : 'Inactive' }}
+          <span :class="isActiveGrade(row) ? 'px-2 py-0.5 rounded-full text-xs font-semibold bg-green-100 text-green-700' : 'px-2 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700'">
+            {{ isActiveGrade(row) ? 'Active' : 'Inactive' }}
           </span>
         </div>
 
@@ -249,7 +249,7 @@ const filteredGrades = computed(() => {
     rows = rows.filter((row) => [
       getCustomCode(row),
       getGradeName(row),
-      isActiveStatus(row?.status) ? 'active' : 'inactive',
+      isActiveGrade(row) ? 'active' : 'inactive',
     ].some((value) => String(value ?? '').toLowerCase().includes(search)))
   }
 
@@ -269,7 +269,7 @@ const filteredGrades = computed(() => {
 function getSortableValue(row, key) {
   if (key === 'customCode') return getCustomCode(row)
   if (key === 'grade') return getGradeName(row)
-  if (key === 'status') return isActiveStatus(row?.status) ? 'active' : 'inactive'
+  if (key === 'status') return isActiveGrade(row) ? 'active' : 'inactive'
   return row?.[key]
 }
 
@@ -302,8 +302,16 @@ function getGradeName(row) {
   return row?.grade || row?.name || row?.gradeName || 'N/A'
 }
 
+function getStatusValue(row) {
+  return row?.status ?? row?.Status ?? row?.isActive ?? row?.IsActive ?? row?.active ?? row?.Active
+}
+
 function isActiveStatus(status) {
   return String(status ?? true) === '1' || status === true || String(status).toLowerCase() === 'true'
+}
+
+function isActiveGrade(row) {
+  return isActiveStatus(getStatusValue(row))
 }
 
 function activeToStatus(active) {
@@ -337,7 +345,7 @@ async function openModal(item = null) {
       form.id = details.id ?? item.id ?? null
       form.customCode = getCustomCode(details) === 'N/A' ? '' : getCustomCode(details)
       form.grade = getGradeName(details) === 'N/A' ? '' : getGradeName(details)
-      form.active = statusToActive(details.status)
+      form.active = statusToActive(getStatusValue(details))
     } catch (error) {
       showApiError(error, 'Failed to load grade')
       return

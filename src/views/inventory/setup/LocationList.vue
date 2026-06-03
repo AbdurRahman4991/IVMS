@@ -12,7 +12,7 @@
           <el-form-item label="Search" class="!mb-0">
             <el-input
               v-model="store.filters.SearchTerm"
-              placeholder="Location / Address / City"
+              placeholder="Location / Address / Zip"
               clearable
               class="!w-56"
             />
@@ -22,6 +22,7 @@
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="Location" value="location" />
               <el-option label="Address" value="locationAddress" />
+              <el-option label="Zip Code" value="zipCode" />
               <el-option label="City" value="city" />
               <el-option label="District" value="district" />
               <el-option label="Country" value="country" />
@@ -105,6 +106,10 @@
 
               <template v-else-if="f.key === 'locationAddress'">
                 {{ getLocationAddress(row) }}
+              </template>
+
+              <template v-else-if="f.key === 'zipCode'">
+                {{ getZipCode(row) || 'N/A' }}
               </template>
 
               <template v-else-if="f.key === 'country'">
@@ -420,6 +425,7 @@ const rules = {
 const locationFields = [
   { key: 'location', label: 'Location' },
   { key: 'locationAddress', label: 'Address' },
+  { key: 'zipCode', label: 'Zip Code' },
   { key: 'country', label: 'Country' },
   { key: 'status', label: 'Status' },
 ]
@@ -438,6 +444,7 @@ const filteredLocations = computed(() => {
       return [
         getLocationName(row),
         getLocationAddress(row),
+        getZipCode(row),
         row?.city,
         row?.district,
         getCountryName(row?.countryId),
@@ -454,18 +461,22 @@ const filteredLocations = computed(() => {
           ? getLocationName(a)
           : sortColumn === 'locationAddress'
             ? getLocationAddress(a)
-          : sortColumn === 'country'
-            ? getCountryName(a?.countryId)
-          : a?.[sortColumn]
+            : sortColumn === 'zipCode'
+              ? getZipCode(a)
+              : sortColumn === 'country'
+                ? getCountryName(a?.countryId)
+                : a?.[sortColumn]
       const bValue = sortColumn === 'status'
         ? (isActiveStatus(b?.isActive) ? 'active' : 'inactive')
         : sortColumn === 'location'
           ? getLocationName(b)
           : sortColumn === 'locationAddress'
             ? getLocationAddress(b)
-          : sortColumn === 'country'
-            ? getCountryName(b?.countryId)
-          : b?.[sortColumn]
+            : sortColumn === 'zipCode'
+              ? getZipCode(b)
+              : sortColumn === 'country'
+                ? getCountryName(b?.countryId)
+                : b?.[sortColumn]
       const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
         numeric: true,
         sensitivity: 'base',
@@ -498,6 +509,18 @@ function statusToActive(status) {
   return isActiveStatus(status)
 }
 
+function getZipCode(row) {
+  return row?.zipCode ?? row?.ZipCode ?? row?.zipcode ?? row?.zip_code ?? ''
+}
+
+function toZipCode(value) {
+  const text = String(value ?? '').trim()
+  if (!text) return null
+
+  const numericValue = Number(text)
+  return Number.isFinite(numericValue) ? numericValue : null
+}
+
 function getCountryName(countryId) {
   if (!countryId) return 'N/A'
   const c = store.countries.find(x => x.id === countryId || x.countryId === countryId)
@@ -506,6 +529,7 @@ function getCountryName(countryId) {
 
 async function handleStatusToggle(row) {
   const newActive = !isActiveStatus(row?.isActive)
+  const zipCode = toZipCode(getZipCode(row))
   const payload = {
     id: row.id ?? row.Id,
     locationName: row.locationName ?? row.location ?? row.name ?? '',
@@ -514,7 +538,8 @@ async function handleStatusToggle(row) {
     tinnumber: row.tinnumber ?? row.tin_number ?? '',
     street: row.street ?? '',
     block: row.block ?? '',
-    zipCode: row.zipCode ?? (row.zip_code ? Number(row.zip_code) : null),
+    zipCode,
+    ZipCode: zipCode,
     thana: row.thana ?? '',
     city: row.city ?? '',
     district: row.district ?? '',
@@ -566,7 +591,7 @@ function openModal(item = null) {
     form.tin_number = item.tinnumber ?? item.tin_number ?? ''
     form.street = item.street ?? ''
     form.block = item.block ?? ''
-    form.zip_code = item.zipCode ?? item.zip_code ?? ''
+    form.zip_code = getZipCode(item)
     form.thana = item.thana ?? ''
     form.city = item.city ?? ''
     form.district = item.district ?? ''
@@ -603,6 +628,7 @@ async function saveLocation() {
 
   saving.value = true
   try {
+    const zipCode = toZipCode(form.zip_code)
     const payload = {
       id: form.id,
       locationName: form.location,
@@ -611,7 +637,8 @@ async function saveLocation() {
       tinnumber: form.tin_number,
       street: form.street,
       block: form.block,
-      zipCode: form.zip_code ? Number(form.zip_code) : null,
+      zipCode,
+      ZipCode: zipCode,
       thana: form.thana,
       city: form.city,
       district: form.district,

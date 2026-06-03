@@ -248,10 +248,6 @@
             <el-tab-pane label="General" name="general">
               <el-row :gutter="16">
                 <el-col :xs="24" :md="12">
-                  <el-form-item label="Company" prop="company_id">
-                    <PaginatedSelect ref="companySelectRef" v-model="form.company_id" endpoint="cmn-companies" placeholder="Select company" class="w-full" />
-                  </el-form-item>
-
                   <el-form-item label="Code" prop="code">
                     <el-input
                       v-model="form.code"

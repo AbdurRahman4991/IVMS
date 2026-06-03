@@ -102,6 +102,35 @@ const normalizeStatus = (status) => {
 
 const normalizeBoolean = (value) => value === true || String(value).toLowerCase() === "true" || String(value) === "1";
 
+const normalizeSupplierType = (type = {}) => ({
+    id: type.id ?? type.Id ?? null,
+    name: type.name ?? type.Name ?? "",
+    isActive: normalizeBoolean(type.isActive ?? type.IsActive ?? true),
+});
+
+const generateNextSupplierCode = (suppliers = []) => {
+    const codes = suppliers
+        .map((supplier) => String(supplier?.code ?? supplier?.Code ?? "").trim())
+        .filter(Boolean);
+    const parsedCodes = codes
+        .map((code) => {
+            const match = code.match(/^(.*?)(\d+)$/);
+            if (!match) return null;
+            return {
+                prefix: match[1] || "S",
+                serial: Number(match[2]),
+                width: match[2].length,
+            };
+        })
+        .filter((item) => item && Number.isFinite(item.serial));
+    const latest = parsedCodes.sort((a, b) => b.serial - a.serial)[0];
+    const prefix = latest?.prefix || "S";
+    const width = Math.max(latest?.width || 0, 6);
+    const serial = String((latest?.serial || 0) + 1).padStart(width, "0");
+
+    return `${prefix}${serial}`;
+};
+
 const getInventorySupplierId = (supplier = {}) => supplier.invSupplierId
     ?? supplier.InvSupplierId
     ?? supplier.invSupplierID
@@ -121,7 +150,7 @@ const normalizeSupplier = (supplier = {}) => {
         invSupplierId,
         code: supplier.code ?? supplier.Code ?? supplier.custom_code ?? supplier.customCode ?? supplier.CustomCode ?? "",
         name: supplier.name ?? supplier.Name ?? supplier.supplierName ?? supplier.SupplierName ?? supplier.displayName ?? "",
-        type: supplier.type ?? supplier.Type ?? supplier.supplierType ?? supplier.SupplierType ?? "",
+        type: supplier.type ?? supplier.Type ?? supplier.supplierType ?? supplier.SupplierType ?? null,
         address: supplier.address ?? supplier.Address ?? "",
         country: supplier.country ?? supplier.Country ?? "",
         phone: supplier.phone ?? supplier.Phone ?? supplier.mobile ?? supplier.Mobile ?? "",
@@ -133,7 +162,7 @@ const normalizeSupplier = (supplier = {}) => {
         remarks: supplier.remarks ?? supplier.Remarks ?? "",
         co_particulars: supplier.co_particulars ?? supplier.coParticulars ?? supplier.CoParticulars ?? "",
         is_elisted: normalizeBoolean(supplier.is_elisted ?? supplier.isElisted ?? supplier.IsElisted),
-        status: normalizeStatus(supplier.status ?? supplier.active ?? supplier.isActive),
+        status: normalizeStatus(supplier.status ?? supplier.Status ?? supplier.active ?? supplier.Active ?? supplier.isActive ?? supplier.IsActive),
     };
 };
 
@@ -142,6 +171,7 @@ const extractEntity = (response) => normalizeSupplier(response?.data?.data || re
 export const useSupplierStore = defineStore("supplier", {
     state: () => ({
         suppliers: [],
+        supplierTypes: [],
         loading: false,
         submitting: false,
         error: null,
@@ -198,6 +228,49 @@ export const useSupplierStore = defineStore("supplier", {
                 throw err;
             } finally {
                 this.loading = false;
+            }
+        },
+
+        async fetchSupplierTypes() {
+            try {
+                const res = await api.get("inv-suppliers-types", {
+                    params: {
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                });
+                this.supplierTypes = extractItems(res).map(normalizeSupplierType).filter((type) => type.id);
+                return this.supplierTypes;
+            } catch (err) {
+                this.error = getApiErrorMessage(err, "Failed to load Supplier Types");
+                toastr.error(this.error);
+                throw err;
+            }
+        },
+
+        async getNextSupplierCode() {
+            try {
+                const loadedCount = this.suppliers.length || 0;
+                const knownTotal = Number(this.pagination?.total || 0);
+                const pageSize = Math.max(knownTotal, loadedCount, 1000);
+                const res = await api.get(ENDPOINT, {
+                    params: {
+                        PageNumber: 1,
+                        PageSize: pageSize,
+                        SortColumn: "code",
+                        SortDirection: "desc",
+                    },
+                });
+                const suppliers = extractItems(res).map(normalizeSupplier);
+                return generateNextSupplierCode(suppliers.length ? suppliers : this.suppliers);
+            } catch (err) {
+                if (this.suppliers.length) {
+                    return generateNextSupplierCode(this.suppliers);
+                }
+
+                this.error = getApiErrorMessage(err, "Failed to generate Supplier code");
+                toastr.error(this.error);
+                throw err;
             }
         },
 

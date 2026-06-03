@@ -57,7 +57,7 @@
               <el-option
                 v-for="role in validRoles"
                 :key="getRoleValue(role)"
-                :label="role.name || role.roleName || 'N/A'"
+                :label="role.name +'('+ role.id + ')' || role.roleName || 'N/A'"
                 :value="getRoleValue(role)"
               />
             </el-select>
