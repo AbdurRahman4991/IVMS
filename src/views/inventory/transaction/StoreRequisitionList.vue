@@ -268,10 +268,12 @@ const departmentStore = useDepartmentStore()
 const costCenterStore = useCostCenterStore()
 const userStore = useUserStore()
 const { storeRequisitions, pagination } = storeToRefs(store)
+const { filterUsers } = storeToRefs(userStore)
 let liveSearchTimer = null
 
 onMounted(() => {
   store.fetchStoreRequisitions(1)
+  store.fetchSRFilterLookups()
   departmentStore.fetchDepartments()
   costCenterStore.fetchCostCenters()
   userStore.fetchUserFilter('')
@@ -279,10 +281,12 @@ onMounted(() => {
 
 const filterableDepartments = computed(() => {
   const map = new Map()
-  storeRequisitions.value.forEach(row => {
-    const id = getDepartmentId(row)
-    const name = getDepartmentName(row)
-    if (id !== 'N/A' && id) {
+  store.filterDepartments.forEach(department => {
+    const id = getLookupId(department, ['id', 'Id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])
+    const apiName = getLookupName(department, ['name', 'Name', 'departmentName', 'DepartmentName', 'hrmCompanyDepartmentName', 'HrmCompanyDepartmentName'])
+    const storeDepartment = findDepartmentFromStore(id, apiName)
+    const name = storeDepartment ? getLookupName(storeDepartment, ['name', 'Name', 'departmentName', 'DepartmentName']) : apiName
+    if (id && name && isLookupActive(department)) {
       map.set(String(id), name)
     }
   })
@@ -294,11 +298,13 @@ const filterableDepartments = computed(() => {
 
 const filterableCostCenters = computed(() => {
   const map = new Map()
-  storeRequisitions.value.forEach(row => {
-    const idVal = firstValue(row, ['anfCostCenterId', 'AnfCostCenterId', 'costCenterId', 'CostCenterId'], 'N/A')
-    const id = (!idVal || idVal === 0 || idVal === '0') ? 'N/A' : idVal
-    const name = getCostCenterId(row) // this returns the name currently
-    if (id !== 'N/A' && id) {
+  store.filterCostCenters.forEach(costCenter => {
+    const id = getLookupId(costCenter, ['id', 'Id', 'costCenterId', 'CostCenterId', 'anfCostCenterId', 'AnfCostCenterId'])
+    const storeCostCenter = costCenterStore.costCenters.find(item => String(getLookupId(item, ['id', 'Id', 'costCenterId', 'CostCenterId', 'anfCostCenterId', 'AnfCostCenterId'])) === String(id))
+    const name = storeCostCenter
+      ? getLookupName(storeCostCenter, ['name', 'Name', 'costCenterName', 'CostCenterName'])
+      : getLookupName(costCenter, ['name', 'Name', 'costCenterName', 'CostCenterName'])
+    if (id && name && isLookupActive(costCenter)) {
       map.set(String(id), name)
     }
   })
@@ -310,14 +316,27 @@ const filterableCostCenters = computed(() => {
 
 const filterableRequisitors = computed(() => {
   const map = new Map()
-  storeRequisitions.value.forEach(row => {
-    const idVal = firstValue(row, ['requisitor', 'Requisitor', 'requisitorId', 'RequisitorId'], 'N/A')
-    const id = (!idVal || idVal === 0 || idVal === '0') ? 'N/A' : idVal
-    const name = getRequisitor(row) // this returns the name currently
-    if (id !== 'N/A' && !isNaN(id)) {
+  store.filterRequisitors.forEach(user => {
+    const id = getLookupId(user, ['id', 'Id', 'userId', 'UserId', 'requisitorId', 'RequisitorId'])
+    const found = filterUsers.value.find(item => String(getUserOptionId(item)) === String(id))
+    const name = found ? getUserOptionLabel(found) : getLookupName(user, [
+      'fullName',
+      'FullName',
+      'name',
+      'Name',
+      'username',
+      'userName',
+      'UserName',
+      'requisitorName',
+      'RequisitorName',
+      'email',
+      'Email',
+    ])
+    if (id && name && isLookupActive(user)) {
       map.set(String(id), name)
     }
   })
+
   return Array.from(map.entries())
     .map(([id, name]) => ({ id: Number(id), name: String(name) }))
     .filter(item => item.id && !isNaN(item.id))
@@ -401,6 +420,32 @@ const firstValue = (source = {}, keys = [], fallback = '') => {
   return fallback
 }
 
+const getLookupId = (source = {}, keys = []) => {
+  const id = Number(firstValue(source, keys, null))
+  return Number.isFinite(id) && id > 0 ? id : null
+}
+
+const getLookupName = (source = {}, keys = []) => {
+  const name = String(firstValue(source, keys, '') || '').trim()
+  return name || ''
+}
+
+const findDepartmentFromStore = (id, name = '') => {
+  const normalizedName = String(name || '').trim().toLowerCase()
+  return departmentStore.departments.find(item => {
+    const itemId = getLookupId(item, ['id', 'Id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])
+    if (itemId && String(itemId) === String(id)) return true
+    return normalizedName && getLookupName(item, ['name', 'Name', 'departmentName', 'DepartmentName']).toLowerCase() === normalizedName
+  })
+}
+
+const isLookupActive = (source = {}) => {
+  const value = firstValue(source, ['isActive', 'IsActive', 'active', 'Active', 'status', 'Status'], true)
+  if (value === false || value === 0 || value === '0') return false
+  if (String(value).toLowerCase() === 'false' || String(value).toLowerCase() === 'inactive') return false
+  return true
+}
+
 const getRowId = (row = {}) => firstValue(row, ['id', 'Id', 'storeRequisitionId', 'StoreRequisitionId'], null)
 const getRefNo = (row = {}) => firstValue(row, ['refNo', 'RefNo', 'ref_no', 'sr_no', 'srNo'], 'DRAFT')
 const getRequisitionDate = (row = {}) => firstValue(row, ['requisitionDate', 'RequisitionDate', 'requisition_date', 'date', 'Date'], '')
@@ -426,11 +471,42 @@ const getCostCenterId = (row = {}) => {
   }
   return (!val || val === 0 || val === '0') ? 'N/A' : val
 }
+
+const getUserOptionId = (user = {}) => firstValue(user, ['id', 'Id', 'userId', 'UserId', 'uId', 'UId'], null)
+const getUserOptionLabel = (user = {}) => {
+  return firstValue(user, [
+    'fullName',
+    'FullName',
+    'name',
+    'Name',
+    'username',
+    'userName',
+    'UserName',
+    'email',
+    'Email',
+  ], `User #${getUserOptionId(user) ?? ''}`)
+}
+
 const getRequisitor = (row = {}) => {
-  const val = firstValue(row, ['requisitor', 'Requisitor', 'requisitorName', 'RequisitorName'], 'N/A')
-  if (!isNaN(val) && val !== 'N/A' && userStore.filterUsers.length) {
-    const found = userStore.filterUsers.find(u => String(u.id) === String(val))
-    if (found) return found.username || found.userName || found.name || val
+  const name = firstValue(row, [
+    'requisitorName',
+    'RequisitorName',
+    'requisitorFullName',
+    'RequisitorFullName',
+    'userName',
+    'UserName',
+    'createdByName',
+    'CreatedByName',
+  ], null)
+  if (name) return name
+
+  const requisitor = row.requisitorUser || row.RequisitorUser || row.user || row.User || row.requisitorInfo || row.RequisitorInfo
+  if (requisitor) return getUserOptionLabel(requisitor)
+
+  const val = firstValue(row, ['requisitor', 'Requisitor', 'requisitorId', 'RequisitorId', 'userId', 'UserId'], 'N/A')
+  if (!isNaN(val) && val !== 'N/A' && filterUsers.value.length) {
+    const found = filterUsers.value.find(u => String(getUserOptionId(u)) === String(val))
+    if (found) return getUserOptionLabel(found)
   }
   return val
 }
