@@ -65,19 +65,26 @@
         </el-form-item>
 
         <el-form-item label="Department" class="!mb-0">
-          <el-input-number
+          <el-select
             v-model="store.filters.DepartmentId"
-            :controls="false"
-            :min="1"
-            placeholder="DepartmentId"
+            placeholder="Select Department"
+            clearable
+            filterable
             class="!w-36"
-          />
+          >
+            <el-option
+              v-for="dept in filterableDepartments"
+              :key="dept.id"
+              :label="dept.name"
+              :value="dept.id"
+            />
+          </el-select>
         </el-form-item>
 
         <el-form-item label="Search" class="!mb-0">
           <el-input
             v-model="store.filters.SearchTerm"
-            placeholder="Ref No / Remarks"
+            placeholder="Ref No"
             clearable
             class="!w-44"
             @keyup.enter="handleSearch"
@@ -116,11 +123,10 @@
             <th class="th w-[130px]">Ref No</th>
             <th class="th w-[110px]">Date</th>
             <th class="th w-[150px]">Store Requisition No</th>
+            <th class="th w-[160px]">Department Name</th>
             <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[100px]">Status</th>
             <th class="th w-[100px]">Approval</th>
-            <th class="th min-w-[220px]">Remarks</th>
-            <th class="th w-[150px]">Close Reason</th>
             <th class="th w-[120px] text-center">Action</th>
           </tr>
         </thead>
@@ -130,6 +136,7 @@
             <td class="td font-bold">{{ getRefNo(row) }}</td>
             <td class="td">{{ formatDate(getDate(row)) }}</td>
             <td class="td">{{ getStoreRequisitionNo(row) }}</td>
+            <td class="td">{{ getDepartmentName(row) }}</td>
             <td class="td text-center">
               <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
                 {{ getItemsCount(row) }} Items
@@ -145,8 +152,6 @@
                 {{ getApprovalText(getApprovalValue(row)) }}
               </span>
             </td>
-            <td class="td">{{ getRemarks(row) }}</td>
-            <td class="td">{{ getCloseReason(row) }}</td>
             <td class="td text-center">
               <div class="flex justify-center gap-1 opacity-80 group-hover:opacity-100 transition-opacity">
                 <el-tooltip content="View Issue" placement="top">
@@ -188,7 +193,7 @@
             </td>
           </tr>
           <tr v-if="!store.loading && irs.length === 0">
-            <td colspan="10" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
+            <td colspan="9" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
@@ -210,19 +215,23 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { showApiError } from '@/utils/errorHandler'
 import { Plus, View, Edit, Delete, Printer, Document } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useIRStore()
+const departmentStore = useDepartmentStore()
 const { irs, pagination } = storeToRefs(store)
 let liveSearchTimer = null
 
 onMounted(() => {
   store.fetchIRs(1)
+  store.fetchIRFilterDepartments()
+  departmentStore.fetchDepartments()
 })
 
 onBeforeUnmount(() => {
@@ -302,6 +311,67 @@ const firstValue = (source = {}, keys = [], fallback = '') => {
   return fallback
 }
 
+const getLookupId = (source = {}, keys = []) => {
+  const id = Number(firstValue(source, keys, null))
+  return Number.isFinite(id) && id > 0 ? id : null
+}
+
+const getLookupName = (source = {}, keys = []) => {
+  const name = String(firstValue(source, keys, '') || '').trim()
+  return name || ''
+}
+
+const findDepartmentFromStore = (id, name = '') => {
+  const normalizedName = String(name || '').trim().toLowerCase()
+  const sources = [
+    ...(store.filterDepartments || []),
+    ...(departmentStore.departments || []),
+  ]
+
+  return sources.find(item => {
+    const itemId = getLookupId(item, ['id', 'Id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])
+    if (itemId && String(itemId) === String(id)) return true
+    return normalizedName && getLookupName(item, [
+      'name',
+      'Name',
+      'departmentName',
+      'DepartmentName',
+      'deptName',
+      'DeptName',
+      'hrmCompanyDepartmentName',
+      'HrmCompanyDepartmentName',
+    ]).toLowerCase() === normalizedName
+  })
+}
+
+const isLookupActive = (source = {}) => {
+  const value = firstValue(source, ['isActive', 'IsActive', 'active', 'Active', 'status', 'Status'], true)
+  if (value === false || value === 0 || value === '0') return false
+  if (String(value).toLowerCase() === 'false' || String(value).toLowerCase() === 'inactive') return false
+  return true
+}
+
+const filterableDepartments = computed(() => {
+  const map = new Map()
+  const sources = store.filterDepartments.length ? store.filterDepartments : departmentStore.departments
+
+  sources.forEach(department => {
+    const id = getLookupId(department, ['id', 'Id', 'departmentId', 'DepartmentId', 'hrmCompanyDepartmentId', 'HrmCompanyDepartmentId'])
+    const apiName = getLookupName(department, ['name', 'Name', 'departmentName', 'DepartmentName', 'hrmCompanyDepartmentName', 'HrmCompanyDepartmentName'])
+    const storeDepartment = findDepartmentFromStore(id, apiName)
+    const name = storeDepartment ? getLookupName(storeDepartment, ['name', 'Name', 'departmentName', 'DepartmentName']) : apiName
+
+    if (id && name && isLookupActive(department)) {
+      map.set(String(id), name)
+    }
+  })
+
+  return Array.from(map.entries())
+    .map(([id, name]) => ({ id: Number(id), name: String(name) }))
+    .filter(item => item.id && !isNaN(item.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+})
+
 const getRowId = (row = {}) => firstValue(row, ['id', 'Id', 'issueId', 'IssueId'], null)
 const getRefNo = (row = {}) => firstValue(row, ['refNo', 'RefNo', 'ref_no', 'ir_no', 'irNo'], 'DRAFT')
 const getDate = (row = {}) => firstValue(row, ['date', 'Date', 'issueDate', 'IssueDate'], '')
@@ -341,8 +411,71 @@ const getStoreRequisitionNo = (row = {}) => {
     'StoreRequisitionRefNo',
   ], 'N/A'))
 }
-const getRemarks = (row = {}) => firstValue(row, ['remarks', 'Remarks'], '---')
-const getCloseReason = (row = {}) => firstValue(row, ['closeReason', 'CloseReason', 'close_reason'], '---')
+const getDepartmentName = (row = {}) => {
+  if (typeof row.department === 'string' && row.department.trim()) return row.department
+  if (typeof row.Department === 'string' && row.Department.trim()) return row.Department
+
+  const directName = firstValue(row, [
+    'departmentName',
+    'DepartmentName',
+    'department_name',
+    'deptName',
+    'DeptName',
+    'hrmCompanyDepartmentName',
+    'HrmCompanyDepartmentName',
+  ], nestedValue(row, [
+    'department',
+    'Department',
+    'hrmCompanyDepartment',
+    'HrmCompanyDepartment',
+    'storeRequisition',
+    'StoreRequisition',
+    'invStoreRequisition',
+    'InvStoreRequisition',
+  ], [
+    'name',
+    'Name',
+    'departmentName',
+    'DepartmentName',
+    'department_name',
+    'deptName',
+    'DeptName',
+    'hrmCompanyDepartmentName',
+    'HrmCompanyDepartmentName',
+  ], ''))
+
+  if (directName) return directName
+
+  const departmentId = getLookupId(row, [
+    'departmentId',
+    'DepartmentId',
+    'department_id',
+    'deptId',
+    'DeptId',
+    'hrmCompanyDepartmentId',
+    'HrmCompanyDepartmentId',
+  ]) || getLookupId(row.storeRequisition || row.StoreRequisition || row.invStoreRequisition || row.InvStoreRequisition || {}, [
+    'departmentId',
+    'DepartmentId',
+    'department_id',
+    'deptId',
+    'DeptId',
+    'hrmCompanyDepartmentId',
+    'HrmCompanyDepartmentId',
+  ])
+
+  const department = departmentId ? findDepartmentFromStore(departmentId) : null
+  return department ? getLookupName(department, [
+    'name',
+    'Name',
+    'departmentName',
+    'DepartmentName',
+    'deptName',
+    'DeptName',
+    'hrmCompanyDepartmentName',
+    'HrmCompanyDepartmentName',
+  ]) : '---'
+}
 const getStatusValue = (row = {}) => firstValue(row, ['status', 'Status'], null)
 const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval', 'approvalStatus', 'ApprovalStatus', 'approval_status', 'approved', 'Approved'], null)
 const isStatusZero = (row = {}) => {

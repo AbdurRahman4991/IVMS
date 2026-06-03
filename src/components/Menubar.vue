@@ -353,7 +353,7 @@ const staticMenuGroups = [
   {
     name: 'Inventory',
     children: [
-      { name: 'Procurement Summary', path: '/procurement-summary', permission: 'tsProcurement' },
+      // { name: 'Procurement Summary', path: '/procurement-summary', permission: 'tsProcurement' },
       {
         name: 'Purchase Requisition',
         path: '/purchase-requisition-lists',
