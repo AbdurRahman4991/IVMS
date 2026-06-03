@@ -84,13 +84,13 @@
               <el-form-item label="Unit of Measurement" prop="unit_id">
                 <div class="flex gap-2 w-full">
                   <PaginatedSelect ref="unitSelectRef" v-model="form.unit_id" endpoint="inv-units" placeholder="Select unit" class="flex-1" />
-                  <el-tooltip content="Add New Unit" placement="top">
+                  <!-- <el-tooltip content="Add New Unit" placement="top">
                     <el-button 
                       v-can:add="'unitOfMeasurementToolStripMenuItem'"
                       class="lookup-add-btn" 
                       @click="openSubModal('unit')"
                     >+</el-button>
-                  </el-tooltip>
+                  </el-tooltip> -->
                 </div>
               </el-form-item>
             </el-col>
@@ -111,13 +111,13 @@
               <el-form-item label="Color" prop="color_id">
                 <div class="flex gap-2 w-full">
                   <PaginatedSelect ref="colorSelectRef" v-model="form.color_id" endpoint="inv-item-colors" placeholder="Select color" class="flex-1" />
-                  <el-tooltip content="Add New Color" placement="top">
+                  <!-- <el-tooltip content="Add New Color" placement="top">
                     <el-button 
                       v-can:add="'colorToolStripMenuItem'"
                       class="lookup-add-btn" 
                       @click="openSubModal('colorToolStripMenuItem')"
                     >+</el-button>
-                  </el-tooltip>
+                  </el-tooltip> -->
                 </div>
               </el-form-item>
             </el-col>
@@ -142,13 +142,13 @@
               <el-form-item label="Brand" prop="brand_id">
                 <div class="flex gap-2 w-full">
                   <PaginatedSelect ref="brandSelectRef" v-model="form.brand_id" endpoint="inv-item-brands" placeholder="Select brand" class="flex-1" />
-                  <el-tooltip content="Add New Brand" placement="top">
+                  <!-- <el-tooltip content="Add New Brand" placement="top">
                     <el-button 
                       v-can:add="'brandToolStripMenuItem'"
                       class="lookup-add-btn" 
                       @click="openSubModal('brandToolStripMenuItem')"
                     >+</el-button>
-                  </el-tooltip>
+                  </el-tooltip> -->
                 </div>
               </el-form-item>
             </el-col>
@@ -187,13 +187,13 @@
               <el-form-item label="Grade" prop="grade_id">
                 <div class="flex gap-2 w-full">
                   <PaginatedSelect ref="gradeSelectRef" v-model="form.grade_id" endpoint="inv-item-grades" placeholder="Select grade" class="flex-1" />
-                  <el-tooltip content="Add New Grade" placement="top">
+                  <!-- <el-tooltip content="Add New Grade" placement="top">
                     <el-button 
                       v-can:add="'gradeToolStripMenuItem'"
                       class="lookup-add-btn" 
                       @click="openSubModal('gradeToolStripMenuItem')"
                     >+</el-button>
-                  </el-tooltip>
+                  </el-tooltip> -->
                 </div>
               </el-form-item>
             </el-col>
