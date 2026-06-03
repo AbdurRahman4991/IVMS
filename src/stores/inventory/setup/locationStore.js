@@ -71,6 +71,24 @@ const normalizeCountry = (country = {}) => {
     };
 };
 
+const normalizeLocation = (location = {}) => ({
+    ...location,
+    id: location.id ?? location.Id ?? null,
+    locationName: location.locationName ?? location.LocationName ?? location.location ?? location.name ?? "",
+    locationAddress: location.locationAddress ?? location.LocationAddress ?? location.address ?? "",
+    vatnumber: location.vatnumber ?? location.Vatnumber ?? location.vat_number ?? "",
+    tinnumber: location.tinnumber ?? location.Tinnumber ?? location.tin_number ?? "",
+    street: location.street ?? location.Street ?? "",
+    block: location.block ?? location.Block ?? "",
+    zipCode: location.zipCode ?? location.ZipCode ?? location.zipcode ?? location.zip_code ?? null,
+    thana: location.thana ?? location.Thana ?? "",
+    city: location.city ?? location.City ?? "",
+    district: location.district ?? location.District ?? "",
+    division: location.division ?? location.Division ?? "",
+    countryId: location.countryId ?? location.CountryId ?? location.country ?? null,
+    isActive: location.isActive ?? location.IsActive ?? location.status ?? location.Status ?? true,
+});
+
 export const useLocationStore = defineStore("location", {
     state: () => ({
         locations: [],
@@ -101,7 +119,7 @@ export const useLocationStore = defineStore("location", {
 
             try {
                 const res = await api.get("cmn-locations", { params });
-                this.locations = extractItems(res);
+                this.locations = extractItems(res).map(normalizeLocation);
                 this.pagination = extractPagination(res, this.pagination.per_page);
             } catch (err) {
                 this.error = "Failed to load locations";
@@ -118,7 +136,7 @@ export const useLocationStore = defineStore("location", {
 
             try {
                 const res = await api.get(`cmn-locations/${id}`);
-                return res.data?.data || res.data?.Data || res.data;
+                return normalizeLocation(res.data?.data || res.data?.Data || res.data);
             } catch (err) {
                 this.error = "Failed to load location";
                 toastr.error(getApiErrorMessage(err, "Failed to load Location"));
@@ -158,7 +176,7 @@ export const useLocationStore = defineStore("location", {
             this.errors = {};
             try {
                 const res = await api.post("cmn-locations", payload);
-                const newLocation = res.data?.data || res.data?.Data || res.data;
+                const newLocation = normalizeLocation(res.data?.data || res.data?.Data || res.data);
 
                 this.locations.unshift(newLocation);
                 toastr.success("Location created successfully");
@@ -176,7 +194,7 @@ export const useLocationStore = defineStore("location", {
             this.errors = {};
             try {
                 const res = await api.patch(`cmn-locations/${payload.id}`, payload);
-                const updatedLocation = res.data?.data || res.data?.Data || res.data;
+                const updatedLocation = normalizeLocation(res.data?.data || res.data?.Data || res.data);
 
                 const index = this.locations.findIndex(b => b.id === payload.id);
                 if (index !== -1) {

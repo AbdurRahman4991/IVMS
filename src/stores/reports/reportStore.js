@@ -168,6 +168,7 @@ export const useReportStore = defineStore('reportStore', {
   getters: {
     visibleFields: (state) => state.fields.filter((field) => field.inputType !== 'hidden'),
     visibleColumns: (state) => state.columns.filter((column) => column.visible !== false),
+    filteredRows: (state) => state.rows || [],
     reportTitle: (state) => read(state.config, 'reportTitle', 'ReportTitle', 'reportName', 'ReportName') || state.reportCode,
   },
 
@@ -359,6 +360,15 @@ export const useReportStore = defineStore('reportStore', {
       this.hasLoaded = false
       this.error = null
       this.loadInitialFilterOptions()
+    },
+
+    async setReport(reportCode) {
+      if (!reportCode) return null
+      return this.fetchReportConfig(reportCode)
+    },
+
+    async fetchReport() {
+      return this.runReport(this.reportCode)
     },
 
     buildRunPayload(overrides = {}) {

@@ -54,7 +54,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button 
-            v-can:add="'styleDetailToolStripMenuItem'" 
+            v-can:add="'modelToolStripMenuItem'" 
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-3 hidden md:inline-flex" 
             size="small"
             @click="openModal()"
