@@ -51,6 +51,12 @@ const extractItems = (response) => {
   const data = extractData(response)
   if (Array.isArray(data?.items)) return data.items
   if (Array.isArray(data?.Items)) return data.Items
+  if (Array.isArray(data?.departments)) return data.departments
+  if (Array.isArray(data?.Departments)) return data.Departments
+  if (Array.isArray(data?.costCenters)) return data.costCenters
+  if (Array.isArray(data?.CostCenters)) return data.CostCenters
+  if (Array.isArray(data?.requisitors)) return data.requisitors
+  if (Array.isArray(data?.Requisitors)) return data.Requisitors
   if (Array.isArray(data)) return data
   return []
 }
@@ -102,6 +108,9 @@ const withStoreRequisitionDefaults = (payload = {}) => ({
 export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
   state: () => ({
     storeRequisitions: [],
+    filterDepartments: [],
+    filterCostCenters: [],
+    filterRequisitors: [],
     currentSR: null,
     loading: false,
     submitting: false,
@@ -144,6 +153,41 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
         toastr.error(getApiErrorMessage(err, 'Failed to fetch Store Requisitions'))
       } finally {
         this.loading = false
+      }
+    },
+
+    async fetchSRFilterDepartments() {
+      const res = await api.get('inv-store-requisitions/filter-departments')
+      this.filterDepartments = extractItems(res)
+      return this.filterDepartments
+    },
+
+    async fetchSRFilterCostCenters() {
+      const res = await api.get('inv-store-requisitions/filter-cost-centers')
+      this.filterCostCenters = extractItems(res)
+      return this.filterCostCenters
+    },
+
+    async fetchSRFilterRequisitors() {
+      const res = await api.get('inv-store-requisitions/filter-requisitors')
+      this.filterRequisitors = extractItems(res)
+      return this.filterRequisitors
+    },
+
+    async fetchSRFilterLookups() {
+      try {
+        const [departments, costCenters, requisitors] = await Promise.all([
+          api.get('inv-store-requisitions/filter-departments'),
+          api.get('inv-store-requisitions/filter-cost-centers'),
+          api.get('inv-store-requisitions/filter-requisitors'),
+        ])
+
+        this.filterDepartments = extractItems(departments)
+        this.filterCostCenters = extractItems(costCenters)
+        this.filterRequisitors = extractItems(requisitors)
+      } catch (err) {
+        console.error('Fetch SR filter lookups failed:', err)
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Store Requisition filter lists'))
       }
     },
 
