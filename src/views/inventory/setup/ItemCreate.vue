@@ -135,7 +135,7 @@
                   <PaginatedSelect ref="styleSelectRef" v-model="form.style_id" endpoint="inv-item-styles" placeholder="Select style" class="flex-1" />
                   <el-tooltip content="Add New Style" placement="top">
                     <el-button 
-                      v-can:add="'styleDetailToolStripMenuItem'"
+                      v-can:add="'DetailToolStripMenuItem'"
                       class="!bg-slate-50 !text-slate-600 !border-slate-200 hover:!bg-slate-100 !px-3 font-bold" 
                       @click="openSubModal('styleDetailToolStripMenuItem')"
                     >+</el-button>

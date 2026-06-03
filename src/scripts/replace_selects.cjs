@@ -98,7 +98,7 @@ const newSaveSubEntity = `async function saveSubEntity() {
       res = await colorStore.addColor(payload)
       colorSelectRef.value?.addOption(res)
       form.color_id = res.id ?? res.Id
-    } else if (subModal.type === 'styleDetailToolStripMenuItem') {
+    } else if (subModal.type === 'modelDetailToolStripMenuItem') {
       res = await styleStore.addStyle(payload)
       styleSelectRef.value?.addOption(res)
       form.style_id = res.id ?? res.Id

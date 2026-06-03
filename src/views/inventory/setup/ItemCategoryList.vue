@@ -23,7 +23,6 @@
               <el-option label="Code" value="code" />
               <el-option label="Name" value="name" />
               <el-option label="Short Name" value="short_name" />
-              <el-option label="Remarks" value="remarks" />
               <el-option label="Status" value="status" />
             </el-select>
           </el-form-item>
@@ -158,7 +157,6 @@
           <h3 class="font-bold text-gray-800 text-lg leading-tight break-words">{{ row.name || 'N/A' }}</h3>
           <p class="text-xs font-semibold text-blue-600 break-words">{{ row.code || 'N/A' }}</p>
           <p class="text-xs text-gray-500 break-words">{{ row.short_name || 'N/A' }}</p>
-          <p v-if="row.remarks" class="text-xs text-gray-600 break-words">{{ row.remarks }}</p>
         </div>
 
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
@@ -229,16 +227,6 @@
 
               <el-form-item label="Short Name" prop="short_name">
                 <el-input v-model="form.short_name" placeholder="Enter short name" />
-              </el-form-item>
-
-              <el-form-item label="Remarks" prop="remarks">
-                <el-input
-                  v-model="form.remarks"
-                  type="textarea"
-                  :rows="3"
-                  resize="none"
-                  placeholder="Enter remarks"
-                />
               </el-form-item>
 
               <el-form-item label="Status" prop="active">
@@ -313,7 +301,6 @@ const categoryFields = [
   { key: 'code', label: 'Code' },
   { key: 'name', label: 'Name' },
   { key: 'short_name', label: 'Short Name' },
-  { key: 'remarks', label: 'Remarks' },
   { key: 'status', label: 'Status' },
 ]
 
@@ -330,7 +317,6 @@ const filteredCategories = computed(() => {
         row.code,
         row.name,
         row.short_name,
-        row.remarks,
         isActiveStatus(row.status) ? 'active' : 'inactive',
       ].some((value) => String(value ?? '').toLowerCase().includes(search))
     })

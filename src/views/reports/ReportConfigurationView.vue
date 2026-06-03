@@ -592,7 +592,7 @@ function normalizeParameter(item = {}) {
   return {
     localId: crypto.randomUUID(),
     id: item.id || item.Id || 0,
-    filterSourceCode: item.filterSourceCode ?? item.FilterSourceCode ?? item.reportFilterSourceId ?? item.ReportFilterSourceId ?? null,
+    filterSourceCode: item.filterSourceCode ?? item.FilterSourceCode ?? item.filterSource?.sourceCode ?? item.FilterSource?.SourceCode ?? item.reportFilterSourceId ?? item.ReportFilterSourceId ?? null,
     parameterName: item.parameterName ?? item.ParameterName ?? '',
     displayName: item.displayName ?? item.DisplayName ?? '',
     inputType: item.inputType ?? item.InputType ?? 'text',
