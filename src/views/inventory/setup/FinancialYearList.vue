@@ -443,12 +443,32 @@ function getFinancialYearName(row) {
   return row?.name || row?.yearName || row?.financialYearName || row?.transactionalYearName || 'N/A'
 }
 
+function formatDate(value) {
+  if (!value) return 'N/A'
+  const date = new Date(value)
+  if (isNaN(date.getTime())) return 'N/A'
+  const day = String(date.getDate()).padStart(2, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const year = date.getFullYear()
+  return `${day}/${month}/${year}`
+}
+
 function getStartDate(row) {
-  return row?.openingDate || row?.OpeningDate || row?.startDate || row?.start_date || row?.fromDate || 'N/A'
+  const val = row?.openingDate || row?.OpeningDate || row?.startDate || row?.start_date || row?.fromDate
+  return formatDate(val)
 }
 
 function getEndDate(row) {
-  return row?.closingDate || row?.ClosingDate || row?.endDate || row?.end_date || row?.toDate || 'N/A'
+  const val = row?.closingDate || row?.ClosingDate || row?.endDate || row?.end_date || row?.toDate
+  return formatDate(val)
+}
+
+function getRawStartDate(row) {
+  return row?.openingDate || row?.OpeningDate || row?.startDate || row?.start_date || row?.fromDate || ''
+}
+
+function getRawEndDate(row) {
+  return row?.closingDate || row?.ClosingDate || row?.endDate || row?.end_date || row?.toDate || ''
 }
 
 function isActiveStatus(status) {
@@ -485,8 +505,8 @@ function openModal(item = null) {
     isEdit.value = true
     form.id = item.id ?? null
     form.name = getFinancialYearName(item) === 'N/A' ? '' : getFinancialYearName(item)
-    form.startDate = getStartDate(item) === 'N/A' ? '' : getStartDate(item)
-    form.endDate = getEndDate(item) === 'N/A' ? '' : getEndDate(item)
+    form.startDate = getRawStartDate(item)
+    form.endDate = getRawEndDate(item)
     form.moduleId = item.moduleId ?? item.ModuleId ?? ''
     form.active = statusToActive(item.status)
   } else {

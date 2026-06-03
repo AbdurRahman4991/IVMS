@@ -45,6 +45,24 @@
             </el-select>
           </el-form-item>
 
+          <el-form-item label="Role" class="!mb-0">
+            <el-select
+              v-model="store.filters.RoleId"
+              placeholder="All Roles"
+              filterable
+              class="!w-44"
+              @change="searchUsers"
+            >
+              <el-option label="All" :value="null" />
+              <el-option
+                v-for="role in validRoles"
+                :key="getRoleValue(role)"
+                :label="role.name || role.roleName || 'N/A'"
+                :value="getRoleValue(role)"
+              />
+            </el-select>
+          </el-form-item>
+
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36" @change="searchUsers">
               <el-option label="ID" value="id" />
@@ -110,7 +128,7 @@
             </td>
             <td class="td font-bold text-slate-800 whitespace-normal break-words leading-snug">{{ user.username || 'N/A' }}</td>
             <td class="td whitespace-normal break-words leading-snug">{{ user.email || 'N/A' }}</td>
-            <td class="td whitespace-normal break-words leading-snug">{{ getRoleName(user) }}</td>
+            <td class="td whitespace-normal break-words leading-snug">{{ getRoleName(user) }} -{{ user.roleId ?? '' }}</td>
             <td class="td text-center">
               <el-switch
                 :model-value="isUserActive(user)"
@@ -927,7 +945,9 @@ function getAssignedCompanyIds(user = {}) {
 
 async function fetchAllData() {
   roleStore.pagination.per_page = 1000
+  roleStore.filters.PageSize = 1000
   companyStore.pagination.per_page = 1000
+  companyStore.filters.PageSize = 1000
   await Promise.all([
     roleStore.fetchRoles(1),
     companyStore.fetchCompanies(1),

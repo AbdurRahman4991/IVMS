@@ -248,6 +248,10 @@
             <el-tab-pane label="General" name="general">
               <el-row :gutter="16">
                 <el-col :xs="24" :md="12">
+                  <el-form-item label="Company" prop="company_id">
+                    <PaginatedSelect ref="companySelectRef" v-model="form.company_id" endpoint="cmn-companies" placeholder="Select company" class="w-full" />
+                  </el-form-item>
+
                   <el-form-item label="Code" prop="code">
                     <el-input
                       v-model="form.code"
@@ -507,6 +511,7 @@
 <script setup>
 import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloadButton.vue'
 import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
+import PaginatedSelect from '@/components/PaginatedSelect.vue'
 import { computed, ref, reactive, onBeforeUnmount, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Plus } from '@element-plus/icons-vue'
@@ -527,6 +532,7 @@ const formRef = ref(null)
 const codeLoading = ref(false)
 let codeRequestId = 0
 const rules = {
+  company_id: [{ required: true, message: 'Company is required', trigger: 'change' }],
   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
   category_id: [{ required: true, message: 'Category is required', trigger: 'change' }],
@@ -548,6 +554,7 @@ const form = reactive({
   id: null,
   code: '',
   name: '',
+  company_id: null,
   category_id: null,
   group_id: null,
   unit_id: null,
@@ -606,6 +613,7 @@ const itemFields = [
   { key: 'category_name', label: 'Category' },
   { key: 'group_name', label: 'Group' },
   { key: 'unit_name', label: 'Unit' },
+  { key: 'company_name', label: 'Company' },
   { key: 'barcode', label: 'Barcode' },
   { key: 'status', label: 'Active' },
   { key: 'is_service_item', label: 'Service?' },
@@ -690,6 +698,7 @@ function resetForm() {
   form.id = null
   form.code = ''
   form.name = ''
+  form.company_id = null
   form.category_id = null
   form.group_id = null
   form.unit_id = null
@@ -806,11 +815,12 @@ async function openModal(item = null) {
       return
     }
 
-    form.id = detail.id ?? null
-    form.code = detail.code ?? ''
-    form.name = detail.name ?? ''
-    form.category_id = detail.category_id ?? null
-    form.group_id = detail.group_id ?? null
+    form.id = detail.id ?? detail.Id
+    form.code = detail.code ?? detail.Code ?? ''
+    form.name = detail.name ?? detail.Name ?? ''
+    form.company_id = detail.company_id ?? detail.CompanyId ?? null
+    form.category_id = detail.category_id ?? detail.InvItemCategoryId ?? detail.CategoryId ?? null
+    form.group_id = detail.group_id ?? detail.InvItemGroupId ?? detail.GroupId ?? null
     form.unit_id = detail.unit_id ?? null
 
     form.specification = detail.specification ?? ''

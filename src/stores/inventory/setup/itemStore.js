@@ -64,6 +64,7 @@ const cleanPayload = (payload = {}) => {
     return {
         name: cleanString(payload.name ?? payload.Name) ?? "",
         code: cleanString(payload.code ?? payload.Code),
+        cmnCompanyId: toNullableNumber(payload.company_id ?? payload.companyId ?? payload.CompanyId ?? payload.cmnCompanyId ?? payload.CmnCompanyId),
         invItemCategoryId: toNullableNumber(payload.invItemCategoryId ?? payload.InvItemCategoryId ?? payload.category_id ?? payload.categoryId ?? payload.CategoryId),
         invItemGroupId: toNullableNumber(payload.invItemGroupId ?? payload.InvItemGroupId ?? payload.group_id ?? payload.groupId ?? payload.GroupId),
         invUnitId: toNullableNumber(payload.invUnitId ?? payload.InvUnitId ?? payload.unit_id ?? payload.unitId ?? payload.UnitId),
@@ -118,6 +119,7 @@ const normalizeItem = (item = {}) => ({
     id: item.id ?? item.Id ?? null,
     code: item.code ?? item.Code ?? item.custom_code ?? item.customCode ?? "",
     name: item.name ?? item.Name ?? item.item_name ?? item.itemName ?? item.ItemName ?? "",
+    company_id: toNullableNumber(item.company_id ?? item.companyId ?? item.CompanyId ?? item.cmnCompanyId ?? item.CmnCompanyId),
     category_id: toNullableNumber(item.category_id ?? item.categoryId ?? item.CategoryId ?? item.invItemCategoryId ?? item.InvItemCategoryId),
     group_id: toNullableNumber(item.group_id ?? item.groupId ?? item.GroupId ?? item.invItemGroupId ?? item.InvItemGroupId),
     unit_id: toNullableNumber(item.unit_id ?? item.unitId ?? item.UnitId ?? item.invUnitId ?? item.InvUnitId),
@@ -128,6 +130,7 @@ const normalizeItem = (item = {}) => ({
     size_id: toNullableNumber(item.size_id ?? item.sizeId ?? item.SizeId ?? item.itemSizeId ?? item.ItemSizeId),
     grade_id: toNullableNumber(item.grade_id ?? item.gradeId ?? item.GradeId ?? item.itemGradeId ?? item.ItemGradeId),
     origin_id: null,
+    company_name: item.company_name ?? item.companyName ?? item.CompanyName ?? item.company?.name ?? "",
     category_name: item.category_name ?? item.categoryName ?? item.CategoryName ?? item.category?.name ?? "",
     group_name: item.group_name ?? item.groupName ?? item.GroupName ?? item.group?.name ?? "",
     unit_name: item.unit_name ?? item.unitName ?? item.UnitName ?? item.unit?.name ?? "",

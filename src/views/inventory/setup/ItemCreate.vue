@@ -21,6 +21,13 @@
           </div>
               <el-row :gutter="10">
                 <el-col :xs="24" :md="8">
+                  <el-form-item label="Company" prop="company_id">
+                    <div class="flex gap-2">
+                      <PaginatedSelect ref="companySelectRef" v-model="form.company_id" endpoint="cmn-companies" placeholder="Select company" />
+                    </div>
+                  </el-form-item>
+                </el-col>
+                <el-col :xs="24" :md="8">
                   <el-form-item label="Code" prop="code">
                     <el-input
                       v-model="form.code"
@@ -375,6 +382,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import PaginatedSelect from '@/components/PaginatedSelect.vue'
 
+const companySelectRef = ref(null)
 const categorySelectRef = ref(null)
 const groupSelectRef = ref(null)
 const unitSelectRef = ref(null)
@@ -456,8 +464,10 @@ const getOptionName = (item = {}) => (
 )
 
 const form = reactive({
+  id: null,
   code: '',
   name: '',
+  company_id: null,
   category_id: null,
   group_id: null,
   unit_id: null,
@@ -556,6 +566,7 @@ const subEntityConfigs = {
 
 const rules = {
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
+  company_id: [{ required: true, message: 'Company is required', trigger: 'change' }],
   category_id: [{ required: true, message: 'Category is required', trigger: 'change' }],
   group_id: [{ required: true, message: 'Group is required', trigger: 'change' }],
   unit_id: [{ required: true, message: 'Unit is required', trigger: 'change' }],
@@ -581,6 +592,7 @@ const subModal = reactive({
     color_code: '',
     conversion_value: '1.00',
     category_id: null,
+    company_id: null,
     country: '',
     remarks: '',
     active: true,
@@ -589,6 +601,7 @@ const subModal = reactive({
     code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
     name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
     short_name: [{ required: true, message: 'Short Name is required', trigger: 'blur' }],
+    company_id: [{ required: true, message: 'Company is required', trigger: 'change' }],
   },
 })
 
@@ -613,6 +626,7 @@ function openSubModal(type) {
   subModal.form.color_code = ''
   subModal.form.conversion_value = '1.00'
   subModal.form.category_id = form.category_id
+  subModal.form.company_id = form.company_id
   subModal.form.country = ''
   subModal.form.remarks = ''
   subModal.form.active = true
@@ -651,6 +665,7 @@ function getSubEntityPayload() {
     return {
       groupName: subModal.form.name,
       categoryId: subModal.form.category_id || form.category_id || null,
+      companyId: subModal.form.company_id || form.company_id || null,
       isActive: subModal.form.active,
     }
   }

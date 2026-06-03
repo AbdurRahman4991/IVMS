@@ -20,6 +20,9 @@ const normalizeDepartment = (department = {}) => ({
     id: department.id ?? department.Id ?? department.departmentId ?? department.DepartmentId ?? null,
     name: department.name ?? department.Name ?? department.departmentName ?? department.DepartmentName ?? "",
     shortName: department.shortName ?? department.ShortName ?? department.short_name ?? department.code ?? department.Code ?? "",
+    companyId: department.companyId ?? department.CompanyId ?? department.cmnCompanyId ?? department.CmnCompanyId ?? null,
+    companyName: department.companyName ?? department.CompanyName ?? "",
+    companies: department.companies ?? department.Companies ?? [],
     companyIds: department.companyIds ?? department.CompanyIds ?? department.company_ids ?? [],
 });
 const extractItems = (response) => {
@@ -56,9 +59,25 @@ const extractCompanyId = (item = {}) => {
     return Number.isFinite(id) && id > 0 ? id : null;
 };
 
-const getErrorMessage = (err, fallback) => err.response?.data?.message || err.message || fallback;
+const normalizeErrors = (errors = {}) => Object.fromEntries(
+    Object.entries(errors).map(([key, value]) => [
+        key.charAt(0).toLowerCase() + key.slice(1),
+        Array.isArray(value) ? value : [value],
+    ])
+);
 
-const extractErrors = (err) => err.response?.data?.errors || {};
+const extractErrors = (err) => normalizeErrors(
+    err.response?.data?.validationErrors
+    ?? err.response?.data?.ValidationErrors
+    ?? err.response?.data?.errors
+    ?? err.response?.data?.Errors
+    ?? {}
+);
+
+const getErrorMessage = (err, fallback) => {
+    const validationMessage = Object.values(extractErrors(err)).flat().find(Boolean);
+    return validationMessage || err.response?.data?.message || err.message || fallback;
+};
 
 const sortDepartments = (departments = [], sortColumn = "id", sortDirection = "desc") => {
     const column = sortColumn || "id";
@@ -75,12 +94,14 @@ const sortDepartments = (departments = [], sortColumn = "id", sortDirection = "d
 };
 
 const cleanCreatePayload = (payload = {}) => ({
+    companyIds: [...new Set((payload.companyIds || []).map(Number).filter(id => Number.isFinite(id) && id > 0))],
     name: payload.name,
     shortName: payload.shortName,
 });
 
 const cleanUpdatePayload = (payload = {}) => {
     return {
+        companyIds: [...new Set((payload.companyIds || []).map(Number).filter(id => Number.isFinite(id) && id > 0))],
         name: payload.name,
         shortName: payload.shortName,
     };
