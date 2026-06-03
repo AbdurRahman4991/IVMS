@@ -33,8 +33,9 @@ const buildFilterParams = (filters = {}) => {
 const cleanPayload = (payload = {}) => {
     const preparedPayload = {
         ...payload,
-        custom_code: payload.custom_code ?? payload.customCode ?? payload.code,
-        brand: payload.brand ?? payload.name,
+        custom_code: payload.custom_code ?? payload.customCode ?? payload.CustomCode ?? payload.code ?? payload.Code,
+        brand: payload.brand ?? payload.Brand ?? payload.brandName ?? payload.BrandName ?? payload.name ?? payload.Name,
+        manufacturer: payload.manufacturer ?? payload.Manufacturer ?? payload.manufacturerName ?? payload.ManufacturerName,
     };
     const data = {};
 
@@ -83,6 +84,13 @@ const normalizeStatus = (status) => {
 
 const normalizeBrand = (brand = {}) => {
     const brandName = brand.brand ?? brand.Brand ?? brand.name ?? brand.Name ?? brand.brandName ?? brand.BrandName ?? "";
+    const manufacturerName = brand.manufacturer
+        ?? brand.Manufacturer
+        ?? brand.manufacturerName
+        ?? brand.ManufacturerName
+        ?? brand.maker
+        ?? brand.Maker
+        ?? "";
 
     return {
         ...brand,
@@ -90,9 +98,10 @@ const normalizeBrand = (brand = {}) => {
         custom_code: brand.custom_code ?? brand.customCode ?? brand.CustomCode ?? brand.code ?? brand.Code ?? "",
         brand: brandName,
         name: brandName,
-        manufacturer: brand.manufacturer ?? brand.Manufacturer ?? brand.maker ?? brand.Maker ?? "",
+        manufacturer: manufacturerName,
+        manufacturerName,
         remarks: brand.remarks ?? brand.Remarks ?? brand.note ?? brand.description ?? "",
-        status: normalizeStatus(brand.status ?? brand.active ?? brand.isActive),
+        status: normalizeStatus(brand.status ?? brand.Status ?? brand.active ?? brand.Active ?? brand.isActive ?? brand.IsActive),
     };
 };
 

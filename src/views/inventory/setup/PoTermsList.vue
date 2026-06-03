@@ -40,7 +40,7 @@
         </el-tooltip>
         <el-tooltip content="Add New PO Terms" placement="top">
           <el-button 
-            v-can:add="'styleDetailToolStripMenuItem'" 
+            v-can:add="'DetailToolStripMenuItem'" 
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-3" 
             size="small"
             @click="openModal()"
@@ -93,7 +93,7 @@
               <div class="flex justify-center gap-1">
                 <el-tooltip content="Edit PO Terms" placement="top">
                   <el-button 
-                    v-can:edit="'styleDetailToolStripMenuItem'"
+                    v-can:edit="'termConditionToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -102,7 +102,7 @@
                 </el-tooltip>
                 <!-- <el-tooltip content="Delete PO Terms" placement="top">
                   <el-button 
-                    v-can:delete="'styleDetailToolStripMenuItem'"
+                    v-can:delete="'termConditionToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 

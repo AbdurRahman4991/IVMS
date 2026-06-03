@@ -244,7 +244,7 @@ export default [
     meta: {
       title: 'Brand List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'brandToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -255,7 +255,7 @@ export default [
     meta: {
       title: 'Color List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'colorToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -266,7 +266,7 @@ export default [
     meta: {
       title: 'Grade List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'gradeToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -277,7 +277,7 @@ export default [
     meta: {
       title: 'Model List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'modelToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -288,7 +288,7 @@ export default [
     meta: {
       title: 'Vehical List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'vehicalToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -299,7 +299,7 @@ export default [
     meta: {
       title: 'Origin List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'originToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -310,7 +310,7 @@ export default [
     meta: {
       title: 'Size List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'sizeDetailToolStripMenuItem',
       action: 'readOnly'
     },
   },
@@ -332,7 +332,7 @@ export default [
     meta: {
       title: 'Terms & Condition - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'termConditionToolStripMenuItem',
     },
   },
   {
@@ -342,7 +342,7 @@ export default [
     meta: {
       title: 'S-Module List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'styleDetailToolStripMenuItem',
+      permission: 'modelDetailToolStripMenuItem',
     },
   },
   {

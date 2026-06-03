@@ -41,7 +41,7 @@
         </el-tooltip>
         <el-tooltip content="Add New Terms" placement="top">
           <el-button 
-            v-can:add="'styleDetailToolStripMenuItem'"
+            v-can:add="'termConditionToolStripMenuItem'"
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-3" 
             size="small"
             @click="openModal()"
@@ -216,7 +216,7 @@
     </div>
 
     <!-- Mobile FAB for Add Terms -->
-    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'styleDetailToolStripMenuItem'">
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can:add="'termConditionToolStripMenuItem'">
       <button
         @click="openModal()"
         class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
