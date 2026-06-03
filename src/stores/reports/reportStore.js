@@ -350,7 +350,14 @@ export const useReportStore = defineStore('reportStore', {
 
     setColumnVisible(columnKey, visible) {
       const column = this.columns.find((item) => item.key === columnKey)
-      if (column) column.visible = visible
+      if (column) column.visible = visible !== false
+    },
+
+    setAllColumnsVisible(visible = true) {
+      this.columns = this.columns.map((column) => ({
+        ...column,
+        visible: visible !== false,
+      }))
     },
 
     resetFilters() {
@@ -423,6 +430,14 @@ export const useReportStore = defineStore('reportStore', {
         const res = await api.post(`reports/run/${reportCode}`, request, { suppressAuthRedirect: true })
         const data = unwrapResponse(res) || {}
         this.rows = read(data, 'items', 'Items') || []
+        if (!this.columns.length && this.rows[0]) {
+          this.columns = Object.keys(this.rows[0]).map((key, index) => normalizeColumn({
+            columnName: key,
+            displayName: key,
+            isVisible: true,
+            orderNo: index + 1,
+          }))
+        }
         this.pagination = normalizePagination(data, request)
         this.hasLoaded = true
         return data

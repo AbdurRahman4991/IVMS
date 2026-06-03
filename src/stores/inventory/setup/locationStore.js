@@ -80,7 +80,7 @@ const normalizeLocation = (location = {}) => ({
     tinnumber: location.tinnumber ?? location.Tinnumber ?? location.tin_number ?? "",
     street: location.street ?? location.Street ?? "",
     block: location.block ?? location.Block ?? "",
-    zipCode: location.zipCode ?? location.ZipCode ?? location.zipcode ?? location.zip_code ?? null,
+    zipCode: location.zipCode ?? location.ZipCode ?? location.Zipcode ?? location.ZIPCode ?? location.zipcode ?? location.zip_code ?? location.zip ?? location.Zip ?? null,
     thana: location.thana ?? location.Thana ?? "",
     city: location.city ?? location.City ?? "",
     district: location.district ?? location.District ?? "",
