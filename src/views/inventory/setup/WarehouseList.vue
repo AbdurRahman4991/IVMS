@@ -18,6 +18,42 @@
             />
           </el-form-item>
 
+          <el-form-item label="Location" class="!mb-0">
+            <el-select
+              v-model="store.filters.LocationId"
+              placeholder="All locations"
+              clearable
+              filterable
+              class="!w-44"
+              :loading="store.dropdownLoading"
+            >
+              <el-option
+                v-for="l in store.locations"
+                :key="l.id"
+                :label="getLocationOptionLabel(l)"
+                :value="l.id"
+              />
+            </el-select>
+          </el-form-item>
+
+          <el-form-item label="Type" class="!mb-0">
+            <el-select
+              v-model="store.filters.WareHouseTypeId"
+              placeholder="All types"
+              clearable
+              filterable
+              class="!w-44"
+              :loading="store.dropdownLoading"
+            >
+              <el-option
+                v-for="t in store.warehouseTypesForDropdown"
+                :key="t.id"
+                :label="getWarehouseTypeOptionLabel(t)"
+                :value="t.id"
+              />
+            </el-select>
+          </el-form-item>
+
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44">
               <el-option label="ID" value="id" />
@@ -415,6 +451,8 @@ const warehouseFields = [
 
 const filteredWarehouses = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const locationId = store.filters.LocationId
+  const warehouseTypeId = store.filters.WareHouseTypeId
   const sortColumn = store.filters.SortColumn || 'id'
   const sortDirection = String(store.filters.SortDirection || 'desc').toLowerCase()
 
@@ -431,6 +469,14 @@ const filteredWarehouses = computed(() => {
         isActiveStatus(row?.status) ? 'active' : 'inactive',
       ].some((value) => String(value ?? '').toLowerCase().includes(search))
     })
+  }
+
+  if (locationId) {
+    rows = rows.filter((row) => String(getLocationId(row) ?? '') === String(locationId))
+  }
+
+  if (warehouseTypeId) {
+    rows = rows.filter((row) => String(getWarehouseTypeId(row) ?? '') === String(warehouseTypeId))
   }
 
   rows.sort((a, b) => {

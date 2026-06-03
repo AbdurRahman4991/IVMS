@@ -236,7 +236,7 @@
                     </td>
                     <td>
                       <el-select
-                        v-model="parameter.reportFilterSourceId"
+                        v-model="parameter.filterSourceCode"
                         class="w-full"
                         clearable
                         filterable
@@ -560,7 +560,7 @@ function sourceOptionLabel(source) {
 }
 
 function sourceOptionValue(source) {
-  return readSource(source, 'id') || readSource(source, 'sourceCode')
+  return readSource(source, 'sourceCode') || readSource(source, 'id')
 }
 
 function normalizeFilterSourceId(value) {
@@ -592,7 +592,7 @@ function normalizeParameter(item = {}) {
   return {
     localId: crypto.randomUUID(),
     id: item.id || item.Id || 0,
-    reportFilterSourceId: item.reportFilterSourceId ?? item.ReportFilterSourceId ?? null,
+    filterSourceCode: item.filterSourceCode ?? item.FilterSourceCode ?? item.reportFilterSourceId ?? item.ReportFilterSourceId ?? null,
     parameterName: item.parameterName ?? item.ParameterName ?? '',
     displayName: item.displayName ?? item.DisplayName ?? '',
     inputType: item.inputType ?? item.InputType ?? 'text',
@@ -663,7 +663,7 @@ function usesFilterSource(parameter) {
 
 function onInputTypeChange(parameter) {
   if (!usesFilterSource(parameter)) {
-    parameter.reportFilterSourceId = null
+    parameter.filterSourceCode = null
     parameter.isMultiple = false
   }
   if (parameter.inputType === 'checkbox') parameter.dataType = 'bool'
@@ -674,7 +674,8 @@ function buildPayload() {
     ...form,
     parameters: form.parameters.map((item, index) => ({
       ...item,
-      reportFilterSourceId: normalizeFilterSourceId(item.reportFilterSourceId),
+      reportFilterSourceId: normalizeFilterSourceId(item.filterSourceCode),
+      filterSourceCode: item.filterSourceCode,
       sortOrder: index + 1,
     })),
     columns: form.columns.map((item, index) => ({ ...item, sortOrder: index + 1 })),

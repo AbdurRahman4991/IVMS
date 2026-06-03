@@ -19,6 +19,8 @@ const LOOKUP_ENDPOINTS = {
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
+    CategoryId: "",
+    GroupId: "",
     SortColumn: "",
     SortDirection: "",
 });
@@ -123,7 +125,7 @@ const normalizeItem = (item = {}) => ({
     category_id: toNullableNumber(item.category_id ?? item.categoryId ?? item.CategoryId ?? item.invItemCategoryId ?? item.InvItemCategoryId),
     group_id: toNullableNumber(item.group_id ?? item.groupId ?? item.GroupId ?? item.invItemGroupId ?? item.InvItemGroupId),
     unit_id: toNullableNumber(item.unit_id ?? item.unitId ?? item.UnitId ?? item.invUnitId ?? item.InvUnitId),
-    brand_id: toNullableNumber(item.brand_id ?? item.brandId ?? item.BrandId ?? item.itemBrandId ?? item.ItemBrandId),
+    brand_id: toNullableNumber(item.brand_id ?? item.brandId ?? item.BrandId ?? item.itemBrandId ?? item.ItemBrandId ?? item.invItemBrandId ?? item.InvItemBrandId ?? item.brand?.id ?? item.brand?.Id),
     color_id: toNullableNumber(item.color_id ?? item.colorId ?? item.ColorId ?? item.itemColorId ?? item.ItemColorId),
     style_id: toNullableNumber(item.style_id ?? item.styleId ?? item.StyleId ?? item.itemStyleId ?? item.ItemStyleId ?? item.type_style),
     model_id: toNullableNumber(item.model_id ?? item.modelId ?? item.ModelId ?? item.itemModelId ?? item.ItemModelId),
@@ -156,6 +158,8 @@ const normalizeLookup = (item = {}, type = "") => ({
         item.Name ??
         item.groupName ??
         item.GroupName ??
+        item.brand ??
+        item.Brand ??
         item.brandName ??
         item.BrandName ??
         item.styleName ??

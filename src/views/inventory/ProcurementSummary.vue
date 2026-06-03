@@ -207,11 +207,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { 
   Monitor, ArrowUp, ArrowDown, ShoppingCart, Document, 
   TakeawayBox, Back, Files, Refresh, Download, Search, Warning, Box
 } from '@element-plus/icons-vue'
+import api from '@/plugins/axios'
 
 const refreshing = ref(false)
 const procurementView = ref('Count')
@@ -224,38 +225,16 @@ const filters = reactive({
   status: null
 })
 
-// KPI Data with dummy values
-const kpiData = ref([
-  { label: 'Purchase Requisitions', value: '142', trend: '+12%', trendClass: 'bg-green-100 text-green-700', icon: 'Document', bgClass: 'bg-blue-50', iconClass: 'text-blue-600' },
-  { label: 'Purchase Orders', value: '86', trend: '+5%', trendClass: 'bg-green-100 text-green-700', icon: 'ShoppingCart', bgClass: 'bg-indigo-50', iconClass: 'text-indigo-600' },
-  { label: 'Stock Received (MRR)', value: '1,250', trend: '-2.4%', trendClass: 'bg-red-100 text-red-700', icon: 'TakeawayBox', bgClass: 'bg-teal-50', iconClass: 'text-teal-600' },
-  { label: 'Stock Requisition (SR)', value: '412', trend: '+18%', trendClass: 'bg-green-100 text-green-700', icon: 'Files', bgClass: 'bg-purple-50', iconClass: 'text-purple-600' },
-  { label: 'Inventory Issues (IS)', value: '985', trend: '+8.2%', trendClass: 'bg-green-100 text-green-700', icon: 'Box', bgClass: 'bg-amber-50', iconClass: 'text-amber-600' },
-])
+// KPI Data state
+const kpiData = ref([])
 
-const procurementDetails = ref([
-  { name: 'PR Conversion Rate', value: 86, total: 142, colorClass: 'bg-blue-500', subStatus: [{ label: 'Open', count: 12 }, { label: 'In-Process', count: 44 }] },
-  { name: 'PO Fulfillment (MRR)', value: 1120, total: 1250, colorClass: 'bg-teal-500', subStatus: [{ label: 'Pending GRN', count: 8 }, { label: 'Invoiced', count: 1202 }] },
-  { name: 'SR Fulfillment (IS)', value: 380, total: 412, colorClass: 'bg-purple-500', subStatus: [{ label: 'Pending Issue', count: 15 }, { label: 'Partial', count: 17 }] },
-])
+const procurementDetails = ref([])
 
-const returnMetrics = ref([
-  { title: 'MRR Return Total', value: '৳ 14.5L', footer: '24 Successful Returns', icon: 'Back', bgShadow: 'bg-red-500 shadow-red-200' },
-  { title: 'IS Return Total', value: '480 Units', footer: 'Defect Rate: 1.2%', icon: 'Refresh', bgShadow: 'bg-orange-500 shadow-orange-200' },
-])
+const returnMetrics = ref([])
 
-const stockHighlights = ref([
-  { code: 'C-01', item: 'Cement OPC 50KG', category: 'Raw Materials', qty: 120, min: 300, uom: 'Bags' },
-  { code: 'G-12', item: 'Gypsum Raw', category: 'Raw Materials', qty: 2450, min: 1000, uom: 'MT' },
-  { code: 'S-05', item: 'Safety Helmet', category: 'Safety Gear', qty: 15, min: 20, uom: 'Pcs' },
-])
+const stockHighlights = ref([])
 
-const supplierStoreData = ref([
-  { supplier: 'UltraCem Industries', category: 'Cement', openPo: 12, pendingValue: 1250000, lastReceived: '12-Feb-2026', rating: 4, status: 'Active' },
-  { supplier: 'BuildRight Corp', category: 'Aggregates', openPo: 5, pendingValue: 480000, lastReceived: '01-Mar-2026', rating: 3, status: 'Pending' },
-  { supplier: 'CemCore Ltd', category: 'Clinker', openPo: 8, pendingValue: 2100000, lastReceived: '24-Feb-2026', rating: 5, status: 'Active' },
-  { supplier: 'StrongBase Cement', category: 'Chemicals', openPo: 2, pendingValue: 95000, lastReceived: '15-Jan-2026', rating: 2, status: 'Active' },
-])
+const supplierStoreData = ref([])
 
 const suppliers = ref([
   { id: 1, name: 'UltraCem Industries' },
@@ -278,16 +257,43 @@ const filteredSupplierStore = computed(() => {
   )
 })
 
+const fetchDashboardData = async () => {
+  try {
+    refreshing.value = true
+    const params = {}
+    if (filters.dateRange && filters.dateRange.length === 2) {
+      params.startDate = filters.dateRange[0].toISOString()
+      params.endDate = filters.dateRange[1].toISOString()
+    }
+    if (filters.supplier_id) params.supplierId = filters.supplier_id
+    if (filters.warehouse_id) params.warehouseId = filters.warehouse_id
+    if (filters.status) params.status = filters.status
+
+    const response = await api.get('/ProcurementSummary/dashboard', { params })
+    const data = response.data
+    
+    kpiData.value = data.kpiData || []
+    procurementDetails.value = data.procurementDetails || []
+    returnMetrics.value = data.returnMetrics || []
+    stockHighlights.value = data.stockHighlights || []
+    supplierStoreData.value = data.supplierStoreData || []
+  } catch (error) {
+    console.error('Error fetching dashboard summary:', error)
+  } finally {
+    refreshing.value = false
+  }
+}
+
+onMounted(() => {
+  fetchDashboardData()
+})
+
 const handleFilter = () => {
-  console.log('Filtering with:', filters)
-  refreshData()
+  fetchDashboardData()
 }
 
 const refreshData = () => {
-  refreshing.value = true
-  setTimeout(() => {
-    refreshing.value = false
-  }, 800)
+  fetchDashboardData()
 }
 
 const exportData = () => {

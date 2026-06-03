@@ -7,6 +7,7 @@ const ENDPOINT = "inv-suppliers";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
+    Type: "",
     SortColumn: "",
     SortDirection: "",
 });

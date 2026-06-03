@@ -10,6 +10,7 @@ const getDefaultFilters = () => ({
   ApprovalStatus: null,
   DepartmentId: null,
   CostCenterId: null,
+  RequisitorId: null,
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',
