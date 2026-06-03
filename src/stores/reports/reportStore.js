@@ -52,8 +52,8 @@ const normalizeParameter = (parameter = {}) => {
   const key = normalizeKey(read(parameter, 'key') || parameterName)
   const inputType = normalizeInputType(read(parameter, 'inputType', 'InputType', 'type'))
   const dataType = String(read(parameter, 'dataType', 'DataType') || '').toLowerCase()
-  const filterSource = read(parameter, 'filterSource', 'FilterSource') ||
-    getReportFilterSource(read(parameter, 'filterSourceCode', 'FilterSourceCode'))
+  const rawSource = read(parameter, 'filterSource', 'FilterSource') || read(parameter, 'filterSourceCode', 'FilterSourceCode')
+  const filterSource = getReportFilterSource(rawSource)
 
   return {
     ...parameter,
