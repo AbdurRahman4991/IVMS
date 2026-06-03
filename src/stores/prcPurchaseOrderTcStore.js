@@ -78,6 +78,8 @@ const extractPageMeta = (response, params) => {
 }
 
 export const buildPayload = (form = {}) => ({
+  companyId: form.company_id ?? form.companyId ?? form.CompanyId ?? null,
+  CompanyId: form.company_id ?? form.companyId ?? form.CompanyId ?? null,
   title: form.title || form.subject || '',
   tcdescription: form.terms_condition || form.tcdescription || '',
   subject: form.subject || '',
