@@ -117,6 +117,12 @@
                 </div>
               </template>
 
+              <template v-else-if="f.key === 'country'">
+                <div class="supplier-cell-text" :title="getCountryLabel(row)">
+                    {{ getCountryLabel(row) }}
+                </div>
+              </template>
+
               <!-- Other -->
               <template v-else>
                 <div class="supplier-cell-text" :title="row?.[f.key]">
@@ -197,7 +203,7 @@
           </div>
           <div class="flex flex-col">
             <span class="text-[10px] font-bold text-gray-400 uppercase">Country</span>
-            <span class="text-sm font-semibold text-gray-700 truncate">{{ row.country ?? 'N/A' }}</span>
+            <span class="text-sm font-semibold text-gray-700 truncate">{{ getCountryLabel(row) }}</span>
           </div>
           <div class="flex flex-col">
             <span class="text-[10px] font-bold text-gray-400 uppercase">Phone</span>
@@ -314,13 +320,14 @@
             </el-col>
 
             <el-col :xs="24" :md="12">
-              <el-form-item label="Country" prop="country">
-                <el-select v-model="form.country" class="w-full" placeholder="Select country" filterable clearable>
-                  <el-option label="Bangladesh" value="Bangladesh" />
-                  <el-option label="India" value="India" />
-                  <el-option label="Pakistan" value="Pakistan" />
-                  <el-option label="Nepal" value="Nepal" />
-                  <el-option label="Sri Lanka" value="Sri Lanka" />
+              <el-form-item label="Country" prop="countryId">
+                <el-select v-model="form.countryId" class="w-full" placeholder="Select country" filterable clearable>
+                  <el-option
+                    v-for="c in countryOptions"
+                    :key="c.id"
+                    :label="c.name"
+                    :value="c.id"
+                  />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -371,12 +378,6 @@
             <el-col :xs="24" :md="12">
               <el-form-item label="Contact Phone" prop="contact_person_phone">
                 <el-input v-model="form.contact_person_phone" placeholder="Enter contact phone" clearable />
-              </el-form-item>
-            </el-col>
-
-            <el-col :xs="24" :md="12">
-              <el-form-item label="C/O Particulars" prop="co_particulars">
-                <el-input v-model="form.co_particulars" placeholder="Enter c/o particulars" clearable />
               </el-form-item>
             </el-col>
 
@@ -468,7 +469,7 @@ const rules = {
   code: [{ required: true, message: 'Code is required', trigger: 'blur' }],
   name: [{ required: true, message: 'Name is required', trigger: 'blur' }],
   type: [{ required: true, message: 'Type is required', trigger: 'change' }],
-  country: [{ required: true, message: 'Country is required', trigger: 'change' }],
+  countryId: [{ required: true, message: 'Country is required', trigger: 'change' }],
   email: [{ type: 'email', message: 'Invalid email', trigger: 'blur' }],
 }
 
@@ -484,7 +485,7 @@ const filteredSuppliers = computed(() => {
       row.code,
       row.name,
       getSupplierTypeLabel(row.type),
-      row.country,
+      getCountryLabel(row),
       row.phone,
       row.email,
       row.status === '1' ? 'active' : 'inactive',
@@ -512,6 +513,7 @@ const supplierPaginationTotal = computed(() => {
   return Number(store.pagination?.total || 0) || filteredSuppliers.value.length || 0
 })
 const supplierTypeOptions = computed(() => store.supplierTypes || [])
+const countryOptions = computed(() => store.countries || [])
 
 const form = reactive({
   id: null,
@@ -519,7 +521,7 @@ const form = reactive({
   name: '',
   type: null,
   address: '',
-  country: 'Bangladesh',
+  countryId: null,
   phone: '',
   fax: '',
   email: '',
@@ -527,7 +529,6 @@ const form = reactive({
   contact_person: '',
   contact_person_phone: '',
   remarks: '',
-  co_particulars: '',
   is_elisted: false,
   active: true, // UI checkbox -> status
 })
@@ -553,6 +554,11 @@ function getSupplierTypeLabel(value) {
   return supplierTypeOptions.value.find((type) => Number(type.id) === typeId)?.name ?? value ?? 'N/A'
 }
 
+function getCountryLabel(row) {
+  if (!row?.countryId) return 'N/A'
+  return countryOptions.value.find(c => String(c.id) === String(row.countryId))?.name ?? 'N/A'
+}
+
 async function resolveNextSupplierCode() {
   return store.getNextSupplierCode()
 }
@@ -561,6 +567,7 @@ function getSortableValue(row, key) {
   if (key === 'status') return row?.status === '1' ? 'active' : 'inactive'
   if (key === 'is_elisted') return row?.is_elisted ? 'yes' : 'no'
   if (key === 'type') return getSupplierTypeLabel(row?.type)
+  if (key === 'country') return getCountryLabel(row)
   return row?.[key]
 }
 
@@ -586,7 +593,7 @@ function resetForm() {
   form.name = ''
   form.type = getDefaultSupplierTypeId()
   form.address = ''
-  form.country = 'Bangladesh'
+  form.countryId = null
   form.phone = ''
   form.fax = ''
   form.email = ''
@@ -594,7 +601,6 @@ function resetForm() {
   form.contact_person = ''
   form.contact_person_phone = ''
   form.remarks = ''
-  form.co_particulars = ''
   form.is_elisted = false
   form.active = true
   formRef.value?.clearValidate?.()
@@ -623,7 +629,7 @@ async function openModal(item = null) {
     form.name = detail.name ?? ''
     form.type = toSupplierTypeId(detail.type) ?? getDefaultSupplierTypeId()
     form.address = detail.address ?? ''
-    form.country = detail.country ?? 'Bangladesh'
+    form.countryId = detail.countryId ?? null
     form.phone = detail.phone ?? ''
     form.fax = detail.fax ?? ''
     form.email = detail.email ?? ''
@@ -631,7 +637,6 @@ async function openModal(item = null) {
     form.contact_person = detail.contact_person ?? ''
     form.contact_person_phone = detail.contact_person_phone ?? ''
     form.remarks = detail.remarks ?? ''
-    form.co_particulars = detail.co_particulars ?? ''
     form.is_elisted = Boolean(detail.is_elisted ?? false)
     form.active = statusToActive(detail.status)
   } else {
@@ -692,8 +697,8 @@ async function saveSupplier() {
       Type: supplierTypeId,
       address: form.address,
       Address: form.address,
-      country: form.country,
-      Country: form.country,
+      countryId: form.countryId,
+      CountryId: form.countryId,
       phone: form.phone,
       Phone: form.phone,
       fax: form.fax,
@@ -712,9 +717,6 @@ async function saveSupplier() {
       ContactPersonPhone: form.contact_person_phone,
       remarks: form.remarks,
       Remarks: form.remarks,
-      co_particulars: form.co_particulars,
-      coParticulars: form.co_particulars,
-      CoParticulars: form.co_particulars,
       is_elisted: form.is_elisted,
       isElisted: form.is_elisted,
       IsElisted: form.is_elisted,
@@ -766,6 +768,7 @@ let liveSearchTimer = null
 onMounted(async () => {
   await Promise.all([
     store.fetchSupplierTypes().catch((error) => showApiError(error, 'Failed to load Supplier Types')),
+    store.fetchCountries().catch((error) => showApiError(error, 'Failed to load Countries')),
     store.fetchSuppliers(1),
   ])
 })

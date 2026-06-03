@@ -55,7 +55,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button 
-            v-can:add="'styleDetailToolStripMenuItem'" 
+            v-can:add="'brandToolStripMenuItem'" 
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold px-3" 
             size="small"
             @click="openModal()"
@@ -429,6 +429,8 @@ async function saveBrand() {
       id: form.id,
       CustomCode: form.custom_code,
       BrandName: form.brand,
+      manufacturer: form.manufacturer,
+      Manufacturer: form.manufacturer,
       ManufacturerName: form.manufacturer,
       IsActive: isActiveStatus(form.active), // activeToStatus returned string
     }

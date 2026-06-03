@@ -153,6 +153,7 @@ const normalizeSupplier = (supplier = {}) => {
         name: supplier.name ?? supplier.Name ?? supplier.supplierName ?? supplier.SupplierName ?? supplier.displayName ?? "",
         type: supplier.type ?? supplier.Type ?? supplier.supplierType ?? supplier.SupplierType ?? null,
         address: supplier.address ?? supplier.Address ?? "",
+        countryId: supplier.countryId ?? supplier.CountryId ?? supplier.country_id ?? null,
         country: supplier.country ?? supplier.Country ?? "",
         phone: supplier.phone ?? supplier.Phone ?? supplier.mobile ?? supplier.Mobile ?? "",
         fax: supplier.fax ?? supplier.Fax ?? "",
@@ -161,7 +162,6 @@ const normalizeSupplier = (supplier = {}) => {
         contact_person: supplier.contact_person ?? supplier.contactPerson ?? supplier.ContactPerson ?? "",
         contact_person_phone: supplier.contact_person_phone ?? supplier.contactPersonPhone ?? supplier.ContactPersonPhone ?? "",
         remarks: supplier.remarks ?? supplier.Remarks ?? "",
-        co_particulars: supplier.co_particulars ?? supplier.coParticulars ?? supplier.CoParticulars ?? "",
         is_elisted: normalizeBoolean(supplier.is_elisted ?? supplier.isElisted ?? supplier.IsElisted),
         status: normalizeStatus(supplier.status ?? supplier.Status ?? supplier.active ?? supplier.Active ?? supplier.isActive ?? supplier.IsActive),
     };
@@ -173,6 +173,7 @@ export const useSupplierStore = defineStore("supplier", {
     state: () => ({
         suppliers: [],
         supplierTypes: [],
+        countries: [],
         loading: false,
         submitting: false,
         error: null,
@@ -246,6 +247,22 @@ export const useSupplierStore = defineStore("supplier", {
                 this.error = getApiErrorMessage(err, "Failed to load Supplier Types");
                 toastr.error(this.error);
                 throw err;
+            }
+        },
+
+        async fetchCountries() {
+            try {
+                const res = await api.get("cmn-countries", {
+                    params: {
+                        PageNumber: 1,
+                        PageSize: 1000,
+                    },
+                });
+                this.countries = extractItems(res).map(c => ({ id: c.id ?? c.Id, name: c.name ?? c.Name })).filter((c) => c.id);
+                return this.countries;
+            } catch (err) {
+                console.warn("Failed to load Countries", err);
+                return [];
             }
         },
 
