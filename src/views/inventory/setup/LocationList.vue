@@ -510,15 +510,12 @@ function statusToActive(status) {
 }
 
 function getZipCode(row) {
-  return row?.zipCode ?? row?.ZipCode ?? row?.zipcode ?? row?.zip_code ?? ''
+  return row?.zipCode ?? row?.ZipCode ?? row?.Zipcode ?? row?.ZIPCode ?? row?.zipcode ?? row?.zip_code ?? row?.zip ?? row?.Zip ?? ''
 }
 
 function toZipCode(value) {
   const text = String(value ?? '').trim()
-  if (!text) return null
-
-  const numericValue = Number(text)
-  return Number.isFinite(numericValue) ? numericValue : null
+  return text || null
 }
 
 function getCountryName(countryId) {
@@ -538,7 +535,6 @@ async function handleStatusToggle(row) {
     tinnumber: row.tinnumber ?? row.tin_number ?? '',
     street: row.street ?? '',
     block: row.block ?? '',
-    zipCode,
     ZipCode: zipCode,
     thana: row.thana ?? '',
     city: row.city ?? '',
@@ -579,25 +575,28 @@ function handleDialogClose() {
   isEdit.value = false
 }
 
-function openModal(item = null) {
+async function openModal(item = null) {
   resetForm()
 
   if (item) {
+    const itemId = item.id ?? item.Id ?? null
+    const location = itemId ? { ...item, ...await store.fetchLocation(itemId).catch(() => ({})) } : item
+
     isEdit.value = true
-    form.id = item.id ?? null
-    form.location = item.locationName ?? item.location ?? item.name ?? ''
-    form.address = item.locationAddress ?? item.address ?? ''
-    form.vat_number = item.vatnumber ?? item.vat_number ?? ''
-    form.tin_number = item.tinnumber ?? item.tin_number ?? ''
-    form.street = item.street ?? ''
-    form.block = item.block ?? ''
-    form.zip_code = getZipCode(item)
-    form.thana = item.thana ?? ''
-    form.city = item.city ?? ''
-    form.district = item.district ?? ''
-    form.division = item.division ?? ''
-    form.country = item.countryId ?? item.country ?? 1
-    form.active = statusToActive(item.isActive ?? item.status)
+    form.id = itemId
+    form.location = location.locationName ?? location.location ?? location.name ?? ''
+    form.address = location.locationAddress ?? location.address ?? ''
+    form.vat_number = location.vatnumber ?? location.vat_number ?? ''
+    form.tin_number = location.tinnumber ?? location.tin_number ?? ''
+    form.street = location.street ?? ''
+    form.block = location.block ?? ''
+    form.zip_code = String(getZipCode(location) ?? '')
+    form.thana = location.thana ?? ''
+    form.city = location.city ?? ''
+    form.district = location.district ?? ''
+    form.division = location.division ?? ''
+    form.country = location.countryId ?? location.country ?? 1
+    form.active = statusToActive(location.isActive ?? location.status)
   } else {
     isEdit.value = false
   }
@@ -637,7 +636,6 @@ async function saveLocation() {
       tinnumber: form.tin_number,
       street: form.street,
       block: form.block,
-      zipCode,
       ZipCode: zipCode,
       thana: form.thana,
       city: form.city,

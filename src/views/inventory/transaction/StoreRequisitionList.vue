@@ -64,23 +64,54 @@
         </el-form-item>
 
         <el-form-item label="Department" class="!mb-0">
-          <el-input-number
+          <el-select
             v-model="store.filters.DepartmentId"
-            :controls="false"
-            :min="1"
-            placeholder="DepartmentId"
+            placeholder="Select Department"
+            clearable
+            filterable
             class="!w-36"
-          />
+          >
+            <el-option
+              v-for="dept in filterableDepartments"
+              :key="dept.id"
+              :label="dept.name"
+              :value="dept.id"
+            />
+          </el-select>
         </el-form-item>
 
         <el-form-item label="Cost Center" class="!mb-0">
-          <el-input-number
+          <el-select
             v-model="store.filters.CostCenterId"
-            :controls="false"
-            :min="1"
-            placeholder="CostCenterId"
+            placeholder="Select Cost Center"
+            clearable
+            filterable
             class="!w-36"
-          />
+          >
+            <el-option
+              v-for="cc in filterableCostCenters"
+              :key="cc.id"
+              :label="cc.name"
+              :value="cc.id"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Requisitor" class="!mb-0">
+          <el-select
+            v-model="store.filters.RequisitorId"
+            placeholder="Select Requisitor"
+            clearable
+            filterable
+            class="!w-36"
+          >
+            <el-option
+              v-for="user in filterableRequisitors"
+              :key="user.id"
+              :label="user.name"
+              :value="user.id"
+            />
+          </el-select>
         </el-form-item>
 
         <el-form-item label="Search" class="!mb-0">
@@ -125,7 +156,7 @@
             <th class="th w-[130px]">Ref No</th>
             <th class="th w-[110px]">Req Date</th>
             <th class="th w-[120px]">Preferred Date</th>
-            <th class="th w-[120px]">Department ID</th>
+            <th class="th w-[120px]">Department</th>
             <th class="th w-[120px]">Cost Center ID</th>
             <th class="th w-[100px]">Requisitor</th>
             <th class="th w-[80px] text-center">Items</th>
@@ -141,7 +172,7 @@
             <td class="td font-bold">{{ getRefNo(row) }}</td>
             <td class="td">{{ formatDate(getRequisitionDate(row)) }}</td>
             <td class="td">{{ formatDate(getPreferredDate(row)) }}</td>
-            <td class="td">{{ getDepartmentId(row) }}</td>
+            <td class="td">{{ getDepartmentName(row) }}</td>
             <td class="td">{{ getCostCenterId(row) }}</td>
             <td class="td">{{ getRequisitor(row) }}</td>
             <td class="td text-center">
@@ -222,19 +253,75 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRequisitionStore'
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
+import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
+import { useUserStore } from '@/stores/user/userStore'
 import { showApiError } from '@/utils/errorHandler'
 import { Plus, View, Edit, Delete, Printer } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const store = useStoreRequisitionStore()
+const departmentStore = useDepartmentStore()
+const costCenterStore = useCostCenterStore()
+const userStore = useUserStore()
 const { storeRequisitions, pagination } = storeToRefs(store)
 let liveSearchTimer = null
 
 onMounted(() => {
   store.fetchStoreRequisitions(1)
+  departmentStore.fetchDepartments()
+  costCenterStore.fetchCostCenters()
+  userStore.fetchUserFilter('')
+})
+
+const filterableDepartments = computed(() => {
+  const map = new Map()
+  storeRequisitions.value.forEach(row => {
+    const id = getDepartmentId(row)
+    const name = getDepartmentName(row)
+    if (id !== 'N/A' && id) {
+      map.set(String(id), name)
+    }
+  })
+  return Array.from(map.entries())
+    .map(([id, name]) => ({ id: Number(id), name: String(name) }))
+    .filter(item => item.id && !isNaN(item.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+})
+
+const filterableCostCenters = computed(() => {
+  const map = new Map()
+  storeRequisitions.value.forEach(row => {
+    const idVal = firstValue(row, ['anfCostCenterId', 'AnfCostCenterId', 'costCenterId', 'CostCenterId'], 'N/A')
+    const id = (!idVal || idVal === 0 || idVal === '0') ? 'N/A' : idVal
+    const name = getCostCenterId(row) // this returns the name currently
+    if (id !== 'N/A' && id) {
+      map.set(String(id), name)
+    }
+  })
+  return Array.from(map.entries())
+    .map(([id, name]) => ({ id: Number(id), name: String(name) }))
+    .filter(item => item.id && !isNaN(item.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+})
+
+const filterableRequisitors = computed(() => {
+  const map = new Map()
+  storeRequisitions.value.forEach(row => {
+    const idVal = firstValue(row, ['requisitor', 'Requisitor', 'requisitorId', 'RequisitorId'], 'N/A')
+    const id = (!idVal || idVal === 0 || idVal === '0') ? 'N/A' : idVal
+    const name = getRequisitor(row) // this returns the name currently
+    if (id !== 'N/A' && !isNaN(id)) {
+      map.set(String(id), name)
+    }
+  })
+  return Array.from(map.entries())
+    .map(([id, name]) => ({ id: Number(id), name: String(name) }))
+    .filter(item => item.id && !isNaN(item.id))
+    .sort((a, b) => a.name.localeCompare(b.name))
 })
 
 onBeforeUnmount(() => {
@@ -319,8 +406,34 @@ const getRefNo = (row = {}) => firstValue(row, ['refNo', 'RefNo', 'ref_no', 'sr_
 const getRequisitionDate = (row = {}) => firstValue(row, ['requisitionDate', 'RequisitionDate', 'requisition_date', 'date', 'Date'], '')
 const getPreferredDate = (row = {}) => firstValue(row, ['prefferedDeliveryDate', 'preferredDeliveryDate', 'PrefferedDeliveryDate', 'PreferredDeliveryDate'], '')
 const getDepartmentId = (row = {}) => firstValue(row, ['hrmCompanyDepartmentId', 'HrmCompanyDepartmentId', 'departmentId', 'DepartmentId'], 'N/A')
-const getCostCenterId = (row = {}) => firstValue(row, ['anfCostCenterId', 'AnfCostCenterId', 'costCenterId', 'CostCenterId'], 'N/A')
-const getRequisitor = (row = {}) => firstValue(row, ['requisitor', 'Requisitor', 'requisitorName', 'RequisitorName'], 'N/A')
+const getDepartmentName = (row = {}) => {
+  const name = firstValue(row, ['departmentName', 'DepartmentName', 'hrmCompanyDepartmentName', 'HrmCompanyDepartmentName'], null)
+  if (name) return name
+  const dept = row.department || row.Department || row.hrmCompanyDepartment || row.HrmCompanyDepartment
+  if (dept && (dept.name || dept.Name)) return dept.name || dept.Name
+  const id = getDepartmentId(row)
+  if (id !== 'N/A' && id) {
+    const found = departmentStore.departments.find(d => String(d.id) === String(id))
+    if (found) return found.name
+  }
+  return id
+}
+const getCostCenterId = (row = {}) => {
+  const val = firstValue(row, ['anfCostCenterId', 'AnfCostCenterId', 'costCenterId', 'CostCenterId'], 'N/A')
+  if (val !== 'N/A' && costCenterStore.costCenters.length) {
+    const found = costCenterStore.costCenters.find(c => String(c.id) === String(val))
+    if (found) return found.name
+  }
+  return (!val || val === 0 || val === '0') ? 'N/A' : val
+}
+const getRequisitor = (row = {}) => {
+  const val = firstValue(row, ['requisitor', 'Requisitor', 'requisitorName', 'RequisitorName'], 'N/A')
+  if (!isNaN(val) && val !== 'N/A' && userStore.filterUsers.length) {
+    const found = userStore.filterUsers.find(u => String(u.id) === String(val))
+    if (found) return found.username || found.userName || found.name || val
+  }
+  return val
+}
 const getRemarks = (row = {}) => firstValue(row, ['remarks', 'Remarks'], '---')
 const getStatusValue = (row = {}) => firstValue(row, ['status', 'Status'], null)
 const getApprovalValue = (row = {}) => firstValue(row, ['isApproved', 'IsApproved', 'approval', 'Approval', 'approvalStatus', 'ApprovalStatus', 'approval_status', 'approved', 'Approved'], null)

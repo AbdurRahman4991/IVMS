@@ -12,6 +12,23 @@
           <el-form-item label="Search" class="!mb-0">
             <el-input v-model="store.filters.SearchTerm" placeholder="Code / Name / Phone / Email" clearable class="!w-60" />
           </el-form-item>
+          <el-form-item label="Type" class="!mb-0">
+            <el-select
+              v-model="store.filters.Type"
+              placeholder="All types"
+              clearable
+              filterable
+              class="!w-44"
+              @change="applyFilters"
+            >
+              <el-option
+                v-for="type in supplierTypeOptions"
+                :key="type.id"
+                :label="type.name"
+                :value="type.id"
+              />
+            </el-select>
+          </el-form-item>
           <el-form-item label="Sort By" class="!mb-0">
             <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-44" @change="applyFilters">
               <el-option label="Code" value="code" />
@@ -457,6 +474,7 @@ const rules = {
 
 const filteredSuppliers = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
+  const supplierType = store.filters.Type
   const sortColumn = store.filters.SortColumn
   const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
   let rows = [...(store.suppliers || [])]
@@ -472,6 +490,10 @@ const filteredSuppliers = computed(() => {
       row.status === '1' ? 'active' : 'inactive',
       row.is_elisted ? 'yes' : 'no',
     ].some((value) => String(value ?? '').toLowerCase().includes(search)))
+  }
+
+  if (supplierType) {
+    rows = rows.filter((row) => String(toSupplierTypeId(row.type) ?? '') === String(supplierType))
   }
 
   if (sortColumn && sortDirection) {
