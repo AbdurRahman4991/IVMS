@@ -560,7 +560,7 @@ function sourceOptionLabel(source) {
 }
 
 function sourceOptionValue(source) {
-  return readSource(source, 'sourceCode') || readSource(source, 'id')
+  return readSource(source, 'id')
 }
 
 function normalizeFilterSourceId(value) {
@@ -592,7 +592,7 @@ function normalizeParameter(item = {}) {
   return {
     localId: crypto.randomUUID(),
     id: item.id || item.Id || 0,
-    filterSourceCode: item.filterSourceCode ?? item.FilterSourceCode ?? item.filterSource?.sourceCode ?? item.FilterSource?.SourceCode ?? item.reportFilterSourceId ?? item.ReportFilterSourceId ?? null,
+    filterSourceCode: item.reportFilterSourceId ?? item.ReportFilterSourceId ?? item.filterSource?.id ?? item.FilterSource?.Id ?? item.filterSourceCode ?? item.FilterSourceCode ?? item.filterSource?.sourceCode ?? item.FilterSource?.SourceCode ?? null,
     parameterName: item.parameterName ?? item.ParameterName ?? '',
     displayName: item.displayName ?? item.DisplayName ?? '',
     inputType: item.inputType ?? item.InputType ?? 'text',

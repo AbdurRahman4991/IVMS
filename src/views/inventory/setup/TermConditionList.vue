@@ -230,72 +230,44 @@
     <el-dialog
       :title="isEdit ? 'Edit Terms & Condition' : 'Add Terms & Condition'"
       v-model="isModalOpen"
-      :width="windowWidth < 768 ? '95%' : '900px'"
-      class="po-terms-dialog premium-modal"
+      width="95%"
+      :style="{ maxWidth: '900px' }"
+      class="term-dialog !rounded-xl"
       :close-on-click-modal="false"
       @close="handleDialogClose"
-      :show-close="false"
+      destroy-on-close
     >
-      <template #header>
-        <div class="flex justify-between items-center bg-gray-50/50 p-6 border-b border-gray-100 rounded-t-2xl">
-          <div>
-            <h3 class="text-xl font-black text-gray-800 flex items-center gap-2">
-              <el-icon class="text-indigo-600"><component :is="isEdit ? Edit : Plus" /></el-icon>
-              {{ isEdit ? 'Edit Terms & Condition' : 'Add New Terms' }}
-            </h3>
-            <p class="text-xs text-gray-500 font-bold uppercase tracking-widest mt-1">Compose your terms below</p>
-          </div>
-          <el-button circle class="hover:bg-red-50 hover:text-red-500 border-none transition-colors" @click="isModalOpen = false">
-            <el-icon class="text-lg"><Close /></el-icon>
-          </el-button>
-        </div>
-      </template>
-
       <el-form
         ref="formRef"
         :model="form"
         :rules="rules"
-        class="po-terms-form p-4 md:p-6"
+        label-position="top"
+        class="term-form"
       >
-        <!-- Screen shot-like paper -->
-        <div class="po-paper shadow-2xl rounded-2xl overflow-hidden border border-gray-100">
-          <!-- Subject -->
-          <div class="po-row">
-            <div class="po-label">Subject</div>
-            <div class="po-field">
-              <el-form-item prop="subject" class="m-0">
-                <el-input
-                  v-model="form.subject"
-                  class="po-input"
-                  placeholder="e.g. Purchase Order for Supply"
-                />
+        <div class="form-card">
+          <el-row :gutter="16">
+            <el-col :span="24">
+              <el-form-item label="Subject" prop="subject">
+                <el-input v-model="form.subject" placeholder="Enter subject" clearable />
               </el-form-item>
-            </div>
-          </div>
+            </el-col>
 
-          <!-- Top Content -->
-          <div class="po-row tall">
-            <div class="po-label">Top Content</div>
-            <div class="po-field">
-              <el-form-item prop="top_content" class="m-0">
+            <el-col :span="24">
+              <el-form-item label="Top Content" prop="top_content">
                 <el-input
                   v-model="form.top_content"
                   type="textarea"
-                  class="po-textarea"
                   resize="none"
-                  placeholder="Introductory paragraph..."
+                  placeholder="Enter top content"
                   :rows="3"
+                  clearable
                 />
               </el-form-item>
-            </div>
-          </div>
+            </el-col>
 
-          <!-- T & C -->
-          <div class="po-row tall">
-            <div class="po-label">T &amp; C</div>
-            <div class="po-field">
-              <el-form-item prop="terms_condition" class="m-0 p-2">
-                <div class="editor-wrap !border-gray-200">
+            <el-col :span="24">
+              <el-form-item label="T & C" prop="terms_condition">
+                <div class="editor-wrap">
                   <QuillEditor
                     v-model:content="form.terms_condition"
                     content-type="html"
@@ -305,103 +277,78 @@
                   />
                 </div>
               </el-form-item>
-            </div>
-          </div>
+            </el-col>
 
-          <!-- Bottom -->
-          <div class="po-row tall">
-            <div class="po-label">Bottom</div>
-            <div class="po-field">
-              <el-form-item prop="bottom_text" class="m-0">
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Bottom Content" prop="bottom_text">
                 <el-input
                   v-model="form.bottom_text"
                   type="textarea"
-                  class="po-textarea"
                   resize="none"
-                  placeholder="Closing clauses..."
+                  placeholder="Enter bottom content"
                   :rows="2"
+                  clearable
                 />
               </el-form-item>
-            </div>
-          </div>
+            </el-col>
 
-          <!-- Signature -->
-          <div class="po-row tall">
-            <div class="po-label">Signature</div>
-            <div class="po-field">
-              <el-form-item prop="signature" class="m-0">
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Signature" prop="signature">
                 <el-input
                   v-model="form.signature"
                   type="textarea"
-                  class="po-textarea"
                   resize="none"
-                  placeholder="Designation, Signature info..."
+                  placeholder="Enter signature"
                   :rows="2"
-                />
-              </el-form-item>
-            </div>
-          </div>
-
-          <!-- Enclosure -->
-          <div class="po-row">
-            <div class="po-label">Enclosure</div>
-            <div class="po-field">
-              <el-form-item prop="enclosure" class="m-0">
-                <el-input
-                  v-model="form.enclosure"
-                  class="po-input"
-                  placeholder="e.g. Catalog, Price List"
-                />
-              </el-form-item>
-            </div>
-          </div>
-
-          <!-- Company -->
-          <div class="po-row">
-            <div class="po-label">Company</div>
-            <div class="po-field">
-              <el-form-item prop="company_id" class="m-0">
-                <el-select
-                  v-model="form.company_id"
-                  class="w-full premium-select"
-                  placeholder="Select company"
-                  filterable
                   clearable
-                >
-                  <el-option
-                    v-for="c in (store.companies ?? [])"
-                    :key="c.id"
-                    :label="c.name"
-                    :value="c.id"
-                  />
-                </el-select>
+                />
               </el-form-item>
-            </div>
-          </div>
+            </el-col>
 
-          <!-- Status -->
-          <div class="po-row">
-            <div class="po-label">Status</div>
-            <div class="po-field">
-              <el-form-item prop="status" class="m-0 p-2">
-                <el-radio-group v-model="form.status" class="premium-radio">
-                  <el-radio-button label="1">Active</el-radio-button>
-                  <el-radio-button label="0">Inactive</el-radio-button>
-                </el-radio-group>
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Enclosure" prop="enclosure">
+                <el-input v-model="form.enclosure" placeholder="Enter enclosure" clearable />
               </el-form-item>
-            </div>
+            </el-col>
+
+            <el-col :xs="24" :md="12">
+              <el-form-item label="Status" prop="status">
+                <div class="w-full rounded-xl border border-blue-100 bg-white px-4 py-2 flex items-center justify-between shadow-sm">
+                  <div>
+                    <p class="font-bold text-slate-800 text-sm">{{ form.status === '1' ? 'Active Terms' : 'Inactive Terms' }}</p>
+                    <p class="text-[10px] text-slate-500">Enable or disable this terms setup.</p>
+                  </div>
+                  <el-switch
+                    v-model="form.status"
+                    inline-prompt
+                    active-text="ON"
+                    inactive-text="OFF"
+                    active-value="1"
+                    inactive-value="0"
+                  />
+                </div>
+              </el-form-item>
+            </el-col>
+          </el-row>
+
+          <div v-if="Object.keys(store.errors || {}).length > 0" class="mt-4 p-3 bg-red-50 border border-red-100 rounded-lg">
+            <p class="text-xs font-bold text-red-600 mb-1">Please correct the following errors:</p>
+            <ul class="list-disc list-inside">
+              <li v-for="(err, key) in store.errors" :key="key" class="text-[11px] text-red-500 font-medium capitalize">
+                {{ key }}: {{ Array.isArray(err) ? err[0] : err }}
+              </li>
+            </ul>
           </div>
         </div>
       </el-form>
 
       <template #footer>
-        <div class="flex justify-end gap-3 p-6 border-t border-gray-100 bg-gray-50/50 rounded-b-2xl">
+        <div class="flex justify-end gap-2">
           <el-tooltip content="Cancel and Close" placement="top">
-            <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-8 !h-12 !rounded-xl shadow-lg shadow-red-100 transition-all active:scale-95" @click="isModalOpen = false">Cancel</el-button>
+            <el-button class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold px-6 shadow-sm" @click="isModalOpen = false">Cancel</el-button>
           </el-tooltip>
           <el-tooltip :content="isEdit ? 'Update Terms' : 'Save Terms'" placement="top">
-            <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-12 !h-12 !rounded-xl shadow-lg shadow-indigo-100 transition-all active:scale-95" @click="saveTerms" :loading="saving || store.submitting">
-              <el-icon class="mr-2"><Check /></el-icon>
+            <el-button class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold px-8 shadow-sm" @click="saveTerms" :loading="saving || store.submitting">
               {{ isEdit ? 'Update' : 'Save' }}
             </el-button>
           </el-tooltip>
@@ -416,7 +363,7 @@ import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloa
 import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Edit, Delete, Close, Check } from '@element-plus/icons-vue'
+import { Plus, Edit, Delete } from '@element-plus/icons-vue'
 import { usePrcPurchaseOrderTcStore } from '@/stores/prcPurchaseOrderTcStore'
 import { showApiError } from '@/utils/errorHandler'
 
@@ -470,20 +417,6 @@ const termPaginationTotal = computed(() => {
     : Number(store.pagination?.total || 0) || termRows.value.length || 0
 })
 
-// Modal Responsiveness logic
-const windowWidth = ref(window.innerWidth)
-const updateWidth = () => {
-    windowWidth.value = window.innerWidth
-}
-
-onMounted(() => {
-    window.addEventListener('resize', updateWidth)
-})
-
-onBeforeUnmount(() => {
-    window.removeEventListener('resize', updateWidth)
-})
-
 const toolbar = [
   [{ header: [1, 2, 3, 4, 5, 6, false] }],
   [{ font: [] }],
@@ -516,8 +449,13 @@ const rules = {
   subject: [{ required: true, message: 'Subject is required', trigger: 'blur' }],
   top_content: [{ required: true, message: 'Top content is required', trigger: 'blur' }],
   terms_condition: [{ required: true, message: 'T & C is required', trigger: 'blur' }],
-  company_id: [{ required: true, message: 'Company is required', trigger: 'change' }],
   status: [{ required: true, message: 'Status is required', trigger: 'change' }],
+}
+
+function getCurrentCompanyId() {
+  const value = localStorage.getItem('companyId') || localStorage.getItem('selectedCompanyId')
+  const numberValue = Number(value)
+  return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : null
 }
 
 function getTermTitle(row) {
@@ -568,7 +506,7 @@ function getSortableValue(row, key) {
 
 function resetForm() {
   form.id = null
-  form.company_id = null
+  form.company_id = getCurrentCompanyId()
   form.subject = ''
   form.top_content = ''
   form.terms_condition = ''
@@ -603,6 +541,8 @@ async function openModal(item = null) {
     isEdit.value = false
   }
 
+  form.company_id = form.company_id || getCurrentCompanyId()
+
   isModalOpen.value = true
 }
 
@@ -632,6 +572,8 @@ async function saveTerms() {
 
   saving.value = true
   try {
+    form.company_id = form.company_id || getCurrentCompanyId()
+
     if (isEdit.value) {
       await store.updateItem(form.id, form)
       ElMessage.success('Terms & Condition updated successfully!')
@@ -775,74 +717,38 @@ watch(
   white-space: nowrap;
 }
 
-.po-terms-dialog :deep(.el-dialog) {
-    @apply rounded-3xl overflow-hidden border-none shadow-2xl;
+.form-card {
+  background: #eef5ff;
+  border: 1px solid #d7e6ff;
+  border-radius: 10px;
+  padding: 16px;
 }
 
-.po-terms-dialog :deep(.el-dialog__header) {
-    @apply p-0;
+.term-dialog :deep(.el-dialog__body) {
+  padding-top: 8px;
+  padding-bottom: 20px;
 }
 
-.po-terms-dialog :deep(.el-dialog__body) {
-    @apply p-0;
+.term-form :deep(.el-form-item) {
+  margin-bottom: 12px;
 }
 
-/* Paper layout */
-.po-paper {
-  @apply bg-white border border-gray-100 rounded-2xl overflow-hidden;
+.term-form :deep(.el-form-item__label) {
+  font-weight: 600;
 }
 
-.po-row {
-  @apply flex flex-col md:grid md:grid-cols-[200px,1fr] border-b border-gray-100 last:border-b-0;
-}
-
-.po-label {
-  @apply bg-gray-50/80 p-3 md:p-4 font-bold text-gray-600 text-xs md:text-sm uppercase tracking-wider flex items-center md:border-r border-gray-100;
-}
-
-.po-field {
-  @apply p-3 md:p-4 bg-white flex items-center;
-}
-
-.po-field :deep(.el-form-item) {
-    @apply w-full;
-}
-
-.premium-input :deep(.el-input__wrapper) {
-    @apply rounded-xl bg-white border-gray-100 shadow-none hover:border-indigo-300 transition-all;
-}
-
-.premium-select :deep(.el-input__wrapper) {
-    @apply rounded-xl bg-white border-gray-100 shadow-none hover:border-indigo-300 transition-all;
-}
-
-.premium-radio :deep(.el-radio-button__inner) {
-    @apply px-6 rounded-xl border-gray-100 mx-1 transition-all;
-}
-
-.premium-radio :deep(.el-radio-button:first-child .el-radio-button__inner) {
-    @apply rounded-xl;
-}
-
-.premium-radio :deep(.el-radio-button:last-child .el-radio-button__inner) {
-    @apply rounded-xl;
-}
-
-.custom-pagination :deep(.el-pager li) {
-    @apply rounded-lg font-bold border-none transition-all;
-}
-
-.custom-pagination :deep(.el-pager li.is-active) {
-    @apply bg-indigo-600 !text-white shadow-lg shadow-indigo-200;
-}
-
-/* quill editor inside paper */
 .editor-wrap {
-  @apply border rounded-xl overflow-hidden bg-white w-full;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  background: #ffffff;
 }
 
 .quill-editor :deep(.ql-toolbar) {
-  @apply border-none border-b border-gray-100 bg-gray-50/50;
+  border: 0;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f8fafc;
   white-space: normal;
 }
 
@@ -851,11 +757,12 @@ watch(
 }
 
 .quill-editor :deep(.ql-container) {
-  @apply border-none min-h-[260px];
+  border: 0;
+  min-height: 220px;
 }
 
 .quill-editor :deep(.ql-editor) {
-  min-height: 260px;
+  min-height: 220px;
   font-size: 13px;
   line-height: 1.6;
 }
@@ -870,19 +777,69 @@ watch(
   margin: 0;
 }
 
-/* Scrollbar Style */
-.max-h-\[600px\]::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-}
-
-.max-h-\[600px\]::-webkit-scrollbar-thumb {
-    @apply bg-gray-200 rounded-full hover:bg-gray-300;
-}
-
 @media (max-width: 768px) {
-    .po-label {
-        @apply bg-gray-50/50 py-2;
-    }
+  .term-dialog :deep(.el-dialog) {
+    width: 96vw !important;
+    max-width: 96vw;
+    margin: 2vh auto !important;
+    max-height: 96vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .term-dialog :deep(.el-dialog__header) {
+    padding: 14px 14px 8px;
+  }
+
+  .term-dialog :deep(.el-dialog__body) {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 8px 14px 12px;
+  }
+
+  .term-dialog :deep(.el-dialog__footer) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 10px 14px 14px;
+  }
+
+  .term-dialog :deep(.el-dialog__footer .el-button) {
+    margin-left: 0;
+  }
+
+  .form-card {
+    padding: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .term-dialog :deep(.el-dialog) {
+    width: 98vw !important;
+    max-width: 98vw;
+    margin: 1vh auto !important;
+    max-height: 98vh;
+  }
+
+  .term-dialog :deep(.el-dialog__body) {
+    padding: 8px 10px 10px;
+  }
+
+  .term-dialog :deep(.el-dialog__footer) {
+    padding: 10px;
+  }
+
+  .term-dialog :deep(.el-dialog__footer .el-button) {
+    flex: 1 1 120px;
+    min-width: 0;
+  }
+
+  .form-card {
+    padding: 10px;
+    border-radius: 8px;
+  }
 }
 </style>
