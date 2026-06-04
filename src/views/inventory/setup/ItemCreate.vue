@@ -53,7 +53,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Category" prop="category_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="categorySelectRef" v-model="form.category_id" endpoint="item-categories" placeholder="Select category" class="flex-1" />
+                  <PaginatedSelect ref="categorySelectRef" v-model="form.category_id" endpoint="item-categories" placeholder="Select category" sort-column="id" sort-direction="desc" class="flex-1" />
                   <el-tooltip content="Add New Category" placement="top">
                     <el-button 
                       v-can:add="'itemCategoryToolStripMenuItem'"
@@ -68,7 +68,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Group" prop="group_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="groupSelectRef" v-model="form.group_id" endpoint="inv-item-groups" placeholder="Select group" class="flex-1" />
+                  <PaginatedSelect ref="groupSelectRef" v-model="form.group_id" endpoint="inv-item-groups" placeholder="Select group" sort-column="id" sort-direction="desc" class="flex-1" />
                   <el-tooltip content="Add New Group" placement="top">
                     <el-button 
                       v-can:add="'itemGroupToolStripMenuItem'"
@@ -83,7 +83,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Unit of Measurement" prop="unit_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="unitSelectRef" v-model="form.unit_id" endpoint="inv-units" placeholder="Select unit" class="flex-1" />
+                  <PaginatedSelect ref="unitSelectRef" v-model="form.unit_id" endpoint="inv-units" placeholder="Select unit" sort-column="id" sort-direction="desc" class="flex-1" />
                   <!-- <el-tooltip content="Add New Unit" placement="top">
                     <el-button 
                       v-can:add="'unitOfMeasurementToolStripMenuItem'"
@@ -110,7 +110,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Color" prop="color_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="colorSelectRef" v-model="form.color_id" endpoint="inv-item-colors" placeholder="Select color" class="flex-1" />
+                  <PaginatedSelect ref="colorSelectRef" v-model="form.color_id" endpoint="inv-item-colors" placeholder="Select color" sort-column="id" sort-direction="desc" class="flex-1" />
                   <!-- <el-tooltip content="Add New Color" placement="top">
                     <el-button 
                       v-can:add="'colorToolStripMenuItem'"
@@ -124,7 +124,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Type/Style" prop="style_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="styleSelectRef" v-model="form.style_id" endpoint="inv-item-styles" placeholder="Select style" class="flex-1" />
+                  <PaginatedSelect ref="styleSelectRef" v-model="form.style_id" endpoint="inv-item-styles" placeholder="Select style" sort-column="id" sort-direction="desc" class="flex-1" />
                   <el-tooltip content="Add New Style" placement="top">
                     <el-button 
                       v-can:add="'DetailToolStripMenuItem'"
@@ -141,7 +141,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Brand" prop="brand_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="brandSelectRef" v-model="form.brand_id" endpoint="inv-item-brands" placeholder="Select brand" class="flex-1" />
+                  <PaginatedSelect ref="brandSelectRef" v-model="form.brand_id" endpoint="inv-item-brands" placeholder="Select brand" sort-column="id" sort-direction="desc" class="flex-1" />
                   <!-- <el-tooltip content="Add New Brand" placement="top">
                     <el-button 
                       v-can:add="'brandToolStripMenuItem'"
@@ -155,7 +155,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Model" prop="model_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="modelSelectRef" v-model="form.model_id" endpoint="inv-item-models" placeholder="Select model" class="flex-1" />
+                  <PaginatedSelect ref="modelSelectRef" v-model="form.model_id" endpoint="inv-item-models" placeholder="Select model" sort-column="id" sort-direction="desc" class="flex-1" />
                   <el-tooltip content="Add New Model" placement="top">
                     <el-button 
                       v-can:add="'modelToolStripMenuItem'"
@@ -169,7 +169,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Size" prop="size_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="sizeSelectRef" v-model="form.size_id" endpoint="inv-item-sizes" placeholder="Select size" class="flex-1" />
+                  <PaginatedSelect ref="sizeSelectRef" v-model="form.size_id" endpoint="inv-item-sizes" placeholder="Select size" sort-column="id" sort-direction="desc" class="flex-1" />
                   <el-tooltip content="Add New Size" placement="top">
                     <el-button 
                       v-can:add="'sizeToolStripMenuItem'"
@@ -186,7 +186,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Grade" prop="grade_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="gradeSelectRef" v-model="form.grade_id" endpoint="inv-item-grades" placeholder="Select grade" class="flex-1" />
+                  <PaginatedSelect ref="gradeSelectRef" v-model="form.grade_id" endpoint="inv-item-grades" placeholder="Select grade" sort-column="id" sort-direction="desc" class="flex-1" />
                   <!-- <el-tooltip content="Add New Grade" placement="top">
                     <el-button 
                       v-can:add="'gradeToolStripMenuItem'"
@@ -200,7 +200,7 @@
             <el-col :xs="24" :md="8">
               <el-form-item label="Origin" prop="origin_id">
                 <div class="flex gap-2 w-full">
-                  <PaginatedSelect ref="originSelectRef" v-model="form.origin_id" endpoint="invitemorigins" placeholder="Select origin" class="flex-1" />
+                  <PaginatedSelect ref="originSelectRef" v-model="form.origin_id" endpoint="invitemorigins" placeholder="Select origin" sort-column="id" sort-direction="desc" class="flex-1" />
                   <el-tooltip content="Add New Origin" placement="top">
                     <el-button 
                       v-can:add="'originToolStripMenuItem'"
@@ -842,6 +842,9 @@ watch(
 .item-form :deep(.el-input__wrapper),
 .item-form :deep(.el-select .el-input__wrapper) {
   background-color: #ffffff;
+  min-height: 32px;
+  padding-left: 10px !important;
+  padding-right: 10px !important;
 }
 
 .item-form :deep(.el-input__wrapper:hover),
@@ -849,19 +852,32 @@ watch(
   box-shadow: 0 0 0 1px #409eff inset;
 }
 
+.item-form :deep(.el-input__inner) {
+  padding-left: 2px;
+  padding-right: 2px;
+}
+
+.item-form :deep(.el-textarea__inner) {
+  padding: 7px 10px;
+}
+
+.item-form :deep(.el-form-item__content > .flex) {
+  gap: 6px !important;
+}
+
 .form-card {
   background: #eef5ff;
   border: 1px solid #d7e6ff;
-  border-radius: 10px;
-  padding: 14px;
+  border-radius: 8px;
+  padding: 10px;
 }
 
 .section-title {
   color: #374151;
   font-size: 13px;
   font-weight: 800;
-  margin-bottom: 10px;
-  padding-bottom: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 5px;
   border-bottom: 1px solid #d7e6ff;
 }
 
@@ -870,8 +886,9 @@ watch(
   color: var(--add-btn-color) !important;
   border: none !important;
   font-weight: 700;
-  padding-left: 12px !important;
-  padding-right: 12px !important;
+  min-width: 32px;
+  padding-left: 9px !important;
+  padding-right: 9px !important;
 }
 
 .lookup-add-btn:hover {
@@ -879,15 +896,15 @@ watch(
 }
 
 .item-form :deep(.el-form-item) {
-  margin-bottom: 10px;
+  margin-bottom: 7px;
 }
 
 .item-form :deep(.el-form-item__label) {
   font-weight: 600;
   color: #2b3a55;
   font-size: 12px;
-  line-height: 20px;
-  padding-bottom: 4px;
+  line-height: 18px;
+  padding-bottom: 3px;
 }
 
 .item-form :deep(.el-switch__label) {

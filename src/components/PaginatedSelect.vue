@@ -45,6 +45,14 @@ const props = defineProps({
   placeholder: {
     type: String,
     default: 'Select'
+  },
+  sortColumn: {
+    type: String,
+    default: ''
+  },
+  sortDirection: {
+    type: String,
+    default: ''
   }
 })
 
@@ -93,6 +101,14 @@ const fetchData = async (reset = false) => {
     const params = {
       PageNumber: pageNumber.value,
       PageSize: pageSize
+    }
+
+    if (props.sortColumn) {
+      params.SortColumn = props.sortColumn
+    }
+
+    if (props.sortDirection) {
+      params.SortDirection = String(props.sortDirection).toLowerCase()
     }
     
     if (searchTerm.value) {
