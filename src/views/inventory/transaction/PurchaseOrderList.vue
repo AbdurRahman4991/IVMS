@@ -351,6 +351,13 @@ const getShortRemarks = (text) => {
   return text.length > 100 ? `${text.slice(0, 100)}...` : text
 }
 
+const stripHtml = (value) => {
+  if (!value) return ''
+  const element = document.createElement('div')
+  element.innerHTML = String(value).replace(/<br\s*\/?>/gi, '\n').replace(/<\/p\s*>/gi, '\n')
+  return (element.textContent || element.innerText || '').trim()
+}
+
 const getRowId = (row = {}) => row.id || row.poId || row.po_id || row.purchaseOrderId || null
 const getRefNo = (row = {}) => row.refNo || row.ref_no || row.poNo || row.po_no || 'N/A'
 const getSupplierName = (row = {}) => row.supplierName || row.supplier_name || row.supplier?.name || 'N/A'
@@ -405,7 +412,7 @@ const canEdit = (row = {}) => {
   return isStatusZero(row) && !hasApprovalStarted(row) && !isApproved(row)
 }
 const getTotalPrice = (row = {}) => row.totalPrice ?? row.total_price ?? row.totalAmount ?? row.total_amount ?? 0
-const getRemarks = (row = {}) => row.remarks || row.remark || 'N/A'
+const getRemarks = (row = {}) => stripHtml(row.remarks || row.remark) || 'N/A'
 
 const handlePrint = async (id, refNo) => {
   try {
