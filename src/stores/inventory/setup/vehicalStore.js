@@ -30,18 +30,20 @@ const buildFilterParams = (filters = {}) => {
     return params;
 };
 
+const firstDefined = (...values) => values.find((value) => value !== undefined);
+
 const cleanPayload = (payload = {}) => {
     const preparedPayload = {
-        id: payload.id,
-        vehicalNo: payload.vehical_no ?? payload.vehicalNo ?? payload.Vehical_No,
-        vehicalRegNo: payload.vehical_reg_no ?? payload.vehicalRegNo ?? payload.Vehical_Reg_No,
-        department: payload.department ?? payload.Department,
-        employee: payload.employee ?? payload.Employee,
-        workingUnit: payload.working_unit ?? payload.workingUnit ?? payload.Working_Unit,
-        division: payload.division ?? payload.Division,
-        nameOfDriver: payload.name_of_driver ?? payload.nameOfDriver ?? payload.Name_Of_Driver,
-        employeeId: payload.employee_id ?? payload.employeeId ?? payload.Employee_Id,
-        isActive: payload.is_active ?? payload.isActive ?? payload.IsActive,
+        id: firstDefined(payload.id, payload.Id, payload.ID),
+        vehicalNo: firstDefined(payload.vehical_no, payload.vehicalNo, payload.VehicalNo, payload.Vehical_No),
+        vehicalRegNo: firstDefined(payload.vehical_reg_no, payload.vehicalRegNo, payload.VehicalRegNo, payload.Vehical_Reg_No),
+        department: firstDefined(payload.department, payload.Department),
+        employee: firstDefined(payload.employee, payload.Employee),
+        workingUnit: firstDefined(payload.working_unit, payload.workingUnit, payload.WorkingUnit, payload.Working_Unit),
+        division: firstDefined(payload.division, payload.Division),
+        nameOfDriver: firstDefined(payload.name_of_driver, payload.nameOfDriver, payload.NameOfDriver, payload.Name_Of_Driver),
+        employeeId: firstDefined(payload.employee_id, payload.employeeId, payload.EmployeeId, payload.Employee_Id),
+        isActive: firstDefined(payload.is_active, payload.isActive, payload.IsActive),
     };
     const data = {};
 
@@ -241,7 +243,7 @@ export const useVehicalStore = defineStore("vehical", {
             try {
                 const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
                 const updatedVehical = extractEntity(res);
-                const index = this.vehicals.findIndex((item) => item.id === payload.id);
+                const index = this.vehicals.findIndex((item) => String(item.id) === String(payload.id));
 
                 if (index !== -1) {
                     this.vehicals.splice(index, 1, updatedVehical);

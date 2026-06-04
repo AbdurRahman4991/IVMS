@@ -136,7 +136,7 @@
           </el-col>
           <el-col :span="4">
             <el-form-item label="Ware House" prop="warehouse_id" :error="itemErrors.warehouse_id" :show-message="false">
-              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="--Select--" @change="onWarehouseChange">
+              <el-select v-model="itemForm.warehouse_id" filterable class="w-full" placeholder="--Select--" @change="onWarehouseChange">
                 <el-option
                   v-if="itemForm.warehouse_id && !warehouses.some(w => String(w.id) === String(itemForm.warehouse_id))"
                   :label="itemForm.warehouse_name || 'Selected Warehouse'"
