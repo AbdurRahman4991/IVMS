@@ -11,6 +11,7 @@ const getDefaultFilters = () => ({
   DepartmentId: null,
   CostCenterId: null,
   RequisitorId: null,
+  IsCancelled: null,
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',

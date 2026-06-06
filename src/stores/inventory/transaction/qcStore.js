@@ -10,6 +10,7 @@ const getDefaultFilters = () => ({
   MrrNo: '',
   Status: null,
   ApprovalStatus: null,
+  IsCancelled: null,
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',
@@ -237,4 +238,3 @@ export const useQCStore = defineStore('qcStore', {
     }
   }
 })
-

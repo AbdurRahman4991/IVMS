@@ -16,6 +16,7 @@ const statusText = (value) => {
 }
 
 const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(value) ? 'Approved' : 'Pending'
+const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
 
 const config = {
   pageClass: 'issue-requisition-view',
@@ -46,6 +47,7 @@ const config = {
   },
   referenceTypeText: 'Store Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'issueDetails', 'IssueDetails'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks', 'reason'],
   masterFields: [
     { label: 'Issue Ref No', keys: ['ir_no', 'irNo', 'issueNo', 'refNo', 'RefNo', 'transNo'], class: 'font-bold text-blue-700' },
@@ -55,6 +57,7 @@ const config = {
     { label: 'Cost Center', keys: ['costCenterName', 'CostCenterName', 'cost_center_name', 'costCenterId'] },
     { label: 'Reason', keys: ['reason', 'Reason', 'remarks'] },
     { label: 'Status', keys: ['status', 'Status'], map: statusText, class: 'font-bold' },
+    { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
     { label: 'Approval', keys: ['approvalStatus', 'ApprovalStatus', 'approval_status', 'isApproved'], map: approvalText },
     { label: 'Ref Type', keys: ['ref_type', 'refType', 'referenceType'] },
   ],

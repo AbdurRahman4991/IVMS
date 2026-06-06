@@ -11,6 +11,7 @@ const getDefaultFilters = () => ({
   SupplierId: null,
   PaymentMode: null,
   ApprovalStatus: null,
+  IsCancelled: null,
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',
@@ -33,6 +34,17 @@ const buildFilterParams = (filters = {}) => {
   }
 
   return params
+}
+
+const isCancelledValue = (value) => {
+  const normalized = String(value ?? '').trim().toLowerCase()
+  return value === true || value === 1 || ['1', 'true', 'yes', 'y', 'cancelled', 'canceled'].includes(normalized)
+}
+
+const isCancelledRecord = (row = {}) => {
+  const cancelValue = row.isCancelled ?? row.IsCancelled ?? row.is_cancelled ?? row.isCancel ?? row.IsCancel ?? row.cancelled ?? row.Cancelled ?? row.cancel ?? row.Cancel
+  const statusValue = row.statusTitle ?? row.StatusTitle ?? row.poStatusTitle ?? row.PoStatusTitle ?? row.status ?? row.Status ?? row.poStatus ?? row.PoStatus
+  return isCancelledValue(cancelValue) || isCancelledValue(statusValue) || statusValue === 3 || statusValue === '3'
 }
 
 const normalizeValidationErrors = (backendErrors) => {
@@ -147,7 +159,10 @@ export const usePOStore = defineStore('poStore', {
         }
         const res = await api.get('prc-purchase-orders', { params })
         const data = extractData(res)
-        this.pos = data.items || []
+        const items = data.items || []
+        this.pos = this.filters.IsCancelled === null || this.filters.IsCancelled === undefined
+          ? items
+          : items.filter((item) => isCancelledRecord(item) === this.filters.IsCancelled)
         this.pagination = {
           current_page: data.pageNumber || 1,
           last_page: data.totalPages || 1,
