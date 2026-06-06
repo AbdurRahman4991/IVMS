@@ -9,6 +9,7 @@ const getDefaultFilters = () => ({
   PrNo: '',
   Status: null,
   IsApproved: null,
+  IsCancelled: null,
   DepartmentId: null,
   SearchTerm: '',
   SortColumn: '',

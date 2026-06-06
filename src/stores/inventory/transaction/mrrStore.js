@@ -13,6 +13,7 @@ const getDefaultFilters = () => ({
   SupplierId: null,
   CostCenterId: null,
   ApprovalStatus: null,
+  IsCancelled: null,
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',

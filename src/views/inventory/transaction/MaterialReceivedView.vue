@@ -16,6 +16,7 @@ const statusText = (value) => {
 }
 
 const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value) ? 'Approved' : 'Pending'
+const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
 
 const config = {
   pageClass: 'mrr-view',
@@ -29,6 +30,7 @@ const config = {
   fetchRecord: (id) => store.fetchMRR(id),
   referenceTypeText: 'Purchase Order',
   detailKeys: ['details', 'Details', 'items', 'Items', 'mrrDetails', 'MrrDetails'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks'],
   onPrint: async (id) => {
     const blob = await store.downloadMRRPdf(id)
@@ -44,6 +46,7 @@ const config = {
     { label: 'Gate Pass No', keys: ['gate_pass_no', 'gatePassNo', 'GatePassNo'] },
     { label: 'Gate Pass Date', keys: ['gate_pass_date', 'gatePassDate', 'GatePassDate'], type: 'date' },
     { label: 'Status', keys: ['status', 'Status', 'mrrstatusId'], map: statusText, class: 'font-bold' },
+    { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
     { label: 'Approval', keys: ['approvalStatus', 'ApprovalStatus', 'approval_status', 'isApproved', 'IsApproved'], map: approvalText },
     { label: 'Cost Center', keys: ['cost_center_name', 'costCenterName', 'anfCostCenterId'] },
   ],
