@@ -156,6 +156,7 @@
             <td class="td text-center">
               <span :class="getCancelledClass(row)" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
                 {{ getCancelledText(row) }}
+             
               </span>
             </td>
             <td class="td">
