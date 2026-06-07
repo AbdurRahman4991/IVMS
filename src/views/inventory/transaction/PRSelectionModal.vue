@@ -113,7 +113,7 @@
             @size-change="handlePageSizeChange"
             @current-change="handlePageChange"
             background
-            small
+            size="small"
           />
         </div>
       </div>
