@@ -325,7 +325,8 @@ const statusOptions = [
 const pageSizeOptions = [10, 20, 50, 100]
 
 const selectedDoc = computed(() => store.selectedDoc)
-const selectedDocId = computed(() => selectedDoc.value?.id || null)
+const getDocumentMasterId = (doc = {}) => doc.id ?? doc.Id ?? doc.masterId ?? doc.MasterId ?? doc.prId ?? doc.PrId ?? null
+const selectedDocId = computed(() => getDocumentMasterId(selectedDoc.value))
 
 const showDepartmentFilter = computed(() => ['PR', 'SR', 'IS'].includes(store.filters.ModuleType))
 const showSupplierFilter = computed(() => ['PO', 'MR', 'QC'].includes(store.filters.ModuleType))
@@ -357,10 +358,15 @@ const onTypeChange = () => {
 }
 
 const selectDoc = async (doc) => {
-    await store.fetchDetails(doc.id)
+    const masterId = getDocumentMasterId(doc)
+    if (!masterId) {
+        toastr.error('Document master ID not found.')
+        return
+    }
+    await store.fetchDetails(masterId)
     activeTab.value = 'items'
-    store.fetchItems(doc.id)
-    store.fetchHistory(doc.id)
+    store.fetchItems(masterId)
+    store.fetchHistory(masterId)
 }
 
 const formatDate = (d) => d ? new Date(d).toLocaleDateString() : 'N/A'

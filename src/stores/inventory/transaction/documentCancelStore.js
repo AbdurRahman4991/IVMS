@@ -42,6 +42,8 @@ const unwrapApiResult = (res, fallbackMessage) => {
   }
 }
 
+const readId = (item = {}) => item.id ?? item.Id ?? item.masterId ?? item.MasterId ?? item.prId ?? item.PrId
+
 export const useDocumentCancelStore = defineStore('documentCancelStore', {
   state: () => ({
     documents: [],
@@ -95,9 +97,20 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
     async fetchDetails(id) {
       this.detailsLoading = true
       try {
+        const masterId = readId({ id })
         const module = this.filters.ModuleType || 'PR'
-        const res = await commonCancelService.getDocumentDetails(module, id)
-        this.selectedDoc = unwrapData(res)
+        const listDoc = this.documents.find((doc) => String(readId(doc)) === String(masterId))
+        const res = await commonCancelService.getDocumentDetails(module, masterId)
+        const details = unwrapData(res)
+        this.selectedDoc = {
+          ...(listDoc || {}),
+          ...(details || {}),
+          deptOrSupplierName: details?.deptOrSupplierName
+            || details?.DeptOrSupplierName
+            || listDoc?.deptOrSupplierName
+            || listDoc?.DeptOrSupplierName
+            || ''
+        }
         return this.selectedDoc
       } catch (err) {
         console.error('Fetch details failed:', err)
