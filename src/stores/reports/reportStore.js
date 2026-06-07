@@ -18,6 +18,33 @@ const normalizeKey = (value) => String(value || '').replace(/^@/, '')
 
 const unwrapResponse = (payload) => payload?.data?.data ?? payload?.data?.Data ?? payload?.data ?? payload
 
+const toCamelCaseCode = (value) => String(value || '')
+  .split(/[-_\s]+/)
+  .filter(Boolean)
+  .map((part, index) => {
+    const lower = part.toLowerCase()
+    return index === 0 ? lower : lower.charAt(0).toUpperCase() + lower.slice(1)
+  })
+  .join('')
+
+const buildReportCodeCandidates = (reportCode) => {
+  const raw = String(reportCode || '').trim()
+  const candidates = [raw]
+  const camelCode = toCamelCaseCode(raw)
+  const withoutReportSuffix = raw.replace(/[-_\s]*reports?$/i, '')
+  const camelWithoutReportSuffix = toCamelCaseCode(withoutReportSuffix)
+
+  if (camelCode) candidates.push(camelCode)
+  if (withoutReportSuffix && withoutReportSuffix !== raw) {
+    candidates.push(withoutReportSuffix, camelWithoutReportSuffix)
+    if (camelWithoutReportSuffix) {
+      candidates.push(`${camelWithoutReportSuffix}Report`, `${camelWithoutReportSuffix}Reports`)
+    }
+  }
+
+  return [...new Set(candidates.filter(Boolean))]
+}
+
 const read = (item, ...keys) => {
   for (const key of keys) {
     if (item?.[key] !== undefined && item?.[key] !== null) return item[key]
@@ -52,8 +79,8 @@ const normalizeParameter = (parameter = {}) => {
   const key = normalizeKey(read(parameter, 'key') || parameterName)
   const inputType = normalizeInputType(read(parameter, 'inputType', 'InputType', 'type'))
   const dataType = String(read(parameter, 'dataType', 'DataType') || '').toLowerCase()
-  const filterSource = read(parameter, 'filterSource', 'FilterSource') ||
-    getReportFilterSource(read(parameter, 'filterSourceCode', 'FilterSourceCode'))
+  const rawSource = read(parameter, 'filterSource', 'FilterSource') || read(parameter, 'filterSourceCode', 'FilterSourceCode')
+  const filterSource = getReportFilterSource(rawSource)
 
   return {
     ...parameter,
@@ -260,8 +287,24 @@ export const useReportStore = defineStore('reportStore', {
       this.rows = []
 
       try {
-        const res = await api.get(`reports/config/${reportCode}`)
+        let res = null
+        let resolvedReportCode = reportCode
+        let lastError = null
+
+        for (const candidate of buildReportCodeCandidates(reportCode)) {
+          try {
+            res = await api.get(`reports/config/${candidate}`)
+            resolvedReportCode = candidate
+            break
+          } catch (err) {
+            lastError = err
+            if (err?.response?.status !== 404) throw err
+          }
+        }
+
+        if (!res) throw lastError
         const data = unwrapResponse(res) || {}
+        this.reportCode = read(data, 'reportCode', 'ReportCode') || resolvedReportCode
         this.config = data
         this.fields = (read(data, 'parameters', 'Parameters') || [])
           .map(normalizeParameter)

@@ -556,16 +556,44 @@ function sourceOptionLabel(source) {
   const action = readSource(source, 'storeAction')
   const value = readSource(source, 'valueField') || 'id'
   const label = readSource(source, 'labelField') || 'name'
-  return `${name} (${code}) - ${store}${action ? `.${action}` : ''} [${value}/${label}]`
+  return `${name || code} (${code}) - ${store}${action ? `.${action}` : ''} [${value}/${label}]`
 }
 
 function sourceOptionValue(source) {
-  return readSource(source, 'id')
+  const id = readSource(source, 'id')
+  return id !== '' && id !== null && id !== undefined
+    ? `id:${id}`
+    : `code:${readSource(source, 'sourceCode')}`
 }
 
 function normalizeFilterSourceId(value) {
-  const numberValue = Number(value)
+  const rawValue = String(value ?? '').startsWith('id:') ? String(value).slice(3) : value
+  const numberValue = Number(rawValue)
   return Number.isInteger(numberValue) && numberValue > 0 ? numberValue : null
+}
+
+function normalizeFilterSourceValue(value) {
+  if (value === null || value === undefined || value === '') return null
+  const stringValue = String(value)
+  if (stringValue.startsWith('id:') || stringValue.startsWith('code:')) return stringValue
+
+  const matchingSource = filterSources.value.find((source) => {
+    const id = readSource(source, 'id')
+    const code = readSource(source, 'sourceCode')
+    return String(id) === stringValue || String(code) === stringValue
+  })
+
+  return matchingSource ? sourceOptionValue(matchingSource) : `code:${stringValue}`
+}
+
+function normalizeFilterSourceCode(value) {
+  const stringValue = String(value ?? '')
+  if (!stringValue) return null
+  if (stringValue.startsWith('code:')) return stringValue.slice(5)
+
+  const id = stringValue.startsWith('id:') ? stringValue.slice(3) : stringValue
+  const matchingSource = filterSources.value.find((source) => String(readSource(source, 'id')) === String(id))
+  return matchingSource ? readSource(matchingSource, 'sourceCode') : null
 }
 
 function assignForm(data) {
@@ -589,10 +617,12 @@ function assignForm(data) {
 }
 
 function normalizeParameter(item = {}) {
+  const rawFilterSource = item.reportFilterSourceId ?? item.ReportFilterSourceId ?? item.filterSource?.id ?? item.FilterSource?.Id ?? item.filterSourceCode ?? item.FilterSourceCode ?? item.filterSource?.sourceCode ?? item.FilterSource?.SourceCode ?? null
+
   return {
     localId: crypto.randomUUID(),
     id: item.id || item.Id || 0,
-    filterSourceCode: item.reportFilterSourceId ?? item.ReportFilterSourceId ?? item.filterSource?.id ?? item.FilterSource?.Id ?? item.filterSourceCode ?? item.FilterSourceCode ?? item.filterSource?.sourceCode ?? item.FilterSource?.SourceCode ?? null,
+    filterSourceCode: normalizeFilterSourceValue(rawFilterSource),
     parameterName: item.parameterName ?? item.ParameterName ?? '',
     displayName: item.displayName ?? item.DisplayName ?? '',
     inputType: item.inputType ?? item.InputType ?? 'text',
@@ -675,7 +705,7 @@ function buildPayload() {
     parameters: form.parameters.map((item, index) => ({
       ...item,
       reportFilterSourceId: normalizeFilterSourceId(item.filterSourceCode),
-      filterSourceCode: item.filterSourceCode,
+      filterSourceCode: normalizeFilterSourceCode(item.filterSourceCode),
       sortOrder: index + 1,
     })),
     columns: form.columns.map((item, index) => ({ ...item, sortOrder: index + 1 })),

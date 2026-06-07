@@ -9,6 +9,7 @@ const getDefaultFilters = () => ({
   Status: null,
   ApprovalStatus: null,
   DepartmentId: null,
+  IsCancelled: null,
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',
@@ -111,6 +112,7 @@ const findRefNo = (payload) => {
 export const useIRStore = defineStore('irStore', {
   state: () => ({
     irs: [],
+    filterDepartments: [],
     currentIR: null,
     loading: false,
     submitting: false,
@@ -168,6 +170,18 @@ export const useIRStore = defineStore('irStore', {
         toastr.error(getApiErrorMessage(err, 'Failed to fetch Issues'))
       } finally {
         this.loading = false
+      }
+    },
+
+    async fetchIRFilterDepartments() {
+      try {
+        const res = await api.get('inv-issues/filter-departments')
+        this.filterDepartments = extractItems(res)
+        return this.filterDepartments
+      } catch (err) {
+        console.error('Fetch Issue filter departments failed:', err)
+        this.filterDepartments = []
+        return []
       }
     },
 

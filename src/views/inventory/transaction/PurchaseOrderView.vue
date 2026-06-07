@@ -16,6 +16,7 @@ const statusText = (value) => {
 }
 
 const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value) ? 'Approved' : 'Pending'
+const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
 const paymentModeText = (value) => {
   if ([1, '1', 'Cash', 'cash'].includes(value)) return 'Cash'
   if ([2, '2', 'Cheque', 'cheque', 'Check', 'check'].includes(value)) return 'Cheque'
@@ -45,6 +46,7 @@ const config = {
   },
   referenceTypeText: 'Purchase Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'purchaseOrderDetails', 'PurchaseOrderDetails'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks'],
   masterFields: [
     { label: 'PO Ref No', keys: ['po_no', 'poNo', 'refNo', 'RefNo', 'transNo'] , class: 'font-bold text-blue-700' },
@@ -54,6 +56,7 @@ const config = {
     { label: 'Mode Of Payment', keys: ['paymentMode', 'payment_mode', 'PaymentMode'], map: paymentModeText },
     { label: 'Currency', keys: ['currency', 'currencyName', 'CurrencyName', 'currencyId'], map: currencyText },
     { label: 'Status', keys: ['status', 'Status'], map: statusText, class: 'font-bold' },
+    { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
     { label: 'Approval', keys: ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus'], map: approvalText },
     { label: 'Total Price', keys: ['totalPrice', 'total_price', 'TotalPrice'], type: 'number', digits: 2 },
   ],

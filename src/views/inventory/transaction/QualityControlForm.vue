@@ -114,7 +114,7 @@
                 </div>
                 <div class="flex justify-end mt-1">
                   <el-pagination
-                    small
+                    size="small"
                     layout="prev, pager, next"
                     :total="pendingPagination.total"
                     :current-page="pendingPagination.pageNumber"

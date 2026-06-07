@@ -65,6 +65,14 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="Cancel" class="!mb-0">
+          <el-select v-model="store.filters.IsCancelled" placeholder="All Records" clearable class="!w-44">
+            <el-option label="All Records" :value="null" />
+            <el-option label="Cancelled Records only" :value="true" />
+            <el-option label="Non-Cancelled Records only" :value="false" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="Search" class="!mb-0">
           <el-input
             v-model="store.filters.SearchTerm"
@@ -95,13 +103,14 @@
             <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[100px]">QC Status</th>
             <th class="th w-[120px]">Status Title</th>
+            <th class="th w-[90px] text-center">Cancelled</th>
             <th class="th w-[150px]">Close Reason</th>
             <th class="th w-[100px]">Approval</th>
             <th class="th w-[120px] text-center">Action</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in qcs" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in qcs" :key="getRowId(row) || index" :class="['hover:bg-gray-50 border-b border-gray-200', { 'cancelled-row': isCancelled(row) }]">
             <td class="td text-center">{{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}</td>
             <td class="td font-bold">{{ getQcNo(row) }}</td>
             <td class="td font-bold text-blue-600">
@@ -119,6 +128,11 @@
               </span>
             </td>
             <td class="td italic text-gray-600">{{ getStatusTitle(row) }}</td>
+            <td class="td text-center">
+              <span :class="getCancelledClass(row)" class="status-badge">
+                {{ getCancelledText(row) }}
+              </span>
+            </td>
             <td class="td">{{ getCloseReason(row) }}</td>
             <td class="td">
               <span :class="getApprovalClass(getApprovalValue(row))" class="status-badge">
@@ -151,7 +165,7 @@
                     @click="handlePrint(getRowId(row), getQcNo(row))" 
                   />
                 </el-tooltip>
-                <el-tooltip content="Edit QC" placement="top" v-if="isStatusZero(row)">
+                <el-tooltip content="Edit QC" placement="top" v-if="isStatusZero(row) && !isCancelled(row)">
                   <el-button 
                     v-can:edit="'qualityControlToolStripMenuItem'"
                     size="small" 
@@ -173,7 +187,7 @@
             </td>
           </tr>
           <tr v-if="!store.loading && qcs.length === 0">
-            <td colspan="10" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
+            <td colspan="11" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
@@ -400,6 +414,12 @@ const isStatusZero = (row = {}) => {
   return status === 0 || status === '0' || status === 'Open'
 }
 
+const isCancelled = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(firstValue(row, ['isCancelled', 'IsCancelled', 'is_cancelled', 'isCancel', 'IsCancel', 'cancelled', 'Cancelled', 'cancel', 'Cancel'], 0))
+const getCancelledText = (row = {}) => isCancelled(row) ? 'Yes' : 'No'
+const getCancelledClass = (row = {}) => isCancelled(row)
+  ? 'bg-red-50 text-red-600 border border-red-100'
+  : 'bg-gray-100 text-gray-600 border border-gray-200'
+
 const getStatusTitle = (row = {}) => {
   return firstValue(row, [
     'qc_status_title',
@@ -616,6 +636,13 @@ tbody tr:nth-child(even) .td {
 
 tbody tr:hover .td {
   background-color: #eff6ff;
+}
+
+tbody tr.cancelled-row .td,
+tbody tr.cancelled-row:nth-child(even) .td,
+tbody tr.cancelled-row:hover .td {
+  background-color: #fee2e2;
+  color: #991b1b;
 }
 
 .status-badge {

@@ -21,6 +21,8 @@ const approvalText = (value) => {
   return value || 'Pending'
 }
 
+const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
+
 const config = {
   pageClass: 'pr-view',
   title: 'Purchase Requisition View',
@@ -38,6 +40,7 @@ const config = {
   },
   referenceTypeText: 'Purchase Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'purchaseRequisitionDetails', 'PurchaseRequisitionDetails'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks'],
   masterFields: [
     { label: 'Ref No', keys: ['pr_no', 'prNo', 'refNo', 'RefNo'], class: 'font-bold text-blue-700' },
@@ -47,6 +50,7 @@ const config = {
     { label: 'Project', keys: ['cmnProjectSegmentName', 'cmnProjectSegmentName', 'cmnProjectSegmentName', 'project_id', 'projectId'] },
     { label: 'Cost Center', keys: ['anfCostCenterName', 'anfCostCenterName', 'anfCostCenterName', 'anfCostCenterId'] },
     { label: 'Status', keys: ['status', 'Status'], map: statusText, class: 'font-bold' },
+    { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
     { label: 'Approval', keys: ['approval_status', 'approvalStatus', 'ApprovalStatus', 'isApproved', 'IsApproved'], map: approvalText },
     { label: 'Requisitor', keys: ['requisitorName', 'RequisitorName', 'requisitor', 'Requisitor'] },
   ],

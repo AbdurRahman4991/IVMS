@@ -88,6 +88,14 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="Cancel" class="!mb-0">
+          <el-select v-model="store.filters.IsCancelled" placeholder="All Records" clearable class="!w-44">
+            <el-option label="All Records" :value="null" />
+            <el-option label="Cancelled Records only" :value="true" />
+            <el-option label="Non-Cancelled Records only" :value="false" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="Search" class="!mb-0">
           <el-input
             v-model="store.filters.SearchTerm"
@@ -140,6 +148,7 @@
             <th class="th w-[130px]">Delivery Date</th>
             <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[90px] text-center">Status</th>
+            <th class="th w-[90px] text-center">Cancelled</th>
             <th class="th w-[120px] text-center">Approval</th>
             <th class="th w-[120px] text-right">Total Price</th>
             <th class="th min-w-[220px]">Remarks</th>
@@ -147,7 +156,7 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in pos" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in pos" :key="getRowId(row) || index" :class="['hover:bg-gray-50 border-b border-gray-200', { 'cancelled-row': isCancelled(row) }]">
             <td class="td text-center">
               {{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}
             </td>
@@ -163,6 +172,11 @@
             <td class="td text-center">
               <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
                 {{ getStatusText(getStatusValue(row)) }}
+              </span>
+            </td>
+            <td class="td text-center">
+              <span :class="getCancelledClass(row)" class="status-badge">
+                {{ getCancelledText(row) }}
               </span>
             </td>
             <td class="td text-center">
@@ -224,7 +238,7 @@
             </td>
           </tr>
           <tr v-if="!store.loading && pos.length === 0">
-            <td colspan="11" class="td text-center text-gray-400 py-10 bg-gray-50">
+            <td colspan="12" class="td text-center text-gray-400 py-10 bg-gray-50">
               No records found.
             </td>
           </tr>
@@ -351,12 +365,32 @@ const getShortRemarks = (text) => {
   return text.length > 100 ? `${text.slice(0, 100)}...` : text
 }
 
+const stripHtml = (value) => {
+  if (!value) return ''
+  const element = document.createElement('div')
+  element.innerHTML = String(value).replace(/<br\s*\/?>/gi, '\n').replace(/<\/p\s*>/gi, '\n')
+  return (element.textContent || element.innerText || '').trim()
+}
+
 const getRowId = (row = {}) => row.id || row.poId || row.po_id || row.purchaseOrderId || null
 const getRefNo = (row = {}) => row.refNo || row.ref_no || row.poNo || row.po_no || 'N/A'
 const getSupplierName = (row = {}) => row.supplierName || row.supplier_name || row.supplier?.name || 'N/A'
 const getOrderDate = (row = {}) => row.orderDate || row.order_date || row.date || ''
 const getDeliveryDate = (row = {}) => row.deliveryDate || row.delivery_date || ''
 const getStatusValue = (row = {}) => row.status ?? row.poStatus ?? row.po_status ?? null
+const isCancelledValue = (value) => {
+  const normalized = String(value ?? '').trim().toLowerCase()
+  return value === true || value === 1 || ['1', 'true', 'yes', 'y', 'cancelled', 'canceled'].includes(normalized)
+}
+const isCancelled = (row = {}) => {
+  const cancelValue = row.isCancelled ?? row.IsCancelled ?? row.is_cancelled ?? row.isCancel ?? row.IsCancel ?? row.cancelled ?? row.Cancelled ?? row.cancel ?? row.Cancel
+  const statusValue = row.statusTitle ?? row.StatusTitle ?? row.poStatusTitle ?? row.PoStatusTitle ?? getStatusValue(row)
+  return isCancelledValue(cancelValue) || isCancelledValue(statusValue) || statusValue === 3 || statusValue === '3'
+}
+const getCancelledText = (row = {}) => isCancelled(row) ? 'Yes' : 'No'
+const getCancelledClass = (row = {}) => isCancelled(row)
+  ? 'bg-red-50 text-red-600 border border-red-100'
+  : 'bg-gray-100 text-gray-600 border border-gray-200'
 const isStatusZero = (row = {}) => {
   const status = getStatusValue(row)
   return status === 0 || status === '0' || status === 'Open'
@@ -397,6 +431,8 @@ const hasApprovalStarted = (row = {}) => {
   return value === true || value === 'true' || value === 1 || value === '1'
 }
 const canEdit = (row = {}) => {
+  if (isCancelled(row)) return false
+
   if (row.canEdit !== undefined || row.CanEdit !== undefined) {
     const value = row.canEdit ?? row.CanEdit
     return value === true || value === 'true' || value === 1 || value === '1'
@@ -405,7 +441,7 @@ const canEdit = (row = {}) => {
   return isStatusZero(row) && !hasApprovalStarted(row) && !isApproved(row)
 }
 const getTotalPrice = (row = {}) => row.totalPrice ?? row.total_price ?? row.totalAmount ?? row.total_amount ?? 0
-const getRemarks = (row = {}) => row.remarks || row.remark || 'N/A'
+const getRemarks = (row = {}) => stripHtml(row.remarks || row.remark) || 'N/A'
 
 const handlePrint = async (id, refNo) => {
   try {
@@ -548,6 +584,13 @@ tbody tr:nth-child(even) .td {
 
 tbody tr:hover .td {
   background-color: #eff6ff;
+}
+
+tbody tr.cancelled-row .td,
+tbody tr.cancelled-row:nth-child(even) .td,
+tbody tr.cancelled-row:hover .td {
+  background-color: #fee2e2;
+  color: #991b1b;
 }
 
 .status-badge {

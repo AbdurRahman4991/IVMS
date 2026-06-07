@@ -486,7 +486,7 @@ async function saveUom() {
       ShortName: form.short_name,
       ConversionValue: form.conversion_value,
       BaseUnitId: form.base_unit_id,
-      Isatactual: Boolean(form.is_at_actual),
+      IsAtActual: Boolean(form.is_at_actual),
       Status: Boolean(form.active),
     }
 

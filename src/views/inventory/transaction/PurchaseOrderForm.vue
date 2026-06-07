@@ -1561,6 +1561,62 @@ const normalizeNullableString = (value) => {
   return stringValue ? stringValue : null
 }
 
+const decodeHtmlEntities = (value = '') => {
+  if (typeof document === 'undefined') {
+    return String(value)
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;/gi, "'")
+  }
+
+  const textarea = document.createElement('textarea')
+  textarea.innerHTML = value
+  return textarea.value
+}
+
+const normalizePrintableText = (value) => {
+  const rawValue = String(value ?? '')
+
+  if (!rawValue.trim()) return ''
+  if (!/<[a-z][\s\S]*>/i.test(rawValue) && !/&[a-z0-9#]+;/i.test(rawValue)) {
+    return rawValue.trim()
+  }
+
+  const fallbackText = rawValue
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<li[^>]*>/gi, '- ')
+    .replace(/<\/(p|div|li|tr|h[1-6])>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+
+  const text = typeof document === 'undefined'
+    ? fallbackText
+    : (() => {
+        const container = document.createElement('div')
+        container.innerHTML = rawValue
+
+        container.querySelectorAll('br').forEach((node) => node.replaceWith('\n'))
+        container.querySelectorAll('li').forEach((node) => {
+          const prefix = document.createTextNode(`- ${node.textContent || ''}\n`)
+          node.replaceWith(prefix)
+        })
+        container.querySelectorAll('p, div, h1, h2, h3, h4, h5, h6, tr').forEach((node) => {
+          node.appendChild(document.createTextNode('\n'))
+        })
+
+        return container.textContent || ''
+      })()
+
+  return decodeHtmlEntities(text)
+    .replace(/\u00a0/g, ' ')
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n')
+}
+
 const toApiDetailPayload = (row = {}) => {
   const unitId = normalizeId(resolveInvUnitId(row))
 
@@ -1597,13 +1653,13 @@ const toApiPayload = (source = {}) => ({
   orderDate: source.orderDate || null,
   deliveryDate: source.deliveryDate || null,
   paymentMode: normalizePaymentMode(source.paymentMode),
-  termsAndConditions: source.termsAndConditions || '',
+  termsAndConditions: normalizePrintableText(source.termsAndConditions),
   attentionName: source.attentionName || '',
   remarks: source.remarks || '',
   noOfDelivery: toNumber(source.noOfDelivery),
   subject: source.subject || '',
-  body: source.body || '',
-  deliverySchedule: source.deliverySchedule || '',
+  body: normalizePrintableText(source.body),
+  deliverySchedule: normalizePrintableText(source.deliverySchedule),
   contactPerson: source.contactPerson || '',
   contactPersonPhone: source.contactPersonPhone || '',
   purchaseValue: toNumber(source.purchaseValue),
@@ -1617,11 +1673,11 @@ const toApiPayload = (source = {}) => ({
   isLocal: source.isLocal,
   discountPercentage: toNumber(source.discountPercentage),
   isService: source.isService,
-  topContent: source.topContent || null,
-  bottomContent: source.bottomContent || null,
-  signatureContent: source.signatureContent || null,
-  enclosureContent: source.enclosureContent || null,
-  supplierDocuments: source.supplierDocuments || null,
+  topContent: normalizePrintableText(source.topContent) || null,
+  bottomContent: normalizePrintableText(source.bottomContent) || null,
+  signatureContent: normalizePrintableText(source.signatureContent) || null,
+  enclosureContent: normalizePrintableText(source.enclosureContent) || null,
+  supplierDocuments: normalizePrintableText(source.supplierDocuments) || null,
   endoresByBank: source.endoresByBank || null,
   forwardToCandF: source.forwardToCandF || null,
   lcno: source.lcno || null,

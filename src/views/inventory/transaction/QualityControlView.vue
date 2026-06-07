@@ -11,6 +11,7 @@ import { showApiError } from '@/utils/errorHandler'
 const store = useQCStore()
 
 const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(value) ? 'Approved' : (value || 'Pending')
+const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
 
 const config = {
   pageClass: 'qc-view',
@@ -41,6 +42,7 @@ const config = {
   },
   referenceTypeText: 'Material Received',
   detailKeys: ['details', 'Details', 'items', 'Items', 'qualityControlDetails', 'QualityControlDetails'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks', 'approvedRemarks'],
   masterFields: [
     { label: 'QC Ref No', keys: ['qc_no', 'qcNo', 'refNo', 'RefNo', 'transNo'], class: 'font-bold text-blue-700' },
@@ -49,6 +51,7 @@ const config = {
     { label: 'Controller', keys: ['qualityController', 'QualityController'] },
     { label: 'Gate Info', keys: ['invGateInfoId', 'InvGateInfoId'] },
     { label: 'Status', keys: ['qcstatus', 'qcStatus', 'status', 'Status'], class: 'font-bold' },
+    { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
     { label: 'Approval', keys: ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus'], map: approvalText },
     { label: 'Approved Date', keys: ['approvedDate', 'ApprovedDate'], type: 'date' },
     { label: 'Close Reason', keys: ['closeReason', 'CloseReason'] },

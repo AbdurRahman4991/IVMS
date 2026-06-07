@@ -105,9 +105,9 @@
               <template v-else-if="f.key === 'is_elisted'">
                 <span 
                     class="px-2 py-0.5 rounded text-[10px] font-bold"
-                    :class="row?.is_elisted ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'"
+                    :class="isSupplierElisted(row) ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'"
                 >
-                  {{ row?.is_elisted ? 'Yes' : 'No' }}
+                  {{ isSupplierElisted(row) ? 'Yes' : 'No' }}
                 </span>
               </template>
 
@@ -211,7 +211,7 @@
           </div>
           <div class="flex flex-col">
             <span class="text-[10px] font-bold text-gray-400 uppercase">Elisted</span>
-            <span class="text-sm font-semibold text-blue-600">{{ row?.is_elisted ? 'Yes' : 'No' }}</span>
+            <span class="text-sm font-semibold text-blue-600">{{ isSupplierElisted(row) ? 'Yes' : 'No' }}</span>
           </div>
         </div>
 
@@ -489,7 +489,7 @@ const filteredSuppliers = computed(() => {
       row.phone,
       row.email,
       row.status === '1' ? 'active' : 'inactive',
-      row.is_elisted ? 'yes' : 'no',
+      isSupplierElisted(row) ? 'yes' : 'no',
     ].some((value) => String(value ?? '').toLowerCase().includes(search)))
   }
 
@@ -540,6 +540,35 @@ function statusToActive(status) {
   return String(status ?? '1') === '1'
 }
 
+function normalizeBoolean(value, fallback = false) {
+  if (value === undefined || value === null || value === '') return fallback
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'number') return value === 1
+
+  const normalized = String(value).trim().toLowerCase()
+  if (['1', 'true', 'yes', 'y', 'active'].includes(normalized)) return true
+  if (['0', 'false', 'no', 'n', 'inactive'].includes(normalized)) return false
+
+  return Boolean(value)
+}
+
+function firstDefined(...values) {
+  return values.find((value) => value !== undefined)
+}
+
+function isSupplierElisted(row = {}) {
+  return normalizeBoolean(firstDefined(
+    row.is_elisted,
+    row.isElisted,
+    row.IsElisted,
+    row.is_enlisted,
+    row.isEnlisted,
+    row.IsEnlisted,
+    row.enlisted,
+    row.Enlisted,
+  ))
+}
+
 function getDefaultSupplierTypeId() {
   return supplierTypeOptions.value[0]?.id ?? null
 }
@@ -565,7 +594,7 @@ async function resolveNextSupplierCode() {
 
 function getSortableValue(row, key) {
   if (key === 'status') return row?.status === '1' ? 'active' : 'inactive'
-  if (key === 'is_elisted') return row?.is_elisted ? 'yes' : 'no'
+  if (key === 'is_elisted') return isSupplierElisted(row) ? 'yes' : 'no'
   if (key === 'type') return getSupplierTypeLabel(row?.type)
   if (key === 'country') return getCountryLabel(row)
   return row?.[key]
@@ -637,7 +666,7 @@ async function openModal(item = null) {
     form.contact_person = detail.contact_person ?? ''
     form.contact_person_phone = detail.contact_person_phone ?? ''
     form.remarks = detail.remarks ?? ''
-    form.is_elisted = Boolean(detail.is_elisted ?? false)
+    form.is_elisted = isSupplierElisted(detail)
     form.active = statusToActive(detail.status)
   } else {
     isEdit.value = false
@@ -720,6 +749,9 @@ async function saveSupplier() {
       is_elisted: form.is_elisted,
       isElisted: form.is_elisted,
       IsElisted: form.is_elisted,
+      is_enlisted: form.is_elisted,
+      isEnlisted: form.is_elisted,
+      IsEnlisted: form.is_elisted,
       status: form.active,
       Status: form.active,
       isActive: form.active,

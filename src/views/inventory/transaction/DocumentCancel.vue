@@ -151,7 +151,7 @@
                 </div>
                 <div class="bg-emerald-50/50 p-3 rounded-xl border border-emerald-100/50">
                     <span class="text-[9px] font-black text-emerald-400 uppercase tracking-widest block mb-1">Total Amount</span>
-                    <span class="text-lg font-black text-emerald-700 tracking-tighter leading-none">${{ formatNumber(selectedDoc.totalAmount) }}</span>
+                    <span class="text-lg font-black text-emerald-700 tracking-tighter leading-none">৳ {{ formatNumber(selectedDoc.totalAmount) }}</span>
                 </div>
              </div>
           </div>
@@ -186,7 +186,7 @@
                                <td class="p-3 text-right font-black text-blue-600 align-top">{{ formatNumber(item.availableQty) }}</td>
                                <td class="p-3 text-right font-bold text-red-600 align-top">{{ formatNumber(item.cancelledQty) }}</td>
                                <td class="p-3 text-right font-bold text-emerald-600 align-top">{{ formatNumber(item.rate) }}</td>
-                               <td class="p-3 text-right font-black text-emerald-700 bg-emerald-50/20 align-top">${{ formatNumber(item.amount) }}</td>
+                               <td class="p-3 text-right font-black text-emerald-700 bg-emerald-50/20 align-top">৳ {{ formatNumber(item.amount) }}</td>
                                <td class="p-3 text-center align-top">
                                   <el-tag v-if="item.isCancelled" size="small" type="danger">Cancelled</el-tag>
                                   <el-tag v-else size="small" type="success">Active</el-tag>
@@ -248,7 +248,7 @@
             Total: {{ store.pagination.total }} | Page {{ store.pagination.current_page }} of {{ store.pagination.last_page }}
           </span>
           <el-pagination
-            small
+            size="small"
             background
             layout="prev, pager, next"
             :current-page="store.pagination.current_page"

@@ -175,6 +175,8 @@ const getDetails = (data = {}) => {
   return getFirstArray(data, ['details', 'Details', 'items', 'Items'])
 }
 
+const isCancelledRecord = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(getValue(row, config.cancelledKeys || ['isCancelled', 'IsCancelled', 'is_cancelled', 'cancelled', 'Cancelled'], 0))
+
 const items = computed(() => getDetails(record.value))
 const masterColumns = computed(() => {
   const fields = config.masterFields || []
@@ -183,6 +185,7 @@ const masterColumns = computed(() => {
 
 const canEdit = computed(() => {
   if (!config.editPath) return false
+  if (isCancelledRecord(record.value)) return false
   const status = getValue(record.value, ['status', 'Status', 'doc_status', 'docStatus'], 1)
   const approved = getValue(record.value, ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus', 'approval_status'], 0)
   return ![true, 'true', 'Approved', 'approved', 1, '1'].includes(approved)

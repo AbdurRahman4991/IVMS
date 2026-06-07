@@ -64,6 +64,14 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="Cancel" class="!mb-0">
+          <el-select v-model="store.filters.IsCancelled" placeholder="All Records" clearable class="!w-44">
+            <el-option label="All Records" :value="null" />
+            <el-option label="Cancelled Records only" :value="true" />
+            <el-option label="Non-Cancelled Records only" :value="false" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="Department" class="!mb-0">
           <el-select
             v-model="store.filters.DepartmentId"
@@ -121,13 +129,14 @@
             <th class="th min-w-[150px]">Department</th>
             <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[90px] text-center">Status</th>
+            <th class="th w-[90px] text-center">Cancelled</th>
             <th class="th w-[120px] text-center">Approval</th>
             <th class="th min-w-[260px]">Remarks</th>
             <th class="th w-[150px] text-center">Action</th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(row, index) in prs" :key="getRowId(row) || index" class="hover:bg-gray-50 border-b border-gray-200">
+          <tr v-for="(row, index) in prs" :key="getRowId(row) || index" :class="['hover:bg-gray-50 border-b border-gray-200', { 'cancelled-row': isCancelled(row) }]">
             <td class="td text-center">
               {{ (pagination.current_page - 1) * pagination.per_page + index + 1 }}
             </td>
@@ -142,6 +151,12 @@
             <td class="td text-center">
               <span :class="getReqStatusClass(getStatusValue(row))" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
                 {{ getReqStatusText(getStatusValue(row)) }}
+              </span>
+            </td>
+            <td class="td text-center">
+              <span :class="getCancelledClass(row)" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                {{ getCancelledText(row) }}
+             
               </span>
             </td>
             <td class="td">
@@ -202,7 +217,7 @@
             </td>
           </tr>
           <tr v-if="!store.loading && prs.length === 0">
-            <td colspan="9" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
+            <td colspan="10" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
@@ -342,6 +357,11 @@ const getDepartmentName = (row = {}) => row.departmentName || row.department_nam
 const getStatusValue = (row = {}) => row.status ?? row.prStatus ?? row.pr_status ?? null
 const getApprovalValue = (row = {}) => row.isApproved ?? row.IsApproved ?? row.is_approved ?? row.approved ?? row.Approved ?? row.approvalStatus ?? row.ApprovalStatus ?? row.approval_status ?? null
 const getRemarks = (row = {}) => row.remarks || row.remarks100 || row.remark || 'N/A'
+const isCancelled = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(firstValue(row, ['isCancelled', 'IsCancelled', 'is_cancelled', 'isCancel', 'IsCancel', 'cancelled', 'Cancelled', 'cancel', 'Cancel'], 0))
+const getCancelledText = (row = {}) => isCancelled(row) ? 'Yes' : 'No'
+const getCancelledClass = (row = {}) => isCancelled(row)
+  ? 'bg-red-100 text-red-600'
+  : 'bg-gray-100 text-gray-600'
 const isStatusZero = (row = {}) => {
   const status = getStatusValue(row)
   return status === 0 || status === '0' || status === 'Open'
@@ -353,6 +373,8 @@ const hasApprovalStarted = (row = {}) => {
 }
 
 const canEdit = (row = {}) => {
+  if (isCancelled(row)) return false
+
   if (row.canEdit !== undefined || row.CanEdit !== undefined) {
     const value = row.canEdit ?? row.CanEdit
     return value === true || value === 'true' || value === 1 || value === '1'
@@ -516,6 +538,13 @@ tbody tr:nth-child(even) .td {
 
 tbody tr:hover .td {
   background-color: #eff6ff;
+}
+
+tbody tr.cancelled-row .td,
+tbody tr.cancelled-row:nth-child(even) .td,
+tbody tr.cancelled-row:hover .td {
+  background-color: #fee2e2;
+  color: #991b1b;
 }
 
 .status-badge {

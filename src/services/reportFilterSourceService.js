@@ -122,8 +122,26 @@ const SOURCE_BY_CODE = reportFilterSources.reduce((map, source) => {
 
 export function getReportFilterSource(codeOrSource) {
   if (!codeOrSource) return null
-  if (typeof codeOrSource === 'object') return normalizeSource(codeOrSource)
-  return normalizeSource(SOURCE_BY_CODE[String(codeOrSource).toUpperCase()] || null)
+
+  if (typeof codeOrSource === 'object') {
+    const code = codeOrSource.sourceCode || codeOrSource.SourceCode
+    const localSource = SOURCE_BY_CODE[String(code).toUpperCase()]
+    
+    if (localSource) {
+      // Merge: prefer backend values only if they are not null/empty
+      return normalizeSource({
+        ...localSource,
+        ...codeOrSource,
+        storeName: codeOrSource.storeName || codeOrSource.StoreName || localSource.storeName,
+        storeAction: codeOrSource.storeAction || codeOrSource.StoreAction || localSource.storeAction,
+        apiUrl: codeOrSource.apiUrl || codeOrSource.ApiUrl || localSource.apiUrl,
+      })
+    }
+    return normalizeSource(codeOrSource)
+  }
+
+  const found = SOURCE_BY_CODE[String(codeOrSource).toUpperCase()]
+  return found ? normalizeSource(found) : null
 }
 
 export function resolveFilterStore(source = {}) {

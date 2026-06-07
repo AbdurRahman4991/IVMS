@@ -31,6 +31,8 @@ const buildFilterParams = (filters = {}) => {
     return params;
 };
 
+const firstDefined = (...values) => values.find((value) => value !== undefined);
+
 const cleanPayload = (payload = {}) => {
     const data = {};
 
@@ -45,6 +47,39 @@ const cleanPayload = (payload = {}) => {
 
     return data;
 };
+
+const normalizeBoolean = (value, fallback = false) => {
+    if (value === undefined || value === null || value === "") return fallback;
+    if (typeof value === "boolean") return value;
+    if (typeof value === "number") return value === 1;
+
+    const normalized = String(value).trim().toLowerCase();
+    if (["1", "true", "yes", "y", "active"].includes(normalized)) return true;
+    if (["0", "false", "no", "n", "inactive"].includes(normalized)) return false;
+
+    return Boolean(value);
+};
+
+const buildSupplierPayload = (payload = {}) => cleanPayload({
+    id: firstDefined(payload.id, payload.Id, payload.invSupplierId, payload.InvSupplierId),
+    InvSupplierId: firstDefined(payload.invSupplierId, payload.InvSupplierId, payload.id, payload.Id),
+    Code: firstDefined(payload.Code, payload.code, payload.custom_code, payload.customCode, payload.CustomCode),
+    Name: firstDefined(payload.Name, payload.name, payload.supplierName, payload.SupplierName),
+    Type: firstDefined(payload.Type, payload.type, payload.supplierType, payload.SupplierType),
+    Address: firstDefined(payload.Address, payload.address),
+    CountryId: firstDefined(payload.CountryId, payload.countryId, payload.country_id),
+    Phone: firstDefined(payload.Phone, payload.phone, payload.mobile, payload.Mobile),
+    Fax: firstDefined(payload.Fax, payload.fax),
+    Email: firstDefined(payload.Email, payload.email),
+    Web: firstDefined(payload.Web, payload.web, payload.Website, payload.website),
+    ContactPerson: firstDefined(payload.ContactPerson, payload.contactPerson, payload.contact_person),
+    ContactPersonPhone: firstDefined(payload.ContactPersonPhone, payload.contactPersonPhone, payload.contact_person_phone),
+    Remarks: firstDefined(payload.Remarks, payload.remarks),
+    IsElisted: normalizeBoolean(firstDefined(payload.IsElisted, payload.isElisted, payload.is_elisted, payload.IsEnlisted, payload.isEnlisted, payload.is_enlisted, payload.enlisted, payload.Enlisted)),
+    IsEnlisted: normalizeBoolean(firstDefined(payload.IsEnlisted, payload.isEnlisted, payload.is_enlisted, payload.IsElisted, payload.isElisted, payload.is_elisted, payload.enlisted, payload.Enlisted)),
+    Status: normalizeBoolean(firstDefined(payload.Status, payload.status, payload.active, payload.Active, payload.isActive, payload.IsActive), true),
+    IsActive: normalizeBoolean(firstDefined(payload.IsActive, payload.isActive, payload.active, payload.Active, payload.Status, payload.status), true),
+});
 
 const extractPayload = (response) => {
     const root = response?.data || {};
@@ -100,8 +135,6 @@ const normalizeStatus = (status) => {
     if (typeof status === "boolean") return status ? "1" : "0";
     return String(status ?? "1") === "1" || String(status).toLowerCase() === "true" ? "1" : "0";
 };
-
-const normalizeBoolean = (value) => value === true || String(value).toLowerCase() === "true" || String(value) === "1";
 
 const normalizeSupplierType = (type = {}) => ({
     id: type.id ?? type.Id ?? null,
@@ -162,7 +195,16 @@ const normalizeSupplier = (supplier = {}) => {
         contact_person: supplier.contact_person ?? supplier.contactPerson ?? supplier.ContactPerson ?? "",
         contact_person_phone: supplier.contact_person_phone ?? supplier.contactPersonPhone ?? supplier.ContactPersonPhone ?? "",
         remarks: supplier.remarks ?? supplier.Remarks ?? "",
-        is_elisted: normalizeBoolean(supplier.is_elisted ?? supplier.isElisted ?? supplier.IsElisted),
+        is_elisted: normalizeBoolean(firstDefined(
+            supplier.is_elisted,
+            supplier.isElisted,
+            supplier.IsElisted,
+            supplier.is_enlisted,
+            supplier.isEnlisted,
+            supplier.IsEnlisted,
+            supplier.enlisted,
+            supplier.Enlisted,
+        )),
         status: normalizeStatus(supplier.status ?? supplier.Status ?? supplier.active ?? supplier.Active ?? supplier.isActive ?? supplier.IsActive),
     };
 };
@@ -303,7 +345,7 @@ export const useSupplierStore = defineStore("supplier", {
             this.clearErrors();
 
             try {
-                const res = await api.post(ENDPOINT, cleanPayload(payload));
+                const res = await api.post(ENDPOINT, buildSupplierPayload(payload));
                 const newSupplier = extractEntity(res);
                 this.suppliers.unshift(newSupplier);
                 this.pagination.total += 1;
@@ -323,9 +365,9 @@ export const useSupplierStore = defineStore("supplier", {
             this.clearErrors();
 
             try {
-                const res = await api.patch(`${ENDPOINT}/${payload.id}`, cleanPayload(payload));
+                const res = await api.patch(`${ENDPOINT}/${payload.id}`, buildSupplierPayload(payload));
                 const updatedSupplier = extractEntity(res);
-                const index = this.suppliers.findIndex((supplier) => supplier.id === payload.id);
+                const index = this.suppliers.findIndex((supplier) => String(supplier.id) === String(payload.id));
 
                 if (index !== -1) {
                     this.suppliers.splice(index, 1, updatedSupplier);
