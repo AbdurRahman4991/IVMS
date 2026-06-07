@@ -403,11 +403,11 @@ const staticMenuGroups = [
   {
     name: 'Approval',
     children: [
-      {
-        name: 'Approval Dashboard',
-        path: '/approval-dashboard',
-        permission: 'approvalToolStripMenuItem',
-      },
+      // {
+      //   name: 'Approval Dashboard',
+      //   path: '/approval-dashboard',
+      //   permission: 'approvalToolStripMenuItem',
+      // },
       {
         name: 'Document Approval',
         path: '/document-approvals',
