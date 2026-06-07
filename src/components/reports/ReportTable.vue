@@ -57,7 +57,7 @@
         :total="store.pagination.totalCount"
         layout="total, sizes, prev, pager, next, jumper"
         background
-        small
+        size="small"
         @size-change="reloadPage(1)"
         @current-change="reloadPage"
       />

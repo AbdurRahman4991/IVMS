@@ -50,6 +50,7 @@ const route = useRoute()
 const store = useReportStore()
 
 const reportCode = () => route.params.reportCode
+const activeReportCode = () => store.reportCode || reportCode()
 
 async function reloadConfig() {
   if (!reportCode()) return
@@ -63,7 +64,7 @@ async function reloadConfig() {
 async function runReport() {
   try {
     store.pagination.pageNumber = 1
-    await store.runReport(reportCode())
+    await store.runReport(activeReportCode())
   } catch (err) {
     ElMessage.error(getApiErrorMessage(err, 'Report run failed'))
   }
@@ -71,7 +72,7 @@ async function runReport() {
 
 async function exportExcel() {
   try {
-    await store.exportExcel(reportCode())
+    await store.exportExcel(activeReportCode())
   } catch (err) {
     ElMessage.error(getApiErrorMessage(err, 'Excel export failed'))
   }
@@ -79,7 +80,7 @@ async function exportExcel() {
 
 async function exportPdf() {
   try {
-    await store.exportPdf(reportCode())
+    await store.exportPdf(activeReportCode())
   } catch (err) {
     ElMessage.error(getApiErrorMessage(err, 'PDF export failed'))
   }

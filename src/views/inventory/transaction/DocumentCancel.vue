@@ -248,7 +248,7 @@
             Total: {{ store.pagination.total }} | Page {{ store.pagination.current_page }} of {{ store.pagination.last_page }}
           </span>
           <el-pagination
-            small
+            size="small"
             background
             layout="prev, pager, next"
             :current-page="store.pagination.current_page"

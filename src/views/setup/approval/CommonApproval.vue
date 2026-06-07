@@ -139,7 +139,7 @@
             :total="store.pagination.total"
             :page-size="store.pagination.per_page"
             layout="prev, pager, next"
-            small
+            size="small"
             background
             class="justify-center"
             @current-change="handlePageChange"
