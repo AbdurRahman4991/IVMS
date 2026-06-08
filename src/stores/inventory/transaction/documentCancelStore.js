@@ -27,6 +27,32 @@ const cleanParams = (params = {}) => {
   )
 }
 
+const normalizeSearchParams = (filters = {}) => {
+  const moduleType = filters.ModuleType || 'PR'
+  const params = {
+    ModuleType: moduleType,
+    FromDate: filters.FromDate,
+    ToDate: filters.ToDate,
+    Status: filters.Status,
+    IsApproved: filters.IsApproved,
+    SearchText: typeof filters.SearchText === 'string' ? filters.SearchText.trim() : filters.SearchText,
+    PageNumber: filters.PageNumber,
+    PageSize: filters.PageSize,
+    SortColumn: filters.SortColumn,
+    SortDirection: filters.SortDirection
+  }
+
+  if (['PR', 'SR', 'IS'].includes(moduleType)) {
+    params.DepartmentId = filters.DepartmentId
+  }
+
+  if (['PO', 'MR', 'MRR', 'QC'].includes(moduleType)) {
+    params.SupplierId = filters.SupplierId
+  }
+
+  return cleanParams(params)
+}
+
 const unwrapData = (res) => res?.data?.data ?? res?.data ?? res
 
 const unwrapApiResult = (res, fallbackMessage) => {
@@ -74,7 +100,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
       this.filters.PageSize = this.pagination.per_page
 
       try {
-        const res = await commonCancelService.searchDocuments(cleanParams(this.filters))
+        const res = await commonCancelService.searchDocuments(normalizeSearchParams(this.filters))
         const data = unwrapData(res)
         this.documents = data.items || []
         this.pagination = {
@@ -210,6 +236,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
 
     resetFilters() {
       this.filters = defaultFilters()
+      this.pagination.current_page = 1
     },
   },
 })

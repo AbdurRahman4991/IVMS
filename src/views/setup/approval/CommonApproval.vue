@@ -550,6 +550,8 @@ const ensureDefaultTransactionType = () => {
   }
 }
 
+const getDefaultTransactionType = () => store.types.find(t => t.transactionType)?.transactionType || ''
+
 const resetPendingSelection = () => {
   selectedItem.value = null
   detailData.value = null
@@ -591,9 +593,8 @@ const fetchData = async () => {
 }
 
 const handleTypeChange = async () => {
-  // Ensure a type is always selected
-  if (!store.filters.TransactionType && store.types.length > 0) {
-    ensureDefaultTransactionType()
+  if (!store.filters.TransactionType) {
+    store.filters.TransactionType = getDefaultTransactionType()
   }
   resetPendingSelection()
   await Promise.all([
