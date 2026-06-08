@@ -909,7 +909,7 @@ const handleSave = async (status) => {
 
     const result = await Swal.fire({
       title: 'Are you sure?',
-      text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+      text: isEdit.value ? 'Are you sure you want to update this Quality Control data?' : 'Are you sure you want to save this Quality Control data?',
       icon: 'warning',
       showCancelButton: true,
       confirmButtonText: 'Yes',
