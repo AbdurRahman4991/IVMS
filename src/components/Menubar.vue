@@ -12,6 +12,7 @@
         v-can="item.permission"
         class="py-1 lg:py-1.5 hover:text-gray-200 transition-colors"
         active-class="active-menu-item"
+        @click="handleRouteClick(item.path)"
       >
         {{ item.name }}
       </RouterLink>
@@ -79,6 +80,7 @@
                       :to="sub.path"
                       class="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
                       active-class="active-menu-item"
+                      @click="handleRouteClick(sub.path)"
                     >
                       {{ sub.name }}
                     </RouterLink>
@@ -92,6 +94,7 @@
                 :to="child.path"
                 class="block px-4 py-2 text-sm hover:bg-gray-100 transition-colors"
                 active-class="active-menu-item"
+                @click="handleRouteClick(child.path)"
               >
                 {{ child.name }}
               </RouterLink>
@@ -191,6 +194,28 @@ const user = computed(() => auth.user)
 
 // Mobile Menu State
 const isMobileMenuOpen = ref(false)
+const PURCHASE_REQUISITION_LIST_PATH = '/purchase-requisition-lists'
+const PURCHASE_ORDER_LIST_PATH = '/purchase-order-lists'
+const MATERIAL_RECEIVED_LIST_PATH = '/material-received-lists'
+const QUALITY_CONTROL_LIST_PATH = '/quality-control-lists'
+const STORE_REQUISITION_LIST_PATH = '/store-requisition-lists'
+const ISSUE_REQUISITION_LIST_PATH = '/issue-requisition-lists'
+
+const routeResetEvents = {
+  [PURCHASE_REQUISITION_LIST_PATH]: 'purchase-requisition-list:reset-filters',
+  [PURCHASE_ORDER_LIST_PATH]: 'purchase-order-list:reset-filters',
+  [MATERIAL_RECEIVED_LIST_PATH]: 'material-received-list:reset-filters',
+  [QUALITY_CONTROL_LIST_PATH]: 'quality-control-list:reset-filters',
+  [STORE_REQUISITION_LIST_PATH]: 'store-requisition-list:reset-filters',
+  [ISSUE_REQUISITION_LIST_PATH]: 'issue-requisition-list:reset-filters',
+}
+
+const handleRouteClick = (path) => {
+  const eventName = routeResetEvents[path]
+  if (eventName) {
+    window.dispatchEvent(new CustomEvent(eventName))
+  }
+}
 
 const openMobileMenu = () => {
   isMobileMenuOpen.value = true
@@ -198,6 +223,7 @@ const openMobileMenu = () => {
 
 const handleMobileSelect = (index) => {
   if (index) {
+    handleRouteClick(index)
     router.push(index)
     isMobileMenuOpen.value = false
   }

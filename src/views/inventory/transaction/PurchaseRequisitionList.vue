@@ -241,7 +241,7 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { showApiError } from '@/utils/errorHandler'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
@@ -256,7 +256,9 @@ const store = usePRStore()
 const departmentStore = useDepartmentStore()
 const { prs, pagination } = storeToRefs(store)
 const router = useRouter()
+const route = useRoute()
 let liveSearchTimer = null
+let suppressFilterWatcher = false
 
 const firstValue = (row = {}, keys = [], fallback = '') => {
   for (const key of keys) {
@@ -294,14 +296,22 @@ const departments = computed(() => {
 
 onMounted(async () => {
   departmentStore.pagination.per_page = 1000
-  await Promise.allSettled([
-    departmentStore.fetchDepartments(1),
-    store.fetchPRs(1),
-  ])
+  suppressFilterWatcher = true
+  store.resetFilters()
+  window.addEventListener('purchase-requisition-list:reset-filters', resetFilters)
+  try {
+    await Promise.allSettled([
+      departmentStore.fetchDepartments(1),
+      store.fetchPRs(1),
+    ])
+  } finally {
+    suppressFilterWatcher = false
+  }
 })
 
 onBeforeUnmount(() => {
   clearTimeout(liveSearchTimer)
+  window.removeEventListener('purchase-requisition-list:reset-filters', resetFilters)
 })
 
 const getReqStatusText = (status) => {
@@ -395,19 +405,34 @@ const handlePageSizeChange = (size) => {
 }
 
 const resetFilters = () => {
+  clearTimeout(liveSearchTimer)
+  suppressFilterWatcher = true
   store.resetFilters()
   store.fetchPRs(1)
+    .finally(() => {
+      suppressFilterWatcher = false
+    })
 }
 
 watch(
   () => ({ ...store.filters }),
   () => {
+    if (suppressFilterWatcher) return
     clearTimeout(liveSearchTimer)
     liveSearchTimer = setTimeout(() => {
       store.fetchPRs(1)
     }, 350)
   },
   { deep: true }
+)
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.path === '/purchase-requisition-lists') {
+      resetFilters()
+    }
+  }
 )
 
 const handleDelete = async (id) => {

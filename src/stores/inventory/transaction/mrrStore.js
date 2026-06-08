@@ -6,6 +6,7 @@ import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler
 const ENDPOINT = 'inv-mrrs'
 
 const getDefaultFilters = () => ({
+  MrrNo: '',
   FromDate: '',
   ToDate: '',
   ReceivedBy: null,
