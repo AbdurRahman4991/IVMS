@@ -59,6 +59,12 @@ const normalizeInputType = (value) => {
   return inputType
 }
 
+const isEmptyReportValue = (value) => {
+  if (Array.isArray(value)) return value.length === 0
+  if (value && typeof value === 'object') return !Object.values(value).some((item) => !isEmptyReportValue(item))
+  return value === '' || value === null || value === undefined
+}
+
 const normalizeColumn = (column = {}) => {
   const columnName = read(column, 'columnName', 'ColumnName', 'key', 'field')
   return {
@@ -412,6 +418,10 @@ export const useReportStore = defineStore('reportStore', {
       this.loadInitialFilterOptions()
     },
 
+    getMissingRequiredFields() {
+      return this.visibleFields.filter((field) => field.isRequired && isEmptyReportValue(this.filters[field.key]))
+    },
+
     async setReport(reportCode) {
       if (!reportCode) return null
       return this.fetchReportConfig(reportCode)
@@ -457,6 +467,8 @@ export const useReportStore = defineStore('reportStore', {
       })
 
       return {
+        reportCode: this.reportCode,
+        ReportCode: this.reportCode,
         parameters,
         filterLabels,
         pageNumber: overrides.pageNumber || this.pagination.pageNumber,
@@ -470,6 +482,8 @@ export const useReportStore = defineStore('reportStore', {
 
       try {
         const request = payload || this.buildRunPayload()
+        request.reportCode = request.reportCode || reportCode
+        request.ReportCode = request.ReportCode || reportCode
         const res = await api.post(`reports/run/${reportCode}`, request, { suppressAuthRedirect: true })
         const data = unwrapResponse(res) || {}
         this.rows = read(data, 'items', 'Items') || []
