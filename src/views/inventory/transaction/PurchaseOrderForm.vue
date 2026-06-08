@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="mob po-form !p-1">
     <!-- Action Header (PR Style) -->
     <el-affix :offset="60" :z-index="10">
@@ -367,18 +367,18 @@
              <div class="calc-row">
                 <div class="flex gap-1 items-center">
                    <span>Discount :</span>
-                   <el-input v-model.number="purchaseOrderForm.discountPercentage" class="!w-16" size="small" @input="handleDiscountPercentInput" />
+                   <el-input v-model="purchaseOrderForm.discountPercentage" class="!w-16" size="small" @input="handleDiscountPercentInput" @blur="formatSummaryFields" />
                    <span>%</span>
                 </div>
-                <el-input v-model.number="purchaseOrderForm.discount" class="!w-40" @input="handleDiscountAmountInput" />
+                <el-input v-model="purchaseOrderForm.discount" class="!w-40" @input="handleDiscountAmountInput" @blur="formatSummaryFields" />
              </div>
              <div class="calc-row">
                 <span>VAT:</span>
-                <el-input v-model.number="purchaseOrderForm.vat" class="!w-40" @input="handleSummaryInput" />
+                <el-input v-model="purchaseOrderForm.vat" class="!w-40" @input="handleSummaryInput" @blur="formatSummaryFields" />
              </div>
              <div class="calc-row">
                 <span>Delivery Charge:</span>
-                <el-input v-model.number="purchaseOrderForm.deliveryCharge" class="!w-40" @input="handleSummaryInput" />
+                <el-input v-model="purchaseOrderForm.deliveryCharge" class="!w-40" @input="handleSummaryInput" @blur="formatSummaryFields" />
              </div>
              <div class="calc-row border-t border-slate-400 pt-1">
                 <span class="font-bold">Net Amount:</span>
@@ -936,7 +936,7 @@ onMounted(async () => {
             groupId: row.group_id ?? row.groupId ?? row.itemGroupId ?? row.invItemGroupId ?? row.item?.group_id ?? row.item?.groupId ?? null,
             groupName: row.group_name ?? row.groupName ?? row.item?.group_name ?? row.item?.groupName ?? row.item?.group?.name ?? '',
             locationName: row.location_name ?? row.locationName ?? row.warehouseName ?? '',
-            referenceNo: row.referenceNo ?? '',
+            referenceNo: row.referenceRefNo ?? row.referenceNo ?? row.refNo ?? '',
             pendingQty: row.pending_qty ?? row.openQty ?? 0,
             isApproved: !!(row.isApproved ?? row.IsApproved),
             isRejected: !!(row.isRejected ?? row.IsRejected)
@@ -1089,18 +1089,24 @@ const netAmount = computed(() => {
   return (total - discount + vat + delivery).toFixed(2)
 })
 
+const formatSummaryFields = () => {
+  purchaseOrderForm.discount = toNumber(purchaseOrderForm.discount).toFixed(2)
+  purchaseOrderForm.discountPercentage = toNumber(purchaseOrderForm.discountPercentage).toFixed(2)
+  purchaseOrderForm.vat = toNumber(purchaseOrderForm.vat).toFixed(2)
+  purchaseOrderForm.deliveryCharge = toNumber(purchaseOrderForm.deliveryCharge).toFixed(2)
+}
+
 const calculateDiscountFromPercent = () => {
   const total = grossTotalLineItems.value
   const percent = toNumber(purchaseOrderForm.discountPercentage)
-  purchaseOrderForm.discount = toNumber((total * percent) / 100)
+  purchaseOrderForm.discount = toNumber((total * percent) / 100).toFixed(2)
   calculateSummary()
 }
 
 const calculateDiscountPercentFromAmount = () => {
   const total = grossTotalLineItems.value
   const amount = toNumber(purchaseOrderForm.discount)
-  purchaseOrderForm.discountPercentage = total > 0 ? Number(((amount / total) * 100).toFixed(2)) : 0
-  purchaseOrderForm.discount = amount
+  purchaseOrderForm.discountPercentage = total > 0 ? Number(((amount / total) * 100).toFixed(2)).toFixed(2) : '0.00'
   calculateSummary()
 }
 
@@ -1113,8 +1119,6 @@ const handleDiscountAmountInput = () => {
 }
 
 const handleSummaryInput = () => {
-  purchaseOrderForm.vat = toNumber(purchaseOrderForm.vat)
-  purchaseOrderForm.deliveryCharge = toNumber(purchaseOrderForm.deliveryCharge)
   calculateSummary()
 }
 
@@ -1190,13 +1194,13 @@ const ensureItemOption = (row = {}) => {
 
 const handleRowClick = (item, idx) => {
   if (!canEditRejectedDetailOnly(item)) {
-    ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
+    ElMessage.warning('Rejected detail à¦¥à¦¾à¦•à¦²à§‡ à¦¶à§à¦§à§ rejected item edit à¦•à¦°à¦¾ à¦¯à¦¾à¦¬à§‡.')
     resetItemForm()
     return
   }
   // Rule 21: Block editing approved items
   if (item.isApproved) {
-    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    ElMessage.warning("Approved item edit/delete à¦•à¦°à¦¾ à¦¯à¦¾à¦¬à§‡ à¦¨à¦¾.")
     resetItemForm()
     return
   }
@@ -1244,7 +1248,7 @@ const handleRowClick = (item, idx) => {
 
 const addItem = () => {
   if (hasRejectedDetailItems() && !isItemEditMode.value) {
-    ElMessage.warning('Rejected detail থাকলে নতুন item add করা যাবে না; rejected item edit করুন.')
+    ElMessage.warning('Rejected detail à¦¥à¦¾à¦•à¦²à§‡ à¦¨à¦¤à§à¦¨ item add à¦•à¦°à¦¾ à¦¯à¦¾à¦¬à§‡ à¦¨à¦¾; rejected item edit à¦•à¦°à§à¦¨.')
     return
   }
   if (!itemForm.item_id) {
@@ -1317,7 +1321,7 @@ const addItem = () => {
 const removeItem = (idx) => {
   const item = purchaseOrderForm.details[idx]
   if (item?.isApproved || !canEditRejectedDetailOnly(item)) {
-    ElMessage.warning('Rejected detail থাকলে অন্য item delete করা যাবে না.')
+    ElMessage.warning('Rejected detail à¦¥à¦¾à¦•à¦²à§‡ à¦…à¦¨à§à¦¯ item delete à¦•à¦°à¦¾ à¦¯à¦¾à¦¬à§‡ à¦¨à¦¾.')
     return
   }
   purchaseOrderForm.details.splice(idx, 1)
@@ -1485,7 +1489,7 @@ const handleSave = async () => {
 
   const result = await Swal.fire({
     title: 'Are you sure?',
-    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    text: isEdit.value ? 'à¦†à¦ªà¦¨à¦¿ à¦•à¦¿ à¦à¦‡ data update à¦•à¦°à¦¤à§‡ à¦šà¦¾à¦¨?' : 'à¦†à¦ªà¦¨à¦¿ à¦•à¦¿ à¦à¦‡ data save à¦•à¦°à¦¤à§‡ à¦šà¦¾à¦¨?',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Yes',
@@ -2026,3 +2030,5 @@ const applyTC = (tc, closeModal = true) => {
   }
 }
 </style>
+
+
