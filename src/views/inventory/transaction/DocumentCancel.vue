@@ -325,20 +325,20 @@ const statusOptions = [
 const pageSizeOptions = [10, 20, 50, 100]
 
 const selectedDoc = computed(() => store.selectedDoc)
-const getDocumentMasterId = (doc = {}) => doc.id ?? doc.Id ?? doc.masterId ?? doc.MasterId ?? doc.prId ?? doc.PrId ?? null
+const getDocumentMasterId = (doc = {}) => doc?.id ?? doc?.Id ?? doc?.masterId ?? doc?.MasterId ?? doc?.prId ?? doc?.PrId ?? null
 const selectedDocId = computed(() => getDocumentMasterId(selectedDoc.value))
 
 const showDepartmentFilter = computed(() => ['PR', 'SR', 'IS'].includes(store.filters.ModuleType))
 const showSupplierFilter = computed(() => ['PO', 'MR', 'QC'].includes(store.filters.ModuleType))
 
 const departmentOptions = computed(() => departmentStore.departments.map(d => ({
-    id: d.id || d.departmentId,
-    name: d.name || d.departmentName || 'N/A'
+    id: d?.id || d?.departmentId,
+    name: d?.name || d?.departmentName || 'N/A'
 })).filter(d => d.id))
 
 const supplierOptions = computed(() => supplierStore.suppliers.map(s => ({
-    id: s.id || s.supplierId,
-    name: s.name || s.supplierName || 'N/A'
+    id: s?.id || s?.supplierId,
+    name: s?.name || s?.supplierName || 'N/A'
 })).filter(s => s.id))
 
 onMounted(() => {

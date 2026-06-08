@@ -42,7 +42,7 @@ const unwrapApiResult = (res, fallbackMessage) => {
   }
 }
 
-const readId = (item = {}) => item.id ?? item.Id ?? item.masterId ?? item.MasterId ?? item.prId ?? item.PrId
+const readId = (item = {}) => item?.id ?? item?.Id ?? item?.masterId ?? item?.MasterId ?? item?.prId ?? item?.PrId
 
 export const useDocumentCancelStore = defineStore('documentCancelStore', {
   state: () => ({

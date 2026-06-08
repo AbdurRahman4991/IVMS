@@ -363,7 +363,17 @@ function resetFilters() {
 
 async function loadReport() {
   currentPage.value = 1
-  await store.fetchReport()
+  const missingFields = store.getMissingRequiredFields()
+  if (missingFields.length) {
+    ElMessage.warning(`Please provide required filter(s): ${missingFields.map((field) => field.label).join(', ')}`)
+    return
+  }
+
+  try {
+    await store.fetchReport()
+  } catch (err) {
+    ElMessage.error(store.error || err?.response?.data?.message || 'Failed to run report')
+  }
 }
 
 function exportExcel() {
