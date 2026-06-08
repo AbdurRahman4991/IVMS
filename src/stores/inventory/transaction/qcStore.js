@@ -6,7 +6,7 @@ import { getApiErrorMessage, getApiValidationErrors } from '@/utils/errorHandler
 const getDefaultFilters = () => ({
   FromDate: '',
   ToDate: '',
-  RefNo: '',
+  QcNo: '',
   MrrNo: '',
   Status: null,
   ApprovalStatus: null,

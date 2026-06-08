@@ -48,6 +48,26 @@
           />
         </el-form-item>
 
+        <el-form-item label="Issue No" class="!mb-0">
+          <el-input
+            v-model="store.filters.IssueNo"
+            placeholder="Issue No"
+            clearable
+            class="!w-32"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
+        <el-form-item label="SR No" class="!mb-0">
+          <el-input
+            v-model="store.filters.SrNo"
+            placeholder="SR No"
+            clearable
+            class="!w-32"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
         <el-form-item label="Status" class="!mb-0">
           <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-32">
             <el-option label="Open" :value="0" />
@@ -242,14 +262,21 @@ const departmentStore = useDepartmentStore()
 const { irs, pagination } = storeToRefs(store)
 let liveSearchTimer = null
 
+const resetFiltersEvent = () => {
+  resetFilters()
+}
+
 onMounted(() => {
+  store.resetFilters()
   store.fetchIRs(1)
   store.fetchIRFilterDepartments()
   departmentStore.fetchDepartments()
+  window.addEventListener('issue-requisition-list:reset-filters', resetFiltersEvent)
 })
 
 onBeforeUnmount(() => {
   clearTimeout(liveSearchTimer)
+  window.removeEventListener('issue-requisition-list:reset-filters', resetFiltersEvent)
 })
 
 watch(

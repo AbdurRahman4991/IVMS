@@ -264,7 +264,7 @@
 <script setup>
 import { onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
 import { showApiError } from '@/utils/errorHandler'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
@@ -276,20 +276,34 @@ const supplierStore = useSupplierStore()
 const { pos, pagination } = storeToRefs(store)
 const { suppliers } = storeToRefs(supplierStore)
 const router = useRouter()
+const route = useRoute()
 let liveSearchTimer = null
+let suppressFilterWatcher = false
 
-onMounted(() => {
-  supplierStore.fetchSuppliers(1)
-  store.fetchPOs(1)
+onMounted(async () => {
+  suppressFilterWatcher = true
+  store.resetFilters()
+  pagination.value.current_page = 1
+  window.addEventListener('purchase-order-list:reset-filters', resetFilters)
+  try {
+    await Promise.allSettled([
+      supplierStore.fetchSuppliers(1),
+      store.fetchPOs(1),
+    ])
+  } finally {
+    suppressFilterWatcher = false
+  }
 })
 
 onBeforeUnmount(() => {
   clearTimeout(liveSearchTimer)
+  window.removeEventListener('purchase-order-list:reset-filters', resetFilters)
 })
 
 watch(
   () => ({ ...store.filters }),
   () => {
+    if (suppressFilterWatcher) return
     clearTimeout(liveSearchTimer)
     liveSearchTimer = setTimeout(() => {
       store.fetchPOs(1)
@@ -336,9 +350,24 @@ const handlePageSizeChange = (size) => {
 }
 
 const resetFilters = () => {
+  clearTimeout(liveSearchTimer)
+  suppressFilterWatcher = true
   store.resetFilters()
+  pagination.value.current_page = 1
   store.fetchPOs(1)
+    .finally(() => {
+      suppressFilterWatcher = false
+    })
 }
+
+watch(
+  () => route.fullPath,
+  () => {
+    if (route.path === '/purchase-order-lists') {
+      resetFilters()
+    }
+  }
+)
 
 const getItemsCount = (row = {}) => {
   if (row.itemsCount != null) return row.itemsCount

@@ -25,6 +25,16 @@
 
     <div class="bg-white px-2 py-0.5 border border-gray-200 rounded shadow-sm mb-1">
       <el-form :inline="true" :model="store.filters" size="small" class="mrr-filter-form flex flex-wrap items-center gap-x-1 gap-y-0 !mb-0">
+        <el-form-item label="MR No" class="!mb-0">
+          <el-input
+            v-model="store.filters.MrrNo"
+            placeholder="MR No"
+            clearable
+            class="!w-32"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
         <el-form-item label="From" class="!mb-0">
           <el-date-picker
             v-model="store.filters.FromDate"
@@ -262,15 +272,22 @@ const { costCenters } = storeToRefs(costCenterStore)
 const { filterUsers } = storeToRefs(userStore)
 let liveSearchTimer = null
 
+const resetFiltersEvent = () => {
+  resetFilters()
+}
+
 onMounted(() => {
   supplierStore.fetchSuppliers(1)
   costCenterStore.fetchCostCenters(1)
   userStore.fetchUserFilter('')
+  store.resetFilters()
   store.fetchMRRs(1)
+  window.addEventListener('material-received-list:reset-filters', resetFiltersEvent)
 })
 
 onBeforeUnmount(() => {
   clearTimeout(liveSearchTimer)
+  window.removeEventListener('material-received-list:reset-filters', resetFiltersEvent)
 })
 
 watch(

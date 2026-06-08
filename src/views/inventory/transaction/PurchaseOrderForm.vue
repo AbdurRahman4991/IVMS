@@ -929,7 +929,7 @@ onMounted(async () => {
           setDetailMeta(detail, {
             itemCode: getItemCode(row),
             itemName: row.item_name ?? row.itemName ?? row.item?.name ?? '',
-            unitName: row.unit_name ?? row.unitName ?? row.uomName ?? row.item?.unit_name ?? row.item?.unitName ?? '',
+            unitName: row.invUnitName ?? row.inv_unit_name ?? row.unit_name ?? row.unitName ?? row.uomName ?? row.item?.unit_name ?? row.item?.unitName ?? '',
             unitId: resolveInvUnitId(row),
             categoryId: row.category_id ?? row.categoryId ?? row.itemCategoryId ?? row.invItemCategoryId ?? row.item?.category_id ?? row.item?.categoryId ?? null,
             categoryName: row.category_name ?? row.categoryName ?? row.item?.category_name ?? row.item?.categoryName ?? row.item?.category?.name ?? '',

@@ -49,6 +49,26 @@
           />
         </el-form-item>
 
+        <el-form-item label="QC No" class="!mb-0">
+          <el-input
+            v-model="store.filters.QcNo"
+            placeholder="QC No"
+            clearable
+            class="!w-32"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
+        <el-form-item label="MRR No" class="!mb-0">
+          <el-input
+            v-model="store.filters.MrrNo"
+            placeholder="MRR No"
+            clearable
+            class="!w-32"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
         <el-form-item label="QC Status" class="!mb-0">
           <el-select v-model="store.filters.QcStatus" placeholder="All" clearable class="!w-32">
             <el-option label="Open" :value="0" />
@@ -221,12 +241,19 @@ const store = useQCStore()
 const { qcs, pagination } = storeToRefs(store)
 let liveSearchTimer = null
 
+const resetFiltersEvent = () => {
+  resetFilters()
+}
+
 onMounted(() => {
+  store.resetFilters()
   store.fetchQCs(1)
+  window.addEventListener('quality-control-list:reset-filters', resetFiltersEvent)
 })
 
 onBeforeUnmount(() => {
   clearTimeout(liveSearchTimer)
+  window.removeEventListener('quality-control-list:reset-filters', resetFiltersEvent)
 })
 
 watch(
