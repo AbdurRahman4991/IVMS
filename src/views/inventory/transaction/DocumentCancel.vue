@@ -41,8 +41,8 @@
           </el-select>
 
           <el-select v-model="store.filters.IsApproved" placeholder="Approval" clearable size="small" class="!w-32" @change="fetchDocs(1)">
-            <el-option :value="true" label="Approved" />
-            <el-option :value="false" label="Not Approved" />
+            <el-option :value="1" label="Approved" />
+            <el-option :value="0" label="Not Approved" />
           </el-select>
 
           <el-date-picker
@@ -54,7 +54,6 @@
             size="small"
             class="!w-64"
             value-format="YYYY-MM-DD"
-            @change="fetchDocs(1)"
           />
         </div>
       </div>
@@ -64,6 +63,9 @@
         </el-input>
         <el-tooltip content="Search Cancellable Documents" placement="top">
           <el-button size="small" class="!font-bold !bg-[var(--search-btn-bg)] !text-[var(--search-btn-color)] !border-none" @click="fetchDocs(1)" :loading="store.loading">Search</el-button>
+        </el-tooltip>
+        <el-tooltip content="Clear Filters" placement="top">
+          <el-button size="small" @click="handleReset" :disabled="store.loading">Reset</el-button>
         </el-tooltip>
       </div>
     </div>
@@ -295,6 +297,7 @@ import { useDocumentCancelStore } from '@/stores/inventory/transaction/documentC
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { Search, ArrowRight, Document, Check, Close, Warning, Right } from '@element-plus/icons-vue'
+import api from '@/plugins/axios'
 import Swal from 'sweetalert2'
 import toastr from 'toastr'
 
@@ -305,21 +308,24 @@ const supplierStore = useSupplierStore()
 const activeTab = ref('items')
 const dateRange = ref([])
 const dependenciesDialog = ref(false)
+const companyDepartmentRows = ref([])
 
 const documentTypes = [
-  { label: 'Purchase Requisition', value: 'PR' },
-  { label: 'Purchase Order', value: 'PO' },
-  { label: 'Material Receive', value: 'MR' },
-  { label: 'Quality Control', value: 'QC' },
-  { label: 'Store Requisition', value: 'SR' },
-  { label: 'Issue', value: 'IS' },
+  { label: 'Purchase Requisition (PR)', value: 'PR' },
+  { label: 'Purchase Order (PO)', value: 'PO' },
+  { label: 'Material Receive (MR)', value: 'MR' },
+  { label: 'Quality Control (QC)', value: 'QC' },
+  { label: 'Store Requisition (SR)', value: 'SR' },
+  { label: 'Issue (IS)', value: 'IS' },
 ]
 
+const defaultDocumentType = documentTypes[0].value
+
 const statusOptions = [
-  { label: 'Draft', value: 1 },
-  { label: 'Pending', value: 2 },
-  { label: 'Approved', value: 3 },
-  { label: 'Completed', value: 4 },
+  { label: 'Open', value: 0 },
+  { label: 'Partial', value: 1 },
+  { label: 'Closed', value: 2 },
+  { label: 'Cancelled', value: 3 },
 ]
 
 const pageSizeOptions = [10, 20, 50, 100]
@@ -331,18 +337,49 @@ const selectedDocId = computed(() => getDocumentMasterId(selectedDoc.value))
 const showDepartmentFilter = computed(() => ['PR', 'SR', 'IS'].includes(store.filters.ModuleType))
 const showSupplierFilter = computed(() => ['PO', 'MR', 'QC'].includes(store.filters.ModuleType))
 
-const departmentOptions = computed(() => departmentStore.departments.map(d => ({
-    id: d?.id || d?.departmentId,
-    name: d?.name || d?.departmentName || 'N/A'
-})).filter(d => d.id))
+const normalizeId = (value) => {
+    const id = Number(value)
+    return Number.isFinite(id) && id > 0 ? id : null
+}
+
+const extractItems = (res) => {
+    const root = res?.data ?? res ?? {}
+    const data = root.data ?? root.Data ?? root
+    return data.items ?? data.Items ?? root.items ?? root.Items ?? (Array.isArray(data) ? data : [])
+}
+
+const getDepartmentName = (departmentId) => {
+    const department = departmentStore.departments.find(d => String(d?.id ?? d?.departmentId ?? d?.Id ?? d?.DepartmentId) === String(departmentId))
+    return department?.name || department?.departmentName || department?.Name || department?.DepartmentName || 'N/A'
+}
+
+const departmentOptions = computed(() => {
+    const mapped = companyDepartmentRows.value.map(row => {
+        const id = normalizeId(row?.id ?? row?.Id ?? row?.hrmCompanyDepartmentId ?? row?.HrmCompanyDepartmentId)
+        const departmentId = normalizeId(row?.hrmDepartmentId ?? row?.HrmDepartmentId ?? row?.departmentId ?? row?.DepartmentId)
+        return {
+            id,
+            name: row?.departmentName || row?.DepartmentName || row?.hrmCompanyDepartmentName || row?.HrmCompanyDepartmentName || getDepartmentName(departmentId)
+        }
+    }).filter(d => d.id)
+
+    if (mapped.length) return mapped.sort((a, b) => a.name.localeCompare(b.name))
+
+    return departmentStore.departments.map(d => ({
+        id: normalizeId(d?.id ?? d?.departmentId ?? d?.Id ?? d?.DepartmentId),
+        name: d?.name || d?.departmentName || d?.Name || d?.DepartmentName || 'N/A'
+    })).filter(d => d.id)
+})
 
 const supplierOptions = computed(() => supplierStore.suppliers.map(s => ({
     id: s?.id || s?.supplierId,
     name: s?.name || s?.supplierName || 'N/A'
 })).filter(s => s.id))
 
-onMounted(() => {
-    departmentStore.fetchDepartments(1)
+onMounted(async () => {
+    ensureDefaultDocumentType()
+    await departmentStore.fetchDepartments(1)
+    fetchCompanyDepartments()
     supplierStore.fetchSuppliers(1)
     fetchDocs()
 })
@@ -352,8 +389,36 @@ const fetchDocs = (page = 1) => {
 }
 
 const onTypeChange = () => {
+    ensureDefaultDocumentType()
     store.filters.DepartmentId = null
     store.filters.SupplierId = null
+    fetchDocs(1)
+}
+
+const ensureDefaultDocumentType = () => {
+    if (!store.filters.ModuleType) {
+        store.filters.ModuleType = defaultDocumentType
+    }
+}
+
+const fetchCompanyDepartments = async () => {
+    try {
+        const res = await api.get('hrm-company-departments', { params: { PageNumber: 1, PageSize: 1000 } })
+        companyDepartmentRows.value = extractItems(res)
+    } catch (err) {
+        console.error('Fetch company departments failed:', err)
+        companyDepartmentRows.value = []
+    }
+}
+
+const handleReset = () => {
+    store.resetFilters()
+    ensureDefaultDocumentType()
+    dateRange.value = []
+    store.selectedDoc = null
+    store.selectedDocItems = []
+    store.selectedDocDependencies = []
+    store.cancelHistory = []
     fetchDocs(1)
 }
 

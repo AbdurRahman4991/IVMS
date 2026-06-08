@@ -6,7 +6,7 @@
         <h1 class="text-lg font-black text-slate-800 uppercase tracking-tighter italic">Document Approval</h1>
         <div class="h-6 w-px bg-slate-200"></div>
         <div class="flex gap-2">
-          <el-select v-model="store.filters.TransactionType" size="small" class="!w-44" @change="onSearch" placeholder="Type">
+          <el-select v-model="store.filters.TransactionType" size="small" class="!w-44" clearable @change="onSearch" placeholder="Type">
             <el-option 
               v-for="t in store.types" 
               :key="getTypeCode(t)" 
@@ -56,6 +56,19 @@
               :value="warehouse.id"
             />
           </el-select>
+          <el-select v-model="store.filters.RequestedBy" placeholder="User" clearable filterable size="small" class="!w-36" @change="onSearch">
+            <el-option
+              v-for="user in userOptions"
+              :key="user.id"
+              :label="user.name"
+              :value="user.id"
+            />
+          </el-select>
+          <el-select v-model="store.filters.Status" placeholder="Status" clearable size="small" class="!w-32" @change="onSearch">
+            <el-option label="Initial" value="Initial" />
+            <el-option label="Pending" value="Pending" />
+            <el-option label="Returned" value="Returned To Initial" />
+          </el-select>
           <el-date-picker
             v-model="dateRange"
             type="daterange"
@@ -65,7 +78,11 @@
             size="small"
             class="!w-64"
             value-format="YYYY-MM-DD"
+            @change="onDateRangeChange"
           />
+          <el-button size="small" type="primary" @click="onSearch">Search</el-button>
+          <el-button size="small" @click="onReset">Reset</el-button>
+          <el-button size="small" @click="onReload">Reload</el-button>
         </div>
       </div>
     </div>
@@ -76,11 +93,11 @@
       <div class="w-80 border-r border-slate-200 bg-white flex flex-col shadow-inner">
         <div class="p-3 bg-slate-50 border-b border-slate-200">
           <div class="flex justify-between items-center">
-            <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Pending Documents: {{ store.pendingItems.length }}</span>
+            <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Pending Documents: {{ store.pagination.total || store.pendingItems.length }}</span>
             <el-tag size="small" type="warning" effect="dark" round class="!text-[9px] !font-bold">Needs Review</el-tag>
           </div>
           <div class="ref-filter-row mt-2 flex gap-2">
-            <el-input v-model="store.filters.RefNo" placeholder="Ref No" size="small" class="ref-filter-input flex-1" />
+            <el-input v-model="store.filters.RefNo" placeholder="Ref No" size="small" clearable class="ref-filter-input flex-1" @keyup.enter="onSearch" @clear="onSearch" />
             <el-select v-model="store.pagination.per_page" size="small" class="page-size-select !w-16" @change="onSearch">
               <el-option v-for="size in [10, 20, 50, 100]" :key="size" :label="`${size}`" :value="size" />
             </el-select>
@@ -105,6 +122,17 @@
             </div>
           </div>
           <div v-if="!store.loading && store.pendingItems.length === 0" class="py-20 text-center opacity-30 italic text-sm">No pending items.</div>
+        </div>
+        <div class="border-t border-slate-200 bg-white p-2">
+          <el-pagination
+            small
+            background
+            layout="prev, pager, next"
+            :current-page="store.pagination.current_page"
+            :page-size="store.pagination.per_page"
+            :total="store.pagination.total"
+            @current-change="onPageChange"
+          />
         </div>
       </div>
 
@@ -353,7 +381,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { useCommonApprovalStore } from '@/stores/commonApprovalStore'
 import { useUserStore } from '@/stores/user/userStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
@@ -482,6 +510,13 @@ const warehouseOptions = computed(() => {
   })).filter((w) => w.id)
 })
 
+const userOptions = computed(() => {
+  return userStore.users.map((u) => ({
+    id: u.id || u.Id || u.uId || u.UId,
+    name: u.username || u.userName || u.ULoginName || u.name || u.Name || 'N/A'
+  })).filter((u) => u.id)
+})
+
 const getMap = (row, field) => {
   if (!row) return ''
     const map = {
@@ -527,6 +562,32 @@ const onSearch = () => {
   selectedDoc.value = null
   selectedDocId.value = null
   store.fetchPending(1)
+}
+
+const onReload = () => {
+  selectedDoc.value = null
+  selectedDocId.value = null
+  store.fetchPending(store.pagination.current_page || 1)
+}
+
+const onReset = () => {
+  dateRange.value = []
+  selectedDoc.value = null
+  selectedDocId.value = null
+  store.resetFilters()
+  store.fetchPending(1)
+}
+
+const onPageChange = (page) => {
+  selectedDoc.value = null
+  selectedDocId.value = null
+  store.fetchPending(page)
+}
+
+const onDateRangeChange = (range) => {
+  store.filters.FromDate = Array.isArray(range) && range[0] ? range[0] : ''
+  store.filters.ToDate = Array.isArray(range) && range[1] ? range[1] : ''
+  onSearch()
 }
 
 const selectDoc = async (doc) => {
@@ -768,18 +829,8 @@ const submitAction = async () => {
     }
 }
 
-const ensureDefaultTransactionType = () => {
-  if (store.filters.TransactionType || !store.types.length) return
-  const firstType = store.types[0]
-  if (firstType) {
-    const code = getTypeCode(firstType)
-    if (code) store.filters.TransactionType = code
-  }
-}
-
 onMounted(async () => {
     await store.fetchTypes()
-    ensureDefaultTransactionType()
     
     departmentStore.fetchDepartments(1)
     supplierStore.fetchSuppliers(1)
@@ -787,12 +838,6 @@ onMounted(async () => {
     userStore.pagination.per_page = 1000
     userStore.fetchUsers()
     onSearch()
-})
-
-watch(dateRange, (range) => {
-  store.filters.FromDate = Array.isArray(range) && range[0] ? range[0] : ''
-  store.filters.ToDate = Array.isArray(range) && range[1] ? range[1] : ''
-  onSearch()
 })
 </script>
 

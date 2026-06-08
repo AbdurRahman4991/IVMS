@@ -10,8 +10,27 @@ import { showApiError } from '@/utils/errorHandler'
 
 const store = useQCStore()
 
+const firstValue = (row = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    const value = row?.[key]
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return fallback
+}
+
 const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(value) ? 'Approved' : (value || 'Pending')
 const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
+const qcStatusText = (value) => ({
+  0: 'Initial',
+  1: 'In Progress',
+  2: 'Completed',
+  3: 'Cancelled',
+}[Number(value)] || value || 'Pending')
+const qcStatusValue = (row = {}) => {
+  const title = firstValue(row, ['qc_status_title', 'qcStatusTitle', 'QcStatusTitle', 'status_title', 'statusTitle', 'StatusTitle'])
+  if (title && Number.isNaN(Number(title))) return title
+  return firstValue(row, ['qcstatus', 'Qcstatus', 'qcStatus', 'QcStatus', 'status', 'Status'], title)
+}
 
 const config = {
   pageClass: 'qc-view',
@@ -50,7 +69,7 @@ const config = {
     { label: 'MRR Ref', keys: ['mrrNo', 'MrrNo', 'referenceNo', 'ReferenceNo', 'invMrrId'] },
     { label: 'Controller', keys: ['qualityController', 'QualityController'] },
     { label: 'Gate Info', keys: ['invGateInfoId', 'InvGateInfoId'] },
-    { label: 'Status', keys: ['qcstatus', 'qcStatus', 'status', 'Status'], class: 'font-bold' },
+    { label: 'Status', value: qcStatusValue, map: qcStatusText, class: 'font-bold' },
     { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
     { label: 'Approval', keys: ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus'], map: approvalText },
     { label: 'Approved Date', keys: ['approvedDate', 'ApprovedDate'], type: 'date' },

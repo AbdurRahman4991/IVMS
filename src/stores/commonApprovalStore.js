@@ -25,6 +25,27 @@ const normalizeApprovalType = (type = {}) => ({
     approvalProcessId: type.approvalProcessId ?? type.ApprovalProcessId ?? null
 });
 
+const getFirstTransactionType = (types = []) => {
+    const firstType = types.find(type => type.transactionType);
+    return firstType?.transactionType || "";
+};
+
+const defaultFilters = (transactionType = "") => ({
+    TransactionType: transactionType,
+    RefNo: "",
+    FromDate: "",
+    ToDate: "",
+    DepartmentId: "",
+    SupplierId: "",
+    WarehouseId: "",
+    RequestedBy: "",
+    Status: "",
+    CompanyId: "",
+    SearchTerm: "",
+    SortColumn: "",
+    SortDirection: ""
+});
+
 const normalizePendingItem = (item = {}) => ({
     ...item,
     id: item.id ?? item.Id ?? item.transactionId ?? item.TransactionId ?? item.transactionPKId ?? item.TransactionPKId ?? null,
@@ -113,19 +134,7 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
         submitting: false,
         lastDashboardFetch: null,
         pagination: { current_page: 1, last_page: 1, per_page: 10, total: 0 },
-        filters: {
-            TransactionType: "",
-            RefNo: "",
-            FromDate: "",
-            ToDate: "",
-            DepartmentId: "",
-            SupplierId: "",
-            WarehouseId: "",
-            RequestedBy: "",
-            SearchTerm: "",
-            SortColumn: "",
-            SortDirection: ""
-        }
+        filters: defaultFilters()
     }),
 
     actions: {
@@ -133,6 +142,9 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
             try {
                 const res = await commonApprovalService.getApprovalTypes();
                 this.types = extractItems(res).map(normalizeApprovalType);
+                if (!this.filters.TransactionType) {
+                    this.filters.TransactionType = getFirstTransactionType(this.types);
+                }
             } catch (err) {
                 console.error("fetchTypes failed:", err);
             }
@@ -240,6 +252,11 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
             }
         },
 
+        resetFilters() {
+            this.filters = defaultFilters(getFirstTransactionType(this.types));
+            this.pagination.current_page = 1;
+        },
+
         async submitAction(payload) {
             this.submitting = true;
             try {
@@ -264,22 +281,6 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
             } finally {
                 this.submitting = false;
             }
-        },
-
-        resetFilters() {
-            this.filters = {
-                TransactionType: "",
-                RefNo: "",
-                FromDate: "",
-                ToDate: "",
-                DepartmentId: "",
-                SupplierId: "",
-                WarehouseId: "",
-                RequestedBy: "",
-                SearchTerm: "",
-                SortColumn: "",
-                SortDirection: ""
-            };
         }
     }
 });
