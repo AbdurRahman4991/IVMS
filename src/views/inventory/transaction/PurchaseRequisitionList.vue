@@ -3,15 +3,26 @@
     <!-- Header: Title and Actions -->
     <div class="flex justify-between items-center mb-1">
       <h2 class="text-lg font-bold text-gray-700 leading-none">Purchase Requisition List</h2>
-      <el-tooltip content="Create New Purchase Requisition" placement="top">
-        <el-button
-          v-can:add="'purchaseRequisitionTSMI'"
-          class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
-          @click="$router.push('/purchase-requisition-create')"
-        >
-          <el-icon class="mr-1"><Plus /></el-icon> New PR
-        </el-button>
-      </el-tooltip>
+      <div class="flex gap-2">
+        <el-tooltip content="Download All/Filtered Records as PDF" placement="top">
+          <el-button
+            v-can:print="'purchaseRequisitionTSMI'"
+            class="!bg-purple-600 !text-white border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            @click="handleDownloadListPdf"
+          >
+            <el-icon class="mr-1"><Document /></el-icon> Download PDF
+          </el-button>
+        </el-tooltip>
+        <el-tooltip content="Create New Purchase Requisition" placement="top">
+          <el-button
+            v-can:add="'purchaseRequisitionTSMI'"
+            class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            @click="$router.push('/purchase-requisition-create')"
+          >
+            <el-icon class="mr-1"><Plus /></el-icon> New PR
+          </el-button>
+        </el-tooltip>
+      </div>
     </div>
 
     <!-- Filters Box -->
@@ -245,7 +256,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
 import { showApiError } from '@/utils/errorHandler'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
-import { Plus, View, Edit, Delete, Printer } from '@element-plus/icons-vue'
+import { Plus, View, Edit, Delete, Printer, Document } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
@@ -454,11 +465,42 @@ const handleDelete = async (id) => {
 
 const handlePrint = async (id) => {
   try {
+    store.loading = true
     const blob = await store.downloadPRPdf(id)
     const url = URL.createObjectURL(blob)
-    window.open(url, '_blank')
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `PurchaseRequisition_${id}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('PDF downloaded successfully!')
   } catch (error) {
     ElMessage.error('Failed to generate PR print PDF')
+  } finally {
+    store.loading = false
+  }
+}
+
+const handleDownloadListPdf = async () => {
+  try {
+    store.loading = true
+    const blob = await store.downloadPRListPdf()
+    const url = URL.createObjectURL(blob)
+    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `PurchaseRequisitions_List_${dateStr}.pdf`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    ElMessage.success('List PDF downloaded successfully!')
+  } catch (err) {
+    showApiError(err, 'Failed to download Purchase Requisitions List PDF')
+  } finally {
+    store.loading = false
   }
 }
 

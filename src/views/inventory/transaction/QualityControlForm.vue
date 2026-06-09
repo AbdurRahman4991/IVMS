@@ -175,7 +175,10 @@
                   <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
                   <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
               </td>
-              <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
+              <td class="td font-bold text-slate-700">
+                <div>{{ item.item_name }}</div>
+                <div v-if="item.referenceNo" class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: {{ item.referenceNo }}</div>
+              </td>
               <td class="td text-center">{{ item.unit_name }}</td>
               <td class="td">{{ item.warehouse_name }}</td>
               <td class="td">{{ item.rack_name }}</td>
@@ -543,7 +546,7 @@ const normalizeExistingDetail = (item = {}) => {
     prcPurchaseOrderId: firstValue(item, ['prcPurchaseOrderId', 'PrcPurchaseOrderId']),
     referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']),
     referenceId: firstValue(item, ['referenceId', 'ReferenceId']),
-    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'mrrNo', 'refNo']) || '',
+    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'mrrNo', 'MrrNo', 'refNo', 'RefNo']) || '',
     referenceDetailId: firstValue(item, ['referenceDetailId', 'ReferenceDetailId']),
     currencyId: firstValue(item, ['currencyId', 'CurrencyId']),
     currencyRate: firstValue(item, ['currencyRate', 'CurrencyRate']),

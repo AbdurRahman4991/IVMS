@@ -52,7 +52,18 @@ const config = {
   ],
   detailColumns: [
     { label: 'Code', keys: ['code', 'itemCode', 'ItemCode'], class: 'w-[90px]', cellClass: 'font-bold text-blue-700' },
-    { label: 'Item Name', keys: ['item_name', 'itemName', 'ItemName', 'invItemName'] },
+    { 
+      label: 'Item Name', 
+      html: true,
+      value: (row) => {
+        const name = row.item_name || row.itemName || row.ItemName || row.invItemName || '';
+        const refNo = row.referenceNo || row.ReferenceNo || row.referenceRefNo || row.poNo || row.PoNo || row.prNo || row.PrNo || '';
+        if (refNo) {
+          return `<div>${name}</div><div class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
+        }
+        return name;
+      }
+    },
     { label: 'Quantity', keys: ['quantity', 'Quantity', 'receivedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Open Qty', keys: ['openQty', 'OpenQty', 'open_qty'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },

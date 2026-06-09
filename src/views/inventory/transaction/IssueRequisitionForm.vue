@@ -103,6 +103,7 @@
               @change="onItemChange"
               :loading="itemStore.loading"
               placeholder="-Select-"
+              :disabled="isItemEditMode"
             >
               <el-option v-for="i in itemStore.items" :key="i.id" :label="i.name" :value="i.id" />
             </el-select>
@@ -114,18 +115,12 @@
           </el-col>
           <el-col :span="4">
             <el-form-item label="Category">
-              <el-select v-model="itemForm.category_id" class="w-full" disabled placeholder="-Select-">
-                <el-option v-if="itemForm.category_id && !categoryStore.categories.some(c => String(c.id) === String(itemForm.category_id))" :label="itemForm.category_name || 'N/A'" :value="itemForm.category_id" />
-                <el-option v-for="c in categoryStore.categories" :key="c.id" :label="c.name" :value="c.id" />
-              </el-select>
+              <el-input v-model="itemForm.category_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="4">
             <el-form-item label="Group">
-              <el-select v-model="itemForm.group_id" class="w-full" disabled placeholder="-Select-">
-                <el-option v-if="itemForm.group_id && !groupStore.groups.some(g => String(g.id) === String(itemForm.group_id))" :label="itemForm.group_name || 'N/A'" :value="itemForm.group_id" />
-                <el-option v-for="g in groupStore.groups" :key="g.id" :label="g.name" :value="g.id" />
-              </el-select>
+              <el-input v-model="itemForm.group_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="3">
@@ -239,7 +234,10 @@
                       <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
                       <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
                   </td>
-                  <td class="td text-blue-700 font-bold bg-blue-50/30">{{ item.item_name }}</td>
+                  <td class="td text-blue-700 font-bold bg-blue-50/30">
+                    <div>{{ item.item_name }}</div>
+                    <div v-if="item.referenceNo" class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: {{ item.referenceNo }}</div>
+                  </td>
                   <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
                   <td class="td text-right font-bold">{{ Number(item.quantity || 0).toFixed(2) }}</td>
                   <td class="td text-right">{{ Number(item.pending_qty || item.open_qty || 0).toFixed(2) }}</td>
@@ -589,7 +587,7 @@ const ensureSelectedItemOption = (item = {}) => {
   })
 }
 
-const editItem = (idx) => {
+const editItem = async (idx) => {
   const item = form.items[idx]
   if (!item) return
   if (!canEditRejectedDetailOnly(item)) {
@@ -608,9 +606,24 @@ const editItem = (idx) => {
   editingItemIndex.value = idx
   showItemEditBox.value = true
   ensureSelectedItemOption(item)
+
+  const itemId = normalizeId(firstValue(item, itemIdKeys, item.item_id));
+  if (itemId && (!item.code || !firstValue(item, categoryNameKeys, '') || !firstValue(item, groupNameKeys, ''))) {
+    try {
+      const fetchedItem = await itemStore.fetchItem(itemId);
+      if (fetchedItem) {
+        item.code = fetchedItem.code || item.code;
+        item.category_name = fetchedItem.category_name || item.category_name;
+        item.group_name = fetchedItem.group_name || item.group_name;
+      }
+    } catch (e) {
+      console.error('Failed to fetch item details', e);
+    }
+  }
+
   Object.assign(itemForm, {
     ...item,
-    item_id: normalizeId(firstValue(item, itemIdKeys, item.item_id)),
+    item_id: itemId,
     item_name: firstValue(item, itemNameKeys, ''),
     code: firstValue(item, itemCodeKeys, ''),
     category_id: normalizeId(firstValue(item, categoryIdKeys, item.category_id)),
@@ -727,7 +740,7 @@ const normalizeItemRow = (item = {}) => ({
   srDetailId: normalizeId(firstValue(item, ['srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId', 'referenceDetailId', 'ReferenceDetailId'], null)),
   referenceTypeId: 5,
   referenceId: normalizeId(firstValue(item, ['referenceId', 'ReferenceId', 'srId', 'SrId', 'invStoreRequisitionId', 'InvStoreRequisitionId', 'storeRequisitionId', 'StoreRequisitionId'], null)),
-  referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'refNo', 'RefNo', 'srNo', 'SrNo', 'transNo', 'TransNo'], ''),
+  referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo', 'srNo', 'SrNo', 'transNo', 'TransNo'], ''),
   referenceDetailId: normalizeId(firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId'], null)),
   invItemId: normalizeId(firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId', 'item_id', 'invItemID'], null)),
   itemId: normalizeId(firstValue(item, ['itemId', 'ItemId', 'invItemId', 'InvItemId', 'item_id', 'invItemID'], null)),
@@ -1002,6 +1015,14 @@ const handleSave = async (status) => {
   box-shadow: none !important;
   border: 1px solid #cbd5e1 !important;
   border-radius: 0 !important;
+}
+
+.dense-item-form :deep(.el-select .el-input.is-disabled .el-input__inner),
+.dense-item-form :deep(.el-input.is-disabled .el-input__inner),
+.dense-item-form :deep(.el-input__inner[readonly]) {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  font-weight: 700 !important;
 }
 
 .item-list-header {

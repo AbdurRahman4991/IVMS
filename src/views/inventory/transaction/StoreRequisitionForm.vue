@@ -198,7 +198,10 @@
                   <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
                   <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
               </td>
-              <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
+              <td class="td font-bold text-slate-700">
+                <div>{{ item.item_name }}</div>
+                <div v-if="item.referenceNo" class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: {{ item.referenceNo }}</div>
+              </td>
               <td class="td text-right">{{ Number(item.quantity).toFixed(0) }}</td>
               <td class="td text-right font-bold text-blue-600">{{ Number(item.open_qty || item.quantity || 0).toFixed(0) }}</td>
               <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
@@ -633,7 +636,7 @@ const removeItem = (idx) => {
   }
 }
 
-const editItem = (idx) => {
+const editItem = async (idx) => {
   const item = form.items[idx]
   if (!item) return
   if (!canEditRejectedDetailOnly(item)) {
@@ -666,6 +669,7 @@ const editItem = (idx) => {
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
+  await refreshItemMetadata()
 }
 
 const resetItemForm = () => {
@@ -887,6 +891,7 @@ const loadSRToForm = (data = {}) => {
       reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
       reference_id: firstValue(item, ['reference_id', 'referenceId', 'ReferenceId']),
       reference_detail_id: firstValue(item, ['reference_detail_id', 'referenceDetailId', 'ReferenceDetailId']),
+      referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo']),
       isApproved: !!(item.isApproved ?? item.IsApproved),
       isRejected: !!(item.isRejected ?? item.IsRejected)
     })),
