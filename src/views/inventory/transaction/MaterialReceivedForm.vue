@@ -146,18 +146,12 @@
           </el-col>
           <el-col :span="3">
             <el-form-item label="Category">
-              <el-select v-model="itemForm.category_id" class="w-full" placeholder="-Select-" filterable>
-                <el-option v-if="itemForm.category_id && !categoryOptions.some(c => String(c.id) === String(itemForm.category_id))" :label="itemForm.category_name || 'N/A'" :value="itemForm.category_id" />
-                <el-option v-for="c in categoryOptions" :key="c.id" :label="c.name" :value="c.id" />
-              </el-select>
+              <el-input v-model="itemForm.category_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="3">
             <el-form-item label="Group">
-              <el-select v-model="itemForm.group_id" class="w-full" placeholder="-Select-" filterable @change="onGroupChange">
-                <el-option v-if="itemForm.group_id && !groupStore.groups.some(g => String(g.id) === String(itemForm.group_id))" :label="itemForm.group_name || 'N/A'" :value="itemForm.group_id" />
-                <el-option v-for="g in groupStore.groups" :key="g.id" :label="g.name" :value="g.id" />
-              </el-select>
+              <el-input v-model="itemForm.group_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="3">
@@ -690,6 +684,14 @@ const itemMaxQuantity = computed(() => {
 })
 
 onMounted(async () => {
+  supplierStore.pagination.per_page = 1000
+  warehouseStore.pagination.per_page = 1000
+  costCenterStore.pagination.per_page = 1000
+  departmentStore.pagination.per_page = 1000
+  categoryStore.pagination.per_page = 1000
+  groupStore.pagination.per_page = 1000
+  rackStore.pagination.per_page = 1000
+
   // Fetch initial lookups
   await Promise.all([
     supplierStore.fetchSuppliers(1),
@@ -810,12 +812,12 @@ const normalizeExistingDetail = (item = {}) => {
     purchaseOrderDetailId: firstValue(item, ['purchaseOrderDetailId', 'PurchaseOrderDetailId', 'poDetailId', 'PoDetailId', 'referenceDetailId', 'ReferenceDetailId']),
     item_id: invItemId,
     invItemId,
-    item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName']) || '',
-    code: firstValue(item, ['code', 'itemCode', 'ItemCode']) || '',
-    category_id: firstValue(item, ['category_id', 'categoryId', 'itemCategoryId', 'invItemCategoryId']),
-    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName']) || '',
-    group_id: firstValue(item, ['group_id', 'groupId', 'itemGroupId', 'invItemGroupId']),
-    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName']) || '',
+    item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']) || '',
+    code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code']) || '',
+    category_id: firstValue(item, ['category_id', 'categoryId', 'CategoryId', 'itemCategoryId', 'ItemCategoryId', 'invItemCategoryId', 'InvItemCategoryId']),
+    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']) || '',
+    group_id: firstValue(item, ['group_id', 'groupId', 'GroupId', 'itemGroupId', 'ItemGroupId', 'invItemGroupId', 'InvItemGroupId']),
+    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']) || '',
     warehouse_id: warehouseId,
     wareHouseId: warehouseId,
     warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName']) || '',
@@ -1153,12 +1155,12 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
   form.items.push({
     item_id: invItemId,
     invItemId,
-    item_name: firstValue(item, ['itemName', 'ItemName', 'item_name', 'name']) || '',
-    code: firstValue(item, ['itemCode', 'ItemCode', 'code']) || '',
-    category_id: firstValue(item, ['categoryId', 'itemCategoryId', 'invItemCategoryId', 'category_id']),
-    category_name: firstValue(item, ['categoryName', 'CategoryName']) || '',
-    group_id: firstValue(item, ['groupId', 'itemGroupId', 'invItemGroupId', 'group_id']),
-    group_name: firstValue(item, ['groupName', 'GroupName']) || '',
+    item_name: firstValue(item, ['itemName', 'ItemName', 'item_name', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']) || '',
+    code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code']) || '',
+    category_id: firstValue(item, ['category_id', 'categoryId', 'CategoryId', 'itemCategoryId', 'ItemCategoryId', 'invItemCategoryId', 'InvItemCategoryId']),
+    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']) || '',
+    group_id: firstValue(item, ['group_id', 'groupId', 'GroupId', 'itemGroupId', 'ItemGroupId', 'invItemGroupId', 'InvItemGroupId']),
+    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']) || '',
     quantity: openQty > 0 ? openQty : 1,
     open_qty: openQty,
     unit_price: rate,
@@ -1252,12 +1254,12 @@ const normalizeApprovedPOItem = (item = {}) => {
     purchaseOrderDetailId: poDetailId,
     item_id: itemId,
     invItemId: itemId,
-    item_name: firstValue(item, ['itemName', 'ItemName']) || '',
-    code: firstValue(item, ['itemCode', 'ItemCode']) || '',
-    category_id: categoryId,
-    category_name: firstValue(item, ['categoryName', 'CategoryName']) || '',
-    group_id: groupId,
-    group_name: firstValue(item, ['groupName', 'GroupName']) || '',
+    item_name: firstValue(item, ['itemName', 'ItemName', 'item_name', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']) || '',
+    code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code']) || '',
+    category_id: categoryId || firstValue(item, ['category_id', 'categoryId', 'CategoryId', 'itemCategoryId', 'ItemCategoryId', 'invItemCategoryId', 'InvItemCategoryId']),
+    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']) || '',
+    group_id: groupId || firstValue(item, ['group_id', 'groupId', 'GroupId', 'itemGroupId', 'ItemGroupId', 'invItemGroupId', 'InvItemGroupId']),
+    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']) || '',
     warehouse_id: warehouseId,
     wareHouseId: warehouseId,
     warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName']) || '',

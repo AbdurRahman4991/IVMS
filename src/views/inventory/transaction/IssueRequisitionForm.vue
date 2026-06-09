@@ -470,14 +470,14 @@ const normalizeId = (value) => {
 }
 
 const itemIdKeys = ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId', 'id', 'Id']
-const itemNameKeys = ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name']
-const itemCodeKeys = ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'ItemCodeNo']
+const itemNameKeys = ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']
+const itemCodeKeys = ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code', 'barcode', 'Barcode']
 const categoryIdKeys = ['category_id', 'categoryId', 'CategoryId', 'invCategoryId', 'InvCategoryId', 'itemCategoryId', 'ItemCategoryId']
-const categoryNameKeys = ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invCategoryName', 'InvCategoryName']
+const categoryNameKeys = ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invCategoryName', 'InvCategoryName', 'invItemCategoryName', 'InvItemCategoryName']
 const groupIdKeys = ['group_id', 'groupId', 'GroupId', 'invGroupId', 'InvGroupId', 'itemGroupId', 'ItemGroupId']
-const groupNameKeys = ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invGroupName', 'InvGroupName']
+const groupNameKeys = ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invGroupName', 'InvGroupName', 'invItemGroupName', 'InvItemGroupName']
 const unitIdKeys = ['unit_id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId']
-const unitNameKeys = ['unit_name', 'unitName', 'UnitName', 'invUnitName', 'InvUnitName']
+const unitNameKeys = ['unit_name', 'unitName', 'UnitName', 'invUnitName', 'InvUnitName', 'unit']
 
 const fetchItems = async (query = '') => {
   try {

@@ -300,7 +300,7 @@
                     <div class="flex gap-2 w-full">
                       <el-select v-model="form.category_id" class="flex-1" placeholder="Select category" filterable>
                         <el-option
-                          v-for="c in (store.categories ?? [])"
+                          v-for="c in categoryOptions"
                           :key="c.id"
                           :label="c.name"
                           :value="c.id"
@@ -316,7 +316,7 @@
                     <div class="flex gap-2 w-full">
                       <el-select v-model="form.group_id" class="flex-1" placeholder="Select group" filterable>
                         <el-option
-                          v-for="g in (store.groups ?? [])"
+                          v-for="g in groupOptions"
                           :key="g.id"
                           :label="g.name"
                           :value="g.id"
@@ -586,7 +586,9 @@ const form = reactive({
   name: '',
   company_id: null,
   category_id: null,
+  category_name: '',
   group_id: null,
+  group_name: '',
   unit_id: null,
 
   specification: '',
@@ -648,6 +650,21 @@ const itemFields = [
   { key: 'status', label: 'Active' },
   { key: 'is_service_item', label: 'Service?' },
 ]
+
+const mergeSelectedLookupOption = (items = [], id, name) => {
+  if (!id || items.some((item) => String(item.id) === String(id))) return items
+
+  return [
+    {
+      id,
+      name: name || `Selected #${id}`,
+    },
+    ...items,
+  ]
+}
+
+const categoryOptions = computed(() => mergeSelectedLookupOption(store.categories ?? [], form.category_id, form.category_name))
+const groupOptions = computed(() => mergeSelectedLookupOption(store.groups ?? [], form.group_id, form.group_name))
 
 const groupFilterOptions = computed(() => {
   const categoryId = store.filters.CategoryId
@@ -772,7 +789,9 @@ function resetForm() {
   form.name = ''
   form.company_id = null
   form.category_id = null
+  form.category_name = ''
   form.group_id = null
+  form.group_name = ''
   form.unit_id = null
 
   form.specification = ''
@@ -912,7 +931,9 @@ async function openModal(item = null) {
     form.name = detail.name ?? detail.Name ?? ''
     form.company_id = getDetailId(detail, ['company_id', 'companyId', 'CompanyId', 'cmnCompanyId', 'CmnCompanyId'])
     form.category_id = getDetailId(detail, ['category_id', 'categoryId', 'CategoryId', 'invItemCategoryId', 'InvItemCategoryId'])
+    form.category_name = firstValue(detail, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName']) ?? ''
     form.group_id = getDetailId(detail, ['group_id', 'groupId', 'GroupId', 'invItemGroupId', 'InvItemGroupId'])
+    form.group_name = firstValue(detail, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName']) ?? ''
     form.unit_id = getDetailId(detail, ['unit_id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'])
 
     form.specification = detail.specification ?? ''
