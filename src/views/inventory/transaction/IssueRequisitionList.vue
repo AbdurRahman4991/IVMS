@@ -7,9 +7,13 @@
           <el-button
             v-can:print="'issueToolStripMenuItem'"
             class="!bg-purple-600 !text-white border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            :loading="isListPdfLoading"
+            :disabled="isListPdfLoading"
             @click="handleDownloadListPdf"
           >
-            <el-icon class="mr-1"><Document /></el-icon> Download PDF
+            <el-icon v-if="!isListPdfLoading" class="mr-1"><Document /></el-icon> 
+            <span v-if="!isListPdfLoading">Download PDF</span>
+            <span v-else>Opening PDF...</span>
           </el-button>
         </el-tooltip>
         <el-tooltip content="Create New Issue" placement="top">
@@ -200,10 +204,14 @@
                   <el-button
                     v-can:print="'issueToolStripMenuItem'"
                     size="small"
-                    :icon="Printer"
+                    :icon="pdfLoading === getRowId(row) ? undefined : Printer"
+                    :loading="pdfLoading === getRowId(row)"
+                    :disabled="pdfLoading === getRowId(row)"
                     class="!bg-purple-600 !text-white !border-none hover:opacity-90 shadow-sm transition-all"
                     @click="handlePrint(getRowId(row), getRefNo(row))"
-                  />
+                  >
+                    <span v-if="pdfLoading === getRowId(row)">Processing...</span>
+                  </el-button>
                 </el-tooltip>
                 <el-tooltip content="Edit Issue" placement="top" v-if="canProcess(row)">
                   <el-button
@@ -249,7 +257,7 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, watch, computed } from 'vue'
+import { onMounted, onBeforeUnmount, watch, computed, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
@@ -260,6 +268,8 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 const store = useIRStore()
 const departmentStore = useDepartmentStore()
 const { irs, pagination } = storeToRefs(store)
+const pdfLoading = ref(null)
+const isListPdfLoading = ref(false)
 let liveSearchTimer = null
 
 const resetFiltersEvent = () => {
@@ -298,43 +308,29 @@ const resetFilters = () => {
 
 const handlePrint = async (id, refNo) => {
   try {
-    store.loading = true
+    pdfLoading.value = id
     const blob = await store.downloadIRPdf(id)
     const url = URL.createObjectURL(blob)
-    const safeRefNo = String(refNo || id).replace(/[\/\\?%*:|"<>\s]/g, '-')
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `IssueRequisition_${safeRefNo}.pdf`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-    ElMessage.success('PDF downloaded successfully!')
+    window.open(url, '_blank')
+    ElMessage.success('PDF opened successfully!')
   } catch (err) {
-    showApiError(err, 'Failed to download Issue Requisition PDF')
+    showApiError(err, 'Failed to print Issue Requisition')
   } finally {
-    store.loading = false
+    pdfLoading.value = null
   }
 }
 
 const handleDownloadListPdf = async () => {
   try {
-    store.loading = true
+    isListPdfLoading.value = true
     const blob = await store.downloadIRListPdf()
     const url = URL.createObjectURL(blob)
-    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `IssueRequisitions_List_${dateStr}.pdf`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-    ElMessage.success('List PDF downloaded successfully!')
+    window.open(url, '_blank')
+    ElMessage.success('List PDF opened successfully!')
   } catch (err) {
     showApiError(err, 'Failed to download Issue Requisitions List PDF')
   } finally {
-    store.loading = false
+    isListPdfLoading.value = false
   }
 }
 

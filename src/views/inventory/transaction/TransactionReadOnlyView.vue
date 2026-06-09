@@ -19,10 +19,12 @@
               v-can:print="config.permission"
               size="small"
               class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[60px] !h-7 !px-2 text-xs shadow-sm"
+              :loading="isPdfLoading"
+              :disabled="isPdfLoading"
               @click="handlePrint"
             >
-              <el-icon class="mr-1"><Document /></el-icon>
-              Download PDF
+              <el-icon v-if="!isPdfLoading" class="mr-1"><Document /></el-icon>
+              {{ isPdfLoading ? 'Opening PDF...' : 'Download PDF' }}
             </el-button>
           </el-tooltip>
           <el-tooltip content="Edit" placement="top" v-if="canEdit">
@@ -251,15 +253,18 @@ onMounted(async () => {
   }
 })
 
+const isPdfLoading = ref(false)
+
 const handlePrint = async () => {
   if (typeof config.onPrint === 'function') {
     try {
-      loading.value = true
+      isPdfLoading.value = true
       await config.onPrint(recordId.value)
+      ElMessage.success('PDF opened successfully!')
     } catch (err) {
-      showApiError(err, 'Failed to print')
+      showApiError(err, 'Failed to print PDF')
     } finally {
-      loading.value = false
+      isPdfLoading.value = false
     }
   } else {
     window.print()

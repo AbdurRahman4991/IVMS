@@ -49,21 +49,9 @@ const config = {
   editPath: '/quality-control-edit',
   fetchRecord: (id) => store.fetchQC(id),
   onPrint: async (id) => {
-    try {
-      const blob = await store.downloadQCPdf(id)
-      const url = URL.createObjectURL(blob)
-      const safeRefNo = String(store.currentQC?.refNo || id).replace(/[\/\\?%*:|"<>\s]/g, '-')
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `QC_${safeRefNo}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      ElMessage.success('PDF downloaded successfully!')
-    } catch (err) {
-      showApiError(err, 'Failed to download QC PDF')
-    }
+    const blob = await store.downloadQCPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
   },
   referenceTypeText: 'Material Received',
   detailKeys: ['details', 'Details', 'items', 'Items', 'qualityControlDetails', 'QualityControlDetails'],

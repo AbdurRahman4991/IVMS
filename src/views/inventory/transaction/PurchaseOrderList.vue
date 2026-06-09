@@ -7,9 +7,13 @@
           <el-button
             v-can:print="'purchaseOrderTSMI'"
             class="!bg-purple-600 !text-white border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            :loading="isListPdfLoading"
+            :disabled="isListPdfLoading"
             @click="handleDownloadListPdf"
           >
-            <el-icon class="mr-1"><Document /></el-icon> Download PDF
+            <el-icon v-if="!isListPdfLoading" class="mr-1"><Document /></el-icon> 
+            <span v-if="!isListPdfLoading">Download PDF</span>
+            <span v-else>Opening PDF...</span>
           </el-button>
         </el-tooltip>
         <el-tooltip content="Create New Purchase Order" placement="top">
@@ -211,10 +215,14 @@
                   <el-button
                     v-can:print="'purchaseOrderTSMI'"
                     size="small"
-                    :icon="Printer"
+                    :icon="pdfLoading === getRowId(row) ? undefined : Printer"
+                    :loading="pdfLoading === getRowId(row)"
+                    :disabled="pdfLoading === getRowId(row)"
                     class="!bg-purple-600 !text-white !border-none hover:opacity-90 shadow-sm transition-all"
                     @click="handlePrint(getRowId(row), getRefNo(row))"
-                  />
+                  >
+                    <span v-if="pdfLoading === getRowId(row)">Processing...</span>
+                  </el-button>
                 </el-tooltip>
                 <el-tooltip content="Edit Purchase Order" placement="top" v-if="canEdit(row)">
                   <el-button
@@ -262,7 +270,7 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { onMounted, onBeforeUnmount, watch, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useRoute, useRouter } from 'vue-router'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
@@ -277,6 +285,8 @@ const { pos, pagination } = storeToRefs(store)
 const { suppliers } = storeToRefs(supplierStore)
 const router = useRouter()
 const route = useRoute()
+const pdfLoading = ref(null)
+const isListPdfLoading = ref(false)
 let liveSearchTimer = null
 let suppressFilterWatcher = false
 
@@ -474,35 +484,29 @@ const getRemarks = (row = {}) => stripHtml(row.remarks || row.remark) || 'N/A'
 
 const handlePrint = async (id, refNo) => {
   try {
+    pdfLoading.value = id
     const blob = await store.downloadPOPdf(id)
     const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    const cleanRefNo = String(refNo || id).replace(/[\/\\]/g, '-')
-    link.download = `PurchaseOrder_${cleanRefNo}.pdf`
-    link.click()
-    URL.revokeObjectURL(url)
-    ElMessage.success('Purchase Order PDF downloaded successfully!')
+    window.open(url, '_blank')
+    ElMessage.success('Purchase Order PDF opened successfully!')
   } catch (error) {
-    ElMessage.error('Failed to download Purchase Order PDF')
+    ElMessage.error('Failed to open Purchase Order PDF')
+  } finally {
+    pdfLoading.value = null
   }
 }
 
 const handleDownloadListPdf = async () => {
   try {
-    store.loading = true
+    isListPdfLoading.value = true
     const blob = await store.downloadPOListPdf()
     const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `PurchaseOrders_List_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.pdf`
-    link.click()
-    URL.revokeObjectURL(url)
-    ElMessage.success('Purchase Orders List PDF downloaded successfully!')
+    window.open(url, '_blank')
+    ElMessage.success('Purchase Orders List PDF opened successfully!')
   } catch (error) {
-    ElMessage.error('Failed to download Purchase Orders List PDF')
+    ElMessage.error('Failed to open Purchase Orders List PDF')
   } finally {
-    store.loading = false
+    isListPdfLoading.value = false
   }
 }
 </script>
