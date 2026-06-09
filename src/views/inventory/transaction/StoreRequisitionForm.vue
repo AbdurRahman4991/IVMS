@@ -471,7 +471,7 @@ const fetchItems = async (query = '') => {
 
 const getItemId = (item = {}) => normalizeId(firstValue(item, ['id', 'Id', 'item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
 const getItemName = (item = {}) => firstValue(item, ['name', 'Name', 'itemName', 'ItemName', 'item_name', 'invItemName', 'InvItemName', 'description', 'Description'], 'N/A')
-const getItemCode = (item = {}) => firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'invItemCode', 'InvItemCode', 'barcode', 'Barcode'])
+const getItemCode = (item = {}) => firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'invItemCode', 'InvItemCode', 'barcode', 'Barcode', 'ItemCodeNo', 'itemCodeNo', 'inv_item_code', 'Inv_Item_Code'])
 const getItemLabel = (item = {}) => {
   const name = getItemName(item)
   const code = getItemCode(item)
@@ -869,10 +869,10 @@ const loadSRToForm = (data = {}) => {
     items: detailRows.map(item => ({
       id: firstValue(item, ['id', 'Id', 'detailId', 'DetailId']),
       item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId'])),
-      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name']),
+      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']),
       code: getItemCode(item),
-      category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName']),
-      group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName']),
+      category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']),
+      group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']),
       warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId'])),
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
       rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),

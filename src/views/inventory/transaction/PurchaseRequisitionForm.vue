@@ -114,6 +114,11 @@
           <el-col :span="6">
             <el-form-item label="Item Name" prop="item_id" :error="itemErrors.item_id" :show-message="false">
               <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" placeholder="--Select--" @change="onItemChange">
+                <el-option
+                  v-if="itemForm.item_id && !items.some(i => String(getItemId(i)) === String(itemForm.item_id))"
+                  :label="itemForm.item_name ? (itemForm.code ? `${itemForm.item_name} (${itemForm.code})` : itemForm.item_name) : 'Selected Item'"
+                  :value="itemForm.item_id"
+                />
                 <el-option v-for="i in items" :key="getItemId(i)" :label="getItemLabel(i)" :value="getItemId(i)" />
               </el-select>
             </el-form-item>
