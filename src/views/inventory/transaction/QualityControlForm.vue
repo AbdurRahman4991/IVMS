@@ -128,14 +128,13 @@
 
           <!-- Column 3: Status & Remarks -->
           <el-col :span="6">
-            <el-form-item label="Status:" prop="status">
-              <el-select v-model="form.status" class="w-full" size="small">
-                 <el-option label="Open" value="Open" />
-                 <el-option label="Partial" value="Partial" />
-                 <el-option label="Closed" value="Closed" />
-              </el-select>
+            <el-form-item label="Status:" class="!mb-1">
+              <div class="flex gap-2 items-center w-full">
+                <el-input :model-value="getStatusLabel(form)" class="flex-1 font-bold" size="small" readonly />
+                <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Approval:</span>
+                <el-input :model-value="getApprovalLabel(form)" class="flex-1 font-bold" size="small" readonly />
+              </div>
             </el-form-item>
-            <p v-if="store.errors?.status" class="text-xs text-red-500 mt-1">{{ store.errors.status[0] }} </p>  
             <el-form-item label="Remarks:">
               <el-input v-model="form.remarks" type="textarea" :rows="3" />
             </el-form-item>
@@ -371,6 +370,21 @@ const statusFromId = (value) => {
   if (id === 1) return 'Partial'
   if (id === 2) return 'Closed'
   return 'Open'
+}
+
+const getStatusLabel = (currentForm) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
+  if (isApproved) return 'Approved'
+
+  const statusId = numberOrNull(currentForm?.qcstatus)
+  if (statusId === 1) return 'Partial'
+  if (statusId === 2) return 'Closed'
+  return 'Open'
+}
+
+const getApprovalLabel = (currentForm) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
+  return isApproved ? 'Approved' : 'Pending'
 }
 
 const normalizeLookupId = (value) => {
@@ -868,7 +882,9 @@ const toApiDetail = (item = {}) => {
 
 const buildPayload = () => {
   const basePayload = {
-    qcstatus: isEdit.value ? statusToId(form.status || form.qcstatus) : 0,
+    qcstatus: 0,
+    status: 0,
+    approvalStatus: 'Pending',
     receivedDate: toIsoDate(form.date),
     qualityController: stringOrEmpty(form.qualityController),
     remarks: stringOrEmpty(form.remarks),
@@ -881,7 +897,7 @@ const buildPayload = () => {
   if (!isEdit.value) {
     return {
       refNo: stringOrEmpty(form.qc_no),
-      isApproved: toApprovalStatusValue(form.isApproved),
+      isApproved: 0,
       isRejected: Boolean(form.isRejected || false),
       ...basePayload
     }
@@ -891,7 +907,7 @@ const buildPayload = () => {
     id: numberOrZero(form.id || route.params.id),
     refNo: stringOrEmpty(form.qc_no),
     ...basePayload,
-    isApproved: toApprovalStatusValue(form.isApproved),
+    isApproved: 0,
     approvedBy: numberOrNull(form.approvedBy),
     approvedDate: form.approvedDate || null,
     approvedRemarks: stringOrEmpty(form.approvedRemarks || ''),

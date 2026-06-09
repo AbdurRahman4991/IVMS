@@ -8,8 +8,11 @@ import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 
 const store = useMRRStore()
 
-const statusText = (value) => {
-  if ([1, '1', 'Open', 'open'].includes(value)) return 'Open'
+const statusText = (value, row) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(row?.isApproved || row?.IsApproved || row?.approvalStatus || row?.ApprovalStatus || row?.approval_status)
+  if (isApproved) return 'Approved'
+
+  if ([0, '0', 1, '1', 'Open', 'open'].includes(value)) return 'Open'
   if ([2, '2', 'Closed', 'Close', 'closed', 'close', 'Received', 'received'].includes(value)) return 'Close'
   if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
   return value || 'Open'

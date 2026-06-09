@@ -1514,7 +1514,7 @@ const buildPayload = () => {
     mrrstatusId: 0,
     status: 0,
     approvalStatus: 'Pending',
-    isApproved: false,
+    isApproved: 0,
     challanDate: form.has_challan_date ? toIsoDate(getFormValue(['challanDate', 'challan_date'])) : null,
     gatePassDate: form.has_gate_pass_date ? toIsoDate(getFormValue(['gatePassDate', 'gate_pass_date'])) : null,
     details: form.items.map(toApiDetail)

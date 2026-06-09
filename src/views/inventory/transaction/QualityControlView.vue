@@ -18,15 +18,21 @@ const firstValue = (row = {}, keys = [], fallback = '') => {
   return fallback
 }
 
-const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(value) ? 'Approved' : (value || 'Pending')
+const approvalText = (value, row) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(row?.isApproved || row?.IsApproved || row?.approvalStatus || row?.ApprovalStatus || row?.approval_status || value)
+  return isApproved ? 'Approved' : 'Pending'
+}
 const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
 const qcStatusText = (value) => ({
-  0: 'Initial',
-  1: 'In Progress',
-  2: 'Completed',
+  0: 'Open',
+  1: 'Partial',
+  2: 'Closed',
   3: 'Cancelled',
-}[Number(value)] || value || 'Pending')
+}[Number(value)] || value || 'Open')
 const qcStatusValue = (row = {}) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(row?.isApproved || row?.IsApproved || row?.approvalStatus || row?.ApprovalStatus || row?.approval_status)
+  if (isApproved) return 'Approved'
+
   const title = firstValue(row, ['qc_status_title', 'qcStatusTitle', 'QcStatusTitle', 'status_title', 'statusTitle', 'StatusTitle'])
   if (title && Number.isNaN(Number(title))) return title
   return firstValue(row, ['qcstatus', 'Qcstatus', 'qcStatus', 'QcStatus', 'status', 'Status'], title)
