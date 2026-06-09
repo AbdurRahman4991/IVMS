@@ -1,8 +1,18 @@
 import axios from 'axios';
 
+const resolveBaseURL = () => {
+    const configuredUrl = import.meta.env.VITE_API_BASE_URL;
+    if (configuredUrl) return configuredUrl;
+
+    if (import.meta.env.DEV) {
+        return 'http://localhost:5086/api/v1';
+    }
+
+    return '/api/v1';
+};
+
 const api = axios.create({
-    // baseURL: 'http://192.168.2.146:5086/api/v1',
-    baseURL: 'http://localhost:5086/api/v1',
+    baseURL: resolveBaseURL(),
     headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -57,6 +67,19 @@ api.interceptors.response.use(
     (err) => {
         const status = err.response?.status;
         const suppressAuthRedirect = err.config?.suppressAuthRedirect === true;
+        const method = err.config?.method?.toUpperCase();
+        const requestUrl = `${err.config?.baseURL || ''}/${err.config?.url || ''}`.replace(/([^:]\/)\/+/g, '$1');
+
+        console.error('[API Error]', {
+            method,
+            url: requestUrl,
+            status,
+            params: err.config?.params,
+            payload: err.config?.data,
+            response: err.response?.data,
+            message: err.message,
+        });
+
         if ([401, 403].includes(status) && !suppressAuthRedirect) {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
