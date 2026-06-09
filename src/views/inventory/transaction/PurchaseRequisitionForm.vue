@@ -1166,6 +1166,8 @@ const editItem = async (idx) => {
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
+
+  await refreshItemMetadata({ preserveItemMaster: true })
 }
 
 const resetItemForm = () => {
@@ -1508,6 +1510,14 @@ const handleSave = async () => {
   font-weight: 700 !important;
   padding-bottom: 0 !important;
   margin-bottom: -4px !important;
+}
+
+:deep(.el-select .el-input.is-disabled .el-input__inner),
+:deep(.el-input.is-disabled .el-input__inner),
+:deep(.el-input__inner[readonly]) {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  font-weight: 700 !important;
 }
 
 .item-list-header {

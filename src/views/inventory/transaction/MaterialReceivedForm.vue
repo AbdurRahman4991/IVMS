@@ -71,11 +71,14 @@
 
           <!-- Column 3 -->
           <el-col :span="8">
-            <el-form-item label="Contact No:">
-              <div class="flex gap-1 items-center">
-                <el-input v-model="form.contact_no" class="flex-1" size="small" :disabled="isMasterReadonly" />
-                <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Status:</span>
-                <el-input :model-value="getStatusLabel(form.status)" class="!w-24" size="small" readonly />
+            <el-form-item label="Contact No:" class="!mb-1">
+              <el-input v-model="form.contact_no" class="compact-input" :disabled="isMasterReadonly" />
+            </el-form-item>
+            <el-form-item label="Status:" class="!mb-1">
+              <div class="flex gap-2 items-center w-full">
+                <el-input :model-value="getStatusLabel(form)" class="flex-1 font-bold" size="small" readonly />
+                <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Approval:</span>
+                <el-input :model-value="getApprovalLabel(form)" class="flex-1 font-bold" size="small" readonly />
               </div>
             </el-form-item>
             <el-form-item label="Address:">
@@ -270,7 +273,10 @@
                   <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
                   <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
               </td>
-              <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.item_name }}</td>
+              <td class="td font-bold text-blue-700 bg-blue-50/30">
+                <div>{{ item.item_name }}</div>
+                <div v-if="item.referenceNo" class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: {{ item.referenceNo }}</div>
+              </td>
               <td class="td text-center">BDT</td>
               <td class="td text-right">{{ Number(item.unit_price || 0).toFixed(2) }}</td>
               <td class="td text-right">{{ Number(item.quantity).toFixed(2) }}</td>
@@ -559,11 +565,19 @@ const resolveMrrStatusId = () => {
   return 0
 }
 
-const getStatusLabel = (status) => {
-  const statusId = numberOrNull(status)
+const getStatusLabel = (currentForm) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
+  if (isApproved) return 'Approved'
+
+  const statusId = numberOrNull(currentForm?.status)
   if (statusId === 1) return 'Partial'
   if (statusId === 2) return 'Closed'
   return 'Open'
+}
+
+const getApprovalLabel = (currentForm) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
+  return isApproved ? 'Approved' : 'Pending'
 }
 
 const getMrrNo = () => stringOrEmpty(firstValue(form, ['mrr_no', 'mrrNo', 'MrrNo', 'MRRNo', 'refNo', 'RefNo', 'ref_no'])).trim()
@@ -841,7 +855,7 @@ const normalizeExistingDetail = (item = {}) => {
     department_name: firstValue(item, ['department_name', 'departmentName', 'DepartmentName']) || '',
     referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']),
     referenceId: firstValue(item, ['referenceId', 'ReferenceId']),
-    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'poNo', 'refNo']) || '',
+    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'poNo', 'PoNo', 'prNo', 'PrNo', 'refNo', 'RefNo']) || '',
     referenceDetailId: firstValue(item, ['referenceDetailId', 'ReferenceDetailId']),
     invPurchaseRequisitionId: prId,
     prcPurchaseOrderId: poId,
@@ -970,7 +984,7 @@ const removeItem = (idx) => {
   else if (selectedItemIndex.value !== null && selectedItemIndex.value > idx) selectedItemIndex.value -= 1
 }
 
-const handleRowClick = (item, idx) => {
+const handleRowClick = async (item, idx) => {
   if (!canEditRejectedDetailOnly(item)) {
     ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
     resetItemForm()
@@ -986,6 +1000,21 @@ const handleRowClick = (item, idx) => {
   selectedItemIndex.value = idx
   showItemEditBox.value = true
   const companyDepartmentId = resolveCompanyDepartmentId(item.hrmCompanyDepartmentId || item.department_id || item.departmentId)
+  
+  if (item.item_id && (!item.code || !item.category_name || !item.group_name)) {
+    try {
+      const res = await api.get(`inv-items/${item.item_id}`)
+      const fetchedItem = res.data?.data || res.data?.Data || res.data || {}
+      item.code = fetchedItem.code || fetchedItem.Code || fetchedItem.custom_code || fetchedItem.customCode || item.code || ''
+      item.category_name = fetchedItem.category_name || fetchedItem.categoryName || fetchedItem.CategoryName || fetchedItem.category?.name || item.category_name || ''
+      item.group_name = fetchedItem.group_name || fetchedItem.groupName || fetchedItem.GroupName || fetchedItem.group?.name || item.group_name || ''
+      item.category_id = fetchedItem.invItemCategoryId || fetchedItem.categoryId || fetchedItem.CategoryId || item.category_id
+      item.group_id = fetchedItem.invItemGroupId || fetchedItem.groupId || fetchedItem.GroupId || item.group_id
+    } catch (e) {
+      console.error('Failed to fetch item details', e)
+    }
+  }
+
   if (item.item_id && !itemStore.items.some(i => String(i.id) === String(item.item_id))) {
     itemStore.items.push({
       id: item.item_id,
@@ -1171,7 +1200,7 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
     item_remarks: firstValue(item, ['remarks', 'Remarks']) || '',
     referenceTypeId: referenceTypeId === 2 ? 2 : referenceTypeId,
     referenceId: referenceTypeId === 2 ? poId : referenceIdResolver(item),
-    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'refNo', 'poNo', 'prNo']) || '',
+    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo', 'poNo', 'PoNo', 'prNo', 'PrNo']) || '',
     referenceDetailId,
     prcPurchaseOrderId: poId,
     invPurchaseRequisitionId: prId,
@@ -1289,7 +1318,7 @@ const normalizeApprovedPOItem = (item = {}) => {
     department_name: firstValue(item, ['departmentName', 'DepartmentName']) || '',
     referenceTypeId: 2,
     referenceId: poId,
-    referenceNo: firstValue(item, ['poNo', 'PoNo']),
+    referenceNo: firstValue(item, ['poNo', 'PoNo', 'prNo', 'PrNo', 'referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo']),
     referenceDetailId: poDetailId,
     invPurchaseRequisitionId: firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId', 'prId', 'PrId']),
     prcPurchaseOrderId: poId,
@@ -1482,8 +1511,10 @@ const buildPayload = () => {
     attachment: stringOrEmpty(getFormValue(['attachment'])),
     useTransactionTypeId: numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
     invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
-    mrrstatusId: isEdit.value ? resolveMrrStatusId() : 0,
-    status: isEdit.value ? resolveMrrStatusId() : 0,
+    mrrstatusId: 0,
+    status: 0,
+    approvalStatus: 'Pending',
+    isApproved: 0,
     challanDate: form.has_challan_date ? toIsoDate(getFormValue(['challanDate', 'challan_date'])) : null,
     gatePassDate: form.has_gate_pass_date ? toIsoDate(getFormValue(['gatePassDate', 'gate_pass_date'])) : null,
     details: form.items.map(toApiDetail)

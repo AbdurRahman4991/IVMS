@@ -18,15 +18,21 @@ const firstValue = (row = {}, keys = [], fallback = '') => {
   return fallback
 }
 
-const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(value) ? 'Approved' : (value || 'Pending')
+const approvalText = (value, row) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified'].includes(row?.isApproved || row?.IsApproved || row?.approvalStatus || row?.ApprovalStatus || row?.approval_status || value)
+  return isApproved ? 'Approved' : 'Pending'
+}
 const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
 const qcStatusText = (value) => ({
-  0: 'Initial',
-  1: 'In Progress',
-  2: 'Completed',
+  0: 'Open',
+  1: 'Partial',
+  2: 'Closed',
   3: 'Cancelled',
-}[Number(value)] || value || 'Pending')
+}[Number(value)] || value || 'Open')
 const qcStatusValue = (row = {}) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(row?.isApproved || row?.IsApproved || row?.approvalStatus || row?.ApprovalStatus || row?.approval_status)
+  if (isApproved) return 'Approved'
+
   const title = firstValue(row, ['qc_status_title', 'qcStatusTitle', 'QcStatusTitle', 'status_title', 'statusTitle', 'StatusTitle'])
   if (title && Number.isNaN(Number(title))) return title
   return firstValue(row, ['qcstatus', 'Qcstatus', 'qcStatus', 'QcStatus', 'status', 'Status'], title)
@@ -77,7 +83,18 @@ const config = {
   ],
   detailColumns: [
     { label: 'Code', keys: ['code', 'itemCode', 'ItemCode'], class: 'w-[90px]', cellClass: 'font-bold text-blue-700' },
-    { label: 'Item Name', keys: ['item_name', 'itemName', 'ItemName', 'invItemName'] },
+    { 
+      label: 'Item Name', 
+      html: true,
+      value: (row) => {
+        const name = row.item_name || row.itemName || row.ItemName || row.invItemName || '';
+        const refNo = row.referenceNo || row.ReferenceNo || row.referenceRefNo || row.mrrNo || row.MrrNo || row.refNo || row.RefNo || '';
+        if (refNo) {
+          return `<div>${name}</div><div class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
+        }
+        return name;
+      }
+    },
     { label: 'MRR Qty', keys: ['mrr_qty', 'mrQty', 'receivedQuantity', 'ReceivedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Accepted', keys: ['accept_qty', 'acceptQty', 'acceptedQuantity', 'AcceptedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right text-green-700 font-bold' },
     { label: 'Rejected', keys: ['reject_qty', 'rejectQty', 'rejectedQuantity', 'RejectedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right text-red-600 font-bold' },
