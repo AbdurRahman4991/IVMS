@@ -51,6 +51,22 @@ export function getApiErrorData(error) {
   return error?.response?.data || {}
 }
 
+export function getApiErrorContext(error) {
+  const config = error?.config || {}
+  const baseURL = config.baseURL || ''
+  const url = config.url || ''
+  const requestUrl = `${baseURL}/${url}`.replace(/([^:]\/)\/+/g, '$1')
+
+  return {
+    method: config.method?.toUpperCase() || '',
+    url: requestUrl,
+    status: error?.response?.status || null,
+    params: config.params || null,
+    payload: config.data || null,
+    response: error?.response?.data || null,
+  }
+}
+
 export function getApiValidationErrors(error) {
   const data = getApiErrorData(error)
   return data.validationErrors || data.errors || data.Errors || null
@@ -64,7 +80,7 @@ export function getApiErrorMessage(error, fallback = fallbackMessage) {
   }
 
   const validationText = flattenValidation(data.validationErrors || data.errors || data.Errors)
-  const primaryMessage = stringifyMessage(data.message || data.title)
+  const primaryMessage = stringifyMessage(data.message || data.Message || data.error || data.Error || data.title || data.Title || data.detail || data.Detail)
 
   return [primaryMessage, validationText].filter(Boolean).join('\n') || fallback
 }

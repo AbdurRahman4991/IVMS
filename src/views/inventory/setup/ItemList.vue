@@ -1,5 +1,5 @@
 <template>
-  <div class="mob !pt-2">
+  <div class="mob !pt-2 pb-10">
     <!-- Header & Filters Combined -->
     <div class="bg-white px-3 py-1 border border-gray-200 rounded shadow-sm mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 !mt-0">
       <!-- Title & Filters Wrapper -->
@@ -246,7 +246,7 @@
     </div>
 
     <!-- Pagination -->
-    <div v-if="(store.pagination?.total ?? 0) > 0" class="mt-4 flex justify-end">
+    <div v-if="(store.pagination?.total ?? 0) > 0" class="item-pagination mt-4 mb-8 pb-6 flex justify-end">
       <el-pagination
         background
         layout="total, sizes, prev, pager, next"
@@ -1183,5 +1183,23 @@ watch(
 
 .item-tabs :deep(.el-tabs__header) {
   margin-bottom: 12px;
+}
+
+.item-pagination {
+  padding-right: 4px;
+}
+
+.item-pagination :deep(.el-pagination) {
+  flex-wrap: wrap;
+  gap: 6px 0;
+}
+
+@media (max-width: 767px) {
+  .item-pagination {
+    justify-content: center;
+    margin-bottom: 24px;
+    padding-bottom: 32px;
+    overflow-x: auto;
+  }
 }
 </style>
