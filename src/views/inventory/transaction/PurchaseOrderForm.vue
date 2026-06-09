@@ -130,7 +130,7 @@
           <el-col :span="8">
             <div class="flex items-center gap-2 mb-[-4px]">
                <h3 class="text-[10px] font-black text-slate-500 uppercase tracking-tighter">Item Name</h3>
-               <el-radio-group v-model="itemForm.type" size="small">
+               <el-radio-group v-model="itemForm.type" size="small" :disabled="isItemEditMode">
                   <el-radio label="Item">Item</el-radio>
                   <el-radio label="Service">Service</el-radio>
                </el-radio-group>
@@ -143,6 +143,7 @@
               class="w-full" 
               @change="onItemChange"
               :loading="itemStore.loading"
+              :disabled="isItemEditMode"
             >
               <el-option v-for="i in itemStore.items" :key="i.id" :label="i.name" :value="i.id" />
             </el-select>
@@ -150,16 +151,14 @@
           <el-col :span="4">
             <el-form-item label="Category">
               <el-select v-model="itemForm.category_id" class="w-full" disabled>
-                <el-option v-if="itemForm.category_id && !categoryStore.categories.some(c => String(c.id) === String(itemForm.category_id))" :label="itemForm.category_name || 'N/A'" :value="itemForm.category_id" />
-                <el-option v-for="c in categoryStore.categories" :key="c.id" :label="c.name" :value="c.id" />
+                <el-option v-for="c in categoryOptions" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="4">
             <el-form-item label="Group">
               <el-select v-model="itemForm.group_id" class="w-full" disabled>
-                <el-option v-if="itemForm.group_id && !groupStore.groups.some(g => String(g.id) === String(itemForm.group_id))" :label="itemForm.group_name || 'N/A'" :value="itemForm.group_id" />
-                <el-option v-for="g in groupStore.groups" :key="g.id" :label="g.name" :value="g.id" />
+                <el-option v-for="g in groupOptions" :key="g.id" :label="g.name" :value="g.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -641,6 +640,21 @@ const itemForm = reactive({
   isRejected: false
 })
 
+const mergeSelectedLookupOption = (items = [], id, name) => {
+  if (!id || items.some((item) => String(item.id) === String(id))) return items
+
+  return [
+    {
+      id,
+      name: name || `Selected #${id}`,
+    },
+    ...items,
+  ]
+}
+
+const categoryOptions = computed(() => mergeSelectedLookupOption(categoryStore.categories || [], itemForm.category_id, itemForm.category_name))
+const groupOptions = computed(() => mergeSelectedLookupOption(groupStore.groups || [], itemForm.group_id, itemForm.group_name))
+
 const summary = reactive({
   purchaseValue: 0,
   vat: 0,
@@ -671,6 +685,102 @@ const firstValue = (row = {}, keys = [], fallback = null) => {
   }
   return fallback
 }
+
+const lookupSources = (row = {}) => [
+  row,
+  row.item,
+  row.Item,
+  row.invItem,
+  row.InvItem,
+  row.itemMaster,
+  row.ItemMaster,
+]
+
+const firstFromSources = (row = {}, keys = [], fallback = null) => {
+  for (const source of lookupSources(row)) {
+    const value = firstValue(source, keys)
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return fallback
+}
+
+const categoryIdKeys = [
+  'category_id',
+  'categoryId',
+  'CategoryId',
+  'itemCategoryId',
+  'ItemCategoryId',
+  'invItemCategoryId',
+  'InvItemCategoryId',
+  'invCategoryId',
+  'InvCategoryId',
+]
+
+const categoryNameKeys = [
+  'category_name',
+  'categoryName',
+  'CategoryName',
+  'itemCategoryName',
+  'ItemCategoryName',
+  'invItemCategoryName',
+  'InvItemCategoryName',
+]
+
+const groupIdKeys = [
+  'group_id',
+  'groupId',
+  'GroupId',
+  'itemGroupId',
+  'ItemGroupId',
+  'invItemGroupId',
+  'InvItemGroupId',
+  'invGroupId',
+  'InvGroupId',
+]
+
+const groupNameKeys = [
+  'group_name',
+  'groupName',
+  'GroupName',
+  'itemGroupName',
+  'ItemGroupName',
+  'invItemGroupName',
+  'InvItemGroupName',
+]
+
+const resolveCategoryId = (row = {}) => normalizeId(
+  firstFromSources(row, categoryIdKeys)
+  ?? row.category?.id
+  ?? row.Category?.Id
+  ?? row.item?.category?.id
+  ?? row.Item?.Category?.Id
+)
+
+const resolveCategoryName = (row = {}) => (
+  firstFromSources(row, categoryNameKeys)
+  ?? row.category?.name
+  ?? row.Category?.Name
+  ?? row.item?.category?.name
+  ?? row.Item?.Category?.Name
+  ?? ''
+)
+
+const resolveGroupId = (row = {}) => normalizeId(
+  firstFromSources(row, groupIdKeys)
+  ?? row.group?.id
+  ?? row.Group?.Id
+  ?? row.item?.group?.id
+  ?? row.Item?.Group?.Id
+)
+
+const resolveGroupName = (row = {}) => (
+  firstFromSources(row, groupNameKeys)
+  ?? row.group?.name
+  ?? row.Group?.Name
+  ?? row.item?.group?.name
+  ?? row.Item?.Group?.Name
+  ?? ''
+)
 
 const itemUnits = computed(() => (itemUnitStore.uoms || itemUnitStore.items_units || []).map((unit) => ({
   id: normalizeId(firstValue(unit, ['id', 'Id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'])),
@@ -790,9 +900,9 @@ const getDetailUnitName = (row = {}) => {
   }
   return ''
 }
-const getDetailCategoryId = (row = {}) => detailMeta(row).categoryId || getDetailItem(row)?.category_id || getDetailItem(row)?.categoryId || row.item?.category_id || row.Item?.CategoryId || null
+const getDetailCategoryId = (row = {}) => detailMeta(row).categoryId || resolveCategoryId(getDetailItem(row)) || resolveCategoryId(row) || null
 const getDetailCategoryName = (row = {}) => {
-  const metaName = detailMeta(row).categoryName || getDetailItem(row)?.category_name || getDetailItem(row)?.categoryName || getDetailItem(row)?.category?.name || row.item?.category_name || row.Item?.CategoryName
+  const metaName = detailMeta(row).categoryName || resolveCategoryName(getDetailItem(row)) || resolveCategoryName(row)
   if (metaName) return metaName
   const catId = getDetailCategoryId(row)
   if (catId) {
@@ -801,9 +911,9 @@ const getDetailCategoryName = (row = {}) => {
   }
   return ''
 }
-const getDetailGroupId = (row = {}) => detailMeta(row).groupId || getDetailItem(row)?.group_id || getDetailItem(row)?.groupId || row.item?.group_id || row.Item?.GroupId || null
+const getDetailGroupId = (row = {}) => detailMeta(row).groupId || resolveGroupId(getDetailItem(row)) || resolveGroupId(row) || null
 const getDetailGroupName = (row = {}) => {
-  const metaName = detailMeta(row).groupName || getDetailItem(row)?.group_name || getDetailItem(row)?.groupName || getDetailItem(row)?.group?.name || row.item?.group_name || row.Item?.GroupName
+  const metaName = detailMeta(row).groupName || resolveGroupName(getDetailItem(row)) || resolveGroupName(row)
   if (metaName) return metaName
   const groupId = getDetailGroupId(row)
   if (groupId) {
@@ -966,10 +1076,10 @@ onMounted(async () => {
             itemCode: getItemCode(row),
             itemName: row.item_name ?? row.itemName ?? row.item?.name ?? '',
             unitName: row.invUnitName ?? row.inv_unit_name ?? row.unit_name ?? row.unitName ?? row.uomName ?? row.item?.unit_name ?? row.item?.unitName ?? row.Item?.unit_name ?? row.Item?.UnitName ?? row.Item?.unitName ?? '',
-            categoryId: row.category_id ?? row.categoryId ?? row.itemCategoryId ?? row.invItemCategoryId ?? row.item?.category_id ?? row.item?.categoryId ?? row.Item?.category_id ?? row.Item?.CategoryId ?? row.Item?.categoryId ?? null,
-            categoryName: row.category_name ?? row.categoryName ?? row.item?.category_name ?? row.item?.categoryName ?? row.item?.category?.name ?? row.Item?.Category?.Name ?? row.Item?.CategoryName ?? row.Item?.categoryName ?? '',
-            groupId: row.group_id ?? row.groupId ?? row.itemGroupId ?? row.invItemGroupId ?? row.item?.group_id ?? row.item?.groupId ?? row.Item?.GroupId ?? row.Item?.groupId ?? null,
-            groupName: row.group_name ?? row.groupName ?? row.item?.group_name ?? row.item?.groupName ?? row.item?.group?.name ?? row.Item?.Group?.Name ?? row.Item?.GroupName ?? row.Item?.groupName ?? '',
+            categoryId: resolveCategoryId(row),
+            categoryName: resolveCategoryName(row),
+            groupId: resolveGroupId(row),
+            groupName: resolveGroupName(row),
             locationName: row.location_name ?? row.locationName ?? row.warehouseName ?? '',
             cmnLocationName: row.cmnLocationName ?? '',
             referenceNo: row.referenceRefNo ?? row.referenceNo ?? row.refNo ?? '',
@@ -1455,10 +1565,10 @@ const addItemsToTable = (apiItems = []) => {
         itemName: item.itemName || '',
     unitName: item.unitName || item.unit_name || item.uomName || item.unit || '',
         unitId: resolveInvUnitId(item),
-        categoryId: item.categoryId || item.itemCategoryId || item.invItemCategoryId || null,
-        categoryName: item.categoryName || '',
-        groupId: item.groupId || item.itemGroupId || item.invItemGroupId || null,
-        groupName: item.groupName || '',
+        categoryId: resolveCategoryId(item),
+        categoryName: resolveCategoryName(item),
+        groupId: resolveGroupId(item),
+        groupName: resolveGroupName(item),
         referenceNo: item.refNo || item.prNo || '',
         pendingQty: openQty
       })
