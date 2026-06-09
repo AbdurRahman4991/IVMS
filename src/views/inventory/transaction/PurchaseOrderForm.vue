@@ -287,7 +287,10 @@
                   </td>
                   <td class="td text-right">{{ Number(detailMeta(item).pendingQty || 0).toFixed(2) }}</td>
                   <td class="td text-center">{{ getCurrencyLabel(purchaseOrderForm.currencyId) }}</td>
-                  <td class="td text-right text-blue-600 font-bold italic tracking-tighter">{{ Number(item.rate ?? 0).toFixed(3) }}</td>
+                  <td class="td text-right text-blue-600 font-bold italic tracking-tighter">
+                    {{ Number(item.rate ?? 0).toFixed(3) }}
+                    <small v-if="getApiError(`details.${idx}.rate`)" class="text-red-700 block mt-1">{{ getApiError(`details.${idx}.rate`) }}</small>
+                  </td>
                   <td class="td text-right">{{ Number(item.discount ?? 0).toFixed(2) }}</td>
                   <td class="td text-right font-black text-emerald-700">{{ Number(item.netAmount ?? (item.quantity * item.rate)).toFixed(2) }}</td>
                   
@@ -504,8 +507,9 @@ const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved
 const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
 
 const rowClass = (item) => {
-    if (isRejectedDetail(item)) return 'bg-red-100 border-l-4 border-red-500'
-    if (isApprovedDetail(item)) return 'bg-green-50 border-l-4 border-green-500'
+    if (isInvalidDetailRate(item)) return 'invalid-rate-detail-row border-l-4 border-red-600'
+    if (isRejectedDetail(item)) return 'rejected-detail-row bg-red-100 border-l-4 border-red-500'
+    if (isApprovedDetail(item)) return 'approved-detail-row bg-green-50 border-l-4 border-green-500'
     return ''
 }
 const itemMaxQuantity = computed(() => {
@@ -956,6 +960,7 @@ const getValidationFieldLabel = (key = '') => {
       invItemId: 'Item',
       invUnitId: 'Unit',
       quantity: 'Quantity',
+      rate: 'Rate',
       locationId: 'Location',
       referenceId: 'Reference',
       referenceDetailId: 'Reference Detail',
@@ -987,6 +992,14 @@ const showValidationToastr = (title = 'Validation failed') => {
     .filter(Boolean)
 
   toastr.error(messages.length ? messages.join('<br>') : title, title, {
+    closeButton: true,
+    timeOut: 7000,
+    extendedTimeOut: 3000,
+  })
+}
+
+const showInvalidRateToastr = () => {
+  toastr.error('PO cannot be saved. Item rate must be greater than 0.', 'Validation failed', {
     closeButton: true,
     timeOut: 7000,
     extendedTimeOut: 3000,
@@ -1032,6 +1045,10 @@ const validateRequiredBeforeSubmit = () => {
 
     if (!normalizeId(resolveInvUnitId(row))) {
       setApiError(`details.${index}.invUnitId`, 'Unit is required.')
+    }
+
+    if (isInvalidDetailRate(row)) {
+      setApiError(`details.${index}.rate`, 'Item rate must be greater than 0.')
     }
   })
 
@@ -1115,6 +1132,15 @@ const toNumber = (value) => {
 }
 
 const formatMoney = (value) => toNumber(value).toFixed(2)
+
+const isInvalidDetailRate = (row = {}) => {
+  const rate = Number(row.rate)
+  return !Number.isFinite(rate) || rate <= 0
+}
+
+const hasInvalidDetailRate = () => {
+  return (purchaseOrderForm.details || []).some(isInvalidDetailRate)
+}
 
 const normalizePaymentMode = (value) => {
   if (value === null || value === undefined || value === '') return 1
@@ -1609,7 +1635,11 @@ const updateRow = (row) => {
 
 const handleSave = async () => {
   if (!validateRequiredBeforeSubmit()) {
-    showValidationToastr()
+    if (hasInvalidDetailRate()) {
+      showInvalidRateToastr()
+    } else {
+      showValidationToastr()
+    }
     ElMessage.error('Validation failed')
     return
   }
@@ -1990,6 +2020,14 @@ const applyTC = (tc, closeModal = true) => {
 
 .rejected-detail-row:hover > .td {
   background-color: #fee2e2 !important;
+}
+
+.invalid-rate-detail-row > .td {
+  background-color: #fee2e2 !important;
+}
+
+.invalid-rate-detail-row:hover > .td {
+  background-color: #fecaca !important;
 }
 
 .calc-row {

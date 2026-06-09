@@ -12,7 +12,7 @@
       <!-- Actions Block (Mobile + Desktop logic handled inside) -->
       <div class="flex items-center gap-2 lg:gap-4 flex-1 justify-end lg:justify-between">
         <!-- Company Switcher (Integrated for both Mobile/Desktop) -->
-        <div v-if="auth.token && auth.userCompanies.length > 1" class="flex-1 max-w-[110px] sm:max-w-xs relative ml-1 lg:ml-0">
+        <div v-if="auth.token && auth.userCompanies.length > 0" class="flex-1 max-w-[110px] sm:max-w-xs relative ml-1 lg:ml-0">
             <select
               :value="auth.selectedCompanyId"
               @change="e => { 
