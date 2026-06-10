@@ -400,7 +400,7 @@
               <th class="th w-[50px] text-center">SL</th>
               <th class="th w-[150px]">Subject</th>
               <th class="th">Terms Condition</th>
-              <th class="th w-[100px] text-center">Action</th>
+              <th class="th w-[160px] text-center">Action</th>
             </tr>
           </thead>
           <tbody>
@@ -411,7 +411,10 @@
                 <div class="line-clamp-3 text-[11px]" v-html="row.tcdescription || row.terms_condition"></div>
               </td>
               <td class="td text-center">
-                <el-button size="small" type="primary" plain @click="applyTC(row)">Apply</el-button>
+                <div class="flex justify-center gap-1">
+                  <el-button size="small" type="primary" plain @click="applyTC(row)">Apply</el-button>
+                  <el-button size="small" type="warning" plain @click="openLocalTCEditor(row)">Edit</el-button>
+                </div>
               </td>
             </tr>
             <tr v-if="!tcList.length">
@@ -420,6 +423,74 @@
           </tbody>
         </table>
       </div>
+    </el-dialog>
+
+    <el-dialog title="Edit Terms & Condition For This PO" v-model="isLocalTCEditorOpen" width="850px" append-to-body>
+      <el-form label-position="top" size="small" class="local-tc-form">
+        <el-form-item label="Subject">
+          <el-input v-model="localTCDraft.subject" placeholder="Subject" />
+        </el-form-item>
+
+        <el-form-item label="Terms & Condition">
+          <QuillEditor
+            v-model:content="localTCDraft.termsAndConditions"
+            content-type="html"
+            theme="snow"
+            :toolbar="smartNoteToolbar"
+            placeholder="Edit terms and condition for this PO only..."
+            class="local-tc-editor"
+          />
+        </el-form-item>
+
+        <el-form-item label="Top Content">
+          <QuillEditor
+            v-model:content="localTCDraft.topContent"
+            content-type="html"
+            theme="snow"
+            :toolbar="smartNoteToolbar"
+            placeholder="Edit top content for this PO only..."
+            class="local-tc-editor compact-local-tc-editor"
+          />
+        </el-form-item>
+
+        <el-form-item label="Bottom Content">
+          <QuillEditor
+            v-model:content="localTCDraft.bottomContent"
+            content-type="html"
+            theme="snow"
+            :toolbar="smartNoteToolbar"
+            placeholder="Edit bottom content for this PO only..."
+            class="local-tc-editor compact-local-tc-editor"
+          />
+        </el-form-item>
+
+        <el-form-item label="Signature">
+          <QuillEditor
+            v-model:content="localTCDraft.signatureContent"
+            content-type="html"
+            theme="snow"
+            :toolbar="smartNoteToolbar"
+            placeholder="Edit signature text for this PO only..."
+            class="local-tc-editor compact-local-tc-editor"
+          />
+        </el-form-item>
+
+        <el-form-item label="Enclosure">
+          <QuillEditor
+            v-model:content="localTCDraft.enclosureContent"
+            content-type="html"
+            theme="snow"
+            :toolbar="smartNoteToolbar"
+            placeholder="Edit enclosure content for this PO only..."
+            class="local-tc-editor compact-local-tc-editor"
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button size="small" @click="isLocalTCEditorOpen = false">Cancel</el-button>
+        <el-button size="small" type="primary" @click="applyLocalTCToPO">Apply to PO</el-button>
+      </template>
     </el-dialog>
 
     <!-- PR Selection Modal -->
@@ -494,9 +565,18 @@ const smartNoteToolbar = [
 
 const isEdit = ref(false)
 const isTCModalOpen = ref(false)
+const isLocalTCEditorOpen = ref(false)
 const isPRModalOpen = ref(false)
 const tcList = ref([])
 const selectedTC = ref(null)
+const localTCDraft = reactive({
+  subject: '',
+  termsAndConditions: '',
+  topContent: '',
+  bottomContent: '',
+  signatureContent: '',
+  enclosureContent: '',
+})
 const showItemEditBox = ref(false)
 const selectedItemIndex = ref(null)
 const editingItemIndex = selectedItemIndex
@@ -1078,6 +1158,7 @@ onMounted(async () => {
           }
         })
         purchaseOrderForm.refNo = data.refNo || data.poNo || data.po_no || purchaseOrderForm.refNo
+        applySavedPOTerms(data)
         purchaseOrderForm.cmnLocationId = data.details?.length ? data.details[0].locationId : null
         purchaseOrderForm.invSupplierId = data.invSupplierId || data.InvSupplierId || data.supplier_id || data.supplierId || purchaseOrderForm.invSupplierId
         purchaseOrderForm.supplierId = data.supplierId || purchaseOrderForm.invSupplierId
@@ -1117,6 +1198,7 @@ onMounted(async () => {
     // Generate next PO No
     const nextNo = await store.generatePoNo()
     if (nextNo) purchaseOrderForm.refNo = nextNo
+    await applyFirstTCIfEmpty()
   }
 })
 
@@ -1897,26 +1979,46 @@ const extractTCItems = (response) => {
   return []
 }
 
-const openTCModal = async () => {
+const fetchTCList = async () => {
   const endpoints = ['prc-terms-conditions', 'prc-purchase-order-tcs']
   let lastError = null
 
-  try {
-    for (const endpoint of endpoints) {
-      try {
-        const res = await api.get(endpoint)
-        tcList.value = extractTCItems(res)
-        lastError = null
-        break
-      } catch (error) {
-        lastError = error
-      }
+  for (const endpoint of endpoints) {
+    try {
+      const res = await api.get(endpoint)
+      tcList.value = extractTCItems(res)
+      lastError = null
+      break
+    } catch (error) {
+      lastError = error
     }
+  }
 
-    if (lastError) throw lastError
+  if (lastError) throw lastError
 
-    if (tcList.value.length) {
-      applyTC(tcList.value[0], false)
+  return tcList.value
+}
+
+const hasTermsContent = () => Boolean(String(purchaseOrderForm.termsAndConditions || '').trim())
+
+const applyFirstTCIfEmpty = async () => {
+  if (hasTermsContent()) return
+
+  try {
+    const items = tcList.value.length ? tcList.value : await fetchTCList()
+    if (items.length && !hasTermsContent()) {
+      applyTC(items[0], false)
+    }
+  } catch (error) {
+    showApiError(error, 'Failed to load terms and conditions')
+  }
+}
+
+const openTCModal = async () => {
+  try {
+    const items = await fetchTCList()
+    if (items.length && !hasTermsContent()) {
+      applyTC(items[0], false)
     }
 
     isTCModalOpen.value = true
@@ -1925,20 +2027,58 @@ const openTCModal = async () => {
   }
 }
 
+const getTCValue = (tc = {}, keys = []) => {
+  for (const key of keys) {
+    const value = tc?.[key]
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return ''
+}
+
+const poTCFieldKeys = {
+  termsAndConditions: ['termsAndConditions', 'TermsAndConditions', 'tcdescription', 'tcDescription', 'TCDescription', 'terms_condition'],
+  topContent: ['topContent', 'TopContent', 'top_content'],
+  bottomContent: ['bottomContent', 'BottomContent', 'bottom_text'],
+  signatureContent: ['signatureContent', 'SignatureContent', 'signature'],
+  enclosureContent: ['enclosureContent', 'EnclosureContent', 'enclosure']
+}
+
+const applySavedPOTerms = (source = {}) => {
+  Object.entries(poTCFieldKeys).forEach(([field, keys]) => {
+    purchaseOrderForm[field] = getTCValue(source, keys)
+  })
+}
+
 const applyTC = (tc, closeModal = true) => {
   selectedTC.value = tc
-  const termsAndConditions = tc.tcdescription || tc.terms_condition || ''
-
-  purchaseOrderForm.subject = tc.subject || ''
-  purchaseOrderForm.termsAndConditions = termsAndConditions
-  purchaseOrderForm.topContent = tc.topContent || tc.top_content || ''
-  purchaseOrderForm.bottomContent = tc.bottomContent || tc.bottom_text || ''
-  purchaseOrderForm.signatureContent = tc.signatureContent || tc.signature || ''
-  purchaseOrderForm.enclosureContent = tc.enclosureContent || tc.enclosure || ''
+  purchaseOrderForm.subject = getTCValue(tc, ['subject', 'Subject'])
+  applySavedPOTerms(tc)
 
   if (closeModal) {
     isTCModalOpen.value = false
   }
+}
+
+const openLocalTCEditor = (tc = {}) => {
+  selectedTC.value = tc
+  localTCDraft.subject = getTCValue(tc, ['subject', 'Subject'])
+  localTCDraft.termsAndConditions = getTCValue(tc, ['tcdescription', 'tcDescription', 'TCDescription', 'terms_condition', 'termsAndConditions'])
+  localTCDraft.topContent = getTCValue(tc, ['topContent', 'top_content', 'TopContent'])
+  localTCDraft.bottomContent = getTCValue(tc, ['bottomContent', 'bottom_text', 'BottomContent'])
+  localTCDraft.signatureContent = getTCValue(tc, ['signatureContent', 'signature', 'SignatureContent'])
+  localTCDraft.enclosureContent = getTCValue(tc, ['enclosureContent', 'enclosure', 'EnclosureContent'])
+  isLocalTCEditorOpen.value = true
+}
+
+const applyLocalTCToPO = () => {
+  purchaseOrderForm.subject = localTCDraft.subject || ''
+  purchaseOrderForm.termsAndConditions = localTCDraft.termsAndConditions || ''
+  purchaseOrderForm.topContent = localTCDraft.topContent || ''
+  purchaseOrderForm.bottomContent = localTCDraft.bottomContent || ''
+  purchaseOrderForm.signatureContent = localTCDraft.signatureContent || ''
+  purchaseOrderForm.enclosureContent = localTCDraft.enclosureContent || ''
+  isLocalTCEditorOpen.value = false
+  isTCModalOpen.value = false
 }
 </script>
 
@@ -2107,6 +2247,28 @@ const applyTC = (tc, closeModal = true) => {
 .po-smart-note-editor :deep(.ql-editor.ql-blank::before) {
   color: #94a3b8;
   font-style: italic;
+}
+
+.local-tc-editor :deep(.ql-container) {
+  min-height: 120px;
+  font-family: inherit;
+}
+
+.local-tc-editor :deep(.ql-editor) {
+  min-height: 120px;
+  max-height: 220px;
+  overflow-y: auto;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.compact-local-tc-editor :deep(.ql-container),
+.compact-local-tc-editor :deep(.ql-editor) {
+  min-height: 90px;
+}
+
+.compact-local-tc-editor :deep(.ql-editor) {
+  max-height: 160px;
 }
 
 .item-list-header {

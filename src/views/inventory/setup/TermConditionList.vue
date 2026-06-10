@@ -89,19 +89,29 @@
             </td>
 
             <td class="td whitespace-normal break-words leading-snug">
-              {{ row?.top_content || row?.topContent || '' }}
+              <div class="tc-html text-gray-600" v-html="row?.top_content || row?.topContent || ''"></div>
             </td>
 
             <td class="td whitespace-normal break-words leading-snug">
-              {{ row?.bottom_text || row?.bottomContent || '' }}
+              <div class="tc-html text-gray-600" v-html="row?.bottom_text || row?.bottomContent || ''"></div>
             </td>
 
             <td class="td whitespace-normal break-words">
-              <span class="text-gray-600 italic text-[11px]">{{ row?.signature || row?.signatureContent || '-' }}</span>
+              <div
+                v-if="row?.signature || row?.signatureContent"
+                class="tc-html text-gray-600 italic text-[11px]"
+                v-html="row?.signature || row?.signatureContent"
+              ></div>
+              <span v-else class="text-gray-600 italic text-[11px]">-</span>
             </td>
 
             <td class="td whitespace-normal break-words">
-              <span class="text-gray-600 italic text-[11px]">{{ row?.enclosure || row?.enclosureContent || '-' }}</span>
+              <div
+                v-if="row?.enclosure || row?.enclosureContent"
+                class="tc-html text-gray-600 italic text-[11px]"
+                v-html="row?.enclosure || row?.enclosureContent"
+              ></div>
+              <span v-else class="text-gray-600 italic text-[11px]">-</span>
             </td>
 
             <td class="td text-center">
@@ -167,10 +177,22 @@
 
         <div class="tc-html text-sm text-gray-600 line-clamp-4 border-t border-gray-50 pt-3" v-html="row?.tcdescription || row?.terms_condition || ''"></div>
         <div class="text-xs text-gray-500 space-y-1">
-          <p><span class="font-bold">Top:</span> {{ row.top_content || row.topContent || '' }}</p>
-          <p><span class="font-bold">Bottom:</span> {{ row.bottom_text || row.bottomContent || '' }}</p>
-          <p><span class="font-bold">Signature:</span> {{ row.signature || row.signatureContent || '' }}</p>
-          <p><span class="font-bold">Enclosure:</span> {{ row.enclosure || row.enclosureContent || '' }}</p>
+          <div class="flex gap-1">
+            <span class="font-bold">Top:</span>
+            <div class="tc-html flex-1" v-html="row.top_content || row.topContent || ''"></div>
+          </div>
+          <div class="flex gap-1">
+            <span class="font-bold">Bottom:</span>
+            <div class="tc-html flex-1" v-html="row.bottom_text || row.bottomContent || ''"></div>
+          </div>
+          <div class="flex gap-1">
+            <span class="font-bold">Signature:</span>
+            <div class="tc-html flex-1" v-html="row.signature || row.signatureContent || ''"></div>
+          </div>
+          <div class="flex gap-1">
+            <span class="font-bold">Enclosure:</span>
+            <div class="tc-html flex-1" v-html="row.enclosure || row.enclosureContent || ''"></div>
+          </div>
         </div>
 
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
@@ -254,14 +276,16 @@
 
             <el-col :span="24">
               <el-form-item label="Top Content" prop="top_content">
-                <el-input
-                  v-model="form.top_content"
-                  type="textarea"
-                  resize="none"
-                  placeholder="Enter top content"
-                  :rows="3"
-                  clearable
-                />
+                <div class="editor-wrap compact-editor-wrap">
+                  <QuillEditor
+                    v-model:content="form.top_content"
+                    content-type="html"
+                    theme="snow"
+                    :toolbar="compactToolbar"
+                    placeholder="Enter top content"
+                    class="quill-editor compact-quill-editor"
+                  />
+                </div>
               </el-form-item>
             </el-col>
 
@@ -281,33 +305,46 @@
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Bottom Content" prop="bottom_text">
-                <el-input
-                  v-model="form.bottom_text"
-                  type="textarea"
-                  resize="none"
-                  placeholder="Enter bottom content"
-                  :rows="2"
-                  clearable
-                />
+                <div class="editor-wrap compact-editor-wrap">
+                  <QuillEditor
+                    v-model:content="form.bottom_text"
+                    content-type="html"
+                    theme="snow"
+                    :toolbar="compactToolbar"
+                    placeholder="Enter bottom content"
+                    class="quill-editor compact-quill-editor"
+                  />
+                </div>
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Signature" prop="signature">
-                <el-input
-                  v-model="form.signature"
-                  type="textarea"
-                  resize="none"
-                  placeholder="Enter signature"
-                  :rows="2"
-                  clearable
-                />
+                <div class="editor-wrap compact-editor-wrap">
+                  <QuillEditor
+                    v-model:content="form.signature"
+                    content-type="html"
+                    theme="snow"
+                    :toolbar="compactToolbar"
+                    placeholder="Enter signature"
+                    class="quill-editor compact-quill-editor"
+                  />
+                </div>
               </el-form-item>
             </el-col>
 
             <el-col :xs="24" :md="12">
               <el-form-item label="Enclosure" prop="enclosure">
-                <el-input v-model="form.enclosure" placeholder="Enter enclosure" clearable />
+                <div class="editor-wrap compact-editor-wrap">
+                  <QuillEditor
+                    v-model:content="form.enclosure"
+                    content-type="html"
+                    theme="snow"
+                    :toolbar="compactToolbar"
+                    placeholder="Enter enclosure"
+                    class="quill-editor compact-quill-editor"
+                  />
+                </div>
               </el-form-item>
             </el-col>
 
@@ -433,6 +470,14 @@ const toolbar = [
   ['clean'],
 ]
 
+const compactToolbar = [
+  ['bold', 'italic', 'underline'],
+  [{ list: 'ordered' }, { list: 'bullet' }],
+  [{ align: [] }],
+  ['link'],
+  ['clean'],
+]
+
 const form = reactive({
   id: null,
   company_id: null,
@@ -529,14 +574,14 @@ async function openModal(item = null) {
     isEdit.value = true
     const detail = item
     form.id = detail.id ?? null
-    form.company_id = detail.company_id ?? null
-    form.subject = detail.subject ?? ''
-    form.top_content = detail.top_content ?? ''
-    form.terms_condition = detail.terms_condition ?? ''
-    form.bottom_text = detail.bottom_text ?? ''
-    form.signature = detail.signature ?? ''
-    form.enclosure = detail.enclosure ?? ''
-    form.status = String(detail.status ?? '1')
+    form.company_id = detail.company_id ?? detail.companyId ?? detail.CompanyId ?? null
+    form.subject = getTermSubject(detail)
+    form.top_content = getTermTopContent(detail)
+    form.terms_condition = getTermDescription(detail)
+    form.bottom_text = getTermBottomContent(detail)
+    form.signature = getTermSignature(detail)
+    form.enclosure = getTermEnclosure(detail)
+    form.status = String(detail.status ?? detail.Status ?? (detail.isActive === false || detail.IsActive === false ? '0' : '1'))
   } else {
     isEdit.value = false
   }
@@ -745,6 +790,10 @@ watch(
   background: #ffffff;
 }
 
+.compact-editor-wrap {
+  border-radius: 8px;
+}
+
 .quill-editor :deep(.ql-toolbar) {
   border: 0;
   border-bottom: 1px solid #e5e7eb;
@@ -765,6 +814,14 @@ watch(
   min-height: 220px;
   font-size: 13px;
   line-height: 1.6;
+}
+
+.compact-quill-editor :deep(.ql-container) {
+  min-height: 120px;
+}
+
+.compact-quill-editor :deep(.ql-editor) {
+  min-height: 120px;
 }
 
 /* HTML in table look */
