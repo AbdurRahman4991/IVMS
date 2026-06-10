@@ -342,7 +342,7 @@ export default [
     meta: {
       title: 'S-Module List - Aman Group Ltd.',
       requiresAuth: true,
-      permission: 'modelDetailToolStripMenuItem',
+      permission: 'moduleInfoToolStripMenuItem',
     },
   },
   {
