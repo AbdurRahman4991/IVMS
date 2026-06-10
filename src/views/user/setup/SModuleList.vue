@@ -55,7 +55,7 @@
         </el-tooltip>
         <el-tooltip :content="'Add New ' + title" placement="top">
           <el-button 
-            v-can="'usersPermissionToolStripMenuItem'" 
+            v-can="'moduleInfoToolStripMenuItem'" 
             class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 font-bold" 
             @click="openModal()"
           >
@@ -113,7 +113,7 @@
                 <SetupRecordViewButton entity-name="smodule" :record-id="row.id ?? row.mId ?? row.MId" :title="title" />
                 <el-tooltip content="Edit Module" placement="top">
                   <el-button 
-                    v-can="'usersPermissionToolStripMenuItem'"
+                    v-can="'moduleInfoToolStripMenuItem'"
                     size="small" 
                     :icon="Edit"
                     class="!bg-[var(--edit-btn-bg)] !text-[var(--edit-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -122,7 +122,7 @@
                 </el-tooltip>
                 <!-- <el-tooltip content="Delete Module" placement="top">
                   <el-button 
-                    v-can="'usersPermissionToolStripMenuItem'"
+                    v-can="'moduleInfoToolStripMenuItem'"
                     size="small" 
                     :icon="Delete"
                     class="!bg-[var(--danger-btn-bg)] !text-[var(--danger-btn-color)] !border-none hover:opacity-90 shadow-sm transition-all font-bold" 
@@ -169,7 +169,7 @@
         <div class="mt-2 flex justify-end gap-2 border-t pt-3">
           <SetupRecordViewButton entity-name="smodule" :record-id="row.id ?? row.mId ?? row.MId" :title="title" />
             <el-button 
-                v-can="'usersPermissionToolStripMenuItem'"
+                v-can="'moduleInfoToolStripMenuItem'"
                 size="small"
                 class="border-none font-bold shadow-sm"
                 style="background-color: var(--edit-btn-bg) !important; color: var(--edit-btn-color) !important;"
@@ -178,7 +178,7 @@
                 Edit
             </el-button>
             <el-button 
-                v-can="'usersPermissionToolStripMenuItem'"
+                v-can="'moduleInfoToolStripMenuItem'"
                 size="small"
                 class="border-none font-bold shadow-sm"
                 style="background-color: var(--danger-btn-bg) !important; color: var(--danger-btn-color) !important;"
@@ -208,7 +208,7 @@
     </div>
 
     <!-- Mobile FAB -->
-    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'usersPermissionToolStripMenuItem'">
+    <div class="md:hidden fixed bottom-6 right-6 z-50" v-can="'moduleInfoToolStripMenuItem'">
         <button
             @click="openModal()"
             class="w-14 h-14 rounded-full shadow-2xl flex items-center justify-center text-white transition-transform active:scale-90 hover:scale-105"
