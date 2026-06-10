@@ -254,7 +254,7 @@ const staticMenuGroups = [
       {
         name: 'Module List',
         path: '/smodule-lists',
-        permission: 'usersPermissionToolStripMenuItem',
+        permission: 'moduleInfoToolStripMenuItem',
       },
       {
         name: 'Role List & Permission Assign',

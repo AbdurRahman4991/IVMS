@@ -2,13 +2,32 @@ import { defineStore } from "pinia";
 import toastr from "toastr";
 import userService from "@/services/userService";
 
+const normalizeFieldKey = (key = "") => {
+    const normalized = String(key).trim();
+    const map = {
+        Username: "username",
+        UserName: "username",
+        userName: "username",
+        Email: "email",
+        HrmEmployeeId: "hrmEmployeeId",
+        HRMEmployeeId: "hrmEmployeeId",
+        EmployeeId: "hrmEmployeeId",
+        employeeId: "hrmEmployeeId",
+        RoleId: "roleId",
+        CompanyIds: "companyIds",
+        Password: "password",
+    };
+
+    return map[normalized] || (normalized ? normalized.charAt(0).toLowerCase() + normalized.slice(1) : normalized);
+};
+
 const normalizeValidationErrors = (backendErrors) => {
     if (!backendErrors || typeof backendErrors !== "object") {
         return {};
     }
 
     return Object.entries(backendErrors).reduce((acc, [key, value]) => {
-        acc[key] = Array.isArray(value) ? value[0] : value;
+        acc[normalizeFieldKey(key)] = Array.isArray(value) ? value[0] : value;
         return acc;
     }, {});
 };
@@ -23,6 +42,26 @@ const extractErrorMessage = (error, fallback = "Request failed") => {
         || data?.detail
         || error?.message
         || fallback;
+};
+
+const extractBackendErrors = (error) => {
+    const data = error?.response?.data || {};
+    return data.validationErrors || data.ValidationErrors || data.errors || data.Errors || {};
+};
+
+const deriveFieldErrorsFromMessage = (message = "") => {
+    const text = String(message || "");
+    const lower = text.toLowerCase();
+
+    if ((lower.includes("username") || lower.includes("user name")) && (lower.includes("exist") || lower.includes("duplicate"))) {
+        return { username: text };
+    }
+
+    if (lower.includes("email") && (lower.includes("exist") || lower.includes("duplicate"))) {
+        return { email: text };
+    }
+
+    return {};
 };
 
 const extractItems = (response) => {
@@ -267,11 +306,9 @@ export const useUserStore = defineStore("userStore", {
 
                 return newUser;
             } catch (error) {
-                if (error.response?.status === 422) {
-                    this.setErrors(error.response.data.validationErrors || error.response.data.errors);
-                }
-
                 this.error = extractErrorMessage(error, "Failed to create user");
+                const backendErrors = extractBackendErrors(error);
+                this.setErrors(Object.keys(backendErrors).length ? backendErrors : deriveFieldErrorsFromMessage(this.error));
                 toastr.error(this.error);
                 throw error;
             } finally {
@@ -297,11 +334,9 @@ export const useUserStore = defineStore("userStore", {
 
                 return updatedUser;
             } catch (error) {
-                if (error.response?.status === 422) {
-                    this.setErrors(error.response.data.validationErrors || error.response.data.errors);
-                }
-
                 this.error = extractErrorMessage(error, "Failed to update user");
+                const backendErrors = extractBackendErrors(error);
+                this.setErrors(Object.keys(backendErrors).length ? backendErrors : deriveFieldErrorsFromMessage(this.error));
                 toastr.error(this.error);
                 throw error;
             } finally {

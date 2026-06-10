@@ -113,6 +113,22 @@
       </div>
     </fieldset>
 
+    <fieldset
+      v-if="visibleExtraSections.length"
+      class="border border-blue-400 p-1.5 rounded mb-1 bg-white/50"
+    >
+      <legend class="px-1">
+        <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Terms & Conditions</span>
+      </legend>
+
+      <div class="bg-white p-2 border border-gray-300 rounded shadow-sm space-y-2">
+        <div v-for="section in visibleExtraSections" :key="section.label">
+          <div class="text-[11px] font-black text-slate-700 uppercase tracking-wide mb-1">{{ section.label }}</div>
+          <div class="view-extra-content">{{ section.value }}</div>
+        </div>
+      </div>
+    </fieldset>
+
     <div class="bg-[var(--form-header-bg)] px-2 py-1 rounded border border-gray-400 shadow-inner">
       <div class="grid grid-cols-12 gap-4">
         <div class="col-span-8 flex items-start">
@@ -220,6 +236,15 @@ const formatCell = (item = {}, column = {}) => {
   return value || 'N/A'
 }
 
+const visibleExtraSections = computed(() => {
+  return (config.extraSections || [])
+    .map((section) => ({
+      ...section,
+      value: section.value ? section.value(record.value) : getValue(record.value, section.keys || [])
+    }))
+    .filter((section) => String(section.value || '').trim())
+})
+
 const getRowKey = (item = {}, index) => getValue(item, ['id', 'Id', 'detailId', 'DetailId', 'referenceDetailId', 'ReferenceDetailId'], index)
 const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(getValue(item, ['isRejected', 'IsRejected', 'rejected', 'Rejected'], false))
 const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(getValue(item, ['isApproved', 'IsApproved', 'approved', 'Approved'], false))
@@ -317,6 +342,18 @@ const handlePrint = async () => {
   font-weight: 700 !important;
   font-size: 0.75rem;
   line-height: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.view-extra-content {
+  min-height: 2rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #0f172a;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
