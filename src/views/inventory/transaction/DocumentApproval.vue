@@ -166,12 +166,13 @@
                    </button>
 
                    <button 
+                     v-if="Number(getMap(selectedDoc, 'currentLevel') || 1) > 1"
                      class="group relative flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-md font-semibold text-xs transition-all duration-200 outline-none"
                      :class="selectedDoc.canSendBack === false && !hasCheckedItems ? 'bg-slate-50 text-slate-400 border border-slate-200 cursor-not-allowed' : 'bg-white text-slate-700 hover:bg-slate-50 hover:text-slate-900 border border-slate-300 shadow-sm hover:shadow-md active:scale-[0.98]'"
                      :disabled="selectedDoc.canSendBack === false && !hasCheckedItems" 
                      @click="openActionModal('SendBack')"
                    >
-                     <el-icon class="text-sm transition-transform group-hover:-translate-x-0.5"><Back /></el-icon> Back
+                     <el-icon class="text-sm transition-transform group-hover:-translate-x-0.5"><Back /></el-icon> Stage Rollback
                    </button>
                 </div>
              </div>
