@@ -71,11 +71,14 @@
 
           <!-- Column 3 -->
           <el-col :span="8">
-            <el-form-item label="Contact No:">
-              <div class="flex gap-1 items-center">
-                <el-input v-model="form.contact_no" class="flex-1" size="small" :disabled="isMasterReadonly" />
-                <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Status:</span>
-                <el-input :model-value="getStatusLabel(form.status)" class="!w-24" size="small" readonly />
+            <el-form-item label="Contact No:" class="!mb-1">
+              <el-input v-model="form.contact_no" class="compact-input" :disabled="isMasterReadonly" />
+            </el-form-item>
+            <el-form-item label="Status:" class="!mb-1">
+              <div class="flex gap-2 items-center w-full">
+                <el-input :model-value="getStatusLabel(form)" class="flex-1 font-bold" size="small" readonly />
+                <span class="text-[11px] font-bold text-slate-700 whitespace-nowrap">Approval:</span>
+                <el-input :model-value="getApprovalLabel(form)" class="flex-1 font-bold" size="small" readonly />
               </div>
             </el-form-item>
             <el-form-item label="Address:">
@@ -146,18 +149,12 @@
           </el-col>
           <el-col :span="3">
             <el-form-item label="Category">
-              <el-select v-model="itemForm.category_id" class="w-full" placeholder="-Select-" filterable>
-                <el-option v-if="itemForm.category_id && !categoryOptions.some(c => String(c.id) === String(itemForm.category_id))" :label="itemForm.category_name || 'N/A'" :value="itemForm.category_id" />
-                <el-option v-for="c in categoryOptions" :key="c.id" :label="c.name" :value="c.id" />
-              </el-select>
+              <el-input v-model="itemForm.category_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="3">
             <el-form-item label="Group">
-              <el-select v-model="itemForm.group_id" class="w-full" placeholder="-Select-" filterable @change="onGroupChange">
-                <el-option v-if="itemForm.group_id && !groupStore.groups.some(g => String(g.id) === String(itemForm.group_id))" :label="itemForm.group_name || 'N/A'" :value="itemForm.group_id" />
-                <el-option v-for="g in groupStore.groups" :key="g.id" :label="g.name" :value="g.id" />
-              </el-select>
+              <el-input v-model="itemForm.group_name" readonly />
             </el-form-item>
           </el-col>
           <el-col :span="3">
@@ -276,7 +273,10 @@
                   <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
                   <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
               </td>
-              <td class="td font-bold text-blue-700 bg-blue-50/30">{{ item.item_name }}</td>
+              <td class="td font-bold text-blue-700 bg-blue-50/30">
+                <div>{{ item.item_name }}</div>
+                <div v-if="item.referenceNo" class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: {{ item.referenceNo }}</div>
+              </td>
               <td class="td text-center">BDT</td>
               <td class="td text-right">{{ Number(item.unit_price || 0).toFixed(2) }}</td>
               <td class="td text-right">{{ Number(item.quantity).toFixed(2) }}</td>
@@ -565,11 +565,19 @@ const resolveMrrStatusId = () => {
   return 0
 }
 
-const getStatusLabel = (status) => {
-  const statusId = numberOrNull(status)
+const getStatusLabel = (currentForm) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
+  if (isApproved) return 'Approved'
+
+  const statusId = numberOrNull(currentForm?.status)
   if (statusId === 1) return 'Partial'
   if (statusId === 2) return 'Closed'
   return 'Open'
+}
+
+const getApprovalLabel = (currentForm) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
+  return isApproved ? 'Approved' : 'Pending'
 }
 
 const getMrrNo = () => stringOrEmpty(firstValue(form, ['mrr_no', 'mrrNo', 'MrrNo', 'MRRNo', 'refNo', 'RefNo', 'ref_no'])).trim()
@@ -690,6 +698,14 @@ const itemMaxQuantity = computed(() => {
 })
 
 onMounted(async () => {
+  supplierStore.pagination.per_page = 1000
+  warehouseStore.pagination.per_page = 1000
+  costCenterStore.pagination.per_page = 1000
+  departmentStore.pagination.per_page = 1000
+  categoryStore.pagination.per_page = 1000
+  groupStore.pagination.per_page = 1000
+  rackStore.pagination.per_page = 1000
+
   // Fetch initial lookups
   await Promise.all([
     supplierStore.fetchSuppliers(1),
@@ -810,12 +826,12 @@ const normalizeExistingDetail = (item = {}) => {
     purchaseOrderDetailId: firstValue(item, ['purchaseOrderDetailId', 'PurchaseOrderDetailId', 'poDetailId', 'PoDetailId', 'referenceDetailId', 'ReferenceDetailId']),
     item_id: invItemId,
     invItemId,
-    item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName']) || '',
-    code: firstValue(item, ['code', 'itemCode', 'ItemCode']) || '',
-    category_id: firstValue(item, ['category_id', 'categoryId', 'itemCategoryId', 'invItemCategoryId']),
-    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName']) || '',
-    group_id: firstValue(item, ['group_id', 'groupId', 'itemGroupId', 'invItemGroupId']),
-    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName']) || '',
+    item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']) || '',
+    code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code']) || '',
+    category_id: firstValue(item, ['category_id', 'categoryId', 'CategoryId', 'itemCategoryId', 'ItemCategoryId', 'invItemCategoryId', 'InvItemCategoryId']),
+    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']) || '',
+    group_id: firstValue(item, ['group_id', 'groupId', 'GroupId', 'itemGroupId', 'ItemGroupId', 'invItemGroupId', 'InvItemGroupId']),
+    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']) || '',
     warehouse_id: warehouseId,
     wareHouseId: warehouseId,
     warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName']) || '',
@@ -839,7 +855,7 @@ const normalizeExistingDetail = (item = {}) => {
     department_name: firstValue(item, ['department_name', 'departmentName', 'DepartmentName']) || '',
     referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']),
     referenceId: firstValue(item, ['referenceId', 'ReferenceId']),
-    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'poNo', 'refNo']) || '',
+    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'poNo', 'PoNo', 'prNo', 'PrNo', 'refNo', 'RefNo']) || '',
     referenceDetailId: firstValue(item, ['referenceDetailId', 'ReferenceDetailId']),
     invPurchaseRequisitionId: prId,
     prcPurchaseOrderId: poId,
@@ -968,7 +984,7 @@ const removeItem = (idx) => {
   else if (selectedItemIndex.value !== null && selectedItemIndex.value > idx) selectedItemIndex.value -= 1
 }
 
-const handleRowClick = (item, idx) => {
+const handleRowClick = async (item, idx) => {
   if (!canEditRejectedDetailOnly(item)) {
     ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
     resetItemForm()
@@ -984,6 +1000,21 @@ const handleRowClick = (item, idx) => {
   selectedItemIndex.value = idx
   showItemEditBox.value = true
   const companyDepartmentId = resolveCompanyDepartmentId(item.hrmCompanyDepartmentId || item.department_id || item.departmentId)
+  
+  if (item.item_id && (!item.code || !item.category_name || !item.group_name)) {
+    try {
+      const res = await api.get(`inv-items/${item.item_id}`)
+      const fetchedItem = res.data?.data || res.data?.Data || res.data || {}
+      item.code = fetchedItem.code || fetchedItem.Code || fetchedItem.custom_code || fetchedItem.customCode || item.code || ''
+      item.category_name = fetchedItem.category_name || fetchedItem.categoryName || fetchedItem.CategoryName || fetchedItem.category?.name || item.category_name || ''
+      item.group_name = fetchedItem.group_name || fetchedItem.groupName || fetchedItem.GroupName || fetchedItem.group?.name || item.group_name || ''
+      item.category_id = fetchedItem.invItemCategoryId || fetchedItem.categoryId || fetchedItem.CategoryId || item.category_id
+      item.group_id = fetchedItem.invItemGroupId || fetchedItem.groupId || fetchedItem.GroupId || item.group_id
+    } catch (e) {
+      console.error('Failed to fetch item details', e)
+    }
+  }
+
   if (item.item_id && !itemStore.items.some(i => String(i.id) === String(item.item_id))) {
     itemStore.items.push({
       id: item.item_id,
@@ -1153,12 +1184,12 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
   form.items.push({
     item_id: invItemId,
     invItemId,
-    item_name: firstValue(item, ['itemName', 'ItemName', 'item_name', 'name']) || '',
-    code: firstValue(item, ['itemCode', 'ItemCode', 'code']) || '',
-    category_id: firstValue(item, ['categoryId', 'itemCategoryId', 'invItemCategoryId', 'category_id']),
-    category_name: firstValue(item, ['categoryName', 'CategoryName']) || '',
-    group_id: firstValue(item, ['groupId', 'itemGroupId', 'invItemGroupId', 'group_id']),
-    group_name: firstValue(item, ['groupName', 'GroupName']) || '',
+    item_name: firstValue(item, ['itemName', 'ItemName', 'item_name', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']) || '',
+    code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code']) || '',
+    category_id: firstValue(item, ['category_id', 'categoryId', 'CategoryId', 'itemCategoryId', 'ItemCategoryId', 'invItemCategoryId', 'InvItemCategoryId']),
+    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']) || '',
+    group_id: firstValue(item, ['group_id', 'groupId', 'GroupId', 'itemGroupId', 'ItemGroupId', 'invItemGroupId', 'InvItemGroupId']),
+    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']) || '',
     quantity: openQty > 0 ? openQty : 1,
     open_qty: openQty,
     unit_price: rate,
@@ -1169,7 +1200,7 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
     item_remarks: firstValue(item, ['remarks', 'Remarks']) || '',
     referenceTypeId: referenceTypeId === 2 ? 2 : referenceTypeId,
     referenceId: referenceTypeId === 2 ? poId : referenceIdResolver(item),
-    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'refNo', 'poNo', 'prNo']) || '',
+    referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo', 'poNo', 'PoNo', 'prNo', 'PrNo']) || '',
     referenceDetailId,
     prcPurchaseOrderId: poId,
     invPurchaseRequisitionId: prId,
@@ -1252,12 +1283,12 @@ const normalizeApprovedPOItem = (item = {}) => {
     purchaseOrderDetailId: poDetailId,
     item_id: itemId,
     invItemId: itemId,
-    item_name: firstValue(item, ['itemName', 'ItemName']) || '',
-    code: firstValue(item, ['itemCode', 'ItemCode']) || '',
-    category_id: categoryId,
-    category_name: firstValue(item, ['categoryName', 'CategoryName']) || '',
-    group_id: groupId,
-    group_name: firstValue(item, ['groupName', 'GroupName']) || '',
+    item_name: firstValue(item, ['itemName', 'ItemName', 'item_name', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']) || '',
+    code: firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'ItemCodeNo', 'itemCodeNo', 'invItemCode', 'InvItemCode', 'inv_item_code', 'Inv_Item_Code']) || '',
+    category_id: categoryId || firstValue(item, ['category_id', 'categoryId', 'CategoryId', 'itemCategoryId', 'ItemCategoryId', 'invItemCategoryId', 'InvItemCategoryId']),
+    category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']) || '',
+    group_id: groupId || firstValue(item, ['group_id', 'groupId', 'GroupId', 'itemGroupId', 'ItemGroupId', 'invItemGroupId', 'InvItemGroupId']),
+    group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']) || '',
     warehouse_id: warehouseId,
     wareHouseId: warehouseId,
     warehouse_name: firstValue(item, ['warehouseName', 'WarehouseName']) || '',
@@ -1287,7 +1318,7 @@ const normalizeApprovedPOItem = (item = {}) => {
     department_name: firstValue(item, ['departmentName', 'DepartmentName']) || '',
     referenceTypeId: 2,
     referenceId: poId,
-    referenceNo: firstValue(item, ['poNo', 'PoNo']),
+    referenceNo: firstValue(item, ['poNo', 'PoNo', 'prNo', 'PrNo', 'referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo']),
     referenceDetailId: poDetailId,
     invPurchaseRequisitionId: firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId', 'prId', 'PrId']),
     prcPurchaseOrderId: poId,
@@ -1395,7 +1426,7 @@ const handleSave = async () => {
 
   const result = await Swal.fire({
     title: 'Are you sure?',
-    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    text: isEdit.value ? 'Are you sure you want to update this Material Receive data?' : 'Are you sure you want to save this Material Receive data?',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Yes',
@@ -1480,8 +1511,10 @@ const buildPayload = () => {
     attachment: stringOrEmpty(getFormValue(['attachment'])),
     useTransactionTypeId: numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
     invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
-    mrrstatusId: isEdit.value ? resolveMrrStatusId() : 0,
-    status: isEdit.value ? resolveMrrStatusId() : 0,
+    mrrstatusId: 0,
+    status: 0,
+    approvalStatus: 'Pending',
+    isApproved: 0,
     challanDate: form.has_challan_date ? toIsoDate(getFormValue(['challanDate', 'challan_date'])) : null,
     gatePassDate: form.has_gate_pass_date ? toIsoDate(getFormValue(['gatePassDate', 'gate_pass_date'])) : null,
     details: form.items.map(toApiDetail)

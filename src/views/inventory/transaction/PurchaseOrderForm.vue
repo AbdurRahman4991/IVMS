@@ -40,6 +40,12 @@
 
           <!-- Column 2 -->
           <el-col :span="8">
+            <el-form-item label="Location:" prop="cmnLocationId">
+              <el-select v-model="purchaseOrderForm.cmnLocationId" class="w-full" filterable placeholder="--Select Location--" :disabled="isMasterReadonly">
+                <el-option v-for="l in locationStore.locations" :key="l.id" :label="l.locationName || l.name || l.location" :value="l.id" />
+              </el-select>
+            </el-form-item>
+            <small v-if="apiErrors.cmnLocationId" class="text-red-500 block mt-1">{{ apiErrors.cmnLocationId }}</small>
             <el-form-item label="Date:" prop="orderDate">
               <el-date-picker v-model="purchaseOrderForm.orderDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>
@@ -124,7 +130,7 @@
           <el-col :span="8">
             <div class="flex items-center gap-2 mb-[-4px]">
                <h3 class="text-[10px] font-black text-slate-500 uppercase tracking-tighter">Item Name</h3>
-               <el-radio-group v-model="itemForm.type" size="small">
+               <el-radio-group v-model="itemForm.type" size="small" :disabled="isItemEditMode">
                   <el-radio label="Item">Item</el-radio>
                   <el-radio label="Service">Service</el-radio>
                </el-radio-group>
@@ -137,6 +143,7 @@
               class="w-full" 
               @change="onItemChange"
               :loading="itemStore.loading"
+              :disabled="isItemEditMode"
             >
               <el-option v-for="i in itemStore.items" :key="i.id" :label="i.name" :value="i.id" />
             </el-select>
@@ -144,16 +151,14 @@
           <el-col :span="4">
             <el-form-item label="Category">
               <el-select v-model="itemForm.category_id" class="w-full" disabled>
-                <el-option v-if="itemForm.category_id && !categoryStore.categories.some(c => String(c.id) === String(itemForm.category_id))" :label="itemForm.category_name || 'N/A'" :value="itemForm.category_id" />
-                <el-option v-for="c in categoryStore.categories" :key="c.id" :label="c.name" :value="c.id" />
+                <el-option v-for="c in categoryOptions" :key="c.id" :label="c.name" :value="c.id" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="4">
             <el-form-item label="Group">
               <el-select v-model="itemForm.group_id" class="w-full" disabled>
-                <el-option v-if="itemForm.group_id && !groupStore.groups.some(g => String(g.id) === String(itemForm.group_id))" :label="itemForm.group_name || 'N/A'" :value="itemForm.group_id" />
-                <el-option v-for="g in groupStore.groups" :key="g.id" :label="g.name" :value="g.id" />
+                <el-option v-for="g in groupOptions" :key="g.id" :label="g.name" :value="g.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -195,8 +200,8 @@
           </el-col>
           <el-col :span="4">
             <el-form-item label="Location">
-              <el-select v-model="itemForm.warehouse_id" class="w-full">
-                <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
+              <el-select v-model="itemForm.cmnLocationId" filterable class="w-full" placeholder="--Select--">
+                <el-option v-for="l in locationStore.locations" :key="l.id" :label="l.locationName || l.name || l.location" :value="l.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -234,13 +239,13 @@
                   <th class="th w-[75px] text-center">Status</th>
                   <th class="th">Item</th>
                   <th class="th w-[50px]">Unit</th>
+                  <th class="th w-[100px]">Location</th>
                   <th class="th w-[70px] text-right">Quantity</th>
                   <th class="th w-[100px] text-right">Pending Qty</th>
                   <th class="th w-[60px]">Currency</th>
                   <th class="th w-[80px] text-right">Unit Price</th>
                   <th class="th w-[70px] text-right">Discount</th>
                   <th class="th w-[100px] text-right">Total Amount</th>
-                  <th class="th w-[150px]">Location</th>
                   <th class="th w-[150px]">Remarks</th>
                   <th class="th w-[30px] text-center">X</th>
                 </tr>
@@ -273,6 +278,9 @@
                     {{ getDetailUnitName(item) }}
                     <small v-if="getApiError(`details.${idx}.invUnitId`)" class="text-red-500 block mt-1">{{ getApiError(`details.${idx}.invUnitId`) }}</small>
                   </td>
+                  <td class="td">
+                    {{ getDetailLocationName(item) }}
+                  </td>
                   <td class="td text-right font-bold">
                     {{ Number(item.quantity).toFixed(2) }}
                     <small v-if="getApiError(`details.${idx}.quantity`)" class="text-red-500 block mt-1">{{ getApiError(`details.${idx}.quantity`) }}</small>
@@ -283,21 +291,6 @@
                   <td class="td text-right">{{ Number(item.discount ?? 0).toFixed(2) }}</td>
                   <td class="td text-right font-black text-emerald-700">{{ Number(item.netAmount ?? (item.quantity * item.rate)).toFixed(2) }}</td>
                   
-                  <!-- Click to Edit Location -->
-                  <td class="td" @click.stop>
-                    <el-popover placement="top" :width="200" trigger="click">
-                      <template #reference>
-                        <div class="cursor-pointer hover:text-blue-600 underline decoration-dotted flex items-center justify-between">
-                          <span>{{ getDetailLocationName(item) }}</span>
-                          <el-icon class="ml-1"><Edit /></el-icon>
-                        </div>
-                      </template>
-                      <el-select v-model="item.locationId" size="small" placeholder="Select Location" @change="(val) => updateRowLocation(item, val)">
-                        <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
-                      </el-select>
-                    </el-popover>
-                  </td>
-
                   <!-- Click to Edit Remarks -->
                   <td class="td" @click.stop>
                     <el-popover placement="top" :width="250" trigger="click">
@@ -319,7 +312,7 @@
                   </td>
                 </tr>
                 <tr v-if="!purchaseOrderForm.details.length">
-                  <td colspan="13" class="td text-center py-20 text-gray-400 italic font-black uppercase tracking-widest bg-gray-50/50">No items added to this order.</td>
+                  <td colspan="14" class="td text-center py-20 text-gray-400 italic font-black uppercase tracking-widest bg-gray-50/50">No items added to this order.</td>
                 </tr>
               </tbody>
             </table>
@@ -367,18 +360,18 @@
              <div class="calc-row">
                 <div class="flex gap-1 items-center">
                    <span>Discount :</span>
-                   <el-input v-model.number="purchaseOrderForm.discountPercentage" class="!w-16" size="small" @input="handleDiscountPercentInput" />
+                   <el-input v-model="purchaseOrderForm.discountPercentage" class="!w-16" size="small" @input="handleDiscountPercentInput" @blur="formatSummaryFields" />
                    <span>%</span>
                 </div>
-                <el-input v-model.number="purchaseOrderForm.discount" class="!w-40" @input="handleDiscountAmountInput" />
+                <el-input v-model="purchaseOrderForm.discount" class="!w-40" @input="handleDiscountAmountInput" @blur="formatSummaryFields" />
              </div>
              <div class="calc-row">
                 <span>VAT:</span>
-                <el-input v-model.number="purchaseOrderForm.vat" class="!w-40" @input="handleSummaryInput" />
+                <el-input v-model="purchaseOrderForm.vat" class="!w-40" @input="handleSummaryInput" @blur="formatSummaryFields" />
              </div>
              <div class="calc-row">
                 <span>Delivery Charge:</span>
-                <el-input v-model.number="purchaseOrderForm.deliveryCharge" class="!w-40" @input="handleSummaryInput" />
+                <el-input v-model="purchaseOrderForm.deliveryCharge" class="!w-40" @input="handleSummaryInput" @blur="formatSummaryFields" />
              </div>
              <div class="calc-row border-t border-slate-400 pt-1">
                 <span class="font-bold">Net Amount:</span>
@@ -463,6 +456,7 @@ import Swal from 'sweetalert2'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
+import { useLocationStore } from '@/stores/inventory/setup/locationStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
@@ -482,6 +476,7 @@ const route = useRoute()
 const store = usePOStore()
 const supplierStore = useSupplierStore()
 const warehouseStore = useWarehouseStore()
+const locationStore = useLocationStore()
 const categoryStore = useItemCategoryStore()
 const groupStore = useItemGroupStore()
 const itemStore = useItemStore()
@@ -519,7 +514,8 @@ const itemMaxQuantity = computed(() => {
 })
 const rules = {
   orderDate: [{ required: true, message: 'Order Date is required.', trigger: 'change' }],
-  invSupplierId: [{ required: true, message: 'Supplier is required.', trigger: 'change' }]
+  invSupplierId: [{ required: true, message: 'Supplier is required.', trigger: 'change' }],
+  cmnLocationId: [{ required: true, message: 'Location is required.', trigger: 'change' }]
 }
 const formRef = ref(null)
 const apiErrors = ref({})
@@ -545,6 +541,7 @@ const createDefaultDetail = (overrides = {}) => ({
   referenceId: null,
   referenceDetailId: null,
   locationId: null,
+  cmnLocationId: null,
   departmentId: null,
   ...overrides
 })
@@ -552,6 +549,7 @@ const createDefaultDetail = (overrides = {}) => ({
 const purchaseOrderForm = reactive({
   challanNo: '',
   refNo: '',
+  cmnLocationId: null,
   invSupplierId: null,
   supplierId: null,
   orderDate: todayIsoDate(),
@@ -631,6 +629,7 @@ const itemForm = reactive({
   referenceId: null,
   referenceDetailId: null,
   locationId: null,
+  cmnLocationId: null,
   departmentId: null,
   invUnitId: null,
   unitId: null,
@@ -640,6 +639,21 @@ const itemForm = reactive({
   isApproved: false,
   isRejected: false
 })
+
+const mergeSelectedLookupOption = (items = [], id, name) => {
+  if (!id || items.some((item) => String(item.id) === String(id))) return items
+
+  return [
+    {
+      id,
+      name: name || `Selected #${id}`,
+    },
+    ...items,
+  ]
+}
+
+const categoryOptions = computed(() => mergeSelectedLookupOption(categoryStore.categories || [], itemForm.category_id, itemForm.category_name))
+const groupOptions = computed(() => mergeSelectedLookupOption(groupStore.groups || [], itemForm.group_id, itemForm.group_name))
 
 const summary = reactive({
   purchaseValue: 0,
@@ -671,6 +685,102 @@ const firstValue = (row = {}, keys = [], fallback = null) => {
   }
   return fallback
 }
+
+const lookupSources = (row = {}) => [
+  row,
+  row.item,
+  row.Item,
+  row.invItem,
+  row.InvItem,
+  row.itemMaster,
+  row.ItemMaster,
+]
+
+const firstFromSources = (row = {}, keys = [], fallback = null) => {
+  for (const source of lookupSources(row)) {
+    const value = firstValue(source, keys)
+    if (value !== null && value !== undefined && value !== '') return value
+  }
+  return fallback
+}
+
+const categoryIdKeys = [
+  'category_id',
+  'categoryId',
+  'CategoryId',
+  'itemCategoryId',
+  'ItemCategoryId',
+  'invItemCategoryId',
+  'InvItemCategoryId',
+  'invCategoryId',
+  'InvCategoryId',
+]
+
+const categoryNameKeys = [
+  'category_name',
+  'categoryName',
+  'CategoryName',
+  'itemCategoryName',
+  'ItemCategoryName',
+  'invItemCategoryName',
+  'InvItemCategoryName',
+]
+
+const groupIdKeys = [
+  'group_id',
+  'groupId',
+  'GroupId',
+  'itemGroupId',
+  'ItemGroupId',
+  'invItemGroupId',
+  'InvItemGroupId',
+  'invGroupId',
+  'InvGroupId',
+]
+
+const groupNameKeys = [
+  'group_name',
+  'groupName',
+  'GroupName',
+  'itemGroupName',
+  'ItemGroupName',
+  'invItemGroupName',
+  'InvItemGroupName',
+]
+
+const resolveCategoryId = (row = {}) => normalizeId(
+  firstFromSources(row, categoryIdKeys)
+  ?? row.category?.id
+  ?? row.Category?.Id
+  ?? row.item?.category?.id
+  ?? row.Item?.Category?.Id
+)
+
+const resolveCategoryName = (row = {}) => (
+  firstFromSources(row, categoryNameKeys)
+  ?? row.category?.name
+  ?? row.Category?.Name
+  ?? row.item?.category?.name
+  ?? row.Item?.Category?.Name
+  ?? ''
+)
+
+const resolveGroupId = (row = {}) => normalizeId(
+  firstFromSources(row, groupIdKeys)
+  ?? row.group?.id
+  ?? row.Group?.Id
+  ?? row.item?.group?.id
+  ?? row.Item?.Group?.Id
+)
+
+const resolveGroupName = (row = {}) => (
+  firstFromSources(row, groupNameKeys)
+  ?? row.group?.name
+  ?? row.Group?.Name
+  ?? row.item?.group?.name
+  ?? row.Item?.Group?.Name
+  ?? ''
+)
 
 const itemUnits = computed(() => (itemUnitStore.uoms || itemUnitStore.items_units || []).map((unit) => ({
   id: normalizeId(firstValue(unit, ['id', 'Id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'])),
@@ -734,26 +844,27 @@ const normalizeRowForInlineEdit = (row = {}) => {
   const itemCode = getItemCode(row)
 
   return {
-    id: row.id ?? 0,
-    prcPurchaseOrderId: row.prcPurchaseOrderId ?? row.purchaseOrderId ?? null,
-    invItemId: normalizeId(row.invItemId ?? row.item_id ?? row.itemId ?? row.ItemId),
+    id: row.id ?? row.Id ?? 0,
+    prcPurchaseOrderId: row.prcPurchaseOrderId ?? row.PrcPurchaseOrderId ?? row.purchaseOrderId ?? null,
+    invItemId: normalizeId(row.invItemId ?? row.InvItemId ?? row.item_id ?? row.itemId ?? row.ItemId),
     quantity,
     rate,
-    netAmount: Number(row.netAmount ?? row.net_amount ?? (quantity * rate)),
-    vat: Number(row.vat ?? 0),
-    deliveryCharge: Number(row.deliveryCharge ?? row.delivery_charge ?? 0),
-    discount: Number(row.discount ?? 0),
-    discountPercentage: Number(row.discountPercentage ?? row.discount_percent ?? 0),
+    netAmount: Number(row.netAmount ?? row.NetAmount ?? row.net_amount ?? (quantity * rate)),
+    vat: Number(row.vat ?? row.Vat ?? 0),
+    deliveryCharge: Number(row.deliveryCharge ?? row.DeliveryCharge ?? row.delivery_charge ?? 0),
+    discount: Number(row.discount ?? row.Discount ?? 0),
+    discountPercentage: Number(row.discountPercentage ?? row.DiscountPercentage ?? row.discount_percent ?? 0),
     invUnitId: resolveInvUnitId(row),
     unitId: resolveInvUnitId(row),
-    specification: row.specification ?? '',
-    remarks: row.item_remarks ?? row.remarks ?? '',
-    brandOrigin: row.brandOrigin ?? row.brand ?? '',
-    referenceTypeId: row.referenceTypeId ?? null,
-    referenceId: row.referenceId ?? null,
-    referenceDetailId: row.referenceDetailId ?? null,
-    locationId: row.locationId ?? row.warehouse_id ?? row.warehouseId ?? null,
-    departmentId: row.departmentId ?? null
+    specification: row.specification ?? row.Specification ?? '',
+    remarks: row.item_remarks ?? row.remarks ?? row.Remarks ?? '',
+    brandOrigin: row.brandOrigin ?? row.BrandOrigin ?? row.brand ?? '',
+    referenceTypeId: row.referenceTypeId ?? row.ReferenceTypeId ?? null,
+    referenceId: row.referenceId ?? row.ReferenceId ?? null,
+    referenceDetailId: row.referenceDetailId ?? row.ReferenceDetailId ?? null,
+    locationId: row.locationId ?? row.LocationId ?? row.warehouse_id ?? row.warehouseId ?? null,
+    cmnLocationId: row.cmnLocationId ?? row.CmnLocationId ?? row.locationId ?? row.LocationId ?? null,
+    departmentId: row.departmentId ?? row.DepartmentId ?? null
   }
 }
 
@@ -776,16 +887,49 @@ const setDetailMeta = (row = {}, meta = {}) => {
 const detailMeta = (row = {}) => detailMetaByKey[getDetailKey(row)] || {}
 
 const getDetailItem = (row = {}) => itemStore.items.find(i => String(i.id) === String(row.invItemId))
-const getDetailLocation = (row = {}) => warehouseStore.warehouses.find(w => String(w.id) === String(row.locationId))
 const getCurrencyLabel = (currencyId) => Number(currencyId) === 2 ? 'USD' : 'BDT'
 const getDetailItemCode = (row = {}) => detailMeta(row).itemCode || getItemCode(getDetailItem(row)) || ''
 const getDetailItemName = (row = {}) => detailMeta(row).itemName || getDetailItem(row)?.name || ''
-const getDetailUnitName = (row = {}) => detailMeta(row).unitName || getDetailItem(row)?.unit_name || ''
-const getDetailLocationName = (row = {}) => detailMeta(row).locationName || getDetailLocation(row)?.name || 'Select...'
-const getDetailCategoryId = (row = {}) => detailMeta(row).categoryId || getDetailItem(row)?.category_id || getDetailItem(row)?.categoryId || null
-const getDetailCategoryName = (row = {}) => detailMeta(row).categoryName || getDetailItem(row)?.category_name || getDetailItem(row)?.categoryName || getDetailItem(row)?.category?.name || ''
-const getDetailGroupId = (row = {}) => detailMeta(row).groupId || getDetailItem(row)?.group_id || getDetailItem(row)?.groupId || null
-const getDetailGroupName = (row = {}) => detailMeta(row).groupName || getDetailItem(row)?.group_name || getDetailItem(row)?.groupName || getDetailItem(row)?.group?.name || ''
+const getDetailUnitName = (row = {}) => {
+  const metaName = detailMeta(row).unitName || getDetailItem(row)?.unit_name || getDetailItem(row)?.unitName || row.item?.unit_name || row.Item?.UnitName
+  if (metaName) return metaName
+  const unitId = resolveInvUnitId(row)
+  if (unitId) {
+    const unitMatch = itemUnitStore.uoms.find(u => String(u.id) === String(unitId))
+    if (unitMatch) return unitMatch.name
+  }
+  return ''
+}
+const getDetailCategoryId = (row = {}) => detailMeta(row).categoryId || resolveCategoryId(getDetailItem(row)) || resolveCategoryId(row) || null
+const getDetailCategoryName = (row = {}) => {
+  const metaName = detailMeta(row).categoryName || resolveCategoryName(getDetailItem(row)) || resolveCategoryName(row)
+  if (metaName) return metaName
+  const catId = getDetailCategoryId(row)
+  if (catId) {
+    const catMatch = categoryStore.categories.find(c => String(c.id) === String(catId))
+    if (catMatch) return catMatch.name
+  }
+  return ''
+}
+const getDetailGroupId = (row = {}) => detailMeta(row).groupId || resolveGroupId(getDetailItem(row)) || resolveGroupId(row) || null
+const getDetailGroupName = (row = {}) => {
+  const metaName = detailMeta(row).groupName || resolveGroupName(getDetailItem(row)) || resolveGroupName(row)
+  if (metaName) return metaName
+  const groupId = getDetailGroupId(row)
+  if (groupId) {
+    const groupMatch = groupStore.groups.find(g => String(g.id) === String(groupId))
+    if (groupMatch) return groupMatch.name
+  }
+  return ''
+}
+const getDetailLocationName = (row = {}) => {
+  const locId = normalizeId(row.cmnLocationId || row.locationId || row.warehouseId || row.warehouse_id)
+  if (locId) {
+    const loc = locationStore.locations.find(l => l.id === locId)
+    if (loc) return loc.locationName || loc.name || loc.location
+  }
+  return detailMeta(row).cmnLocationName || detailMeta(row).locationName || ''
+}
 
 const toCamelCaseKey = (key = '') => {
   if (!key) return ''
@@ -900,6 +1044,7 @@ onMounted(async () => {
   await Promise.allSettled([
     supplierStore.fetchSuppliers(1),
     warehouseStore.fetchWarehouses(1),
+    locationStore.fetchLocations(1),
     categoryStore.fetchCategories(1),
     groupStore.fetchGroups(1),
     itemUnitStore.fetchItemUnits(1),
@@ -916,6 +1061,7 @@ onMounted(async () => {
           }
         })
         purchaseOrderForm.refNo = data.refNo || data.poNo || data.po_no || purchaseOrderForm.refNo
+        purchaseOrderForm.cmnLocationId = data.details?.length ? data.details[0].locationId : null
         purchaseOrderForm.invSupplierId = data.invSupplierId || data.InvSupplierId || data.supplier_id || data.supplierId || purchaseOrderForm.invSupplierId
         purchaseOrderForm.supplierId = data.supplierId || purchaseOrderForm.invSupplierId
         purchaseOrderForm.orderDate = data.orderDate || data.date || todayIsoDate()
@@ -929,14 +1075,14 @@ onMounted(async () => {
           setDetailMeta(detail, {
             itemCode: getItemCode(row),
             itemName: row.item_name ?? row.itemName ?? row.item?.name ?? '',
-            unitName: row.unit_name ?? row.unitName ?? row.uomName ?? row.item?.unit_name ?? row.item?.unitName ?? '',
-            unitId: resolveInvUnitId(row),
-            categoryId: row.category_id ?? row.categoryId ?? row.itemCategoryId ?? row.invItemCategoryId ?? row.item?.category_id ?? row.item?.categoryId ?? null,
-            categoryName: row.category_name ?? row.categoryName ?? row.item?.category_name ?? row.item?.categoryName ?? row.item?.category?.name ?? '',
-            groupId: row.group_id ?? row.groupId ?? row.itemGroupId ?? row.invItemGroupId ?? row.item?.group_id ?? row.item?.groupId ?? null,
-            groupName: row.group_name ?? row.groupName ?? row.item?.group_name ?? row.item?.groupName ?? row.item?.group?.name ?? '',
+            unitName: row.invUnitName ?? row.inv_unit_name ?? row.unit_name ?? row.unitName ?? row.uomName ?? row.item?.unit_name ?? row.item?.unitName ?? row.Item?.unit_name ?? row.Item?.UnitName ?? row.Item?.unitName ?? '',
+            categoryId: resolveCategoryId(row),
+            categoryName: resolveCategoryName(row),
+            groupId: resolveGroupId(row),
+            groupName: resolveGroupName(row),
             locationName: row.location_name ?? row.locationName ?? row.warehouseName ?? '',
-            referenceNo: row.referenceNo ?? '',
+            cmnLocationName: row.cmnLocationName ?? '',
+            referenceNo: row.referenceRefNo ?? row.referenceNo ?? row.refNo ?? '',
             pendingQty: row.pending_qty ?? row.openQty ?? 0,
             isApproved: !!(row.isApproved ?? row.IsApproved),
             isRejected: !!(row.isRejected ?? row.IsRejected)
@@ -1089,18 +1235,24 @@ const netAmount = computed(() => {
   return (total - discount + vat + delivery).toFixed(2)
 })
 
+const formatSummaryFields = () => {
+  purchaseOrderForm.discount = toNumber(purchaseOrderForm.discount).toFixed(2)
+  purchaseOrderForm.discountPercentage = toNumber(purchaseOrderForm.discountPercentage).toFixed(2)
+  purchaseOrderForm.vat = toNumber(purchaseOrderForm.vat).toFixed(2)
+  purchaseOrderForm.deliveryCharge = toNumber(purchaseOrderForm.deliveryCharge).toFixed(2)
+}
+
 const calculateDiscountFromPercent = () => {
   const total = grossTotalLineItems.value
   const percent = toNumber(purchaseOrderForm.discountPercentage)
-  purchaseOrderForm.discount = toNumber((total * percent) / 100)
+  purchaseOrderForm.discount = toNumber((total * percent) / 100).toFixed(2)
   calculateSummary()
 }
 
 const calculateDiscountPercentFromAmount = () => {
   const total = grossTotalLineItems.value
   const amount = toNumber(purchaseOrderForm.discount)
-  purchaseOrderForm.discountPercentage = total > 0 ? Number(((amount / total) * 100).toFixed(2)) : 0
-  purchaseOrderForm.discount = amount
+  purchaseOrderForm.discountPercentage = total > 0 ? Number(((amount / total) * 100).toFixed(2)).toFixed(2) : '0.00'
   calculateSummary()
 }
 
@@ -1113,8 +1265,6 @@ const handleDiscountAmountInput = () => {
 }
 
 const handleSummaryInput = () => {
-  purchaseOrderForm.vat = toNumber(purchaseOrderForm.vat)
-  purchaseOrderForm.deliveryCharge = toNumber(purchaseOrderForm.deliveryCharge)
   calculateSummary()
 }
 
@@ -1190,13 +1340,13 @@ const ensureItemOption = (row = {}) => {
 
 const handleRowClick = (item, idx) => {
   if (!canEditRejectedDetailOnly(item)) {
-    ElMessage.warning('Rejected detail থাকলে শুধু rejected item edit করা যাবে.')
+    ElMessage.warning('If there are rejected details, only rejected items can be edited.')
     resetItemForm()
     return
   }
   // Rule 21: Block editing approved items
   if (item.isApproved) {
-    ElMessage.warning("Approved item edit/delete করা যাবে না.")
+    ElMessage.warning('Approved items cannot be edited or deleted.')
     resetItemForm()
     return
   }
@@ -1204,6 +1354,7 @@ const handleRowClick = (item, idx) => {
   selectedItemIndex.value = idx
   showItemEditBox.value = true
   ensureItemOption(item)
+
   Object.assign(itemForm, {
     type: purchaseOrderForm.isService ? 'Service' : 'Item',
     item_id: item.invItemId,
@@ -1224,6 +1375,7 @@ const handleRowClick = (item, idx) => {
     referenceId: item.referenceId || null,
     referenceDetailId: item.referenceDetailId || null,
     locationId: item.locationId || item.warehouse_id || null,
+    cmnLocationId: item.cmnLocationId || item.locationId || item.warehouse_id || null,
     departmentId: item.departmentId || null,
     invUnitId: item.invUnitId || null,
     unitId: resolveInvUnitId(item),
@@ -1244,15 +1396,11 @@ const handleRowClick = (item, idx) => {
 
 const addItem = () => {
   if (hasRejectedDetailItems() && !isItemEditMode.value) {
-    ElMessage.warning('Rejected detail থাকলে নতুন item add করা যাবে না; rejected item edit করুন.')
+    ElMessage.warning('Cannot add new items while there are rejected details; please edit the rejected items.')
     return
   }
   if (!itemForm.item_id) {
     ElMessage.warning('Please select an item')
-    return
-  }
-  if (!itemForm.warehouse_id) {
-    ElMessage.warning('Please select a location')
     return
   }
   if (isZeroQuantity(itemForm.quantity)) {
@@ -1282,6 +1430,7 @@ const addItem = () => {
     referenceId: itemForm.referenceId,
     referenceDetailId: itemForm.referenceDetailId,
     locationId: itemForm.warehouse_id,
+    cmnLocationId: itemForm.cmnLocationId,
     departmentId: itemForm.departmentId,
     isApproved: !!itemForm.isApproved,
     isRejected: !!itemForm.isRejected,
@@ -1298,7 +1447,6 @@ const addItem = () => {
     categoryName: itemForm.category_name,
     groupId: itemForm.group_id,
     groupName: itemForm.group_name,
-    locationName: warehouse?.name || '',
     referenceNo: itemForm.referenceNo,
     pendingQty: itemForm.openQty || itemForm.pending_qty || 0
   })
@@ -1317,7 +1465,7 @@ const addItem = () => {
 const removeItem = (idx) => {
   const item = purchaseOrderForm.details[idx]
   if (item?.isApproved || !canEditRejectedDetailOnly(item)) {
-    ElMessage.warning('Rejected detail থাকলে অন্য item delete করা যাবে না.')
+    ElMessage.warning('Cannot delete other items while there are rejected details.')
     return
   }
   purchaseOrderForm.details.splice(idx, 1)
@@ -1371,7 +1519,7 @@ const resetItemForm = () => {
     type: 'Item', item_id: null, item_name: '', code: '', category_id: null, category_name: '', group_id: null, group_name: '',
     warehouse_id: null, unit_name: '', quantity: 1, unit_price: 0,
     brand: '', specification: '', item_remarks: '', referenceTypeId: null, referenceId: null, referenceDetailId: null,
-    locationId: null, departmentId: null, invUnitId: null, unitId: null, referenceNo: '', pending_qty: 0, openQty: 0,
+    locationId: null, cmnLocationId: null, departmentId: null, invUnitId: null, unitId: null, referenceNo: '', pending_qty: 0, openQty: 0,
     isApproved: false, isRejected: false, wasRejected: false, approvalResetRequired: false
   })
 }
@@ -1410,7 +1558,6 @@ const addItemsToTable = (apiItems = []) => {
         referenceTypeId: 2,
         referenceId,
         referenceDetailId,
-        locationId: warehouseId,
         departmentId: item.departmentId
       })
       setDetailMeta(row, {
@@ -1418,11 +1565,10 @@ const addItemsToTable = (apiItems = []) => {
         itemName: item.itemName || '',
     unitName: item.unitName || item.unit_name || item.uomName || item.unit || '',
         unitId: resolveInvUnitId(item),
-        categoryId: item.categoryId || item.itemCategoryId || item.invItemCategoryId || null,
-        categoryName: item.categoryName || '',
-        groupId: item.groupId || item.itemGroupId || item.invItemGroupId || null,
-        groupName: item.groupName || '',
-        locationName: item.warehouseName || warehouse?.name || '',
+        categoryId: resolveCategoryId(item),
+        categoryName: resolveCategoryName(item),
+        groupId: resolveGroupId(item),
+        groupName: resolveGroupName(item),
         referenceNo: item.refNo || item.prNo || '',
         pendingQty: openQty
       })
@@ -1461,12 +1607,6 @@ const updateRow = (row) => {
   return true
 }
 
-const updateRowLocation = (item, warehouseId) => {
-  const warehouse = warehouseStore.warehouses.find(w => w.id === warehouseId)
-  item.locationId = warehouseId
-  setDetailMeta(item, { locationName: warehouse?.name || '' })
-}
-
 const handleSave = async () => {
   if (!validateRequiredBeforeSubmit()) {
     showValidationToastr()
@@ -1485,7 +1625,7 @@ const handleSave = async () => {
 
   const result = await Swal.fire({
     title: 'Are you sure?',
-    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    text: isEdit.value ? 'Are you sure you want to update this Purchase Order data?' : 'Are you sure you want to save this Purchase Order data?',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Yes',
@@ -1638,7 +1778,7 @@ const toApiDetailPayload = (row = {}) => {
     referenceTypeId: normalizeId(row.referenceTypeId),
     referenceId: normalizeId(row.referenceId),
     referenceDetailId: normalizeId(row.referenceDetailId),
-    locationId: normalizeId(row.locationId),
+    locationId: normalizeId(purchaseOrderForm.cmnLocationId),
     departmentId: normalizeId(row.departmentId),
     isApproved: !!row.isApproved,
     isRejected: !!row.isRejected
@@ -2026,3 +2166,5 @@ const applyTC = (tc, closeModal = true) => {
   }
 }
 </style>
+
+

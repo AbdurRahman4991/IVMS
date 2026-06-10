@@ -114,6 +114,11 @@
           <el-col :span="6">
             <el-form-item label="Item Name" prop="item_id" :error="itemErrors.item_id" :show-message="false">
               <el-select v-model="itemForm.item_id" filterable remote :remote-method="fetchItems" class="w-full" placeholder="--Select--" @change="onItemChange">
+                <el-option
+                  v-if="itemForm.item_id && !items.some(i => String(getItemId(i)) === String(itemForm.item_id))"
+                  :label="itemForm.item_name ? (itemForm.code ? `${itemForm.item_name} (${itemForm.code})` : itemForm.item_name) : 'Selected Item'"
+                  :value="itemForm.item_id"
+                />
                 <el-option v-for="i in items" :key="getItemId(i)" :label="getItemLabel(i)" :value="getItemId(i)" />
               </el-select>
             </el-form-item>
@@ -1161,6 +1166,8 @@ const editItem = async (idx) => {
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
+
+  await refreshItemMetadata({ preserveItemMaster: true })
 }
 
 const resetItemForm = () => {
@@ -1435,7 +1442,7 @@ const handleSave = async () => {
 
   const result = await Swal.fire({
     title: 'Are you sure?',
-    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    text: isEdit.value ? 'Are you sure you want to update this Purchase Requisition data?' : 'Are you sure you want to save this Purchase Requisition data?',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Yes',
@@ -1503,6 +1510,14 @@ const handleSave = async () => {
   font-weight: 700 !important;
   padding-bottom: 0 !important;
   margin-bottom: -4px !important;
+}
+
+:deep(.el-select .el-input.is-disabled .el-input__inner),
+:deep(.el-input.is-disabled .el-input__inner),
+:deep(.el-input__inner[readonly]) {
+  color: #000 !important;
+  -webkit-text-fill-color: #000 !important;
+  font-weight: 700 !important;
 }
 
 .item-list-header {

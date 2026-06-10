@@ -198,7 +198,10 @@
                   <span v-else-if="isApprovedDetail(item)" class="px-1.5 py-0.5 rounded bg-green-600 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Approved</span>
                   <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
               </td>
-              <td class="td font-bold text-slate-700">{{ item.item_name }}</td>
+              <td class="td font-bold text-slate-700">
+                <div>{{ item.item_name }}</div>
+                <div v-if="item.referenceNo" class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: {{ item.referenceNo }}</div>
+              </td>
               <td class="td text-right">{{ Number(item.quantity).toFixed(0) }}</td>
               <td class="td text-right font-bold text-blue-600">{{ Number(item.open_qty || item.quantity || 0).toFixed(0) }}</td>
               <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
@@ -471,7 +474,7 @@ const fetchItems = async (query = '') => {
 
 const getItemId = (item = {}) => normalizeId(firstValue(item, ['id', 'Id', 'item_id', 'itemId', 'itemID', 'ItemId', 'ItemID', 'inv_item_id', 'invItemId', 'invItemID', 'InvItemId', 'InvItemID']))
 const getItemName = (item = {}) => firstValue(item, ['name', 'Name', 'itemName', 'ItemName', 'item_name', 'invItemName', 'InvItemName', 'description', 'Description'], 'N/A')
-const getItemCode = (item = {}) => firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'invItemCode', 'InvItemCode', 'barcode', 'Barcode'])
+const getItemCode = (item = {}) => firstValue(item, ['code', 'Code', 'itemCode', 'ItemCode', 'item_code', 'Item_Code', 'invItemCode', 'InvItemCode', 'barcode', 'Barcode', 'ItemCodeNo', 'itemCodeNo', 'inv_item_code', 'Inv_Item_Code'])
 const getItemLabel = (item = {}) => {
   const name = getItemName(item)
   const code = getItemCode(item)
@@ -633,7 +636,7 @@ const removeItem = (idx) => {
   }
 }
 
-const editItem = (idx) => {
+const editItem = async (idx) => {
   const item = form.items[idx]
   if (!item) return
   if (!canEditRejectedDetailOnly(item)) {
@@ -666,6 +669,7 @@ const editItem = (idx) => {
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
+  await refreshItemMetadata()
 }
 
 const resetItemForm = () => {
@@ -869,10 +873,10 @@ const loadSRToForm = (data = {}) => {
     items: detailRows.map(item => ({
       id: firstValue(item, ['id', 'Id', 'detailId', 'DetailId']),
       item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId'])),
-      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name']),
+      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']),
       code: getItemCode(item),
-      category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName']),
-      group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName']),
+      category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']),
+      group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']),
       warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId'])),
       warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
       rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
@@ -887,6 +891,7 @@ const loadSRToForm = (data = {}) => {
       reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
       reference_id: firstValue(item, ['reference_id', 'referenceId', 'ReferenceId']),
       reference_detail_id: firstValue(item, ['reference_detail_id', 'referenceDetailId', 'ReferenceDetailId']),
+      referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo']),
       isApproved: !!(item.isApproved ?? item.IsApproved),
       isRejected: !!(item.isRejected ?? item.IsRejected)
     })),
@@ -905,7 +910,7 @@ const handleSave = async (status) => {
 
   const result = await Swal.fire({
     title: 'Are you sure?',
-    text: isEdit.value ? 'আপনি কি এই data update করতে চান?' : 'আপনি কি এই data save করতে চান?',
+    text: isEdit.value ? 'Are you sure you want to update this Store Requisition data?' : 'Are you sure you want to save this Store Requisition data?',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonText: 'Yes',

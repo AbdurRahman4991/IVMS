@@ -8,8 +8,11 @@ import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 
 const store = useMRRStore()
 
-const statusText = (value) => {
-  if ([1, '1', 'Open', 'open'].includes(value)) return 'Open'
+const statusText = (value, row) => {
+  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(row?.isApproved || row?.IsApproved || row?.approvalStatus || row?.ApprovalStatus || row?.approval_status)
+  if (isApproved) return 'Approved'
+
+  if ([0, '0', 1, '1', 'Open', 'open'].includes(value)) return 'Open'
   if ([2, '2', 'Closed', 'Close', 'closed', 'close', 'Received', 'received'].includes(value)) return 'Close'
   if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
   return value || 'Open'
@@ -52,7 +55,18 @@ const config = {
   ],
   detailColumns: [
     { label: 'Code', keys: ['code', 'itemCode', 'ItemCode'], class: 'w-[90px]', cellClass: 'font-bold text-blue-700' },
-    { label: 'Item Name', keys: ['item_name', 'itemName', 'ItemName', 'invItemName'] },
+    { 
+      label: 'Item Name', 
+      html: true,
+      value: (row) => {
+        const name = row.item_name || row.itemName || row.ItemName || row.invItemName || '';
+        const refNo = row.referenceNo || row.ReferenceNo || row.referenceRefNo || row.poNo || row.PoNo || row.prNo || row.PrNo || '';
+        if (refNo) {
+          return `<div>${name}</div><div class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
+        }
+        return name;
+      }
+    },
     { label: 'Quantity', keys: ['quantity', 'Quantity', 'receivedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Open Qty', keys: ['openQty', 'OpenQty', 'open_qty'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },

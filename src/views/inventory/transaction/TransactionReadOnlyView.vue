@@ -98,7 +98,8 @@
                     <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
                 </td>
                 <td v-for="column in config.detailColumns" :key="column.label" class="td" :class="column.cellClass">
-                  {{ formatCell(item, column) }}
+                  <span v-if="column.html" v-html="formatCell(item, column)"></span>
+                  <template v-else>{{ formatCell(item, column) }}</template>
                 </td>
               </tr>
               <tr v-if="!loading && !items.length">
@@ -307,7 +308,8 @@ const handlePrint = async () => {
   padding: 0.2rem 0.5rem;
   border: 1px solid #d1d5db;
   background: #fff;
-  color: #111827;
+  color: #000 !important;
+  font-weight: 700 !important;
   font-size: 0.75rem;
   line-height: 1.1rem;
   overflow-wrap: anywhere;

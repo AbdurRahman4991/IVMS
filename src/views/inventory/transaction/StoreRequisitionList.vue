@@ -47,6 +47,16 @@
           />
         </el-form-item>
 
+        <el-form-item label="SR No" class="!mb-0">
+          <el-input
+            v-model="store.filters.SrNo"
+            placeholder="SR No"
+            clearable
+            class="!w-32"
+            @keyup.enter="handleSearch"
+          />
+        </el-form-item>
+
         <el-form-item label="Status" class="!mb-0">
           <el-select v-model="store.filters.Status" placeholder="All" clearable class="!w-32">
             <el-option label="Open" :value="0" />
@@ -284,11 +294,17 @@ const userStore = useUserStore()
 const { storeRequisitions, pagination } = storeToRefs(store)
 let liveSearchTimer = null
 
+const resetFiltersEvent = () => {
+  resetFilters()
+}
+
 onMounted(() => {
+  store.resetFilters()
   store.fetchStoreRequisitions(1)
   departmentStore.fetchDepartments()
   costCenterStore.fetchCostCenters()
   userStore.fetchUserFilter('')
+  window.addEventListener('store-requisition-list:reset-filters', resetFiltersEvent)
 })
 
 const filterableDepartments = computed(() => {
@@ -340,6 +356,7 @@ const filterableRequisitors = computed(() => {
 
 onBeforeUnmount(() => {
   clearTimeout(liveSearchTimer)
+  window.removeEventListener('store-requisition-list:reset-filters', resetFiltersEvent)
 })
 
 watch(

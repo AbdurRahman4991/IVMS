@@ -428,6 +428,18 @@ export const usePRStore = defineStore('prStore', {
         toastr.error(getApiErrorMessage(err, 'Failed to download PR PDF'))
         throw err
       }
+    },
+
+    async downloadPRListPdf() {
+      try {
+        const params = buildFilterParams(this.filters)
+        const res = await api.get(`inv-purchase-requisitions/export-all/pdf`, { params, responseType: 'blob' })
+        return res.data
+      } catch (err) {
+        console.error('Download PR List PDF failed:', err)
+        toastr.error(getApiErrorMessage(err, 'Failed to download Purchase Requisition List PDF'))
+        throw err
+      }
     }
   }
 })
