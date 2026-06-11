@@ -5,6 +5,11 @@
 <script setup>
 import TransactionReadOnlyView from './TransactionReadOnlyView.vue'
 import { usePOStore } from '@/stores/inventory/transaction/poStore'
+import {
+  getTransactionApprovalBadgeClass,
+  getTransactionApprovalText,
+  getTransactionApprovalValue,
+} from '@/utils/transactionApprovalStatus'
 
 const store = usePOStore()
 
@@ -15,7 +20,6 @@ const statusText = (value) => {
   return value || 'Open'
 }
 
-const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value) ? 'Approved' : 'Pending'
 const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
 const paymentModeText = (value) => {
   if ([1, '1', 'Cash', 'cash'].includes(value)) return 'Cash'
@@ -64,7 +68,12 @@ const config = {
     { label: 'Currency', keys: ['currency', 'currencyName', 'CurrencyName', 'currencyId'], map: currencyText },
     { label: 'Status', keys: ['status', 'Status'], map: statusText, class: 'font-bold' },
     { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
-    { label: 'Approval', keys: ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus'], map: approvalText },
+    {
+      label: 'Approval',
+      value: getTransactionApprovalValue,
+      map: getTransactionApprovalText,
+      badgeClass: (value) => getTransactionApprovalBadgeClass(value, 'po'),
+    },
     { label: 'Total Price', keys: ['totalPrice', 'total_price', 'TotalPrice'], type: 'number', digits: 2 },
   ],
   detailColumns: [

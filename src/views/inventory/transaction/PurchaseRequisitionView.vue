@@ -5,6 +5,11 @@
 <script setup>
 import TransactionReadOnlyView from './TransactionReadOnlyView.vue'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
+import {
+  getTransactionApprovalBadgeClass,
+  getTransactionApprovalText,
+  getTransactionApprovalValue,
+} from '@/utils/transactionApprovalStatus'
 
 const store = usePRStore()
 
@@ -15,13 +20,26 @@ const statusText = (value) => {
   return value || 'Open'
 }
 
-const approvalText = (value) => {
-  if ([true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value)) return 'Approved'
-  if ([2, '2', 'Rejected', 'rejected'].includes(value)) return 'Rejected'
-  return value || 'Pending'
+const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
+
+const firstValue = (row = {}, keys = [], fallback = '') => {
+  for (const key of keys) {
+    const value = row?.[key]
+    if (value !== null && value !== undefined && String(value).trim() !== '') return value
+  }
+  return fallback
 }
 
-const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
+const departmentKeys = ['department_name', 'departmentName', 'DepartmentName', 'hrmCompanyDepartmentName', 'HrmCompanyDepartmentName']
+const vehicleNoKeys = ['vehicleNo', 'VehicleNo', 'vehicle_no', 'vehicleNumber', 'VehicleNumber', 'vehicalNo', 'VehicalNo', 'vNo', 'VNo']
+
+const isTransportDepartment = (row = {}) => {
+  const deptName = String(firstValue(row, departmentKeys)).trim().toLowerCase()
+  const deptId = Number(firstValue(row, ['hrmCompanyDepartmentId', 'HrmCompanyDepartmentId', 'departmentId', 'department_id']))
+  return deptName.includes('transport') || deptId === 82 || deptId === 99
+}
+const hasVehicleNo = (row = {}) => String(firstValue(row, vehicleNoKeys)).trim() !== ''
+const showVehicleNo = (row = {}) => isTransportDepartment(row) && hasVehicleNo(row)
 
 const config = {
   pageClass: 'pr-view',
@@ -33,6 +51,11 @@ const config = {
   listPath: '/purchase-requisition-lists',
   editPath: '/purchase-requisition-edit',
   fetchRecord: (id) => store.fetchPR(id),
+  closeDocument: (id, cancelReason) => store.closePR(id, cancelReason),
+  closeStatusKeys: ['status', 'Status'],
+  isCloseKeys: ['isClose', 'IsClose', 'is_close'],
+  backButtonText: 'Back',
+  backButtonTooltip: 'Back to PR List',
   onPrint: async (id) => {
     const blob = await store.downloadPRPdf(id)
     const url = URL.createObjectURL(blob)
@@ -46,12 +69,18 @@ const config = {
     { label: 'Ref No', keys: ['pr_no', 'prNo', 'refNo', 'RefNo'], class: 'font-bold text-blue-700' },
     { label: 'Date', keys: ['date', 'requisitionDate', 'RequisitionDate'], type: 'date' },
     { label: 'Department', keys: ['department_name', 'departmentName', 'DepartmentName', 'department_id', 'departmentId'] },
+    { label: 'Vehicle No', keys: vehicleNoKeys, visible: showVehicleNo, hideWhenEmpty: true },
     { label: 'Delivery Date', keys: ['delivery_date', 'deliveryDate', 'prefferedDate', 'PrefferedDate'], type: 'date' },
     { label: 'Project', keys: ['cmnProjectSegmentName', 'cmnProjectSegmentName', 'cmnProjectSegmentName', 'project_id', 'projectId'] },
     { label: 'Cost Center', keys: ['anfCostCenterName', 'anfCostCenterName', 'anfCostCenterName', 'anfCostCenterId'] },
     { label: 'Status', keys: ['status', 'Status'], map: statusText, class: 'font-bold' },
     { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
-    { label: 'Approval', keys: ['approval_status', 'approvalStatus', 'ApprovalStatus', 'isApproved', 'IsApproved'], map: approvalText },
+    {
+      label: 'Approval',
+      value: getTransactionApprovalValue,
+      map: getTransactionApprovalText,
+      badgeClass: getTransactionApprovalBadgeClass,
+    },
     { label: 'Requisitor', keys: ['requisitorName', 'RequisitorName', 'requisitor', 'Requisitor'] },
   ],
   detailColumns: [

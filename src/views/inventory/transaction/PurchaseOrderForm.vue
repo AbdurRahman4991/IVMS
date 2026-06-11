@@ -80,10 +80,9 @@
               </el-select>
             </el-form-item>
             <el-form-item label="Approval :">
-              <el-select v-model="approvalStatus" class="w-full" disabled>
-                <el-option label="Pending" :value="0" />
-                <el-option label="Approved" :value="1" />
-              </el-select>
+              <span class="compact-approval-status" :class="approvalBadgeClass">
+                {{ approvalStatusText }}
+              </span>
             </el-form-item>
             <el-form-item label="Purchase Type:">
               <el-radio-group v-model="purchaseOrderForm.isLocal" :disabled="isMasterReadonly">
@@ -516,8 +515,8 @@
           :loading="store.submitting"
         >Save</el-button>
       </el-tooltip>
-      <el-tooltip content="Cancel and Go Back" placement="top">
-        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/purchase-order-lists')">Cancel</el-button>
+      <el-tooltip content="Back to PO List" placement="top">
+        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/purchase-order-lists')">Back</el-button>
       </el-tooltip>
     </div>
   </div>
@@ -541,6 +540,11 @@ import { ElMessage } from 'element-plus'
 import toastr from 'toastr'
 import { showApiError } from '@/utils/errorHandler'
 import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
+import {
+  getTransactionApprovalBadgeClass,
+  getTransactionApprovalText,
+  getTransactionApprovalValue,
+} from '@/utils/transactionApprovalStatus'
 import PRSelectionModal from './PRSelectionModal.vue'
 import { QuillEditor } from '@vueup/vue-quill'
 import '@vueup/vue-quill/dist/vue-quill.snow.css'
@@ -692,6 +696,8 @@ const detailMetaByKey = reactive({})
 const selectedReferenceType = ref(null)
 const docStatus = ref(0)
 const approvalStatus = ref(0)
+const approvalStatusText = computed(() => getTransactionApprovalText(approvalStatus.value))
+const approvalBadgeClass = computed(() => getTransactionApprovalBadgeClass(approvalStatus.value, 'po'))
 
 const itemForm = reactive({
   type: 'Item',
@@ -1166,7 +1172,7 @@ onMounted(async () => {
         purchaseOrderForm.deliveryDate = data.deliveryDate || data.delivery_date || todayIsoDate()
         purchaseOrderForm.paymentMode = normalizePaymentMode(data.paymentMode || data.payment_mode || purchaseOrderForm.paymentMode)
         docStatus.value = data.doc_status || data.docStatus || data.statusText || data.status || docStatus.value
-        approvalStatus.value = normalizeApprovalStatus(data.approvalStatus ?? data.approval_status ?? data.isApproved ?? approvalStatus.value)
+        approvalStatus.value = getTransactionApprovalValue(data)
         purchaseOrderForm.isLocal = typeof data.isLocal === 'boolean' ? data.isLocal : normalizePurchaseType(data.purchaseType ?? data.purchase_type ?? 0) === 0
         purchaseOrderForm.details = (data.details || data.items || []).map((row) => {
           const detail = normalizeRowForInlineEdit(row)
@@ -1251,18 +1257,6 @@ const normalizeStatusValue = (value) => {
   if (Number.isFinite(numeric)) return numeric
 
   return statuses[normalized] ?? 0
-}
-
-const normalizeApprovalStatus = (value) => {
-  if (typeof value === 'number') return value
-  if (typeof value === 'boolean') return value ? 1 : 0
-
-  const normalized = String(value ?? '').trim().toLowerCase()
-  if (normalized === 'pending' || normalized === 'pendding') return 0
-  if (normalized === 'approved') return 1
-
-  const numeric = Number(value)
-  return Number.isFinite(numeric) ? numeric : 0
 }
 
 const normalizeId = (value) => {
@@ -2106,6 +2100,10 @@ const applyLocalTCToPO = () => {
 .compact-input :deep(.el-input__inner) {
   height: 1.5rem !important;
   font-size: 0.75rem !important;
+}
+
+.compact-approval-status {
+  min-height: 1.5rem;
 }
 
 .dense-item-form :deep(.el-form-item) {

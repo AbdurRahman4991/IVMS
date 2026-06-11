@@ -38,8 +38,20 @@
               Edit
             </el-button>
           </el-tooltip>
-          <el-tooltip content="Close and Go Back" placement="top">
-            <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[60px] !h-7 !px-2 text-xs shadow-sm" @click="router.push(config.listPath)">Close</el-button>
+          <el-tooltip content="Close Document" placement="top" v-if="canCloseDocument">
+            <el-button
+              size="small"
+              class="!bg-red-600 !text-white border-none hover:opacity-90 font-bold min-w-[96px] !h-7 !px-2 text-xs shadow-sm"
+              :loading="isCloseSubmitting"
+              :disabled="isCloseSubmitting"
+              @click="openCloseModal"
+            >
+              <el-icon v-if="!isCloseSubmitting" class="mr-1"><CircleClose /></el-icon>
+              {{ isCloseSubmitting ? 'Closing...' : 'Close Document' }}
+            </el-button>
+          </el-tooltip>
+          <el-tooltip :content="config.backButtonTooltip || 'Close and Go Back'" placement="top">
+            <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[60px] !h-7 !px-2 text-xs shadow-sm" @click="router.push(config.listPath)">{{ config.backButtonText || 'Close' }}</el-button>
           </el-tooltip>
         </div>
       </div>
@@ -51,7 +63,12 @@
         <el-col v-for="(column, columnIndex) in masterColumns" :key="columnIndex" :span="8">
           <div v-for="field in column" :key="field.label" class="view-field">
             <span class="view-label">{{ field.label }}:</span>
-            <span class="view-value" :class="field.class">{{ formatField(field) }}</span>
+            <span class="view-value" :class="[field.class, field.badgeClass ? 'view-value--badge' : '']">
+              <span v-if="field.badgeClass" :class="fieldBadgeClass(field)">
+                {{ formatField(field) }}
+              </span>
+              <template v-else>{{ formatField(field) }}</template>
+            </span>
           </div>
         </el-col>
       </el-row>
@@ -140,13 +157,47 @@
         </div>
       </div>
     </div>
+
+    <el-dialog
+      v-model="closeDialogVisible"
+      title="Close Document"
+      width="420px"
+      destroy-on-close
+      :close-on-click-modal="!isCloseSubmitting"
+      :close-on-press-escape="!isCloseSubmitting"
+    >
+      <el-form label-position="top" size="small" @submit.prevent>
+        <el-form-item label="Close Reason" required :error="closeReasonError">
+          <el-input
+            v-model="closeReason"
+            type="textarea"
+            :rows="4"
+            maxlength="500"
+            show-word-limit
+            placeholder="Enter close reason"
+            :disabled="isCloseSubmitting"
+          />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button size="small" :disabled="isCloseSubmitting" @click="closeDialogVisible = false">Cancel</el-button>
+        <el-button
+          size="small"
+          type="danger"
+          :loading="isCloseSubmitting"
+          @click="handleCloseDocument"
+        >
+          Confirm
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Edit, Printer, Document } from '@element-plus/icons-vue'
+import { ArrowLeft, Edit, CircleClose, Document } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import { showApiError } from '@/utils/errorHandler'
@@ -164,6 +215,10 @@ const router = useRouter()
 const loading = ref(false)
 const error = ref('')
 const record = ref({})
+const closeDialogVisible = ref(false)
+const closeReason = ref('')
+const closeReasonError = ref('')
+const isCloseSubmitting = ref(false)
 
 const recordId = computed(() => route.params.id)
 const config = computed(() => props.config).value
@@ -198,7 +253,7 @@ const isCancelledRecord = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'y
 
 const items = computed(() => getDetails(record.value))
 const masterColumns = computed(() => {
-  const fields = config.masterFields || []
+  const fields = (config.masterFields || []).filter((field) => shouldShowMasterField(field))
   return [fields.slice(0, 4), fields.slice(4, 8), fields.slice(8, 12)]
 })
 
@@ -211,6 +266,16 @@ const canEdit = computed(() => {
     && ![2, '2', 3, '3', 'Closed', 'closed', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(status)
 })
 
+const isCloseValue = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value)
+const isManualCloseStatus = (value) => [1, '1'].includes(value)
+
+const canCloseDocument = computed(() => {
+  if (typeof config.closeDocument !== 'function') return false
+  const status = getValue(record.value, config.closeStatusKeys || ['status', 'Status'], null)
+  const isClose = getValue(record.value, config.isCloseKeys || ['isClose', 'IsClose', 'is_close'], 0)
+  return isManualCloseStatus(status) && !isCloseValue(isClose)
+})
+
 const referenceTypeText = computed(() => {
   const fromRecord = getValue(record.value, config.referenceTypeKeys || [], '')
   const fromItem = getValue(items.value[0] || {}, ['referenceType', 'ReferenceType', 'reference_type'], '')
@@ -220,12 +285,29 @@ const referenceTypeText = computed(() => {
 const formatDate = (value) => value && dayjs(value).isValid() ? dayjs(value).format('DD-MMM-YYYY') : 'N/A'
 const formatNumber = (value, digits = 2) => Number(value || 0).toFixed(digits)
 
+const fieldRawValue = (field = {}) => field.value ? field.value(record.value) : getValue(record.value, field.keys || [])
+const hasFieldValue = (field = {}) => {
+  const value = fieldRawValue(field)
+  return value !== null && value !== undefined && String(value).trim() !== ''
+}
+
+const shouldShowMasterField = (field = {}) => {
+  if (typeof field.visible === 'function' && !field.visible(record.value)) return false
+  if (field.hideWhenEmpty && !hasFieldValue(field)) return false
+  return true
+}
+
 const formatField = (field = {}) => {
-  const value = field.value ? field.value(record.value) : getValue(record.value, field.keys || [])
+  const value = fieldRawValue(field)
   if (field.type === 'date') return formatDate(value)
   if (field.type === 'number') return formatNumber(value, field.digits ?? 2)
   if (field.map) return field.map(value, record.value)
   return value || 'N/A'
+}
+
+const fieldBadgeClass = (field = {}) => {
+  const value = fieldRawValue(field)
+  return typeof field.badgeClass === 'function' ? field.badgeClass(value, record.value) : field.badgeClass
 }
 
 const formatCell = (item = {}, column = {}) => {
@@ -295,6 +377,37 @@ const handlePrint = async () => {
     window.print()
   }
 }
+
+const openCloseModal = () => {
+  closeReason.value = ''
+  closeReasonError.value = ''
+  closeDialogVisible.value = true
+}
+
+const reloadRecord = async () => {
+  const data = await config.fetchRecord(recordId.value)
+  record.value = data || {}
+}
+
+const handleCloseDocument = async () => {
+  closeReasonError.value = ''
+  const reason = closeReason.value.trim()
+  if (!reason) {
+    closeReasonError.value = 'Close reason is required.'
+    return
+  }
+
+  try {
+    isCloseSubmitting.value = true
+    await config.closeDocument(recordId.value, reason)
+    closeDialogVisible.value = false
+    await reloadRecord()
+  } catch (err) {
+    showApiError(err, 'Failed to close document')
+  } finally {
+    isCloseSubmitting.value = false
+  }
+}
 </script>
 
 <style scoped>
@@ -343,6 +456,11 @@ const handlePrint = async () => {
   font-size: 0.75rem;
   line-height: 1.1rem;
   overflow-wrap: anywhere;
+}
+
+.view-value--badge {
+  display: flex;
+  align-items: center;
 }
 
 .view-extra-content {
