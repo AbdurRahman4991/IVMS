@@ -203,13 +203,13 @@
              <el-tabs v-model="activeTab" class="approval-tabs flex-1 flex flex-col h-full overflow-hidden">
                 <el-tab-pane label="ITEM DETAILS" name="items" class="h-full overflow-hidden flex flex-col">
                    <div v-loading="detailsLoading" class="flex-1 overflow-auto rounded-xl border border-slate-200 bg-white shadow-sm custom-scroll mt-2">
-                      <table class="min-w-full border-collapse text-[11px]">
-                           <thead class="bg-slate-200 font-bold text-black uppercase tracking-widest sticky top-0 z-10 border-b-2 border-slate-300">
+                      <table class="approval-detail-table min-w-full border-collapse text-[11px]">
+                           <thead class="font-bold uppercase sticky top-0 z-10">
                               <tr>
-                                 <th class="px-2 py-1 text-center w-12 rounded-tl-xl text-black border-r border-slate-300">#</th>
-                                 <th class="px-2 py-1 text-center w-52 border-r border-slate-300">
+                                 <th class="text-center w-12">#</th>
+                                 <th class="text-center w-52">
                                     <div class="flex flex-col items-center gap-1.5">
-                                       <span class="text-black leading-none">Action</span>
+                                       <span class="header-title leading-none">Action</span>
                                        <!-- Master Toggle -->
                                        <div class="flex items-center p-1 bg-white rounded-md border border-slate-300 shadow-sm">
                                           <div class="px-1.5 py-1 rounded-sm transition-all duration-300 flex items-center justify-center"
@@ -220,7 +220,7 @@
                                                 class="!m-0 approve-styled-checkbox"
                                                 @change="handleSelectAllApprove"
                                              >
-                                               <span class="text-[10px] font-bold uppercase tracking-wider text-black">ALL OK</span>
+                                               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-900">ALL OK</span>
                                              </el-checkbox>
                                           </div>
                                           
@@ -234,22 +234,22 @@
                                                 class="!m-0 reject-styled-checkbox"
                                                 @change="handleSelectAllReject"
                                              >
-                                               <span class="text-[10px] font-bold uppercase tracking-wider text-black">ALL REJECT</span>
+                                               <span class="text-[10px] font-bold uppercase tracking-wider text-slate-900">ALL REJECT</span>
                                              </el-checkbox>
                                           </div>
                                        </div>
                                     </div>
                                  </th>
-                                 <th class="px-2 py-1 text-left border-r border-slate-300 text-black">Category / Group</th>
-                                 <th class="px-2 py-1 text-left border-r border-slate-300 text-black">Code</th>
-                                 <th class="px-2 py-1 text-left border-r border-slate-300 text-black">Item Name</th>
-                                 <th class="px-2 py-1 text-left border-r border-slate-300 text-black">Warehouse / Rack</th>
-                                 <th class="px-2 py-1 text-left border-r border-slate-300 text-black">Unit</th>
-                                 <th class="px-2 py-1 text-right border-r border-slate-300 text-black">Qty</th>
-                                 <th class="px-2 py-1 text-right border-r border-slate-300 text-black">Rate</th>
-                                 <th class="px-2 py-1 text-right border-r border-slate-300 text-black">Amount</th>
-                                 <th class="px-2 py-1 text-center w-24 border-r border-slate-300 text-black">Status</th>
-                                 <th class="px-2 py-1 text-left rounded-tr-xl text-black">Remarks</th>
+                                 <th class="text-left">Category / Group</th>
+                                 <th class="text-left">Code</th>
+                                 <th class="text-left">Item Name</th>
+                                 <th class="text-left">Warehouse / Rack</th>
+                                 <th class="text-left">Unit</th>
+                                 <th class="text-right">Qty</th>
+                                 <th class="text-right">Rate</th>
+                                 <th class="text-right">Amount</th>
+                                 <th class="text-center w-24">Status</th>
+                                 <th class="text-left">Remarks</th>
                               </tr>
                            </thead>
                           <tbody>
@@ -904,8 +904,42 @@ onMounted(async () => {
   @apply bg-slate-200 rounded-full hover:bg-slate-300;
 }
 
-.th { 
-  border-bottom: 2px solid #f1f5f9; 
+.approval-detail-table {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 900px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.approval-detail-table thead {
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+}
+
+.approval-detail-table th {
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.approval-detail-table .header-title {
+  color: var(--table-header-color);
+}
+
+.th {
+  border-bottom: 2px solid #f1f5f9;
   background-color: var(--table-header-bg);
   color: var(--table-header-color);
 }

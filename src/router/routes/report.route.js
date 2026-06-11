@@ -48,5 +48,15 @@ export default [
   createReportRoute('/pr-register-reports', 'prRegisterReports', 'PR Register Reports'),
   createReportRoute('/item-current-stock-reports', 'itemCurrentStockReports', 'Item Current Stock Reports'),
   createReportRoute('/item-current-stock-with-price-reports', 'itemCurrentStockWithPriceReports', 'Item Current Stock With Price Reports'),
-  createReportRoute('/party-wise-statement-reports', 'partyWiseStatementReports', 'Party Wise Statement Reports')
+  createReportRoute('/party-wise-statement-reports', 'partyWiseStatementReports', 'Party Wise Statement Reports'),
+  {
+    path: '/procurement-item-detail-report',
+    name: 'procurementItemDetailReport',
+    component: () => import('../../views/reports/ProcurementItemDocumentDetailReport.vue'),
+    meta: {
+      title: 'Procurement Item Detail Report - Aman Group Ltd.',
+      requiresAuth: true,
+      permission: 'procurementItemDetailReport'
+    }
+  }
 ]

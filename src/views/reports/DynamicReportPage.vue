@@ -1,13 +1,18 @@
 <template>
-  <main class="dynamic-report-page">
-    <div class="report-header bg-white px-3 py-2 border border-gray-200 rounded-lg shadow-sm mb-3 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <h1 class="text-lg font-bold text-gray-800 m-0">{{ store.reportTitle }}</h1>
-        <span class="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-bold rounded border border-blue-100 uppercase tracking-wider">Dynamic Report</span>
-      </div>
-      <el-button :icon="Refresh" size="small" class="!bg-gray-100 !text-gray-600 !border-gray-200 hover:!bg-gray-200" :loading="store.loadingConfig" @click="reloadConfig">
-        Refresh Config
-      </el-button>
+  <main class="mob dynamic-report-page !p-1">
+    <div class="flex justify-between items-center mb-1 gap-3">
+      <h1 class="text-lg font-bold text-gray-700 leading-none m-0 truncate">{{ store.reportTitle }}</h1>
+      <el-tooltip content="Refresh Report Configuration" placement="top">
+        <el-button
+          :icon="Refresh"
+          size="small"
+          class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+          :loading="store.loadingConfig"
+          @click="reloadConfig"
+        >
+          Refresh
+        </el-button>
+      </el-tooltip>
     </div>
 
     <el-alert
@@ -22,16 +27,14 @@
     <el-skeleton v-if="store.loadingConfig" :rows="6" animated />
 
     <template v-else>
-      <div class="bg-white px-3 py-2 border border-gray-200 rounded-lg shadow-sm mb-3">
+      <div class="bg-white px-2 py-0.5 border border-gray-200 rounded shadow-sm mb-1">
         <ReportFilterForm
           @run="runReport"
           @export-excel="exportExcel"
           @export-pdf="exportPdf"
         />
       </div>
-      <div class="bg-white px-3 py-3 border border-gray-200 rounded-lg shadow-sm">
-        <ReportTable />
-      </div>
+      <ReportTable />
     </template>
   </main>
 </template>
@@ -95,23 +98,15 @@ watch(() => route.params.reportCode, () => {
 
 <style scoped>
 .dynamic-report-page {
-  width: min(100%, 1480px);
-  margin: 0 auto;
-  padding: 8px 12px;
-}
-
-.report-header h1 {
-  line-height: 1.2;
+  width: 100%;
+  min-height: 100vh;
+  background-color: #f9fafb;
+  color: #1f2937;
 }
 
 @media (max-width: 640px) {
   .dynamic-report-page {
-    padding: 8px;
-  }
-
-  .report-header {
-    flex-direction: column;
-    align-items: flex-start;
+    padding: 4px;
   }
 }
 </style>
