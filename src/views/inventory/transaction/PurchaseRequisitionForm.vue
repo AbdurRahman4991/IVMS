@@ -75,7 +75,9 @@
             <p v-if="getError('status')" class="text-[10px] text-red-500 mt-0"> {{ getError('status') }} </p>
 
             <el-form-item label="App. Status:" class="!mb-1">
-              <el-input v-model="form.approval_status" readonly class="compact-input" />
+              <span class="compact-approval-status" :class="approvalBadgeClass">
+                {{ approvalStatusText }}
+              </span>
             </el-form-item>
             <el-form-item label="Project:" prop="project_id" class="!mb-1">
               <el-select v-model="form.project_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
@@ -316,8 +318,8 @@
           @click="handleSave('Open')"
         >Save</el-button>
       </el-tooltip>
-      <el-tooltip content="Cancel and Go Back" placement="top">
-        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/purchase-requisition-lists')">Cancel</el-button>
+      <el-tooltip content="Back to PR List" placement="top">
+        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/purchase-requisition-lists')">Back</el-button>
       </el-tooltip>
     </div>
 
@@ -335,6 +337,11 @@ import Swal from 'sweetalert2'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
 import { showApiError } from '@/utils/errorHandler'
 import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
+import {
+  getTransactionApprovalBadgeClass,
+  getTransactionApprovalText,
+  getTransactionApprovalValue,
+} from '@/utils/transactionApprovalStatus'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
 import { useProjectSegmentStore } from '@/stores/inventory/setup/projectSegmentStore'
 import { useCostCenterStore } from '@/stores/inventory/setup/costCenterStore'
@@ -362,7 +369,6 @@ const saving = ref(false)
 const items = ref([])
 const editingItemIndex = ref(null)
 const lastItemQuery = ref('')
-const isMasterReadonly = computed(() => isEdit.value && form.items.some(item => item.isApproved || item.isRejected))
 
 const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(item.isApproved || item.IsApproved)
 const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
@@ -605,6 +611,8 @@ const form = reactive({
   remarks: '',
   status: 'Open',
   approval_status: 'Pending',
+  approvalStatus: 0,
+  isApproved: 0,
   requisitor: getCurrentUserId(),
   project_id: null,
   project_segment_id: null,
@@ -618,6 +626,10 @@ const form = reactive({
   closeReason: '',
   items: []
 })
+
+const isMasterReadonly = computed(() => isEdit.value && form.items.some(item => item.isApproved || item.isRejected))
+const approvalStatusText = computed(() => getTransactionApprovalText(form.approvalStatus))
+const approvalBadgeClass = computed(() => getTransactionApprovalBadgeClass(form.approvalStatus))
 
 const itemForm = reactive({
     item_id: null,
@@ -1356,7 +1368,9 @@ const loadPRToForm = (data = {}) => {
     is_direct: !!firstValue(record, ['is_direct', 'isDirect', 'IsDirect'], true),
     remarks: firstValue(record, ['remarks', 'Remarks', 'remark', 'Remark']),
     status: getStatusText(firstValue(record, ['status', 'Status'], 0)),
-    approval_status: 'Pending',
+    approvalStatus: getTransactionApprovalValue(record),
+    isApproved: getTransactionApprovalValue(record),
+    approval_status: getTransactionApprovalText(getTransactionApprovalValue(record)),
     requisitor: normalizeId(firstValue(record, ['requisitor', 'Requisitor', 'requisitorId', 'RequisitorId', 'userId', 'UserId'], getCurrentUserId())) || getCurrentUserId(),
     project_id: normalizeId(firstValue(record, ['project_id', 'projectId', 'ProjectId', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
     project_segment_id: normalizeId(firstValue(record, ['project_segment_id', 'projectSegmentId', 'ProjectSegmentId', 'cmnProjectSegmentId', 'CmnProjectSegmentId'])),
@@ -1499,6 +1513,13 @@ const handleSave = async () => {
 .compact-input :deep(.el-input__inner) {
   height: 1.5rem !important;
   font-size: 0.75rem !important;
+}
+
+.compact-approval-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  line-height: 1rem;
 }
 
 .dense-item-form :deep(.el-form-item) {

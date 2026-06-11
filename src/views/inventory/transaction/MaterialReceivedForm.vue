@@ -367,8 +367,8 @@
           :loading="store.submitting"
         >Save</el-button>
       </el-tooltip>
-      <el-tooltip content="Cancel and Go Back" placement="top">
-        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/material-received-lists')">Cancel</el-button>
+      <el-tooltip content="Back to MR List" placement="top">
+        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/material-received-lists')">Back</el-button>
       </el-tooltip>
     </div>
 

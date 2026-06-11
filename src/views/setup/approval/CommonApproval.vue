@@ -164,20 +164,18 @@
                 </div>
               </div>
               <div class="flex items-center gap-3">
-                <el-dropdown trigger="click">
-                  <el-button type="primary" class="!px-6 !py-5 font-black uppercase tracking-wider rounded-xl">
-                    Actions <el-icon class="ml-2"><ArrowDown /></el-icon>
-                  </el-button>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item @click="showActionModal('APPROVE')"><el-icon><Check /></el-icon> Approve</el-dropdown-item>
-                      <el-dropdown-item @click="showActionModal('REJECT')"><el-icon><Close /></el-icon> Reject</el-dropdown-item>
-                      <el-dropdown-item @click="showActionModal('RETURN')"><el-icon><Back /></el-icon> Send Back</el-dropdown-item>
-                      <el-dropdown-item @click="showActionModal('REASSIGN')"><el-icon><User /></el-icon> Reassign</el-dropdown-item>
-                      <el-dropdown-item divided @click="showActionModal('CANCEL')"><el-icon><Delete /></el-icon> Cancel</el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
+                <el-button
+                  v-if="canStageRollback"
+                  type="warning"
+                  plain
+                  class="!px-5 !py-4 font-black rounded-lg"
+                  :loading="store.submitting && actionDialog.action === 'RETURN'"
+                  :disabled="store.submitting"
+                  @click="showActionModal('RETURN')"
+                >
+                  <el-icon class="mr-2"><Back /></el-icon>
+                  Stage Rollback
+                </el-button>
               </div>
             </div>
 
@@ -234,28 +232,25 @@
                     header-cell-class-name="!bg-gray-50 !text-[#64748B] !font-bold !text-[11px] uppercase tracking-wider"
                   >
                     <el-table-column type="index" label="#" width="60" align="center" />
-                    <el-table-column label="Action" width="200" align="center">
+                    <el-table-column label="Selection" width="210" align="center">
                       <template #default="{ row }">
-                          <div class="flex items-center gap-1 bg-white p-1 rounded-lg w-max mx-auto border border-gray-200 shadow-sm">
-                            <button 
-                              class="flex items-center gap-1 px-3 py-1.5 rounded-md text-[11px] font-bold transition-all duration-200"
-                              :class="row.isApproveChecked || row.alreadyApproved || row.isApproved ? 'bg-green-50 text-green-600' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'"
-                              :disabled="isApprovalItemReadonly(row)"
-                              @click="!isApprovalItemReadonly(row) && (row.isApproveChecked = !row.isApproveChecked, row.isApproveChecked && (row.isRejectChecked = false), handleItemApproveChange(row))"
-                            >
-                              <el-icon v-if="row.isApproveChecked || row.alreadyApproved || row.isApproved"><Check /></el-icon>
-                              Approve
-                            </button>
-                            <button 
-                              class="flex items-center gap-1 px-3 py-1.5 rounded-md text-[11px] font-bold transition-all duration-200"
-                              :class="row.isRejectChecked || row.alreadyRejected || row.isRejected ? 'bg-red-50 text-red-600' : 'text-gray-400 hover:bg-gray-50 hover:text-gray-600'"
-                              :disabled="isApprovalItemReadonly(row)"
-                              @click="!isApprovalItemReadonly(row) && (row.isRejectChecked = !row.isRejectChecked, row.isRejectChecked && (row.isApproveChecked = false), handleItemRejectChange(row))"
-                            >
-                              <el-icon v-if="row.isRejectChecked || row.alreadyRejected || row.isRejected"><Close /></el-icon>
-                              Reject
-                            </button>
-                          </div>
+                        <button
+                          v-if="isApprovalItemPending(row)"
+                          type="button"
+                          class="pending-select-btn"
+                          :class="{ 'is-selected': row.isApproveChecked }"
+                          :disabled="store.submitting"
+                          @click="togglePendingItem(row)"
+                        >
+                          <span class="select-icon">
+                            <el-icon v-if="row.isApproveChecked"><Check /></el-icon>
+                          </span>
+                          <span>{{ row.isApproveChecked ? 'Selected' : 'Select Pending' }}</span>
+                        </button>
+                        <div v-else class="locked-status" :class="getApprovalItemStatus(row).toLowerCase()">
+                          <el-icon><component :is="getApprovalItemStatus(row) === 'Approved' ? Check : Close" /></el-icon>
+                          {{ getApprovalItemStatus(row) }}
+                        </div>
                       </template>
                     </el-table-column>
                     <el-table-column prop="itemCode" label="Item Code" width="150">
@@ -347,20 +342,26 @@
             </el-button>
             <div class="flex gap-4">
               <el-button 
-                type="primary" 
-                class="!px-16 !py-5 font-black uppercase tracking-widest rounded-lg shadow-lg shadow-blue-200"
-                :loading="store.submitting"
-                @click="showActionModal('APPROVE')"
+                v-if="canStageRollback"
+                type="warning"
+                plain
+                class="!px-6 !py-5 font-black rounded-lg"
+                :loading="store.submitting && actionDialog.action === 'RETURN'"
+                :disabled="store.submitting"
+                @click="showActionModal('RETURN')"
               >
-                <el-icon class="mr-2"><Check /></el-icon> Approve
+                <el-icon class="mr-2"><Back /></el-icon> Stage Rollback
               </el-button>
               <el-button 
-                type="danger" 
-                class="!px-16 !py-5 font-black uppercase tracking-widest rounded-lg shadow-lg shadow-red-100"
+                v-if="selectedPendingItemCount > 0"
+                type="primary"
+                class="approve-selected-btn !px-8 !py-5 font-black rounded-lg"
                 :loading="store.submitting"
-                @click="showActionModal('REJECT')"
+                :disabled="store.submitting"
+                @click="showActionModal('APPROVE')"
               >
-                <el-icon class="mr-2"><Close /></el-icon> Reject
+                <el-icon class="mr-2"><Check /></el-icon>
+                {{ approveButtonLabel }}
               </el-button>
               <el-button class="!px-6 !py-5 font-bold rounded-lg border-gray-200 text-gray-500">
                 <el-icon class="mr-2"><ChatDotRound /></el-icon> Add Comment
@@ -391,7 +392,8 @@
             <el-icon><InfoFilled /></el-icon>
           </div>
           <p class="text-blue-800 text-sm font-medium">
-            You are about to <span class="font-black underline">{{ actionDialog.action }}</span> document <span class="font-black">{{ selectedItem?.transactionNo }}</span>. This action cannot be undone.
+            You are about to <span class="font-black underline">{{ actionDialogLabel }}</span> document <span class="font-black">{{ selectedItem?.transactionNo }}</span>.
+            <span v-if="actionDialog.action === 'APPROVE'">Selected pending items: <span class="font-black">{{ selectedPendingItemCount }}</span>.</span>
           </p>
         </div>
 
@@ -406,16 +408,8 @@
             />
           </el-form-item>
 
-          <!-- Conditional fields for Reassign / SendBack -->
-          <el-form-item v-if="actionDialog.action === 'REASSIGN'" label="Reassign To User" required>
-            <el-select v-model="actionDialog.toUserId" filterable clearable class="w-full">
-              <!-- Should come from user store -->
-              <el-option v-for="u in []" :key="u.id" :label="u.name" :value="u.id" />
-            </el-select>
-          </el-form-item>
-
           <el-form-item v-if="actionDialog.action === 'RETURN'" label="Send Back To Stage" required>
-            <el-select v-model="actionDialog.toStage" clearable class="w-full">
+            <el-select v-model="actionDialog.toStage" class="w-full" disabled>
               <el-option v-for="s in historyStages" :key="s.level" :label="`Stage ${s.level} - ${s.name}`" :value="s.level" />
             </el-select>
           </el-form-item>
@@ -428,9 +422,10 @@
             :type="actionDialog.btnType" 
             class="w-full font-black uppercase tracking-wider" 
             :loading="store.submitting"
+            :disabled="store.submitting"
             @click="confirmAction"
           >
-            Confirm {{ actionDialog.action }}
+            Confirm {{ actionDialogLabel }}
           </el-button>
         </div>
       </template>
@@ -439,11 +434,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { useCommonApprovalStore } from '@/stores/commonApprovalStore'
 import { 
-  Stamp, Refresh, Search, Bell, Document, ArrowDown, Calendar, 
-  Check, Close, Back, User, Delete, Link, ChatDotRound, InfoFilled,
+  Stamp, Refresh, Search, Bell, Document, Calendar,
+  Check, Close, Back, Link, ChatDotRound, InfoFilled,
   View, FolderOpened, DocumentChecked, Timer, Warning
 } from '@element-plus/icons-vue'
 import commonApprovalService from '@/services/commonApprovalService'
@@ -541,6 +536,18 @@ const actionDialog = reactive({
   toStage: null
 })
 
+const selectedPendingItems = computed(() => (detailData.value?.items || []).filter(item => isApprovalItemPending(item) && item.isApproveChecked))
+const selectedPendingItemCount = computed(() => selectedPendingItems.value.length)
+const approveButtonLabel = computed(() => selectedPendingItemCount.value > 0
+  ? `Approve Selected (${selectedPendingItemCount.value})`
+  : 'Approve Selected Items'
+)
+const actionDialogLabel = computed(() => {
+  if (actionDialog.action === 'APPROVE') return 'Approve Selected Items'
+  if (actionDialog.action === 'RETURN') return 'Stage Rollback'
+  return actionDialog.action
+})
+
 const ensureDefaultTransactionType = () => {
   if (store.filters.TransactionType || !store.types.length) return
 
@@ -557,20 +564,34 @@ const resetPendingSelection = () => {
   detailData.value = null
 }
 
-const isApprovalItemReadonly = (item = {}) => !!(item.alreadyApproved || item.alreadyRejected || item.isApproved || item.isRejected)
-const isApprovalItemActionable = (item = {}) => !isApprovalItemReadonly(item)
+const toBoolean = (value) => [true, 1, '1', 'true', 'True', 'TRUE'].includes(value)
+const isApprovedValue = (value) => toBoolean(value) || ['Approved', 'approved'].includes(value)
+const isRejectedValue = (value) => toBoolean(value) || ['Rejected', 'rejected'].includes(value)
+const isApprovalItemApproved = (item = {}) => toBoolean(item.alreadyApproved) || isApprovedValue(item.isApproved) || isApprovedValue(item.IsApproved)
+const isApprovalItemRejected = (item = {}) => toBoolean(item.alreadyRejected) || isRejectedValue(item.isRejected) || isRejectedValue(item.IsRejected)
+const isApprovalItemReadonly = (item = {}) => isApprovalItemApproved(item) || isApprovalItemRejected(item)
+const isApprovalItemPending = (item = {}) => !isApprovalItemReadonly(item)
+const currentApprovalLevel = computed(() => Number(selectedItem.value?.currentLevel ?? selectedItem.value?.CurrentLevel ?? 0))
+const pendingItemCount = computed(() => (detailData.value?.items || []).filter(isApprovalItemPending).length)
+const rollbackTargetStage = computed(() => {
+  const priorStages = historyStages.value
+    .map(stage => Number(stage.level))
+    .filter(level => level > 0 && level < currentApprovalLevel.value)
+  if (priorStages.length) return Math.max(...priorStages)
+  return currentApprovalLevel.value > 1 ? currentApprovalLevel.value - 1 : null
+})
+const canStageRollback = computed(() => currentApprovalLevel.value > 1 && pendingItemCount.value > 0 && !!rollbackTargetStage.value)
 
 const getApprovalItemStatus = (item = {}) => {
-  if (item.alreadyApproved || item.isApproved) return 'Approved'
-  if (item.alreadyRejected || item.isRejected) return 'Rejected'
-  if (item.isApproveChecked) return 'Approve'
-  if (item.isRejectChecked) return 'Reject'
+  if (isApprovalItemApproved(item)) return 'Approved'
+  if (isApprovalItemRejected(item)) return 'Rejected'
+  if (item.isApproveChecked) return 'Selected'
   return 'Pending'
 }
 
 const getApprovalItemStatusType = (item = {}) => {
-  if (item.alreadyApproved || item.isApproved || item.isApproveChecked) return 'success'
-  if (item.alreadyRejected || item.isRejected || item.isRejectChecked) return 'danger'
+  if (isApprovalItemApproved(item) || item.isApproveChecked) return 'success'
+  if (isApprovalItemRejected(item)) return 'danger'
   return 'warning'
 }
 
@@ -621,9 +642,8 @@ const selectItem = async (item) => {
       detailData.value.items = detailData.value.items.map(i => ({
         ...i,
         isApproveChecked: false,
-        isRejectChecked: false,
-        alreadyApproved: i.isApproved === true,
-        alreadyRejected: i.isRejected === true
+        alreadyApproved: isApprovedValue(i.isApproved ?? i.IsApproved),
+        alreadyRejected: isRejectedValue(i.isRejected ?? i.IsRejected)
       }))
     }
 
@@ -639,51 +659,43 @@ const selectItem = async (item) => {
 
 const showActionModal = (action) => {
   if (!selectedItem.value) return
+  if (store.submitting) return
+  if (action === 'APPROVE' && selectedPendingItemCount.value === 0) {
+    return toastr.warning("Select at least one pending item to approve.")
+  }
+  if (action === 'RETURN') {
+    if (!canStageRollback.value) return toastr.warning("Stage rollback is not available for this document.")
+    actionDialog.toStage = rollbackTargetStage.value
+  }
   
   actionDialog.action = action
   actionDialog.remarks = ''
   actionDialog.toUserId = null
-  actionDialog.toStage = null
+  actionDialog.toStage = action === 'RETURN' ? rollbackTargetStage.value : null
   actionDialog.visible = true
   
   switch(action) {
     case 'APPROVE':
-      actionDialog.title = 'Approve Document'
+      actionDialog.title = 'Approve Selected Items'
       actionDialog.btnType = 'primary'
-      break
-    case 'REJECT':
-      actionDialog.title = 'Reject Document'
-      actionDialog.btnType = 'danger'
       break
     case 'RETURN':
-      actionDialog.title = 'Send Back Document'
+      actionDialog.title = 'Stage Rollback'
       actionDialog.btnType = 'warning'
       break
-    case 'REASSIGN':
-      actionDialog.title = 'Reassign Approver'
-      actionDialog.btnType = 'primary'
-      break
-    case 'CANCEL':
-      actionDialog.title = 'Cancel Document'
-      actionDialog.btnType = 'danger'
-      break
   }
 }
 
-const handleItemApproveChange = (row) => {
-  if (row.isApproveChecked) {
-    row.isRejectChecked = false
-  }
-}
-
-const handleItemRejectChange = (row) => {
-  if (row.isRejectChecked) {
-    row.isApproveChecked = false
-  }
+const togglePendingItem = (row) => {
+  if (!isApprovalItemPending(row) || store.submitting) return
+  row.isApproveChecked = !row.isApproveChecked
 }
 
 const getApprovalItemRowClass = ({ row }) => {
-  return row?.isRejected || row?.isRejectChecked ? 'rejected-detail-row' : ''
+  if (isApprovalItemRejected(row)) return 'rejected-detail-row'
+  if (row?.isApproveChecked) return 'selected-pending-row'
+  if (isApprovalItemApproved(row)) return 'approved-detail-row'
+  return ''
 }
 
 const firstValue = (source = {}, keys = []) => {
@@ -708,32 +720,30 @@ const getTransactionDetailId = (item = {}) => firstValue(item, [
 ])
 
 const buildApprovalDetailItems = () => {
-  const selectedItems = (detailData.value?.items || [])
-    .filter(item => isApprovalItemActionable(item) && (item.isApproveChecked || item.isRejectChecked))
+  const selectedItems = selectedPendingItems.value
     .map(item => {
-      const isApproved = item.isApproveChecked === true
-      const isRejected = item.isRejectChecked === true
-      const documentDetailId = getDocumentDetailId(item)
+      const approvalDetailId = getDocumentDetailId(item)
       const transactionDetailId = getTransactionDetailId(item)
 
       return {
         id: transactionDetailId,
-        documentDetailId,
         transactionDetailId,
-        isApproved,
-        isRejected,
+        transactionDetailsPkid: transactionDetailId,
+        approvalDetailId,
+        isApproved: true,
+        isRejected: false,
         remarks: actionDialog.remarks || ''
       }
     })
 
   return Array.from(
-    new Map(selectedItems.map(item => [String(item.transactionDetailId || item.documentDetailId), item])).values()
+    new Map(selectedItems.map(item => [String(item.transactionDetailId), item])).values()
   )
 }
 
 const confirmAction = async () => {
   if (actionDialog.action === 'RETURN' && !actionDialog.toStage) return toastr.warning("Please select return stage")
-  if (actionDialog.action === 'REASSIGN' && !actionDialog.toUserId) return toastr.warning("Please select reassigned user")
+  if (store.submitting) return
   
   try {
     const transactionId = selectedItem.value.id || selectedItem.value.transactionPKId
@@ -741,30 +751,22 @@ const confirmAction = async () => {
       return toastr.warning("Document reference not found. Please refresh the pending list.")
     }
 
-    const isItemDecisionAction = ['APPROVE', 'REJECT'].includes(actionDialog.action)
+    const isItemDecisionAction = actionDialog.action === 'APPROVE'
     const selectedDetailItems = buildApprovalDetailItems()
+    let selectedItemKeys = []
 
     if (isItemDecisionAction) {
-      const hasInvalidItem = (detailData.value?.items || []).some(i => i.isApproveChecked && i.isRejectChecked)
-      if (hasInvalidItem) {
-        return toastr.warning("Same item cannot be approved and rejected together.")
-      }
-
       if (!selectedDetailItems.length) {
-        return toastr.warning("Please check at least one item for approve or reject.")
+        return toastr.warning("Please select at least one pending item for approval.")
       }
 
-      if (selectedDetailItems.some(item => !item.documentDetailId && !item.transactionDetailId)) {
+      if (selectedDetailItems.some(item => !item.transactionDetailId)) {
         return toastr.warning("Selected item detail reference not found. Please refresh and try again.")
       }
 
-      const itemKeys = selectedDetailItems.map(item => String(item.documentDetailId || item.transactionDetailId))
-      if (new Set(itemKeys).size !== itemKeys.length) {
+      selectedItemKeys = selectedDetailItems.map(item => String(item.transactionDetailId))
+      if (new Set(selectedItemKeys).size !== selectedItemKeys.length) {
         return toastr.warning("Duplicate item selection found. Please refresh and try again.")
-      }
-
-      if (selectedDetailItems.some(item => item.isRejected) && !actionDialog.remarks.trim()) {
-        return toastr.warning("Remarks are required for rejected item.")
       }
     }
 
@@ -775,24 +777,44 @@ const confirmAction = async () => {
       documentId: selectedItem.value.transactionPKId || transactionId,
       action: actionDialog.action,
       remarks: actionDialog.remarks || "",
-      toUserId: actionDialog.action === 'REASSIGN' ? actionDialog.toUserId : null,
+      toUserId: null,
       toStage: actionDialog.action === 'RETURN' ? actionDialog.toStage : null,
       attachmentPath: null,
-      items: selectedDetailItems
+      items: isItemDecisionAction ? selectedDetailItems : [],
+      suppressSuccessToast: true
     }
     
-    await store.submitAction(payload)
+    const result = await store.submitAction(payload)
+    if (!result?.success) return
     actionDialog.visible = false
-    selectedItem.value = null
-    detailData.value = null
+    const previousSelection = selectedItem.value
     await Promise.all([
       store.fetchSummary(),
       store.fetchPending(store.pagination.current_page || 1)
     ])
     normalizeApprovalDataForView()
-    if (store.pendingItems.length > 0) {
+    const refreshedSelection = store.pendingItems.find(item => getPendingItemKey(item) === getPendingItemKey(previousSelection))
+    if (refreshedSelection) {
+      await selectItem(refreshedSelection)
+    } else if (store.pendingItems.length > 0) {
       await selectItem(store.pendingItems[0])
+    } else {
+      resetPendingSelection()
     }
+
+    if (isItemDecisionAction && detailData.value?.items?.length) {
+      const stillPendingSelectedItems = detailData.value.items.filter(item => {
+        const itemKey = getTransactionDetailId(item)
+        return itemKey && selectedItemKeys.includes(String(itemKey)) && isApprovalItemPending(item)
+      })
+
+      if (stillPendingSelectedItems.length) {
+        toastr.error("Approval was submitted, but selected item status did not update. Please reload and try again.")
+        return
+      }
+    }
+
+    toastr.success(result.message || "Approval completed successfully.")
   } catch (err) {
     // Handled in store
   }
@@ -864,12 +886,18 @@ const getStatusDotColor = (status) => {
 }
 
 const historyStages = computed(() => {
-  if (!detailData.value?.history) return []
+  const stages = (detailData.value?.history || [])
   // Extract unique stages that were already passed
-  return detailData.value.history
+  const history = stages
     .filter(h => h.levelNo < (selectedItem.value?.currentLevel || 99))
     .map(h => ({ level: h.levelNo, name: h.action }))
     .filter((v, i, a) => a.findIndex(t => t.level === v.level) === i)
+
+  if (currentApprovalLevel.value > 1 && !history.some(stage => Number(stage.level) === currentApprovalLevel.value - 1)) {
+    history.unshift({ level: currentApprovalLevel.value - 1, name: 'Previous Approval Stage' })
+  }
+
+  return history
 })
 
 const viewFullDetails = () => {
@@ -964,6 +992,94 @@ onMounted(async () => {
 .item-table :deep(.rejected-detail-row) > td,
 .item-table :deep(.rejected-detail-row):hover > td {
   background-color: #FEF2F2 !important;
+}
+
+.item-table :deep(.selected-pending-row) > td,
+.item-table :deep(.selected-pending-row):hover > td {
+  background-color: #ECFDF5 !important;
+  box-shadow: inset 4px 0 0 #16A34A;
+}
+
+.item-table :deep(.approved-detail-row) > td {
+  background-color: #F0FDF4 !important;
+}
+
+.pending-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 142px;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 900;
+  transition: all 0.2s ease;
+}
+
+.pending-select-btn:hover:not(:disabled) {
+  border-color: #16A34A;
+  color: #166534;
+  background: #F0FDF4;
+}
+
+.pending-select-btn.is-selected {
+  border-color: #16A34A;
+  background: #16A34A;
+  color: #FFFFFF;
+  box-shadow: 0 10px 18px rgba(22, 163, 74, 0.18);
+}
+
+.pending-select-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.select-icon {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.locked-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 112px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  border: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #64748B;
+}
+
+.locked-status.approved {
+  background: #F0FDF4;
+  color: #15803D;
+  border-color: #BBF7D0;
+}
+
+.locked-status.rejected {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #FECACA;
+}
+
+.approve-selected-btn {
+  background: linear-gradient(135deg, #15803D, #16A34A) !important;
+  border: none !important;
+  box-shadow: 0 14px 26px rgba(22, 163, 74, 0.22);
 }
 
 /* Scrollbar styling */

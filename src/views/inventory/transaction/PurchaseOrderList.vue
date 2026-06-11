@@ -278,6 +278,11 @@ import { showApiError } from '@/utils/errorHandler'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { Plus, View, Edit, Delete, Printer, Document } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  getTransactionApprovalClass,
+  getTransactionApprovalText,
+  getTransactionApprovalValue,
+} from '@/utils/transactionApprovalStatus'
 
 const store = usePOStore()
 const supplierStore = useSupplierStore()
@@ -434,37 +439,13 @@ const isStatusZero = (row = {}) => {
   const status = getStatusValue(row)
   return status === 0 || status === '0' || status === 'Open'
 }
-const getApprovalValue = (row = {}) => {
-  if (row.isApproved != null) return row.isApproved
-  if (row.IsApproved != null) return row.IsApproved
-  if (row.is_approved != null) return row.is_approved
-  if (row.approved != null) return row.approved
-  if (row.Approved != null) return row.Approved
-  if (row.approvalStatus != null) return row.approvalStatus
-  if (row.ApprovalStatus != null) return row.ApprovalStatus
-  if (row.approval_status != null) return row.approval_status
-  return null
-}
+const getApprovalValue = getTransactionApprovalValue
 const isApproved = (row = {}) => {
   const status = getApprovalValue(row)
   return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
 }
-const getApprovalText = (status) => {
-  const text = String(status ?? '').toLowerCase()
-  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'Pending'
-  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'Fully Approved'
-  if (status === 2 || status === '2' || text.includes('partial')) return 'Partially Approved'
-  if (text.includes('reject')) return 'Rejected'
-  return 'N/A'
-}
-const getApprovalClass = (status) => {
-  const text = String(status ?? '').toLowerCase()
-  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'bg-green-100 text-green-700 border border-green-200'
-  if (status === 2 || status === '2' || text.includes('partial')) return 'bg-blue-100 text-blue-700 border border-blue-200'
-  if (text.includes('reject')) return 'bg-red-50 text-red-500 border border-red-100'
-  return 'bg-gray-100 text-gray-500 border border-gray-200'
-}
+const getApprovalText = getTransactionApprovalText
+const getApprovalClass = (status) => getTransactionApprovalClass(status, 'po')
 const hasApprovalStarted = (row = {}) => {
   const value = row.approvalStarted ?? row.ApprovalStarted ?? row.hasApprovalStarted ?? row.HasApprovalStarted ?? false
   return value === true || value === 'true' || value === 1 || value === '1'

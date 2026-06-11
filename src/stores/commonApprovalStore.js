@@ -79,13 +79,27 @@ const normalizeProcedureResult = (response, fallbackMessage) => {
         };
     }
 
-    const success = data.success ?? data.Success ?? root.success ?? root.Success;
+    const wrapperSuccess = root.success ?? root.Success;
+    const actionSuccess = data.success ?? data.Success;
     const firstError = data.errors?.[0] ?? data.Errors?.[0] ?? root.errors?.[0] ?? root.Errors?.[0];
-    const message = firstError ?? data.message ?? data.Message ?? root.message ?? root.Message ?? fallbackMessage;
+    const validationError = root.validationErrors
+        ? Object.values(root.validationErrors).flat()?.[0]
+        : root.ValidationErrors
+            ? Object.values(root.ValidationErrors).flat()?.[0]
+            : null;
+    const message = firstError ?? validationError ?? data.message ?? data.Message ?? root.message ?? root.Message ?? fallbackMessage;
     const transactionApprovalId = data.transactionApprovalId ?? data.TransactionApprovalId ?? root.transactionApprovalId ?? root.TransactionApprovalId ?? null;
 
+    const httpSuccess = response?.status >= 200 && response?.status < 300;
+    const hasError = Boolean(firstError || validationError);
+    const success = actionSuccess !== undefined
+        ? Boolean(actionSuccess)
+        : wrapperSuccess !== undefined
+            ? Boolean(wrapperSuccess)
+            : Boolean(httpSuccess && !hasError);
+
     return {
-        success: success === undefined ? true : Boolean(success),
+        success,
         message,
         transactionApprovalId
     };
@@ -260,7 +274,8 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
         async submitAction(payload) {
             this.submitting = true;
             try {
-                const res = await commonApprovalService.submitApprovalAction(payload);
+                const { suppressSuccessToast = false, ...requestPayload } = payload || {};
+                const res = await commonApprovalService.submitApprovalAction(requestPayload);
                 const result = normalizeProcedureResult(res, `Action "${payload.action}" submitted successfully`);
 
                 if (!result.success) {
@@ -270,7 +285,7 @@ export const useCommonApprovalStore = defineStore("commonApprovalStore", {
                     throw error;
                 }
 
-                toastr.success(result.message);
+                if (!suppressSuccessToast) toastr.success(result.message);
                 return result;
             } catch (err) {
                 if (!err.handled) {

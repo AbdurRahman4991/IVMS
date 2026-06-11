@@ -87,6 +87,14 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="Close Status" class="!mb-0">
+          <el-select v-model="store.filters.closeStatus" placeholder="All" class="!w-36">
+            <el-option label="All" value="all" />
+            <el-option label="Closed" value="closed" />
+            <el-option label="Non Closed" value="nonClosed" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item label="Department" class="!mb-0">
           <el-select
             v-model="store.filters.DepartmentId"
@@ -145,6 +153,7 @@
             <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[90px] text-center">Status</th>
             <th class="th w-[90px] text-center">Cancelled</th>
+            <th class="th w-[110px] text-center">Close Status</th>
             <th class="th w-[120px] text-center">Approval</th>
             <th class="th min-w-[260px]">Remarks</th>
             <th class="th w-[150px] text-center">Action</th>
@@ -172,6 +181,11 @@
               <span :class="getCancelledClass(row)" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
                 {{ getCancelledText(row) }}
              
+              </span>
+            </td>
+            <td class="td text-center">
+              <span :class="getCloseStatusClass(row)" class="px-2 py-0.5 rounded text-[10px] font-bold uppercase">
+                {{ getCloseStatusText(row) }}
               </span>
             </td>
             <td class="td">
@@ -236,7 +250,7 @@
             </td>
           </tr>
           <tr v-if="!store.loading && prs.length === 0">
-            <td colspan="10" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
+            <td colspan="11" class="td text-center text-gray-400 py-10 bg-gray-50">No records found.</td>
           </tr>
         </tbody>
       </table>
@@ -268,6 +282,11 @@ import { Plus, View, Edit, Delete, Printer, Document } from '@element-plus/icons
 import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import customParseFormat from 'dayjs/plugin/customParseFormat'
+import {
+  getTransactionApprovalClass,
+  getTransactionApprovalText,
+  getTransactionApprovalValue,
+} from '@/utils/transactionApprovalStatus'
 
 dayjs.extend(customParseFormat)
 
@@ -349,23 +368,8 @@ const getReqStatusClass = (status) => {
   return 'bg-gray-100 text-gray-600'
 }
 
-const getApprovalClass = (status) => {
-  const text = String(status ?? '').toLowerCase()
-  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'bg-orange-100 text-orange-600'
-  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'bg-green-100 text-green-600'
-  if (status === 2 || status === '2' || text.includes('partial')) return 'bg-blue-100 text-blue-700'
-  if (text.includes('reject')) return 'bg-red-100 text-red-600'
-  return 'bg-blue-100 text-blue-600'
-}
-
-const getApprovalText = (status) => {
-  const text = String(status ?? '').toLowerCase()
-  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'Pending'
-  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'Fully Approved'
-  if (status === 2 || status === '2' || text.includes('partial')) return 'Partially Approved'
-  if (text.includes('reject')) return 'Rejected'
-  return 'N/A'
-}
+const getApprovalClass = getTransactionApprovalClass
+const getApprovalText = getTransactionApprovalText
 
 const getShortRemarks = (text) => {
   if (!text) return 'N/A'
@@ -386,13 +390,18 @@ const getRefNo = (row = {}) => row.refNo || row.RefNo || row.ref_no || row.prNo 
 const getReqDate = (row = {}) => row.requisitionDate || row.requisition_date || row.date || ''
 const getDepartmentName = (row = {}) => row.departmentName || row.department_name || row.department?.name || 'N/A'
 const getStatusValue = (row = {}) => row.status ?? row.prStatus ?? row.pr_status ?? null
-const getApprovalValue = (row = {}) => row.isApproved ?? row.IsApproved ?? row.is_approved ?? row.approved ?? row.Approved ?? row.approvalStatus ?? row.ApprovalStatus ?? row.approval_status ?? null
+const getApprovalValue = getTransactionApprovalValue
 const getRemarks = (row = {}) => row.remarks || row.remarks100 || row.remark || 'N/A'
 const isCancelled = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(firstValue(row, ['isCancelled', 'IsCancelled', 'is_cancelled', 'isCancel', 'IsCancel', 'cancelled', 'Cancelled', 'cancel', 'Cancel'], 0))
 const getCancelledText = (row = {}) => isCancelled(row) ? 'Yes' : 'No'
 const getCancelledClass = (row = {}) => isCancelled(row)
   ? 'bg-red-100 text-red-600'
   : 'bg-gray-100 text-gray-600'
+const isClosed = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(firstValue(row, ['isClose', 'IsClose', 'is_close', 'closeStatus', 'CloseStatus'], 0))
+const getCloseStatusText = (row = {}) => isClosed(row) ? 'Closed' : 'Non Closed'
+const getCloseStatusClass = (row = {}) => isClosed(row)
+  ? 'bg-red-100 text-red-600'
+  : 'bg-green-100 text-green-700'
 const isStatusZero = (row = {}) => {
   const status = getStatusValue(row)
   return status === 0 || status === '0' || status === 'Open'

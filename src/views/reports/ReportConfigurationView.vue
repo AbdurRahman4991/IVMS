@@ -104,8 +104,24 @@
           </div>
         </div>
 
+        <div class="config-tabs" role="tablist" aria-label="Report configuration steps">
+          <button
+            v-for="tab in configTabs"
+            :key="tab.key"
+            type="button"
+            class="config-tab-button"
+            :class="{ active: activeConfigTab === tab.key }"
+            role="tab"
+            :aria-selected="activeConfigTab === tab.key"
+            @click="activeConfigTab = tab.key"
+          >
+            <span>{{ tab.step }}</span>
+            <strong>{{ tab.label }}</strong>
+          </button>
+        </div>
+
         <el-form label-position="top">
-          <section class="editor-section config-card">
+          <section v-show="activeConfigTab === 'connection'" class="editor-section config-card">
             <div class="section-heading">
               <div>
                 <span>Step 1</span>
@@ -187,7 +203,7 @@
             </el-form-item>
           </section>
 
-          <section class="editor-section config-card">
+          <section v-show="activeConfigTab === 'filters'" class="editor-section config-card">
             <div class="section-title">
               <div class="section-heading compact">
                 <div>
@@ -281,7 +297,7 @@
             </div>
           </section>
 
-          <section class="editor-section config-card">
+          <section v-show="activeConfigTab === 'columns'" class="editor-section config-card">
             <div class="section-title">
               <div class="section-heading compact">
                 <div>
@@ -411,6 +427,12 @@ import { getApiErrorContext, getApiErrorMessage } from '@/utils/errorHandler'
 const store = useReportStore()
 const error = ref('')
 const searchQuery = ref('')
+const activeConfigTab = ref('connection')
+const configTabs = [
+  { key: 'connection', step: 'Step 1', label: 'SP Connection' },
+  { key: 'filters', step: 'Step 2', label: 'Filters' },
+  { key: 'columns', step: 'Step 3', label: 'Table Columns' },
+]
 
 const filteredReportConfigurations = computed(() => {
   const query = searchQuery.value.toLowerCase().trim()
@@ -597,6 +619,14 @@ function normalizeFilterSourceCode(value) {
   return matchingSource ? readSource(matchingSource, 'sourceCode') : null
 }
 
+function createLocalId() {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID()
+  }
+
+  return `local-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
 function assignForm(data) {
   Object.assign(form, emptyForm(), {
     id: data?.id || data?.Id || 0,
@@ -621,7 +651,7 @@ function normalizeParameter(item = {}) {
   const rawFilterSource = item.reportFilterSourceId ?? item.ReportFilterSourceId ?? item.filterSource?.id ?? item.FilterSource?.Id ?? item.filterSourceCode ?? item.FilterSourceCode ?? item.filterSource?.sourceCode ?? item.FilterSource?.SourceCode ?? null
 
   return {
-    localId: crypto.randomUUID(),
+    localId: createLocalId(),
     id: item.id || item.Id || 0,
     filterSourceCode: normalizeFilterSourceValue(rawFilterSource),
     parameterName: item.parameterName ?? item.ParameterName ?? '',
@@ -643,7 +673,7 @@ function normalizeParameter(item = {}) {
 
 function normalizeColumn(item = {}) {
   return {
-    localId: crypto.randomUUID(),
+    localId: createLocalId(),
     id: item.id || item.Id || 0,
     columnName: item.columnName ?? item.ColumnName ?? '',
     displayName: item.displayName ?? item.DisplayName ?? '',
@@ -1106,6 +1136,62 @@ h1 {
   justify-content: flex-end;
 }
 
+.config-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  background: #e8eef7;
+  border: 1px solid #d4deec;
+  border-radius: 8px;
+}
+
+.config-tab-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #475569;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.config-tab-button span {
+  flex: 0 0 auto;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.config-tab-button strong {
+  min-width: 0;
+  overflow: hidden;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.config-tab-button:hover,
+.config-tab-button.active {
+  background: #ffffff;
+  border-color: #c7d5ea;
+  color: #1d4ed8;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
+}
+
+.config-tab-button.active span {
+  color: #1d4ed8;
+}
+
 .config-card {
   background: #ffffff;
   border: 1px solid #dfe7f1;
@@ -1404,8 +1490,13 @@ h1 {
   }
 
   .overview-strip,
-  .switch-row {
+  .switch-row,
+  .config-tabs {
     grid-template-columns: 1fr;
+  }
+
+  .config-tab-button {
+    justify-content: flex-start;
   }
 
   .editor-grid {

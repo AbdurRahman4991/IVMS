@@ -422,6 +422,11 @@ const staticMenuGroups = [
         permission: 'issueToolStripMenuItem',
         moduleId: 'IIS',
       },
+      {
+        name: 'Procurement Item Detail Report',
+        path: '/procurement-item-detail-report',
+        permission: 'procurementItemDetailReport',
+      },
       // { name: 'Issue Return', path: '/issue-return-lists', permission: 'returnToStoreToolStripMenuItem', moduleId: 'Return' },
       // { name: 'Adjustment', path: '/adjustment-lists', permission: 'stockAdjustmentToolStripMenuItem' },
     ],
