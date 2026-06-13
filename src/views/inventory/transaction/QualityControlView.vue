@@ -60,7 +60,7 @@ const config = {
   masterFields: [
     { label: 'QC Ref No', keys: ['qc_no', 'qcNo', 'refNo', 'RefNo', 'transNo'], class: 'font-bold text-blue-700' },
     { label: 'QC Date', keys: ['date', 'receivedDate', 'ReceivedDate', 'transDate'], type: 'date' },
-    { label: 'MRR Ref', keys: ['mrrNo', 'MrrNo', 'referenceNo', 'ReferenceNo', 'invMrrId'] },
+    { label: 'MRR Ref', keys: ['mrrRefNo', 'MrrRefNo', 'MRRRefNo', 'mrr_ref_no', 'mrr_no', 'mrrNo', 'MrrNo', 'invMrrNo', 'inv_mrr_no', 'referenceNo', 'ReferenceNo', 'invMrrId'] },
     { label: 'Controller', keys: ['qualityController', 'QualityController'] },
     { label: 'Gate Info', keys: ['invGateInfoId', 'InvGateInfoId'] },
     { label: 'Status', value: qcStatusValue, map: qcStatusText, class: 'font-bold' },
@@ -74,13 +74,15 @@ const config = {
     { 
       label: 'Item Name', 
       html: true,
+      cellClass: 'text-blue-700 font-bold bg-blue-50/30',
       value: (row) => {
-        const name = row.item_name || row.itemName || row.ItemName || row.invItemName || '';
+        const name = row.item_name || row.itemName || row.ItemName || row.invItemName || 'N/A';
         const refNo = row.referenceNo || row.ReferenceNo || row.referenceRefNo || row.mrrNo || row.MrrNo || row.refNo || row.RefNo || '';
+        let html = name;
         if (refNo) {
-          return `<div>${name}</div><div class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
+          html += `<div class="text-[9px] text-orange-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
         }
-        return name;
+        return html;
       }
     },
     { label: 'MRR Qty', keys: ['mrr_qty', 'mrQty', 'receivedQuantity', 'ReceivedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },

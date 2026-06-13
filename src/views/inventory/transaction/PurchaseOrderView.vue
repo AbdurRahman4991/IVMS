@@ -78,7 +78,20 @@ const config = {
   ],
   detailColumns: [
     { label: 'Code', keys: ['code', 'itemCode', 'ItemCode'], class: 'w-[90px]', cellClass: 'font-bold text-blue-700' },
-    { label: 'Item Name', keys: ['item_name', 'itemName', 'ItemName', 'invItemName'] },
+    { 
+      label: 'Item Name', 
+      html: true,
+      cellClass: 'text-blue-700 font-bold bg-blue-50/30',
+      value: (row) => {
+        const name = row.item_name || row.itemName || row.ItemName || row.invItemName || 'N/A';
+        const refNo = row.referenceRefNo || row.referenceNo || row.refNo || '';
+        let html = name;
+        if (refNo) {
+          html += `<div class="text-[9px] text-orange-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
+        }
+        return html;
+      }
+    },
     { label: 'Quantity', keys: ['quantity', 'Quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },
     { label: 'Rate', keys: ['rate', 'Rate', 'unitPrice', 'unit_price'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
