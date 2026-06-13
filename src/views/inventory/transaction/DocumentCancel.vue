@@ -45,10 +45,7 @@
             <el-option :value="0" label="Not Approved" />
           </el-select>
 
-          <el-select v-model="store.filters.IsCancelled" placeholder="Cancel Status" clearable size="small" class="!w-36" @change="fetchDocs(1)">
-            <el-option :value="true" label="Canceled" />
-            <el-option :value="false" label="Active" />
-          </el-select>
+
 
           <el-date-picker
             v-model="dateRange"
@@ -78,7 +75,7 @@
     <!-- Main Content -->
     <div class="flex-1 flex overflow-hidden">
       <!-- Master: Sidebar -->
-      <div class="w-80 border-r border-slate-200 bg-white flex flex-col shadow-inner">
+      <div class="w-80 border-r border-slate-200 bg-white flex flex-col shadow-inner relative z-10">
         <div class="p-3 bg-slate-50 border-b border-slate-200">
           <div class="flex justify-between items-center">
             <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Documents: {{ filteredDocuments.length }}</span>
@@ -115,6 +112,21 @@
             </div>
           </div>
           <div v-if="!store.loading && filteredDocuments.length === 0" class="py-20 text-center opacity-30 italic text-sm">No documents found.</div>
+        </div>
+        <!-- Pagination -->
+        <div class="bg-white border-t border-slate-200 px-3 py-3 flex flex-col gap-2 items-center justify-center relative z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+          <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+            Total: {{ store.pagination.total }}
+          </span>
+          <el-pagination
+            size="small"
+            background
+            layout="prev, pager, next"
+            :current-page="store.pagination.current_page"
+            :page-size="store.pagination.per_page"
+            :total="store.pagination.total"
+            @current-change="fetchDocs"
+          />
         </div>
       </div>
 
@@ -257,21 +269,7 @@
            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Pick a document to start cancellation</p>
         </div>
 
-        <!-- Pagination -->
-        <div class="bg-white border-t border-slate-200 px-4 py-2 flex items-center justify-between">
-          <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-            Total: {{ store.pagination.total }} | Page {{ store.pagination.current_page }} of {{ store.pagination.last_page }}
-          </span>
-          <el-pagination
-            size="small"
-            background
-            layout="prev, pager, next"
-            :current-page="store.pagination.current_page"
-            :page-size="store.pagination.per_page"
-            :total="store.pagination.total"
-            @current-change="fetchDocs"
-          />
-        </div>
+
       </div>
     </div>
 
