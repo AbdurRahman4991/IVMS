@@ -9,9 +9,10 @@ import { useIRStore } from '@/stores/inventory/transaction/irStore'
 const store = useIRStore()
 
 const statusText = (value) => {
-  if ([1, '1', 'Open', 'open'].includes(value)) return 'Open'
-  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Close'
-  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
+  if ([1, '1', 'Partial', 'partial'].includes(value)) return 'Partial'
+  if ([0, '0', 'Open', 'open'].includes(value)) return 'Open'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Closed'
+  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Canceled'
   return value || 'Open'
 }
 
@@ -28,6 +29,7 @@ const config = {
   listPath: '/issue-requisition-lists',
   editPath: '/issue-requisition-edit',
   fetchRecord: (id) => store.fetchIR(id),
+  closeDocument: (id, closeReason) => store.closeIR(id, closeReason),
   onPrint: async (id) => {
     const blob = await store.downloadIRPdf(id)
     const url = URL.createObjectURL(blob)
@@ -35,7 +37,7 @@ const config = {
   },
   referenceTypeText: 'Store Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'issueDetails', 'IssueDetails'],
-  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'isCanceled', 'IsCanceled', 'isCancel', 'IsCancel', 'is_canceled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks', 'reason'],
   masterFields: [
     { label: 'Issue Ref No', keys: ['ir_no', 'irNo', 'issueNo', 'refNo', 'RefNo', 'transNo'], class: 'font-bold text-blue-700' },
@@ -63,13 +65,13 @@ const config = {
         return name;
       }
     },
-    { label: 'Quantity', keys: ['quantity', 'Quantity', 'issueQuantity', 'issuedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
-    { label: 'Pending Qty', keys: ['pending_qty', 'pendingQty', 'openQty'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },
+    { label: 'Quantity', keys: ['quantity', 'Quantity', 'issueQuantity', 'issuedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Disburse Qty', keys: ['disburseQty', 'DisburseQty', 'disburse_qty', 'issuedQty', 'IssuedQty', 'issued_qty'], type: 'number', digits: 2, class: 'w-[105px] text-right', cellClass: 'text-right' },
+    { label: 'Open Qty', keys: ['openQty', 'OpenQty', 'open_qty', 'pending_qty', 'pendingQty'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Close Qty', keys: ['closeQty', 'CloseQty', 'close_qty', 'close_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Warehouse', keys: ['warehouse_name', 'warehouseName', 'wareHouseName', 'WarehouseName'] },
     { label: 'Rack', keys: ['rack_name', 'rackName', 'RackName'] },
-    { label: 'Reference ID', keys: ['referenceId', 'ReferenceId', 'srId', 'invStoreRequisitionId'], class: 'w-[90px] text-right', cellClass: 'text-right' },
-    { label: 'Ref Detail ID', keys: ['referenceDetailId', 'ReferenceDetailId', 'srDetailId'], class: 'w-[100px] text-right', cellClass: 'text-right' },
     { label: 'Remarks', keys: ['item_remarks', 'itemRemarks', 'remarks', 'Remarks'] },
     { label: 'Rejected By', keys: ['rejectedBy', 'RejectedBy', 'rejected_by'] },
     { label: 'Reject Date', keys: ['rejectDate', 'RejectDate', 'rejected_date'], type: 'date' },

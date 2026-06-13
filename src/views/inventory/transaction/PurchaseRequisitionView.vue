@@ -14,9 +14,10 @@ import {
 const store = usePRStore()
 
 const statusText = (value) => {
-  if ([1, '1', 'Open', 'open', true].includes(value)) return 'Open'
+  if ([1, '1', 'Partial', 'partial', true].includes(value)) return 'Partial'
+  if ([0, '0', 'Open', 'open'].includes(value)) return 'Open'
   if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Closed'
-  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
+  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Canceled'
   return value || 'Open'
 }
 
@@ -40,6 +41,14 @@ const isTransportDepartment = (row = {}) => {
 }
 const hasVehicleNo = (row = {}) => String(firstValue(row, vehicleNoKeys)).trim() !== ''
 const showVehicleNo = (row = {}) => isTransportDepartment(row) && hasVehicleNo(row)
+const deliveryDateKeys = ['delivery_date', 'deliveryDate', 'DeliveryDate', 'requiredDeliveryDate', 'RequiredDeliveryDate', 'preffered_date', 'prefferedDate', 'PrefferedDate', 'preferred_date', 'preferredDate', 'PreferredDate', 'prefferedDeliveryDate', 'PrefferedDeliveryDate', 'preferredDeliveryDate', 'PreferredDeliveryDate']
+const getDeliveryDate = (row = {}) => {
+  const masterDate = firstValue(row, deliveryDateKeys)
+  if (masterDate) return masterDate
+
+  const details = row.details || row.Details || row.items || row.Items || row.purchaseRequisitionDetails || row.PurchaseRequisitionDetails || []
+  return firstValue(details[0] || {}, ['required_date', 'requiredDate', 'RequiredDate'])
+}
 
 const config = {
   pageClass: 'pr-view',
@@ -63,14 +72,14 @@ const config = {
   },
   referenceTypeText: 'Purchase Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'purchaseRequisitionDetails', 'PurchaseRequisitionDetails'],
-  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_canceled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks'],
   masterFields: [
     { label: 'Ref No', keys: ['pr_no', 'prNo', 'refNo', 'RefNo'], class: 'font-bold text-blue-700' },
     { label: 'Date', keys: ['date', 'requisitionDate', 'RequisitionDate'], type: 'date' },
     { label: 'Department', keys: ['department_name', 'departmentName', 'DepartmentName', 'department_id', 'departmentId'] },
     { label: 'Vehicle No', keys: vehicleNoKeys, visible: showVehicleNo, hideWhenEmpty: true },
-    { label: 'Delivery Date', keys: ['delivery_date', 'deliveryDate', 'prefferedDate', 'PrefferedDate'], type: 'date' },
+    { label: 'Delivery Date', value: getDeliveryDate, type: 'date' },
     { label: 'Project', keys: ['cmnProjectSegmentName', 'cmnProjectSegmentName', 'cmnProjectSegmentName', 'project_id', 'projectId'] },
     { label: 'Cost Center', keys: ['anfCostCenterName', 'anfCostCenterName', 'anfCostCenterName', 'anfCostCenterId'] },
     { label: 'Status', keys: ['status', 'Status'], map: statusText, class: 'font-bold' },
@@ -87,7 +96,9 @@ const config = {
     { label: 'Code', keys: ['code', 'itemCode', 'ItemCode'], class: 'w-[90px]', cellClass: 'font-bold text-blue-700' },
     { label: 'Item Name', keys: ['item_name', 'itemName', 'ItemName', 'invItemName'] },
     { label: 'Quantity', keys: ['quantity', 'Quantity', 'reqQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Disburse Qty', keys: ['disburseQty', 'DisburseQty', 'disburse_qty'], type: 'number', digits: 2, class: 'w-[105px] text-right', cellClass: 'text-right' },
     { label: 'Open Qty', keys: ['openQty', 'OpenQty', 'open_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Close Qty', keys: ['closeQty', 'CloseQty', 'close_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },
     { label: 'Warehouse', keys: ['wareHouseName', 'wareHouseName'], class: 'w-[120px]' },
     { label: 'Rack', keys: ['rackName', 'rackName', 'rackName'], class: 'w-[100px]' },

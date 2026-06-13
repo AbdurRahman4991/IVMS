@@ -11,9 +11,10 @@ import { showApiError } from '@/utils/errorHandler'
 const store = useStoreRequisitionStore()
 
 const statusText = (value) => {
-  if ([1, '1', 'Open', 'open'].includes(value)) return 'Open'
-  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Close'
-  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
+  if ([1, '1', 'Partial', 'partial'].includes(value)) return 'Partial'
+  if ([0, '0', 'Open', 'open'].includes(value)) return 'Open'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Closed'
+  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Canceled'
   return value || 'Open'
 }
 
@@ -30,6 +31,7 @@ const config = {
   listPath: '/store-requisition-lists',
   editPath: '/store-requisition-edit',
   fetchRecord: (id) => store.fetchStoreRequisition(id),
+  closeDocument: (id, closeReason) => store.closeStoreRequisition(id, closeReason),
   onPrint: async (id) => {
     const blob = await store.downloadSRPdf(id)
     const url = URL.createObjectURL(blob)
@@ -37,7 +39,7 @@ const config = {
   },
   referenceTypeText: 'Store Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'storeRequisitionDetails', 'StoreRequisitionDetails'],
-  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'isCanceled', 'IsCanceled', 'isCancel', 'IsCancel', 'is_canceled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks'],
   masterFields: [
     { label: 'Requisition No', keys: ['sr_no', 'srNo', 'refNo', 'RefNo', 'transNo'], class: 'font-bold text-blue-700' },
@@ -65,8 +67,11 @@ const config = {
         return name;
       }
     },
-    { label: 'Quantity', keys: ['quantity', 'Quantity', 'reqQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },
+    { label: 'Quantity', keys: ['quantity', 'Quantity', 'reqQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Disburse Qty', keys: ['disburseQty', 'DisburseQty', 'disburse_qty'], type: 'number', digits: 2, class: 'w-[105px] text-right', cellClass: 'text-right' },
+    { label: 'Open Qty', keys: ['openQty', 'OpenQty', 'open_qty', 'open_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Close Qty', keys: ['closeQty', 'CloseQty', 'close_qty', 'close_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Warehouse', keys: ['warehouse_name', 'warehouseName', 'WarehouseName'] },
     { label: 'Rack', keys: ['rack_name', 'rackName', 'RackName'] },
     { label: 'Specification', keys: ['specification', 'Specification'] },

@@ -368,7 +368,7 @@ export const usePRStore = defineStore('prStore', {
           throw new Error('Close reason is required.')
         }
 
-        await api.patch(`purchase-requisitions/${id}/close`, { cancelReason: reason })
+        await api.patch(`inv-purchase-requisitions/close/${id}`, { closeReason: reason, cancelReason: reason })
         toastr.success('Document closed successfully.')
         await this.fetchPR(id)
         await this.fetchPRs(this.pagination.current_page)

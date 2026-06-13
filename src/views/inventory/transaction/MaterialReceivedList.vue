@@ -83,6 +83,7 @@
             <el-option label="Open" :value="0" />
             <el-option label="Partial" :value="1" />
             <el-option label="Closed" :value="2" />
+            <el-option label="Canceled" :value="3" />
           </el-select>
         </el-form-item>
 
@@ -446,14 +447,16 @@ const isApproved = (row = {}) => {
 const getStatusText = (status) => {
   if (status === 0 || status === '0' || status === 'Open') return 'Open'
   if (status === 1 || status === '1' || status === 'Partial' || status === 'Received') return 'Partial'
-  if (status === 2 || status === '2' || status === 'Close' || status === 'Closed' || status === 'Cancelled') return 'Closed'
+  if (status === 2 || status === '2' || status === 'Close' || status === 'Closed') return 'Closed'
+  if (status === 3 || status === '3' || status === 'Canceled' || status === 'Cancelled') return 'Canceled'
   return status == null ? 'Open' : String(status)
 }
 
 const getStatusClass = (status) => {
   if (status === 0 || status === '0' || status === 'Open') return 'bg-blue-100 text-blue-700 border border-blue-200'
   if (status === 1 || status === '1' || status === 'Partial' || status === 'Received') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 2 || status === '2' || status === 'Close' || status === 'Closed' || status === 'Cancelled') return 'bg-gray-100 text-gray-600 border border-gray-200'
+  if (status === 2 || status === '2' || status === 'Close' || status === 'Closed') return 'bg-gray-100 text-gray-600 border border-gray-200'
+  if (status === 3 || status === '3' || status === 'Canceled' || status === 'Cancelled') return 'bg-red-100 text-red-600 border border-red-200'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 

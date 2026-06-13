@@ -14,9 +14,10 @@ import {
 const store = usePOStore()
 
 const statusText = (value) => {
-  if ([1, '1', 'Open', 'open'].includes(value)) return 'Open'
-  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Close'
-  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
+  if ([1, '1', 'Partial', 'partial'].includes(value)) return 'Partial'
+  if ([0, '0', 'Open', 'open'].includes(value)) return 'Open'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close'].includes(value)) return 'Closed'
+  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Canceled'
   return value || 'Open'
 }
 
@@ -41,8 +42,11 @@ const config = {
   permission: 'purchaseOrderTSMI',
   approvalType: 'PO',
   listPath: '/purchase-order-lists',
+  backButtonText: 'Back',
+  backButtonTooltip: 'Back to PO List',
   editPath: '/purchase-order-edit',
   fetchRecord: (id) => store.fetchPO(id),
+  closeDocument: (id, closeReason) => store.closePO(id, closeReason),
   onPrint: async (id) => {
     const blob = await store.downloadPOPdf(id)
     const url = URL.createObjectURL(blob)
@@ -50,7 +54,7 @@ const config = {
   },
   referenceTypeText: 'Purchase Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'purchaseOrderDetails', 'PurchaseOrderDetails'],
-  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_canceled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks'],
   extraSections: [
     { label: 'Top Content', keys: ['topContent', 'TopContent'] },
@@ -68,6 +72,9 @@ const config = {
     { label: 'Currency', keys: ['currency', 'currencyName', 'CurrencyName', 'currencyId'], map: currencyText },
     { label: 'Status', keys: ['status', 'Status'], map: statusText, class: 'font-bold' },
     { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
+    { label: 'Close Reason', keys: ['closeReason', 'CloseReason', 'close_reason'], hideWhenEmpty: true },
+    { label: 'Closed By', keys: ['closedByName', 'ClosedByName', 'closedBy', 'ClosedBy'], hideWhenEmpty: true },
+    { label: 'Closed Date', keys: ['closedDate', 'ClosedDate', 'closed_date'], type: 'date', hideWhenEmpty: true },
     {
       label: 'Approval',
       value: getTransactionApprovalValue,
@@ -93,12 +100,13 @@ const config = {
       }
     },
     { label: 'Quantity', keys: ['quantity', 'Quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Disburse Qty', keys: ['disburseQty', 'DisburseQty', 'disburse_qty', 'receivedQty', 'ReceivedQty', 'received_qty'], type: 'number', digits: 2, class: 'w-[105px] text-right', cellClass: 'text-right' },
+    { label: 'Open Qty', keys: ['openQty', 'OpenQty', 'open_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Close Qty', keys: ['closeQty', 'CloseQty', 'close_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },
     { label: 'Rate', keys: ['rate', 'Rate', 'unitPrice', 'unit_price'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Amount', value: amount, type: 'number', digits: 2, class: 'w-[100px] text-right', cellClass: 'text-right font-bold' },
     { label: 'Warehouse', keys: ['warehouse_name', 'warehouseName', 'locationName', 'LocationName'] },
-    { label: 'Reference ID', keys: ['referenceId', 'ReferenceId'], class: 'w-[90px] text-right', cellClass: 'text-right' },
-    { label: 'Ref Detail ID', keys: ['referenceDetailId', 'ReferenceDetailId'], class: 'w-[100px] text-right', cellClass: 'text-right' },
     { label: 'Rejected By', keys: ['rejectedBy', 'RejectedBy', 'rejected_by'] },
     { label: 'Reject Date', keys: ['rejectDate', 'RejectDate', 'rejected_date'], type: 'date' },
     { label: 'Reject Remarks', keys: ['rejectRemarks', 'RejectRemarks', 'rejected_remarks'] },

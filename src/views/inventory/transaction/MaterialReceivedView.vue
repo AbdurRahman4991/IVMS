@@ -8,13 +8,11 @@ import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 
 const store = useMRRStore()
 
-const statusText = (value, row) => {
-  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(row?.isApproved || row?.IsApproved || row?.approvalStatus || row?.ApprovalStatus || row?.approval_status)
-  if (isApproved) return 'Approved'
-
-  if ([0, '0', 1, '1', 'Open', 'open'].includes(value)) return 'Open'
-  if ([2, '2', 'Closed', 'Close', 'closed', 'close', 'Received', 'received'].includes(value)) return 'Close'
-  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
+const statusText = (value) => {
+  if ([1, '1', 'Partial', 'partial'].includes(value)) return 'Partial'
+  if ([0, '0', 'Open', 'open'].includes(value)) return 'Open'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close', 'Received', 'received'].includes(value)) return 'Closed'
+  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Canceled'
   return value || 'Open'
 }
 
@@ -31,9 +29,11 @@ const config = {
   listPath: '/material-received-lists',
   editPath: '/material-received-edit',
   fetchRecord: (id) => store.fetchMRR(id),
+  closeDocument: (id, closeReason) => store.closeMRR(id, closeReason),
+  closeStatusKeys: ['mrrstatusId', 'MrrstatusId', 'mrrStatusId', 'MrrStatusId', 'status', 'Status'],
   referenceTypeText: 'Purchase Order',
   detailKeys: ['details', 'Details', 'items', 'Items', 'mrrDetails', 'MrrDetails'],
-  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_canceled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks'],
   onPrint: async (id) => {
     const blob = await store.downloadMRRPdf(id)
@@ -68,12 +68,12 @@ const config = {
       }
     },
     { label: 'Quantity', keys: ['quantity', 'Quantity', 'receivedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Disburse Qty', keys: ['disburseQty', 'DisburseQty', 'disburse_qty', 'receivedQty', 'ReceivedQty', 'received_qty'], type: 'number', digits: 2, class: 'w-[105px] text-right', cellClass: 'text-right' },
     { label: 'Open Qty', keys: ['openQty', 'OpenQty', 'open_qty'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Close Qty', keys: ['closeQty', 'CloseQty', 'close_qty', 'close_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },
     { label: 'Warehouse', keys: ['warehouse_name', 'warehouseName', 'wareHouseName', 'WarehouseName'] },
     { label: 'Rack', keys: ['rack_name', 'rackName', 'RackName'] },
-    { label: 'Reference ID', keys: ['referenceId', 'ReferenceId', 'poId', 'prcPurchaseOrderId'], class: 'w-[90px] text-right', cellClass: 'text-right' },
-    { label: 'Ref Detail ID', keys: ['referenceDetailId', 'ReferenceDetailId', 'poDetailId'], class: 'w-[100px] text-right', cellClass: 'text-right' },
     { label: 'Remarks', keys: ['item_remarks', 'itemRemarks', 'remarks', 'Remarks'] },
     { label: 'Rejected By', keys: ['rejectedBy', 'RejectedBy', 'rejected_by'] },
     { label: 'Reject Date', keys: ['rejectDate', 'RejectDate', 'rejected_date'], type: 'date' },
