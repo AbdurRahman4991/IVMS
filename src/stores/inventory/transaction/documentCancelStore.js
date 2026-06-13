@@ -9,6 +9,7 @@ const defaultFilters = () => ({
   ToDate: '',
   Status: null,
   IsApproved: null,
+  IsCancelled: null,
   SearchText: '',
   DepartmentId: null,
   SupplierId: null,
@@ -35,6 +36,9 @@ const normalizeSearchParams = (filters = {}) => {
     ToDate: filters.ToDate,
     Status: filters.Status,
     IsApproved: filters.IsApproved,
+    IsCancelled: filters.IsCancelled,
+    IsCanceled: filters.IsCancelled,
+    CancelStatus: filters.IsCancelled,
     SearchText: typeof filters.SearchText === 'string' ? filters.SearchText.trim() : filters.SearchText,
     PageNumber: filters.PageNumber,
     PageSize: filters.PageSize,
@@ -54,6 +58,107 @@ const normalizeSearchParams = (filters = {}) => {
 }
 
 const unwrapData = (res) => res?.data?.data ?? res?.data ?? res
+
+const firstValue = (source = {}, keys = [], fallback = null) => {
+  for (const key of keys) {
+    const value = source?.[key]
+    if (value !== undefined && value !== null && value !== '') return value
+  }
+  return fallback
+}
+
+const isTruthyFlag = (value) => {
+  if (value === true || value === 1) return true
+  const normalized = String(value ?? '').trim().toLowerCase()
+  return ['1', 'true', 'yes', 'y', 'cancelled', 'canceled'].includes(normalized)
+}
+
+const isCancelledRecord = (row = {}) => {
+  const cancelValue = firstValue(row, [
+    'isCancelled',
+    'IsCancelled',
+    'is_cancelled',
+    'isCanceled',
+    'IsCanceled',
+    'is_canceled',
+    'isCancel',
+    'IsCancel',
+    'cancelled',
+    'Cancelled',
+    'canceled',
+    'Canceled',
+    'cancel',
+    'Cancel'
+  ], 0)
+  const statusValue = firstValue(row, [
+    'statusTitle',
+    'StatusTitle',
+    'approvalStatusTitle',
+    'ApprovalStatusTitle',
+    'documentStatusTitle',
+    'DocumentStatusTitle',
+    'status',
+    'Status'
+  ], '')
+
+  return isTruthyFlag(cancelValue) || isTruthyFlag(statusValue) || statusValue === 3 || statusValue === '3'
+}
+
+const isClosedRecord = (row = {}) => {
+  const closedValue = firstValue(row, ['isClosed', 'IsClosed', 'is_closed', 'closed', 'Closed'], 0)
+  const statusValue = firstValue(row, ['statusTitle', 'StatusTitle', 'status', 'Status'], '')
+  const normalized = String(statusValue ?? '').trim().toLowerCase()
+  return isTruthyFlag(closedValue) || normalized === 'closed' || statusValue === 2 || statusValue === '2'
+}
+
+const getDisplayStatus = (row = {}) => {
+  if (isCancelledRecord(row)) return 'Canceled'
+  if (isClosedRecord(row)) return 'Closed'
+  return firstValue(row, [
+    'statusTitle',
+    'StatusTitle',
+    'approvalStatusTitle',
+    'ApprovalStatusTitle',
+    'documentStatusTitle',
+    'DocumentStatusTitle',
+    'statusName',
+    'StatusName',
+    'status',
+    'Status'
+  ], 'Active')
+}
+
+const normalizeDocument = (row = {}) => ({
+  ...row,
+  id: readId(row),
+  refNo: firstValue(row, ['refNo', 'RefNo', 'referenceNo', 'ReferenceNo', 'documentNo', 'DocumentNo'], ''),
+  date: firstValue(row, ['date', 'Date', 'documentDate', 'DocumentDate', 'transactionDate', 'TransactionDate'], null),
+  deptOrSupplierName: firstValue(row, ['deptOrSupplierName', 'DeptOrSupplierName', 'departmentName', 'DepartmentName', 'supplierName', 'SupplierName'], ''),
+  isCancelled: isCancelledRecord(row),
+  isCanceled: isCancelledRecord(row),
+  isClosed: isClosedRecord(row),
+  isApproved: isTruthyFlag(firstValue(row, ['isApproved', 'IsApproved', 'is_approved', 'approved', 'Approved'], row.isApproved)),
+  canCancelDocument: !isCancelledRecord(row) && firstValue(row, ['canCancelDocument', 'CanCancelDocument', 'canCancel', 'CanCancel'], true) !== false,
+  statusTitle: getDisplayStatus(row),
+  openQuantity: firstValue(row, ['openQuantity', 'OpenQuantity', 'openQty', 'OpenQty', 'remainingQty', 'RemainingQty'], 0),
+  totalItemCount: firstValue(row, ['totalItemCount', 'TotalItemCount', 'itemCount', 'ItemCount'], 0),
+  totalAmount: firstValue(row, ['totalAmount', 'TotalAmount', 'amount', 'Amount'], 0),
+  blockedReason: firstValue(row, ['blockedReason', 'BlockedReason', 'blockReason', 'BlockReason'], '')
+})
+
+const normalizeItem = (row = {}) => ({
+  ...row,
+  id: firstValue(row, ['id', 'Id', 'detailId', 'DetailId'], null),
+  itemCode: firstValue(row, ['itemCode', 'ItemCode', 'code', 'Code'], ''),
+  itemName: firstValue(row, ['itemName', 'ItemName', 'name', 'Name'], ''),
+  originalQty: firstValue(row, ['originalQty', 'OriginalQty', 'qty', 'Qty', 'quantity', 'Quantity'], 0),
+  availableQty: firstValue(row, ['availableQty', 'AvailableQty', 'openQty', 'OpenQty', 'remainingQty', 'RemainingQty'], 0),
+  cancelledQty: firstValue(row, ['cancelledQty', 'CancelledQty', 'canceledQty', 'CanceledQty', 'cancelQty', 'CancelQty'], 0),
+  rate: firstValue(row, ['rate', 'Rate'], 0),
+  amount: firstValue(row, ['amount', 'Amount'], 0),
+  isCancelled: isCancelledRecord(row),
+  statusTitle: getDisplayStatus(row)
+})
 
 const unwrapApiResult = (res, fallbackMessage) => {
   const root = res?.data ?? res ?? {}
@@ -102,7 +207,8 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
       try {
         const res = await commonCancelService.searchDocuments(normalizeSearchParams(this.filters))
         const data = unwrapData(res)
-        this.documents = data.items || []
+        const items = data.items || data.Items || (Array.isArray(data) ? data : [])
+        this.documents = items.map(normalizeDocument)
         this.pagination = {
           current_page: data.pageNumber || 1,
           last_page: data.totalPages || 1,
@@ -128,7 +234,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
         const listDoc = this.documents.find((doc) => String(readId(doc)) === String(masterId))
         const res = await commonCancelService.getDocumentDetails(module, masterId)
         const details = unwrapData(res)
-        this.selectedDoc = {
+        this.selectedDoc = normalizeDocument({
           ...(listDoc || {}),
           ...(details || {}),
           deptOrSupplierName: details?.deptOrSupplierName
@@ -136,7 +242,7 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
             || listDoc?.deptOrSupplierName
             || listDoc?.DeptOrSupplierName
             || ''
-        }
+        })
         return this.selectedDoc
       } catch (err) {
         console.error('Fetch details failed:', err)
@@ -153,7 +259,9 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
       try {
         const module = this.filters.ModuleType || 'PR'
         const res = await commonCancelService.getDocumentItems(module, id)
-        this.selectedDocItems = unwrapData(res)
+        const data = unwrapData(res)
+        const items = data.items || data.Items || (Array.isArray(data) ? data : [])
+        this.selectedDocItems = items.map(normalizeItem)
         return this.selectedDocItems
       } catch (err) {
         console.error('Fetch items failed:', err)
@@ -168,7 +276,8 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
       try {
         const module = this.filters.ModuleType || 'PR'
         const res = await commonCancelService.getDependencies(module, id)
-        this.selectedDocDependencies = unwrapData(res)
+        const data = unwrapData(res)
+        this.selectedDocDependencies = data.items || data.Items || (Array.isArray(data) ? data : [])
       } catch (err) {
         console.error('Fetch dependencies failed:', err)
         this.selectedDocDependencies = []
@@ -180,7 +289,8 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
       try {
         const module = this.filters.ModuleType || 'PR'
         const res = await commonCancelService.getCancelHistory(module, id)
-        this.cancelHistory = unwrapData(res)
+        const data = unwrapData(res)
+        this.cancelHistory = data.items || data.Items || (Array.isArray(data) ? data : [])
       } catch (err) {
         console.error('Fetch cancel history failed:', err)
         this.cancelHistory = []
@@ -192,9 +302,13 @@ export const useDocumentCancelStore = defineStore('documentCancelStore', {
     async validateCancel(payload) {
       try {
         const res = await commonCancelService.validateCancel(payload)
+        const root = res?.data ?? res ?? {}
         const data = unwrapData(res)
-        // If data is boolean true or object with success property
-        return data === true || data?.success === true || (typeof data === 'object' && data !== null && !data.errors)
+        const success = root.success ?? root.Success ?? data?.success ?? data?.Success
+        if (success !== undefined) return Boolean(success)
+        if (data === true) return true
+        if (data === false) return false
+        return typeof data === 'object' && data !== null && !data.errors && !data.Errors
       } catch (err) {
         toastr.error(getApiErrorMessage(err, 'Validation failed'))
         return false
