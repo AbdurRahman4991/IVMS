@@ -621,6 +621,8 @@ onMounted(async () => {
       form.remarks = firstValue(data, ['remarks', 'Remarks']) || ''
       form.mrr_id = firstValue(data, ['mrr_id', 'invMrrId', 'InvMrrId']) || form.mrr_id
       form.invMrrId = form.mrr_id
+      form._mrrNoDisplay = firstValue(data, ['mrrRefNo', 'MrrRefNo', 'MRRRefNo', 'mrr_ref_no', 'mrr_no', 'mrrNo', 'MrrNo', 'invMrrNo', 'inv_mrr_no', 'referenceNo', 'ReferenceNo']) || ''
+      ensureCurrentMRR()
       form.ref_type = 'Material Received'
       form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
       form.qualityController = firstValue(data, ['qualityController', 'QualityController'])
@@ -645,6 +647,14 @@ onMounted(async () => {
 
 const formRef = ref(null)
 
+const ensureCurrentMRR = () => {
+  if (isEdit.value && form.mrr_id && form._mrrNoDisplay) {
+    if (!pendingMRRs.value.some(m => String(m.id) === String(form.mrr_id))) {
+      pendingMRRs.value.push({ id: form.mrr_id, mrr_no: form._mrrNoDisplay, mrrNo: form._mrrNoDisplay })
+    }
+  }
+}
+
 const fetchPendingMRRs = async (page = pendingPagination.pageNumber) => {
   pendingLoading.value = true
   try {
@@ -658,6 +668,7 @@ const fetchPendingMRRs = async (page = pendingPagination.pageNumber) => {
       PageSize: pendingPagination.pageSize,
     })
     pendingMRRs.value = (result.items || []).map(normalizePendingMRR)
+    ensureCurrentMRR()
     pendingPagination.total = result.totalCount || 0
     pendingPagination.pageNumber = result.pageNumber || page
     pendingPagination.pageSize = result.pageSize || pendingPagination.pageSize

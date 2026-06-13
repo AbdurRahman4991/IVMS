@@ -168,6 +168,27 @@ export const useQCStore = defineStore('qcStore', {
       }
     },
 
+    async closeQC(id, closeReason) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        const reason = String(closeReason || '').trim()
+        if (!reason) {
+          throw new Error('Close reason is required.')
+        }
+
+        await api.patch(`inv-quality-controls/close/${id}`, { closeReason: reason, cancelReason: reason })
+        toastr.success('Document closed successfully.')
+        await this.fetchQC(id)
+        await this.fetchQCs(this.pagination.current_page)
+      } catch (err) {
+        this.error = getApiErrorMessage(err, err?.message || 'Failed to close Quality Control')
+        throw err
+      } finally {
+        this.submitting = false
+      }
+    },
+
     async fetchApprovedMRRs(filters = {}) {
         this.loading = true
         try {

@@ -239,6 +239,27 @@ export const usePOStore = defineStore('poStore', {
       }
     },
 
+    async closePO(id, closeReason) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        const reason = String(closeReason || '').trim()
+        if (!reason) {
+          throw new Error('Close reason is required.')
+        }
+
+        await api.patch(`prc-purchase-orders/close/${id}`, { closeReason: reason, cancelReason: reason })
+        toastr.success('Document closed successfully.')
+        await this.fetchPO(id)
+        await this.fetchPOs(this.pagination.current_page)
+      } catch (err) {
+        this.error = getApiErrorMessage(err, err?.message || 'Failed to close Purchase Order')
+        throw err
+      } finally {
+        this.submitting = false
+      }
+    },
+
     resetFilters() {
       this.filters = getDefaultFilters()
     },

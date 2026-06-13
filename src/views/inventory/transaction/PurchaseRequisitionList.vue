@@ -68,6 +68,7 @@
             <el-option label="Open" :value="0" />
             <el-option label="Partial" :value="1" />
             <el-option label="Closed" :value="2" />
+            <el-option label="Canceled" :value="3" />
           </el-select>
         </el-form-item>
 
@@ -358,6 +359,7 @@ const getReqStatusText = (status) => {
   if (status === 0 || status === '0' || status === 'Open') return 'Open'
   if (status === 1 || status === '1' || status === 'Partial') return 'Partial'
   if (status === 2 || status === '2' || status === 'Closed') return 'Closed'
+  if (status === 3 || status === '3' || status === 'Canceled' || status === 'Cancelled') return 'Canceled'
   return String(status ?? 'Open')
 }
 
@@ -365,6 +367,7 @@ const getReqStatusClass = (status) => {
   if (status === 0 || status === '0' || status === 'Open') return 'bg-blue-100 text-blue-700'
   if (status === 1 || status === '1' || status === 'Partial') return 'bg-orange-100 text-orange-600'
   if (status === 2 || status === '2' || status === 'Closed') return 'bg-slate-100 text-slate-700'
+  if (status === 3 || status === '3' || status === 'Canceled' || status === 'Cancelled') return 'bg-red-100 text-red-600'
   return 'bg-gray-100 text-gray-600'
 }
 
@@ -389,7 +392,7 @@ const getRowId = (row = {}) => row.id || row.Id || row.prId || row.PrId || row.p
 const getRefNo = (row = {}) => row.refNo || row.RefNo || row.ref_no || row.prNo || row.PrNo || row.pr_no || 'N/A'
 const getReqDate = (row = {}) => row.requisitionDate || row.requisition_date || row.date || ''
 const getDepartmentName = (row = {}) => row.departmentName || row.department_name || row.department?.name || 'N/A'
-const getStatusValue = (row = {}) => row.status ?? row.prStatus ?? row.pr_status ?? null
+const getStatusValue = (row = {}) => row.status ?? row.Status ?? row.prStatus ?? row.PrStatus ?? row.pr_status ?? null
 const getApprovalValue = getTransactionApprovalValue
 const getRemarks = (row = {}) => row.remarks || row.remarks100 || row.remark || 'N/A'
 const isCancelled = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(firstValue(row, ['isCancelled', 'IsCancelled', 'is_cancelled', 'isCancel', 'IsCancel', 'cancelled', 'Cancelled', 'cancel', 'Cancel'], 0))

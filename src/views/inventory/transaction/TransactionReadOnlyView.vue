@@ -249,7 +249,9 @@ const getDetails = (data = {}) => {
   return getFirstArray(data, ['details', 'Details', 'items', 'Items'])
 }
 
-const isCancelledRecord = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(getValue(row, config.cancelledKeys || ['isCancelled', 'IsCancelled', 'is_cancelled', 'cancelled', 'Cancelled'], 0))
+const isTruthyValue = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value)
+const cancelledKeys = ['isCancelled', 'IsCancelled', 'isCanceled', 'IsCanceled', 'isCancel', 'IsCancel', 'is_canceled', 'is_cancelled', 'cancelled', 'Cancelled']
+const isCancelledRecord = (row = {}) => isTruthyValue(getValue(row, config.cancelledKeys || cancelledKeys, 0))
 
 const items = computed(() => getDetails(record.value))
 const masterColumns = computed(() => {
@@ -266,14 +268,44 @@ const canEdit = computed(() => {
     && ![2, '2', 3, '3', 'Closed', 'closed', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(status)
 })
 
-const isCloseValue = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value)
+const isCloseValue = (value) => isTruthyValue(value)
 const isManualCloseStatus = (value) => [1, '1'].includes(value)
+const isApprovedCloseValue = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved', 'Verified', 'verified'].includes(value)
+const openQtyKeys = ['openQty', 'OpenQty', 'open_qty', 'openQuantity', 'OpenQuantity', 'remainingQty', 'RemainingQty', 'pending_qty', 'pendingQty', 'PendingQty']
+const approvedCloseKeys = ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus', 'approval_status']
+
+const getRawValue = (row = {}, keys = []) => {
+  for (const key of keys) {
+    if (Object.prototype.hasOwnProperty.call(row || {}, key)) return row[key]
+  }
+  return undefined
+}
+
+const hasOpenQty = computed(() => {
+  const keys = config.openQtyKeys || openQtyKeys
+  return items.value.some((item) => Number(getValue(item, keys, 0)) > 0)
+})
+
+const isApprovedForClose = computed(() => {
+  if (config.requiresApprovalForClose === false) return true
+  const approved = getRawValue(record.value, config.closeApprovalKeys || approvedCloseKeys)
+  if (approved === undefined || approved === null || approved === '') return true
+  return isApprovedCloseValue(approved)
+})
 
 const canCloseDocument = computed(() => {
   if (typeof config.closeDocument !== 'function') return false
   const status = getValue(record.value, config.closeStatusKeys || ['status', 'Status'], null)
-  const isClose = getValue(record.value, config.isCloseKeys || ['isClose', 'IsClose', 'is_close'], 0)
-  return isManualCloseStatus(status) && !isCloseValue(isClose)
+  const isClose = getValue(record.value, config.isCloseKeys || ['isClose', 'IsClose', 'is_close', 'isClosed', 'IsClosed', 'is_closed'], 0)
+  const customRulePasses = typeof config.canCloseDocumentRule === 'function'
+    ? config.canCloseDocumentRule(record.value, items.value)
+    : true
+  return isManualCloseStatus(status)
+    && !isCancelledRecord(record.value)
+    && !isCloseValue(isClose)
+    && hasOpenQty.value
+    && isApprovedForClose.value
+    && customRulePasses
 })
 
 const referenceTypeText = computed(() => {

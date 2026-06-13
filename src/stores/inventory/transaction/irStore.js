@@ -318,6 +318,27 @@ export const useIRStore = defineStore('irStore', {
       }
     },
 
+    async closeIR(id, closeReason) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        const reason = String(closeReason || '').trim()
+        if (!reason) {
+          throw new Error('Close reason is required.')
+        }
+
+        await api.patch(`inv-issues/close/${id}`, { closeReason: reason, cancelReason: reason })
+        toastr.success('Document closed successfully.')
+        await this.fetchIR(id)
+        await this.fetchIRs(this.pagination.current_page)
+      } catch (err) {
+        this.error = getApiErrorMessage(err, err?.message || 'Failed to close Issue')
+        throw err
+      } finally {
+        this.submitting = false
+      }
+    },
+
     resetFilters() {
       this.filters = getDefaultFilters()
     },
