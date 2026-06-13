@@ -9,7 +9,7 @@ const defaultFilters = () => ({
   ToDate: '',
   Status: null,
   IsApproved: null,
-  IsCancelled: null,
+  IsCancelled: false,
   SearchText: '',
   DepartmentId: null,
   SupplierId: null,
