@@ -40,12 +40,6 @@
 
           <!-- Column 2 -->
           <el-col :span="8">
-            <el-form-item label="Location:" prop="cmnLocationId">
-              <el-select v-model="purchaseOrderForm.cmnLocationId" class="w-full" filterable placeholder="--Select Location--" :disabled="isMasterReadonly">
-                <el-option v-for="l in locationStore.locations" :key="l.id" :label="l.locationName || l.name || l.location" :value="l.id" />
-              </el-select>
-            </el-form-item>
-            <small v-if="apiErrors.cmnLocationId" class="text-red-500 block mt-1">{{ apiErrors.cmnLocationId }}</small>
             <el-form-item label="Date:" prop="orderDate">
               <el-date-picker v-model="purchaseOrderForm.orderDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>

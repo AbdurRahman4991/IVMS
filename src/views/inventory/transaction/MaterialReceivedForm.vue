@@ -659,18 +659,20 @@ const resolveMrrStatusId = () => {
 }
 
 const getStatusLabel = (currentForm) => {
-  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
-  if (isApproved) return 'Approved'
-
   const statusId = numberOrNull(currentForm?.status)
   if (statusId === 1) return 'Partial'
   if (statusId === 2) return 'Closed'
+  if (statusId === 3) return 'Cancelled'
   return 'Open'
 }
 
 const getApprovalLabel = (currentForm) => {
-  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
-  return isApproved ? 'Approved' : 'Pending'
+  const val = currentForm?.approvalStatus ?? currentForm?.ApprovalStatus ?? currentForm?.approval_status ?? currentForm?.isApproved ?? currentForm?.IsApproved
+  const text = String(val ?? '').toLowerCase()
+  if (val === 0 || val === '0' || val === false || text === 'pending') return 'Pending'
+  if (val === 1 || val === '1' || text === 'partial' || text === 'partial approved') return 'Partial Approved'
+  if (val === 2 || val === '2' || val === true || text === 'approved') return 'Approved'
+  return 'Pending'
 }
 
 const getMrrNo = () => stringOrEmpty(firstValue(form, ['mrr_no', 'mrrNo', 'MrrNo', 'MRRNo', 'refNo', 'RefNo', 'ref_no'])).trim()

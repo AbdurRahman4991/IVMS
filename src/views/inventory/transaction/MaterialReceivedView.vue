@@ -12,11 +12,34 @@ const statusText = (value) => {
   if ([1, '1', 'Partial', 'partial'].includes(value)) return 'Partial'
   if ([0, '0', 'Open', 'open'].includes(value)) return 'Open'
   if ([2, '2', 'Closed', 'Close', 'closed', 'close', 'Received', 'received'].includes(value)) return 'Closed'
-  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Canceled'
+  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'Cancelled'
   return value || 'Open'
 }
 
-const approvalText = (value) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(value) ? 'Approved' : 'Pending'
+const statusClass = (value) => {
+  if ([1, '1', 'Partial', 'partial'].includes(value)) return 'bg-orange-100 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+  if ([0, '0', 'Open', 'open'].includes(value)) return 'bg-blue-100 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close', 'Received', 'received'].includes(value)) return 'bg-green-100 text-green-700 border border-green-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+  if ([3, '3', 'Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(value)) return 'bg-red-100 text-red-600 border border-red-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+  return 'bg-blue-100 text-blue-700 border border-blue-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+}
+
+const approvalText = (value) => {
+  const text = String(value ?? '').toLowerCase()
+  if (value === 0 || value === '0' || value === false || text === 'pending') return 'Pending'
+  if (value === 1 || value === '1' || text === 'partial' || text === 'partial approved') return 'Partial Approved'
+  if (value === 2 || value === '2' || value === true || text === 'approved') return 'Approved'
+  return value == null ? 'Pending' : String(value)
+}
+
+const approvalClass = (value) => {
+  const text = String(value ?? '').toLowerCase()
+  if (value === 0 || value === '0' || value === false || text === 'pending') return 'bg-orange-100 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+  if (value === 1 || value === '1' || text === 'partial' || text === 'partial approved') return 'bg-orange-100 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+  if (value === 2 || value === '2' || value === true || text === 'approved') return 'bg-green-100 text-green-700 border border-green-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+  return 'bg-orange-100 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+}
+
 const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
 
 const config = {
@@ -48,9 +71,9 @@ const config = {
     { label: 'Challan Date', keys: ['challan_date', 'challanDate', 'ChallanDate'], type: 'date' },
     { label: 'Gate Pass No', keys: ['gate_pass_no', 'gatePassNo', 'GatePassNo'] },
     { label: 'Gate Pass Date', keys: ['gate_pass_date', 'gatePassDate', 'GatePassDate'], type: 'date' },
-    { label: 'Status', keys: ['status', 'Status', 'mrrstatusId'], map: statusText, class: 'font-bold' },
+    { label: 'Status', keys: ['status', 'Status', 'mrrstatusId'], map: statusText, badgeClass: statusClass },
     { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
-    { label: 'Approval', keys: ['approvalStatus', 'ApprovalStatus', 'approval_status', 'isApproved', 'IsApproved'], map: approvalText },
+    { label: 'Approval', keys: ['approvalStatus', 'ApprovalStatus', 'approval_status', 'isApproved', 'IsApproved'], map: approvalText, badgeClass: approvalClass },
     { label: 'Cost Center', keys: ['cost_center_name', 'costCenterName', 'anfCostCenterId'] },
   ],
   detailColumns: [
