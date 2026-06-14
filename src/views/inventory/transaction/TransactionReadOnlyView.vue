@@ -19,10 +19,12 @@
               v-can:print="config.permission"
               size="small"
               class="!bg-[var(--save-btn-bg)] !text-[var(--save-btn-color)] border-none hover:opacity-90 font-bold min-w-[60px] !h-7 !px-2 text-xs shadow-sm"
+              :loading="isPdfLoading"
+              :disabled="isPdfLoading"
               @click="handlePrint"
             >
-              <el-icon class="mr-1"><Document /></el-icon>
-              Download PDF
+              <el-icon v-if="!isPdfLoading" class="mr-1"><Document /></el-icon>
+              {{ isPdfLoading ? 'Opening PDF...' : 'Download PDF' }}
             </el-button>
           </el-tooltip>
           <el-tooltip content="Edit" placement="top" v-if="canEdit">
@@ -107,6 +109,22 @@
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset
+      v-if="visibleExtraSections.length"
+      class="border border-blue-400 p-1.5 rounded mb-1 bg-white/50"
+    >
+      <legend class="px-1">
+        <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Terms & Conditions</span>
+      </legend>
+
+      <div class="bg-white p-2 border border-gray-300 rounded shadow-sm space-y-2">
+        <div v-for="section in visibleExtraSections" :key="section.label">
+          <div class="text-[11px] font-black text-slate-700 uppercase tracking-wide mb-1">{{ section.label }}</div>
+          <div class="view-extra-content">{{ section.value }}</div>
         </div>
       </div>
     </fieldset>
@@ -218,6 +236,15 @@ const formatCell = (item = {}, column = {}) => {
   return value || 'N/A'
 }
 
+const visibleExtraSections = computed(() => {
+  return (config.extraSections || [])
+    .map((section) => ({
+      ...section,
+      value: section.value ? section.value(record.value) : getValue(record.value, section.keys || [])
+    }))
+    .filter((section) => String(section.value || '').trim())
+})
+
 const getRowKey = (item = {}, index) => getValue(item, ['id', 'Id', 'detailId', 'DetailId', 'referenceDetailId', 'ReferenceDetailId'], index)
 const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(getValue(item, ['isRejected', 'IsRejected', 'rejected', 'Rejected'], false))
 const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(getValue(item, ['isApproved', 'IsApproved', 'approved', 'Approved'], false))
@@ -251,15 +278,18 @@ onMounted(async () => {
   }
 })
 
+const isPdfLoading = ref(false)
+
 const handlePrint = async () => {
   if (typeof config.onPrint === 'function') {
     try {
-      loading.value = true
+      isPdfLoading.value = true
       await config.onPrint(recordId.value)
+      ElMessage.success('PDF opened successfully!')
     } catch (err) {
-      showApiError(err, 'Failed to print')
+      showApiError(err, 'Failed to print PDF')
     } finally {
-      loading.value = false
+      isPdfLoading.value = false
     }
   } else {
     window.print()
@@ -312,6 +342,18 @@ const handlePrint = async () => {
   font-weight: 700 !important;
   font-size: 0.75rem;
   line-height: 1.1rem;
+  overflow-wrap: anywhere;
+}
+
+.view-extra-content {
+  min-height: 2rem;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #0f172a;
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 

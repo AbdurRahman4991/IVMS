@@ -6,9 +6,13 @@
         <el-tooltip content="Download MRR List PDF" placement="top">
           <el-button
             class="!bg-purple-600 !text-white border-none hover:opacity-90 font-bold shadow-sm !h-7 !px-2 text-xs"
+            :loading="isListPdfLoading"
+            :disabled="isListPdfLoading"
             @click="handleDownloadListPdf"
           >
-            <el-icon class="mr-1"><Printer /></el-icon> Download PDF
+            <el-icon v-if="!isListPdfLoading" class="mr-1"><Printer /></el-icon>
+            <span v-if="!isListPdfLoading">Download PDF</span>
+            <span v-else>Opening PDF...</span>
           </el-button>
         </el-tooltip>
         <el-tooltip content="Create New Material Received Record" placement="top">
@@ -200,10 +204,14 @@
                 <el-tooltip content="Print MRR PDF" placement="top">
                   <el-button 
                     size="small" 
-                    :icon="Printer"
+                    :icon="pdfLoading === getRowId(row) ? undefined : Printer"
+                    :loading="pdfLoading === getRowId(row)"
+                    :disabled="pdfLoading === getRowId(row)"
                     class="!bg-purple-600 !text-white !border-none font-bold hover:opacity-90 shadow-sm transition-all" 
                     @click="handlePrint(getRowId(row), getMrrNo(row))" 
-                  />
+                  >
+                    <span v-if="pdfLoading === getRowId(row)">Processing...</span>
+                  </el-button>
                 </el-tooltip>
                 <el-tooltip content="Edit MRR" placement="top" v-if="isStatusZero(row) && !isCancelled(row)">
                   <el-button 
@@ -252,7 +260,7 @@
 </template>
 
 <script setup>
-import { onMounted, onBeforeUnmount, watch } from 'vue'
+import { onMounted, onBeforeUnmount, watch, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMRRStore } from '@/stores/inventory/transaction/mrrStore'
 import { showApiError } from '@/utils/errorHandler'
@@ -270,6 +278,8 @@ const { pagination } = storeToRefs(store)
 const { suppliers } = storeToRefs(supplierStore)
 const { costCenters } = storeToRefs(costCenterStore)
 const { filterUsers } = storeToRefs(userStore)
+const pdfLoading = ref(null)
+const isListPdfLoading = ref(false)
 let liveSearchTimer = null
 
 const resetFiltersEvent = () => {
@@ -309,43 +319,29 @@ const resetFilters = () => {
 
 const handlePrint = async (id, refNo) => {
   try {
-    store.loading = true
+    pdfLoading.value = id
     const blob = await store.downloadMRRPdf(id)
     const url = URL.createObjectURL(blob)
-    const safeRefNo = String(refNo || id).replace(/[\/\\?%*:|"<>\s]/g, '-')
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `MRR_${safeRefNo}.pdf`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-    ElMessage.success('PDF downloaded successfully!')
+    window.open(url, '_blank')
+    ElMessage.success('PDF opened successfully!')
   } catch (err) {
     showApiError(err, 'Failed to print MRR')
   } finally {
-    store.loading = false
+    pdfLoading.value = null
   }
 }
 
 const handleDownloadListPdf = async () => {
   try {
-    store.loading = true
+    isListPdfLoading.value = true
     const blob = await store.downloadMRRListPdf()
     const url = URL.createObjectURL(blob)
-    const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, '')
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `MRR_List_${dateStr}.pdf`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
-    ElMessage.success('List PDF downloaded successfully!')
+    window.open(url, '_blank')
+    ElMessage.success('List PDF opened successfully!')
   } catch (err) {
     showApiError(err, 'Failed to download MRR List PDF')
   } finally {
-    store.loading = false
+    isListPdfLoading.value = false
   }
 }
 

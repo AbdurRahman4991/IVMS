@@ -114,7 +114,9 @@
             <th class="th w-[70px] text-center border-gray-100">SL</th>
             <th class="th border-gray-100">Username</th>
             <th class="th border-gray-100">Email</th>
+            <th class="th w-[110px] text-center border-gray-100">Emp ID</th>
             <th class="th border-gray-100">Role</th>
+            <th class="th border-gray-100">Create By</th>
             <th class="th w-[120px] text-center border-gray-100">Status</th>
             <th class="th w-[130px] text-center border-gray-100">Companies</th>
             <th class="th w-[190px] text-center border-gray-100">Action</th>
@@ -128,7 +130,9 @@
             </td>
             <td class="td font-bold text-slate-800 whitespace-normal break-words leading-snug">{{ user.username || 'N/A' }}</td>
             <td class="td whitespace-normal break-words leading-snug">{{ user.email || 'N/A' }}</td>
+            <td class="td text-center font-semibold text-gray-700">{{ getEmployeeId(user) }}</td>
             <td class="td whitespace-normal break-words leading-snug">{{ getRoleName(user) }} -{{ user.roleId ?? '' }}</td>
+            <td class="td whitespace-normal break-words leading-snug">{{ getCreatedByName(user) }}</td>
             <td class="td text-center">
               <el-switch
                 :model-value="isUserActive(user)"
@@ -181,7 +185,7 @@
           </tr>
 
           <tr v-if="!store.loading && (!sortedUsers || sortedUsers.length === 0)">
-            <td colspan="7" class="td text-center text-gray-500 py-10 italic">No users found.</td>
+            <td colspan="9" class="td text-center text-gray-500 py-10 italic">No users found.</td>
           </tr>
         </tbody>
       </table>
@@ -208,7 +212,9 @@
         </div>
 
         <div class="text-sm text-gray-600 space-y-1">
+          <p class="text-xs"><strong>Emp ID:</strong> {{ getEmployeeId(user) }}</p>
           <p class="text-xs"><strong>Role:</strong> {{ getRoleName(user) }}</p>
+          <p class="text-xs"><strong>Create By:</strong> {{ getCreatedByName(user) }}</p>
           <p class="text-xs"><strong>Companies:</strong> {{ getCompanyCount(user) }}</p>
         </div>
 
@@ -297,10 +303,35 @@
             </el-col>
 
             <el-col :span="24">
+              <el-form-item label="Employee ID" prop="hrmEmployeeId">
+                <el-input
+                  v-model="form.hrmEmployeeId"
+                  placeholder="Enter employee ID"
+                  maxlength="20"
+                  clearable
+                />
+              </el-form-item>
+              <p v-if="store.errors.hrmEmployeeId" class="text-xs text-red-500 -mt-2 mb-2">{{ store.errors.hrmEmployeeId }}</p>
+            </el-col>
+
+            <el-col :span="24">
               <el-form-item :label="isEdit ? 'Password (leave blank to keep current)' : 'Password'" prop="password">
-                <el-input v-model="form.password" placeholder="Enter password" show-password clearable />
+                <el-input
+                  v-model="form.password"
+                  placeholder="Enter password"
+                  show-password
+                  clearable
+                  @input="form.confirmPassword && formRef?.validateField?.('confirmPassword')"
+                />
               </el-form-item>
               <p v-if="store.errors.password" class="text-xs text-red-500 -mt-2 mb-2">{{ store.errors.password }}</p>
+            </el-col>
+
+            <el-col :span="24">
+              <el-form-item :label="isEdit ? 'Confirm Password (leave blank to keep current)' : 'Confirm Password'" prop="confirmPassword">
+                <el-input v-model="form.confirmPassword" placeholder="Confirm password" show-password clearable />
+              </el-form-item>
+              <p v-if="store.errors.confirmPassword" class="text-xs text-red-500 -mt-2 mb-2">{{ store.errors.confirmPassword }}</p>
             </el-col>
 
             <el-col :span="24">
@@ -362,6 +393,9 @@
                 {{ key }}: {{ err }}
               </li>
             </ul>
+          </div>
+          <div v-else-if="store.error" class="mt-4 p-3 bg-red-50 border border-red-100 rounded-lg">
+            <p class="text-xs font-bold text-red-600">{{ store.error }}</p>
           </div>
         </div>
       </el-form>
@@ -513,7 +547,7 @@ import SetupPdfDownloadButton from '@/components/inventory/setup/SetupPdfDownloa
 import SetupRecordViewButton from '@/components/inventory/setup/SetupRecordViewButton.vue'
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, Delete, Search } from '@element-plus/icons-vue'
 import Swal from 'sweetalert2'
 import { useUserStore } from '@/stores/user/userStore'
@@ -608,8 +642,7 @@ const rules = {
     { max: 20, message: 'Username cannot exceed 20 characters', trigger: 'blur' },
   ],
   email: [
-    { required: true, message: 'Email is required', trigger: 'blur' },
-    { type: 'email', message: 'Enter a valid email address', trigger: 'blur' },
+    { validator: validateOptionalEmailFormat, trigger: 'blur' },
     { max: 100, message: 'Email cannot exceed 100 characters', trigger: 'blur' },
     { validator: validateUniqueEmail, trigger: 'blur' },
   ],
@@ -624,6 +657,29 @@ const rules = {
           callback(new Error('Password must be at least 6 characters'))
           return
         }
+        callback()
+      },
+      trigger: 'blur',
+    },
+  ],
+  confirmPassword: [
+    {
+      validator: (_rule, value, callback) => {
+        if (!isEdit.value && !value) {
+          callback(new Error('Confirm password is required'))
+          return
+        }
+
+        if (form.value.password && !value) {
+          callback(new Error('Confirm password is required'))
+          return
+        }
+
+        if (value && value !== form.value.password) {
+          callback(new Error('Confirm password does not match'))
+          return
+        }
+
         callback()
       },
       trigger: 'blur',
@@ -650,12 +706,19 @@ function getDefaultForm() {
     username: '',
     email: '',
     password: '',
+    confirmPassword: '',
     companyIds: [],
-    hrmEmployeeId: 2147483647,
+    hrmEmployeeId: '',
     uStatus: true,
     uType: 2147483647,
     roleId: null,
   }
+}
+
+function formatEmployeeIdForForm(value) {
+  const employeeId = Number(value)
+  if (!Number.isFinite(employeeId) || employeeId <= 0 || employeeId === 2147483647) return ''
+  return String(employeeId)
 }
 
 function getCurrentCompanyId() {
@@ -686,6 +749,22 @@ async function validateUniqueUsername(_rule, value, callback) {
     console.warn('Username uniqueness validation failed; allowing save to continue.', error)
     callback()
   }
+}
+
+function validateOptionalEmailFormat(_rule, value, callback) {
+  const email = String(value ?? '').trim()
+  if (!email) {
+    callback()
+    return
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (!emailPattern.test(email)) {
+    callback(new Error('Enter a valid email address'))
+    return
+  }
+
+  callback()
 }
 
 async function validateUniqueEmail(_rule, value, callback) {
@@ -727,11 +806,13 @@ async function validateUniqueUserBeforeSave() {
     return false
   }
 
-  const emailExists = await store.userExists({
-    email,
-    excludeId,
-    companyId: currentCompanyId,
-  })
+  const emailExists = email
+    ? await store.userExists({
+        email,
+        excludeId,
+        companyId: currentCompanyId,
+      })
+    : false
 
   if (emailExists) {
     store.setErrors({ email: 'Email already exists for this company' })
@@ -758,6 +839,22 @@ function handlePageSizeChange(size) {
 
 function getRoleName(user) {
   return user?.roleName || user?.RoleName || user?.roles?.[0]?.name || user?.Roles?.[0]?.Name || 'N/A'
+}
+
+function getEmployeeId(user) {
+  const employeeId = getEmployeeIdValue(user)
+  if (employeeId === null) return 'N/A'
+  return String(employeeId)
+}
+
+function getEmployeeIdValue(user) {
+  const employeeId = Number(user?.hrmEmployeeId ?? user?.HrmEmployeeId ?? user?.employeeId ?? user?.EmployeeId)
+  if (!Number.isFinite(employeeId) || employeeId <= 0 || employeeId === 2147483647) return null
+  return employeeId
+}
+
+function getCreatedByName(user) {
+  return user?.createdByName || user?.CreatedByName || user?.createdBy || user?.CreatedBy || 'N/A'
 }
 
 function getUserSortValue(user, key) {
@@ -810,7 +907,7 @@ async function handleStatusToggle(user) {
     id: getUserId(user),
     username: user.username,
     email: user.email,
-    hrmEmployeeId: user.hrmEmployeeId ?? 2147483647,
+    hrmEmployeeId: getEmployeeIdValue(user) ?? 0,
     uStatus: newStatus,
     uType: user.uType ?? 2147483647,
     roleId: user.roleId ?? user.RoleId ?? getRoleValue(user.roles?.[0] ?? user.Roles?.[0]) ?? null,
@@ -833,10 +930,13 @@ async function handleStatusToggle(user) {
 
 function buildUserPayload() {
   const companyIds = [...new Set((form.value.companyIds || []).map(Number).filter(id => Number.isFinite(id) && id > 0))]
+  const employeeId = Number(form.value.hrmEmployeeId)
+  const normalizedEmployeeId = Number.isFinite(employeeId) && employeeId > 0 ? employeeId : 0
   const payload = {
     username: form.value.username?.trim(),
-    email: form.value.email?.trim(),
-    hrmEmployeeId: form.value.hrmEmployeeId,
+    email: form.value.email?.trim() ?? '',
+    hrmEmployeeId: normalizedEmployeeId,
+    HrmEmployeeId: normalizedEmployeeId,
     uStatus: !!form.value.uStatus,
     uType: form.value.uType,
     roleId: Number(form.value.roleId),
@@ -867,8 +967,9 @@ function openModal(item = null) {
       username: item.username ?? item.userName ?? item.UserName ?? '',
       email: item.email ?? item.Email ?? '',
       password: '',
+      confirmPassword: '',
       companyIds: getAssignedCompanyIds(item),
-      hrmEmployeeId: item.hrmEmployeeId ?? 2147483647,
+      hrmEmployeeId: formatEmployeeIdForForm(item.hrmEmployeeId ?? item.HrmEmployeeId),
       uStatus: isUserActive(item),
       uType: item.uType ?? 2147483647,
       roleId: extractedRoleId !== null && extractedRoleId !== undefined && extractedRoleId !== '' ? Number(extractedRoleId) : null,
@@ -981,7 +1082,14 @@ async function saveUser() {
     await store.fetchUsers(pagination.value.current_page)
   } catch (error) {
     const serverMessage = error?.response?.data?.message || error?.response?.data?.title || error?.message
+    if (store.errors.username) {
+      formRef.value?.validateField?.('username')
+    }
+    if (store.errors.email) {
+      formRef.value?.validateField?.('email')
+    }
     if (serverMessage) {
+      ElMessage.error(serverMessage)
       console.error('Error saving user:', serverMessage, error?.response?.data || error)
       return
     }

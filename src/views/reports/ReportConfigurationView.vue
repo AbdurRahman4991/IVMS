@@ -76,7 +76,7 @@
             type="button"
             class="report-list-item"
             :class="{ active: form.id === (report.id || report.Id) }"
-            @click="editConfiguration(report.id || report.Id)"
+            @click="editConfiguration(report)"
           >
             <div class="report-item-header">
               <strong>{{ report.reportTitle || report.ReportTitle || report.reportName || report.ReportName }}</strong>
@@ -406,6 +406,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Check, Delete, Document, Filter, Grid, Plus, Refresh, Search, Setting } from '@element-plus/icons-vue'
 import { useReportStore } from '@/stores/reports/reportStore'
+import { getApiErrorContext, getApiErrorMessage } from '@/utils/errorHandler'
 
 const store = useReportStore()
 const error = ref('')
@@ -662,12 +663,38 @@ function newConfiguration() {
   assignForm(emptyForm())
 }
 
-async function editConfiguration(id) {
+function getReportDiagnostic(report = {}) {
+  return {
+    id: report?.id || report?.Id || report,
+    code: report?.reportCode || report?.ReportCode || '',
+    title: report?.reportTitle || report?.ReportTitle || report?.reportName || report?.ReportName || '',
+    storedProcedure: report?.storedProcedureName || report?.StoredProcedureName || '',
+  }
+}
+
+async function editConfiguration(report) {
+  const diagnostic = getReportDiagnostic(report)
   try {
-    const data = await store.fetchReportConfigurationById(id)
+    const data = await store.fetchReportConfigurationById(diagnostic.id)
     assignForm(data)
   } catch (err) {
-    ElMessage.error(err?.response?.data?.message || 'Configuration load failed')
+    const backendMessage = getApiErrorMessage(err, 'Configuration load failed')
+    const context = getApiErrorContext(err)
+    const detailPrefix = [
+      diagnostic.title || diagnostic.code ? `Report: ${diagnostic.title || diagnostic.code}` : '',
+      diagnostic.code ? `Code: ${diagnostic.code}` : '',
+      diagnostic.storedProcedure ? `SP: ${diagnostic.storedProcedure}` : '',
+      context.status ? `HTTP ${context.status}` : '',
+    ].filter(Boolean).join(' | ')
+    const message = detailPrefix ? `${detailPrefix}\n${backendMessage}` : backendMessage
+
+    error.value = message
+    console.error('[Report Configuration Load Failed]', {
+      report: diagnostic,
+      request: context,
+      backendMessage,
+    })
+    ElMessage.error(backendMessage.split('\n')[0] || 'Configuration load failed')
   }
 }
 
@@ -724,7 +751,7 @@ async function saveConfiguration() {
     assignForm(saved)
     ElMessage.success('Report configuration saved')
   } catch (err) {
-    error.value = err?.response?.data?.message || 'Report configuration save failed'
+    error.value = getApiErrorMessage(err, 'Report configuration save failed')
   }
 }
 
@@ -734,7 +761,7 @@ async function loadSetup() {
     store.fetchReportConfigurationLookups(),
     store.fetchReportConfigurations(),
   ]).catch((err) => {
-    error.value = err?.response?.data?.message || 'Report setup load failed'
+    error.value = getApiErrorMessage(err, 'Report setup load failed')
   })
 }
 

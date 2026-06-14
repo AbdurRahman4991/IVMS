@@ -31,21 +31,9 @@ const config = {
   editPath: '/store-requisition-edit',
   fetchRecord: (id) => store.fetchStoreRequisition(id),
   onPrint: async (id) => {
-    try {
-      const blob = await store.downloadSRPdf(id)
-      const url = URL.createObjectURL(blob)
-      const safeRefNo = String(store.currentSR?.refNo || store.currentSR?.RefNo || id).replace(/[\/\\?%*:|"<>\s]/g, '-')
-      const link = document.createElement('a')
-      link.href = url
-      link.download = `StoreRequisition_${safeRefNo}.pdf`
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
-      ElMessage.success('PDF downloaded successfully!')
-    } catch (err) {
-      showApiError(err, 'Failed to download Store Requisition PDF')
-    }
+    const blob = await store.downloadSRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
   },
   referenceTypeText: 'Store Requisition',
   detailKeys: ['details', 'Details', 'items', 'Items', 'storeRequisitionDetails', 'StoreRequisitionDetails'],

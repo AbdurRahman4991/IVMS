@@ -48,6 +48,13 @@ const config = {
   detailKeys: ['details', 'Details', 'items', 'Items', 'purchaseOrderDetails', 'PurchaseOrderDetails'],
   cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
   remarksKeys: ['remarks', 'Remarks'],
+  extraSections: [
+    { label: 'Top Content', keys: ['topContent', 'TopContent'] },
+    { label: 'Terms & Conditions', keys: ['termsAndConditions', 'TermsAndConditions'] },
+    { label: 'Bottom Content', keys: ['bottomContent', 'BottomContent'] },
+    { label: 'Signature Content', keys: ['signatureContent', 'SignatureContent'] },
+    { label: 'Enclosure Content', keys: ['enclosureContent', 'EnclosureContent'] },
+  ],
   masterFields: [
     { label: 'PO Ref No', keys: ['po_no', 'poNo', 'refNo', 'RefNo', 'transNo'] , class: 'font-bold text-blue-700' },
     { label: 'PO Date', keys: ['date', 'orderDate', 'OrderDate'], type: 'date' },
