@@ -72,7 +72,7 @@
             <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
               <el-option label="--Select--" :value="null" />
               <el-option label="Store Requisition" value="Store Requisition" />
-              <el-option label="Direct" value="Direct" />
+              <!-- <el-option label="Direct" value="Direct" /> -->
             </el-select>
             <el-tooltip content="Open SR Selection" placement="top" v-if="form.ref_type === 'Store Requisition'">
                <el-button 
@@ -241,7 +241,9 @@
                   <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
                   <td class="td text-right font-bold">{{ Number(item.quantity || 0).toFixed(2) }}</td>
                   <td class="td text-right">{{ Number(item.pending_qty || item.open_qty || 0).toFixed(2) }}</td>
-                  <td class="td text-right">{{ Number(item.current_stock || 0).toFixed(4) }}</td>
+                  <td class="td text-right font-bold" :class="Number(item.current_stock || 0) <= 0 ? 'text-red-600' : 'text-slate-700'">
+                    {{ Number(item.current_stock || 0).toFixed(4) }}
+                  </td>
                   <td class="td">{{ item.brand_origin }}</td>
                   <td class="td">{{ item.warehouse_name }}</td>
                   <td class="td">{{ item.rack_name }}</td>
@@ -297,7 +299,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useIRStore } from '@/stores/inventory/transaction/irStore'
 import { useDepartmentStore } from '@/stores/user/setup/departmentStore'
@@ -310,7 +312,7 @@ import { ArrowLeft, CaretRight } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import SRSelectionModal from './SRSelectionModal.vue'
 import { ElMessage } from 'element-plus'
-import { showApiError } from '@/utils/errorHandler'
+import { showApiError, getApiErrorData } from '@/utils/errorHandler'
 import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import Swal from 'sweetalert2'
 
@@ -331,6 +333,7 @@ const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved
 const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
 
 const rowClass = (item) => {
+    if (item.isStockInvalid) return 'bg-red-200 border-l-4 border-red-600'
     if (isRejectedDetail(item)) return 'bg-red-100 border-l-4 border-red-500'
     if (isApprovedDetail(item)) return 'bg-green-50 border-l-4 border-green-500'
     return ''
@@ -420,6 +423,12 @@ const itemForm = reactive({
   current_stock: '0.0',
   isApproved: false,
   isRejected: false
+})
+
+watch(isSRModalOpen, (isOpen, wasOpen) => {
+  if (!isOpen && wasOpen && form.ref_type === 'Store Requisition') {
+    form.ref_type = null
+  }
 })
 
 onMounted(async () => {
@@ -740,7 +749,7 @@ const normalizeItemRow = (item = {}) => ({
   srDetailId: normalizeId(firstValue(item, ['srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId', 'referenceDetailId', 'ReferenceDetailId'], null)),
   referenceTypeId: 5,
   referenceId: normalizeId(firstValue(item, ['referenceId', 'ReferenceId', 'srId', 'SrId', 'invStoreRequisitionId', 'InvStoreRequisitionId', 'storeRequisitionId', 'StoreRequisitionId'], null)),
-  referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo', 'srNo', 'SrNo', 'transNo', 'TransNo'], ''),
+  referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo', 'srNo', 'SrNo', 'srRefNo', 'SrRefNo', 'transNo', 'TransNo'], ''),
   referenceDetailId: normalizeId(firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'srDetailId', 'SrDetailId', 'invStoreRequisitionDetailId', 'InvStoreRequisitionDetailId', 'storeRequisitionDetailId', 'StoreRequisitionDetailId'], null)),
   invItemId: normalizeId(firstValue(item, ['invItemId', 'InvItemId', 'itemId', 'ItemId', 'item_id', 'invItemID'], null)),
   itemId: normalizeId(firstValue(item, ['itemId', 'ItemId', 'invItemId', 'InvItemId', 'item_id', 'invItemID'], null)),
@@ -813,10 +822,7 @@ const onRefTypeChange = (val) => {
 }
 
 const handleSRSelected = (items = []) => {
-  const rows = (Array.isArray(items) ? items : []).filter(item => {
-    const stockQty = Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)) || 0
-    return stockQty > 0
-  })
+  const rows = Array.isArray(items) ? items : []
   let addedCount = 0
 
   rows.forEach(item => {
@@ -829,6 +835,7 @@ const handleSRSelected = (items = []) => {
         ...normalized,
         id: 0,
         referenceTypeId: 5,
+        referenceDetailId: detailId,
         department_id: normalized.department_id || form.department_id,
         departmentId: normalized.departmentId || form.department_id,
       })
@@ -836,11 +843,10 @@ const handleSRSelected = (items = []) => {
     }
   })
   if (addedCount) {
-    form.ref_type = 'Store Requisition'
     resetItemForm()
     ElMessage.success(`Integrated ${addedCount} items from SR`)
   } else {
-    ElMessage.warning('No stock available item found for selected SR')
+    ElMessage.warning('No new item found for selected SR')
   }
 }
 
@@ -934,7 +940,40 @@ const handleSave = async (status) => {
     router.push('/issue-requisition-lists')
   } catch (err) {
     console.error('Save IR failed:', err)
-    showApiError(err, 'Failed to save issue requisition')
+    
+    const errorData = getApiErrorData(err)
+    let stockErrorItemIds = []
+    let stockErrorMsg = ''
+
+    if (errorData?.errors) {
+      Object.keys(errorData.errors).forEach(key => {
+        if (key.startsWith('StockError_')) {
+          const itemId = key.split('_')[1]
+          stockErrorItemIds.push(Number(itemId))
+          stockErrorMsg = errorData.errors[key][0]
+        }
+      })
+    }
+
+    if (stockErrorItemIds.length > 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Stock Not Available',
+        text: stockErrorMsg,
+        confirmButtonText: 'OK'
+      })
+
+      form.items.forEach(item => {
+        const id = Number(item.item_id || item.itemId || item.invItemId)
+        if (stockErrorItemIds.includes(id)) {
+          item.isStockInvalid = true
+        } else {
+          item.isStockInvalid = false
+        }
+      })
+    } else {
+      showApiError(err, 'Failed to save issue requisition')
+    }
   } finally {
     saving.value = false
   }

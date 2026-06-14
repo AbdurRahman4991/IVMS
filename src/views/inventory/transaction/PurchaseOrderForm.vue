@@ -108,7 +108,7 @@
             <el-select v-model="selectedReferenceType" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
               <el-option label="--Select--" :value="null" />
               <el-option label="Purchase Requisition" value="Purchase Requisition" />
-              <el-option label="Direct Order" value="Direct Order" />
+              <!-- <el-option label="Direct Order" value="Direct Order" /> -->
             </el-select>
             <el-tooltip content="Open PR Selection" placement="top" v-if="selectedReferenceType === 'Purchase Requisition'">
                <el-button 

@@ -845,6 +845,27 @@ const submitAction = async () => {
         onSearch()
     } catch (err) {
         console.error(err)
+        const errorData = err?.response?.data || {}
+        let stockErrorMsg = ''
+        if (errorData?.errors) {
+            Object.keys(errorData.errors).forEach(key => {
+                if (key.startsWith('StockError_')) {
+                    stockErrorMsg = errorData.errors[key][0]
+                }
+            })
+        }
+        if (stockErrorMsg) {
+            // Hide the default toastr that might have been shown by store
+            const toastrs = document.querySelectorAll('.toast-error')
+            toastrs.forEach(t => t.style.display = 'none')
+            
+            Swal.fire({
+                icon: 'warning',
+                title: 'Stock Not Available',
+                text: stockErrorMsg,
+                confirmButtonText: 'OK'
+            })
+        }
     }
 }
 
