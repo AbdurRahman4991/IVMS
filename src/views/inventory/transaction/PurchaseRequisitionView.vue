@@ -103,7 +103,7 @@ const config = {
     { label: 'Warehouse', keys: ['wareHouseName', 'wareHouseName'], class: 'w-[120px]' },
     { label: 'Rack', keys: ['rackName', 'rackName', 'rackName'], class: 'w-[100px]' },
     { label: 'Brand/Origin', keys: ['brandOrigin', 'brandOrigin', 'brandOrigin'], class: 'w-[120px]'   },
-    { label: 'Remarks', keys: ['item_remarks', 'itemRemarks', 'remarks', 'Remarks'] },
+    { label: 'Remarks', keys: ['item_remarks', 'itemRemarks', 'remarks', 'Remarks'], truncate: true, maxWidth: '250px' },
     { label: 'Rejected By', keys: ['rejectedBy', 'RejectedBy', 'rejected_by'] },
     { label: 'Reject Date', keys: ['rejectDate', 'RejectDate', 'rejected_date'], type: 'date' },
     { label: 'Reject Remarks', keys: ['rejectRemarks', 'RejectRemarks', 'rejected_remarks'] },

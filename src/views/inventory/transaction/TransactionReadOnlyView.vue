@@ -118,7 +118,19 @@
                 </td>
                 <td v-for="column in config.detailColumns" :key="column.label" class="td" :class="column.cellClass">
                   <span v-if="column.html" v-html="formatCell(item, column)"></span>
-                  <template v-else>{{ formatCell(item, column) }}</template>
+                  <template v-else>
+                    <el-tooltip
+                      v-if="column.truncate && formatCell(item, column) && formatCell(item, column) !== 'N/A'"
+                      :content="String(formatCell(item, column))"
+                      placement="top"
+                      :show-after="300"
+                    >
+                      <div class="line-clamp-2 leading-tight" :style="{ maxWidth: column.maxWidth || '150px' }">
+                        {{ formatCell(item, column) }}
+                      </div>
+                    </el-tooltip>
+                    <template v-else>{{ formatCell(item, column) }}</template>
+                  </template>
                 </td>
               </tr>
               <tr v-if="!loading && !items.length">
