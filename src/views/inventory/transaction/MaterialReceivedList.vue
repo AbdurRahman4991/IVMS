@@ -411,7 +411,7 @@ const getItemsCount = (row = {}) => {
 }
 
 const getStatusValue = (row = {}) => {
-  const v = row.statusTitle ?? row.StatusTitle ?? row.status ?? row.Status ?? row.mrr_status ?? row.mrrStatus ?? row.MrrStatus ?? row.mrrstatusId ?? row.MrrstatusId ?? row.MrrStatusId ?? row.receipt_status ?? row.receiptStatus ?? row.ReceiptStatus
+  const v = row.status ?? row.Status ?? row.mrr_status ?? row.mrrStatus ?? row.MrrStatus ?? row.mrrstatusId ?? row.MrrstatusId ?? row.MrrStatusId ?? row.receipt_status ?? row.receiptStatus ?? row.ReceiptStatus
   if (v === '' || v === undefined) return null
   return v
 }
@@ -423,13 +423,9 @@ const getInternalStatusValue = (row = {}) => {
 }
 
 const normalizeStatusCode = (status) => {
-  const text = String(status ?? '').trim().toLowerCase()
-
-  if (status === 0 || status === '0' || text === 'open' || text === 'opened') return 0
-  if (status === 1 || status === '1' || text === 'partial' || text === 'partially received' || text === 'received') return 1
-  if (status === 2 || status === '2' || text === 'close' || text === 'closed') return 2
-  if (status === 3 || status === '3' || text === 'canceled' || text === 'cancelled') return 3
-
+  if (status === null || status === undefined || status === '') return null
+  const value = Number(status)
+  if (!isNaN(value)) return value
   return null
 }
 
@@ -444,49 +440,47 @@ const isStatusZero = (row = {}) => {
 }
 
 const getApprovalValue = (row = {}) => {
-  const v = row.mrrStatusTitle ?? row.MrrStatusTitle ?? row.approvalStatus ?? row.ApprovalStatus ?? row.approval_status ?? row.is_approved ?? row.isApproved ?? row.IsApproved ?? row.approved ?? row.Approved
+  const v = row.isApproved ?? row.IsApproved ?? row.approvalStatus ?? row.ApprovalStatus ?? row.approval_status ?? row.is_approved ?? row.approved ?? row.Approved
   if (v === '' || v === undefined) return null
   return v
 }
 
 const isApproved = (row = {}) => {
-  const status = getApprovalValue(row)
-  return status === 1 || status === '1' || status === 2 || status === '2' || status === true || status === 'true' || String(status || '').toLowerCase().includes('approved')
+  const status = normalizeStatusCode(getApprovalValue(row))
+  return status === 2 || status === 1
 }
 
 const getStatusText = (status) => {
-  const normalized = normalizeStatusCode(status)
-  if (normalized === 0) return 'Open'
-  if (normalized === 1) return 'Partial'
-  if (normalized === 2) return 'Closed'
-  if (normalized === 3) return 'Cancelled'
-  return status == null ? 'Open' : String(status)
+  if (status === null || status === undefined || status === '') return '-'
+  const value = Number(status)
+  if (value === 0) return 'Open'
+  if (value === 1) return 'Partial'
+  if (value === 2) return 'Closed'
+  if (value === 3) return 'Cancelled'
+  return '-'
 }
 
 const getStatusClass = (status) => {
-  const normalized = normalizeStatusCode(status)
-  if (normalized === 0) return 'bg-blue-100 text-blue-700 border border-blue-200'
-  if (normalized === 1) return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (normalized === 2) return 'bg-green-100 text-green-700 border border-green-200'
-  if (normalized === 3) return 'bg-red-100 text-red-600 border border-red-200'
-  return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (status === null || status === undefined || status === '') return 'bg-gray-100 text-gray-700 border border-gray-200'
+  const value = Number(status)
+  if (value === 0) return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (value === 1) return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (value === 2) return 'bg-green-100 text-green-700 border border-green-200'
+  if (value === 3) return 'bg-red-100 text-red-600 border border-red-200'
+  return 'bg-gray-100 text-gray-700 border border-gray-200'
 }
 
 const getApprovalText = (status) => {
-  const text = String(status ?? '').toLowerCase()
-  if (status === 0 || status === '0' || status === false || text === 'pending') return 'Pending'
-  if (status === 1 || status === '1' || text === 'partial' || text === 'partial approved') return 'Partial Approved'
-  if (status === 2 || status === '2' || status === true || text === 'approved') return 'Approved'
-  if (text.includes('reject')) return 'Rejected'
-  return status == null ? 'Pending' : String(status)
+  const value = Number(status ?? 0)
+  if (value === 0) return 'Pending'
+  if (value === 1) return 'Approved'
+  if (value === 2) return 'Partial Approved'
+  return '-'
 }
 
 const getApprovalClass = (status) => {
-  const text = String(status ?? '').toLowerCase()
-  if (status === 0 || status === '0' || status === false || text === 'pending') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === '1' || text === 'partial' || text === 'partial approved') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 2 || status === '2' || status === true || text === 'approved') return 'bg-green-100 text-green-700 border border-green-200'
-  if (text.includes('reject')) return 'bg-red-50 text-red-500 border border-red-100'
+  const value = Number(status ?? 0)
+  if (value === 1) return 'bg-green-100 text-green-700 border border-green-200'
   return 'bg-orange-100 text-orange-600 border border-orange-200'
 }
 
