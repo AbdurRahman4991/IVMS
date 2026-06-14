@@ -975,10 +975,8 @@ const normalizeCompareValue = (value) => String(value ?? '').trim().toLowerCase(
 const isSameItemLine = (left = {}, right = {}) => {
   const leftItem = normalizeId(firstValue(left, ['item_id', 'itemId', 'invItemId', 'inv_item_id']))
   const rightItem = normalizeId(firstValue(right, ['item_id', 'itemId', 'invItemId', 'inv_item_id']))
-  const leftWh = normalizeId(firstValue(left, ['warehouse_id', 'wareHouseId', 'warehouseId']))
-  const rightWh = normalizeId(firstValue(right, ['warehouse_id', 'wareHouseId', 'warehouseId']))
   
-  return leftItem === rightItem && leftWh === rightWh
+  return leftItem === rightItem
 }
 
 const mergeItemLine = (target, source) => {
@@ -1080,15 +1078,13 @@ const addItem = async () => {
     index !== editingItemIndex.value && isSameItemLine(item, row)
   ))
 
+  if (duplicateIndex !== -1) {
+    ElMessage.warning('This item is already added in the requisition.')
+    return
+  }
+
   if (editingItemIndex.value !== null) {
-    if (duplicateIndex !== -1) {
-      mergeItemLine(form.items[duplicateIndex], row)
-      form.items.splice(editingItemIndex.value, 1)
-    } else {
-      form.items.splice(editingItemIndex.value, 1, row)
-    }
-  } else if (duplicateIndex !== -1) {
-    mergeItemLine(form.items[duplicateIndex], row)
+    form.items.splice(editingItemIndex.value, 1, row)
   } else {
     form.items.push(row)
   }
