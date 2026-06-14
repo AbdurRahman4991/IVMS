@@ -58,7 +58,7 @@ const config = {
       html: true,
       value: (row) => {
         const name = row.item_name || row.itemName || row.ItemName || row.invItemName || '';
-        const refNo = row.referenceNo || row.ReferenceNo || row.referenceRefNo || row.srNo || row.SrNo || row.refNo || row.RefNo || row.transNo || row.TransNo || '';
+        const refNo = row.srRefNo || row.SrRefNo || row.referenceNo || row.ReferenceNo || row.referenceRefNo || row.srNo || row.SrNo || row.refNo || row.RefNo || row.transNo || row.TransNo || '';
         if (refNo) {
           return `<div>${name}</div><div class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
         }
