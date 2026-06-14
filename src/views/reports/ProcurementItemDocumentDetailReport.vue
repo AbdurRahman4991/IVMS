@@ -58,11 +58,15 @@
             placeholder="Select Items"
             clearable
             filterable
+            remote
+            reserve-keyword
             class="!w-48"
             :loading="itemStore?.loading"
+            :remote-method="handleItemSearch"
+            @visible-change="handleItemDropdownVisible"
           >
             <el-option
-              v-for="item in itemStore?.items"
+              v-for="item in itemOptions"
               :key="item.id"
               :label="item.name + (item.code ? ` (${item.code})` : '')"
               :value="item.id"
@@ -76,11 +80,15 @@
             placeholder="Select Supplier"
             clearable
             filterable
+            remote
+            reserve-keyword
             class="!w-36"
             :loading="supplierStore?.loading"
+            :remote-method="handleSupplierSearch"
+            @visible-change="handleSupplierDropdownVisible"
           >
             <el-option
-              v-for="sup in supplierStore?.suppliers"
+              v-for="sup in supplierOptions"
               :key="sup.id"
               :label="sup.name"
               :value="sup.id"
@@ -89,7 +97,25 @@
         </el-form-item>
 
         <el-form-item label="Department" class="!mb-0">
-          <el-input v-model="filters.departmentId" placeholder="Dept ID" type="number" clearable class="!w-24" />
+          <el-select
+            v-model="filters.departmentId"
+            placeholder="Select Department"
+            clearable
+            filterable
+            remote
+            reserve-keyword
+            class="!w-40"
+            :loading="departmentStore?.loading"
+            :remote-method="handleDepartmentSearch"
+            @visible-change="handleDepartmentDropdownVisible"
+          >
+            <el-option
+              v-for="department in departmentOptions"
+              :key="department.id"
+              :label="department.name"
+              :value="department.id"
+            />
+          </el-select>
         </el-form-item>
 
         <el-form-item label="Status" class="!mb-0">
@@ -199,13 +225,22 @@
       </table>
     </div>
 
-    <div v-if="pagination.totalRecords > 0" class="mt-4 flex justify-end">
+    <div v-if="pagination.totalRecords > 0" class="mt-4 flex justify-between items-center gap-3 flex-wrap">
+      <div class="text-xs font-semibold text-slate-500">
+        Showing
+        <span class="text-slate-700">{{ pageRange.start }}</span>
+        -
+        <span class="text-slate-700">{{ pageRange.end }}</span>
+        of
+        <span class="text-slate-700">{{ pagination.totalRecords }}</span>
+      </div>
       <el-pagination
         v-model:current-page="pagination.pageNumber"
-        :page-size="pagination.pageSize"
+        v-model:page-size="pagination.pageSize"
         :page-sizes="[10, 50, 100, 500]"
         layout="total, sizes, prev, pager, next"
         :total="pagination.totalRecords"
+        :pager-count="isMobile ? 5 : 7"
         @size-change="handleSizeChange"
         @current-change="handleCurrentChange"
         background
@@ -215,16 +250,18 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, onMounted, computed, onBeforeUnmount } from 'vue';
 import { ElMessage } from 'element-plus';
 import dayjs from 'dayjs';
 import procurementReportService from '@/services/procurementReportService';
 import { useItemStore } from '@/stores/inventory/setup/itemStore';
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore';
+import { useDepartmentStore } from '@/stores/user/setup/departmentStore';
 import { getApiErrorMessage } from '@/utils/errorHandler';
 
 const itemStore = useItemStore();
 const supplierStore = useSupplierStore();
+const departmentStore = useDepartmentStore();
 
 const loading = ref(false);
 
@@ -251,9 +288,46 @@ const pagination = reactive({
   totalRecords: 0
 });
 
+const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280);
+
 const summary = ref(null);
 const details = ref([]);
 const top10 = ref(null);
+const searchDebounceTimers = {
+  item: null,
+  supplier: null,
+  department: null,
+};
+
+const isMobile = computed(() => viewportWidth.value < 768);
+const itemOptions = computed(() => {
+  return (itemStore?.items || []).map((item) => ({
+    id: Number(item.id ?? item.Id ?? 0),
+    code: item.code ?? item.Code ?? '',
+    name: item.name ?? item.Name ?? '',
+  })).filter((item) => item.id);
+});
+const supplierOptions = computed(() => {
+  return (supplierStore?.suppliers || []).map((supplier) => ({
+    id: Number(supplier.id ?? supplier.Id ?? supplier.invSupplierId ?? 0),
+    name: supplier.name ?? supplier.Name ?? supplier.supplierName ?? '',
+  })).filter((supplier) => supplier.id);
+});
+const departmentOptions = computed(() => {
+  return (departmentStore?.departments || []).map((department) => ({
+    id: Number(department.id ?? department.Id ?? department.departmentId ?? 0),
+    name: department.name ?? department.Name ?? department.departmentName ?? '',
+  })).filter((department) => department.id);
+});
+const pageRange = computed(() => {
+  if (!pagination.totalRecords || details.value.length === 0) {
+    return { start: 0, end: 0 };
+  }
+
+  const start = ((pagination.pageNumber || 1) - 1) * (pagination.pageSize || 50) + 1;
+  const end = Math.min(start + details.value.length - 1, pagination.totalRecords || 0);
+  return { start, end };
+});
 
 const read = (source, ...keys) => {
   for (const key of keys) {
@@ -312,6 +386,66 @@ const getApprovalClass = (status) => {
   return 'bg-blue-100 text-blue-600'
 };
 
+const runDebouncedLookup = (key, callback) => {
+  if (searchDebounceTimers[key]) {
+    clearTimeout(searchDebounceTimers[key]);
+  }
+
+  searchDebounceTimers[key] = setTimeout(() => {
+    callback().catch((error) => {
+      console.error(`Failed to load ${key} options:`, error);
+    });
+  }, 350);
+};
+
+const fetchItemOptions = async (query = '') => {
+  itemStore.pagination.per_page = 50;
+  itemStore.filters.SearchTerm = query?.trim() || '';
+  await itemStore.fetchItems(1);
+};
+
+const fetchSupplierOptions = async (query = '') => {
+  supplierStore.pagination.per_page = 50;
+  supplierStore.filters.SearchTerm = query?.trim() || '';
+  await supplierStore.fetchSuppliers(1);
+};
+
+const fetchDepartmentOptions = async (query = '') => {
+  departmentStore.pagination.per_page = 50;
+  departmentStore.filters.SearchTerm = query?.trim() || '';
+  await departmentStore.fetchDepartments(1);
+};
+
+const handleItemSearch = (query) => {
+  runDebouncedLookup('item', () => fetchItemOptions(query));
+};
+
+const handleSupplierSearch = (query) => {
+  runDebouncedLookup('supplier', () => fetchSupplierOptions(query));
+};
+
+const handleDepartmentSearch = (query) => {
+  runDebouncedLookup('department', () => fetchDepartmentOptions(query));
+};
+
+const handleItemDropdownVisible = (visible) => {
+  if (visible && itemOptions.value.length === 0) {
+    handleItemSearch('');
+  }
+};
+
+const handleSupplierDropdownVisible = (visible) => {
+  if (visible && supplierOptions.value.length === 0) {
+    handleSupplierSearch('');
+  }
+};
+
+const handleDepartmentDropdownVisible = (visible) => {
+  if (visible && departmentOptions.value.length === 0) {
+    handleDepartmentSearch('');
+  }
+};
+
 const resetFilters = () => {
   Object.assign(filters, {
     fromDate: null,
@@ -342,6 +476,7 @@ const resetFilters = () => {
 
 const handleSizeChange = (val) => {
   pagination.pageSize = val;
+  pagination.pageNumber = 1;
   fetchReportData(true);
 };
 
@@ -371,6 +506,8 @@ const fetchReportData = async (resetPage = false) => {
       
       const pageInfo = read(data, 'pagination', 'Pagination');
       if (pageInfo) {
+        pagination.pageNumber = Number(read(pageInfo, 'pageNumber', 'PageNumber') || pagination.pageNumber || 1);
+        pagination.pageSize = Number(read(pageInfo, 'pageSize', 'PageSize') || pagination.pageSize || 50);
         pagination.totalRecords = Number(read(pageInfo, 'totalRecords', 'TotalRecords') || 0);
       }
     } else {
@@ -384,19 +521,33 @@ const fetchReportData = async (resetPage = false) => {
   }
 };
 
+const updateViewportWidth = () => {
+  viewportWidth.value = window.innerWidth;
+};
+
 onMounted(() => {
-  itemStore.pagination.per_page = 1000;
-  supplierStore.pagination.per_page = 1000;
+  itemStore.pagination.per_page = 50;
+  supplierStore.pagination.per_page = 50;
+  departmentStore.pagination.per_page = 50;
   Promise.all([
-    itemStore.fetchItems(1),
-    supplierStore.fetchSuppliers(1)
+    fetchItemOptions(''),
+    fetchSupplierOptions(''),
+    fetchDepartmentOptions('')
   ]).catch(console.error);
 
   const end = dayjs();
   const start = dayjs().subtract(1, 'month');
   filters.fromDate = start.format('YYYY-MM-DD');
   filters.toDate = end.format('YYYY-MM-DD');
+  window.addEventListener('resize', updateViewportWidth);
   fetchReportData(true);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', updateViewportWidth);
+  Object.values(searchDebounceTimers).forEach((timer) => {
+    if (timer) clearTimeout(timer);
+  });
 });
 </script>
 

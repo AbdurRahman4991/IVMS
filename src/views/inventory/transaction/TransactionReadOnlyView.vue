@@ -200,8 +200,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, Edit, CircleClose, Document } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
+import customParseFormat from 'dayjs/plugin/customParseFormat'
 import { showApiError } from '@/utils/errorHandler'
 import ApprovalTimeline from '@/components/approval/ApprovalTimeline.vue'
+
+dayjs.extend(customParseFormat)
 
 const props = defineProps({
   config: {
@@ -314,7 +317,14 @@ const referenceTypeText = computed(() => {
   return fromRecord || fromItem || config.referenceTypeText || 'N/A'
 })
 
-const formatDate = (value) => value && dayjs(value).isValid() ? dayjs(value).format('DD-MMM-YYYY') : 'N/A'
+const formatDate = (value) => {
+  if (!value) return 'N/A'
+  const parsed = typeof value === 'string'
+    ? dayjs(value, ['YYYY-MM-DD', 'YYYY-MM-DDTHH:mm:ss', 'YYYY-MM-DDTHH:mm:ssZ', 'DD/MM/YYYY', 'DD-MM-YYYY', 'MM/DD/YYYY', 'D/M/YYYY', 'D-M-YYYY'], false)
+    : dayjs(value)
+
+  return parsed.isValid() ? parsed.format('DD-MMM-YYYY') : 'N/A'
+}
 const formatNumber = (value, digits = 2) => Number(value || 0).toFixed(digits)
 
 const fieldRawValue = (field = {}) => field.value ? field.value(record.value) : getValue(record.value, field.keys || [])

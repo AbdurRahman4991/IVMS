@@ -76,7 +76,7 @@ const config = {
   remarksKeys: ['remarks', 'Remarks'],
   masterFields: [
     { label: 'Ref No', keys: ['pr_no', 'prNo', 'refNo', 'RefNo'], class: 'font-bold text-blue-700' },
-    { label: 'Date', keys: ['date', 'requisitionDate', 'RequisitionDate'], type: 'date' },
+    { label: 'Transaction Date', keys: ['transactionDate', 'TransactionDate', 'transaction_date', 'date', 'requisitionDate', 'RequisitionDate'], type: 'date' },
     { label: 'Department', keys: ['department_name', 'departmentName', 'DepartmentName', 'department_id', 'departmentId'] },
     { label: 'Vehicle No', keys: vehicleNoKeys, visible: showVehicleNo, hideWhenEmpty: true },
     { label: 'Delivery Date', value: getDeliveryDate, type: 'date' },
