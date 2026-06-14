@@ -642,6 +642,18 @@ const addItem = () => {
     ElMessage.warning('Please select item name')
     return
   }
+
+  const duplicateIndex = form.items.findIndex((item, index) => {
+    const leftItem = normalizeId(item.item_id || item.itemId || item.invItemId || item.inv_item_id)
+    const rightItem = normalizeId(itemForm.item_id || itemForm.itemId || itemForm.invItemId || itemForm.inv_item_id)
+    return index !== editingItemIndex.value && leftItem === rightItem
+  })
+
+  if (duplicateIndex !== -1) {
+    ElMessage.warning('This item is already added.')
+    return
+  }
+
   const wh = warehouses.value.find(w => w.id === itemForm.warehouse_id)
   const rk = racks.value.find(r => r.id === itemForm.rack_id)
   const existingRow = editingItemIndex.value !== null ? form.items[editingItemIndex.value] : null
