@@ -7,8 +7,8 @@ const ENDPOINT = "vehicals";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "vehicalNo",
+    SortDirection: "asc",
 });
 
 const buildFilterParams = (filters = {}) => {

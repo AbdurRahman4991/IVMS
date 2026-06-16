@@ -8,8 +8,8 @@ const ENDPOINT = "inv-suppliers";
 const getDefaultFilters = () => ({
     SearchTerm: "",
     Type: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "name",
+    SortDirection: "asc",
 });
 
 const buildFilterParams = (filters = {}) => {

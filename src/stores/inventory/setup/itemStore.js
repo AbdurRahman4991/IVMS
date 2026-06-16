@@ -21,8 +21,8 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     CategoryId: "",
     GroupId: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "name",
+    SortDirection: "asc",
 });
 
 const buildFilterParams = (filters = {}) => {
