@@ -7,8 +7,8 @@ const ENDPOINT = "inv-item-styles";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "name",
+    SortDirection: "asc",
 });
 
 const buildFilterParams = (filters = {}) => {

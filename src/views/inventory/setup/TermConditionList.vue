@@ -81,7 +81,15 @@
             </td>
 
             <td class="td whitespace-normal break-words leading-snug">
-              <div class="tc-html text-gray-600" v-html="row?.tcdescription || row?.terms_condition || ''"></div>
+              <el-tooltip v-if="shouldTruncateDescription(row, 100)" placement="top" effect="dark">
+                <template #content>
+                  <div class="max-w-[400px] whitespace-pre-wrap leading-relaxed tc-html" v-html="getTermDescription(row)"></div>
+                </template>
+                <div class="tc-html text-gray-600 cursor-pointer">
+                  {{ getTruncatedDescription(row, 100) }}
+                </div>
+              </el-tooltip>
+              <div v-else class="tc-html text-gray-600" v-html="getTermDescription(row)"></div>
             </td>
 
             <td class="td font-bold text-slate-800 whitespace-normal break-words leading-snug">
@@ -175,7 +183,17 @@
           <p class="text-[10px] font-bold text-blue-500 uppercase tracking-widest mt-1">{{ row.subject || 'N/A' }}</p>
         </div>
 
-        <div class="tc-html text-sm text-gray-600 line-clamp-4 border-t border-gray-50 pt-3" v-html="row?.tcdescription || row?.terms_condition || ''"></div>
+        <div class="tc-html text-sm text-gray-600 border-t border-gray-50 pt-3">
+          <el-tooltip v-if="shouldTruncateDescription(row, 100)" placement="top" effect="dark">
+            <template #content>
+              <div class="max-w-[80vw] whitespace-pre-wrap leading-relaxed tc-html" v-html="getTermDescription(row)"></div>
+            </template>
+            <div class="cursor-pointer">
+              {{ getTruncatedDescription(row, 100) }}
+            </div>
+          </el-tooltip>
+          <div v-else v-html="getTermDescription(row)"></div>
+        </div>
         <div class="text-xs text-gray-500 space-y-1">
           <div class="flex gap-1">
             <span class="font-bold">Top:</span>
@@ -509,6 +527,21 @@ function getTermTitle(row) {
 
 function getTermDescription(row) {
   return row?.tcdescription ?? row?.tcDescription ?? row?.TCDescription ?? row?.terms_condition ?? ''
+}
+
+function stripHtml(html) {
+  if (!html) return '';
+  return String(html).replace(/<[^>]*>?/gm, '').replace(/&nbsp;/g, ' ').trim();
+}
+
+function shouldTruncateDescription(row, length = 100) {
+  const desc = getTermDescription(row);
+  return stripHtml(desc).length > length;
+}
+
+function getTruncatedDescription(row, length = 100) {
+  const text = stripHtml(getTermDescription(row));
+  return text.length > length ? text.substring(0, length) + '...' : text;
 }
 
 function getTermSubject(row) {

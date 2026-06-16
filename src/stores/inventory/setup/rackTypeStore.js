@@ -5,8 +5,8 @@ import { getApiErrorMessage, getApiValidationErrors } from "@/utils/errorHandler
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "name",
+    SortDirection: "asc",
 });
 
 const buildFilterParams = (filters = {}) => {
