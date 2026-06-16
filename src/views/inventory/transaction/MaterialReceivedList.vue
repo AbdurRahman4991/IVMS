@@ -88,16 +88,22 @@
         </el-form-item>
 
         <el-form-item label="Supplier" class="!mb-0">
-          <el-select v-model="store.filters.SupplierId" placeholder="Supplier" clearable filterable class="!w-40">
+          <el-select
+            v-model="store.filters.SupplierId"
+            placeholder="Supplier"
+            clearable
+            filterable
+            remote
+            reserve-keyword
+            :remote-method="handleSupplierSearch"
+            :loading="isSupplierLoading"
+            class="!w-40"
+          >
             <el-option v-for="supplier in suppliers" :key="supplier.id" :label="supplier.name" :value="supplier.id" />
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Cost Center" class="!mb-0">
-          <el-select v-model="store.filters.CostCenterId" placeholder="Cost Center" clearable filterable class="!w-40">
-            <el-option v-for="costCenter in costCenters" :key="costCenter.id" :label="costCenter.name" :value="costCenter.id" />
-          </el-select>
-        </el-form-item>
+        
 
         <el-form-item label="Approval" class="!mb-0">
           <el-select v-model="store.filters.ApprovalStatus" placeholder="Status" clearable class="!w-44">
@@ -281,13 +287,29 @@ const { costCenters } = storeToRefs(costCenterStore)
 const { filterUsers } = storeToRefs(userStore)
 const pdfLoading = ref(null)
 const isListPdfLoading = ref(false)
+const isSupplierLoading = ref(false)
 let liveSearchTimer = null
+let supplierSearchTimer = null
+
+const handleSupplierSearch = (query) => {
+  clearTimeout(supplierSearchTimer)
+  supplierSearchTimer = setTimeout(async () => {
+    isSupplierLoading.value = true
+    try {
+      supplierStore.filters.SearchTerm = query || ''
+      await supplierStore.fetchSuppliers(1)
+    } finally {
+      isSupplierLoading.value = false
+    }
+  }, 350)
+}
 
 const resetFiltersEvent = () => {
   resetFilters()
 }
 
 onMounted(() => {
+  supplierStore.filters.SearchTerm = ''
   supplierStore.fetchSuppliers(1)
   costCenterStore.fetchCostCenters(1)
   userStore.fetchUserFilter('')
@@ -298,6 +320,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   clearTimeout(liveSearchTimer)
+  clearTimeout(supplierSearchTimer)
   window.removeEventListener('material-received-list:reset-filters', resetFiltersEvent)
 })
 
