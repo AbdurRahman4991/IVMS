@@ -27,7 +27,7 @@
               <el-input v-model="form.ir_no" placeholder="IS-1857/25" class="compact-input" readonly />
             </el-form-item>
             <el-form-item label="Department:">
-              <el-select v-model="form.department_id" class="w-full" filterable placeholder="Admin" :disabled="isMasterReadonly">
+              <el-select v-model="form.department_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
@@ -448,7 +448,7 @@ onMounted(async () => {
     if (data) loadIRToForm(data)
   } else {
     form.ir_no = await store.generateIssueNo() || form.ir_no
-    if (!form.department_id && departments.value.length) form.department_id = departments.value[0].id
+    // if (!form.department_id && departments.value.length) form.department_id = departments.value[0].id
   }
   await fetchItems('')
 })
