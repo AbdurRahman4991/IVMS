@@ -318,6 +318,17 @@
           @click="handleSave('Open')"
         >Save</el-button>
       </el-tooltip>
+      <el-tooltip content="Print Requisition" placement="top">
+        <el-button 
+          v-if="isEdit"
+          v-can:print="'purchaseRequisitionTSMI'"
+          size="small" 
+          :loading="pdfLoading" 
+          :icon="pdfLoading ? undefined : Printer"
+          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handlePrint(route.params.id)"
+        >Print</el-button>
+      </el-tooltip>
       <el-tooltip content="Back to PR List" placement="top">
         <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/purchase-requisition-lists')">Back</el-button>
       </el-tooltip>
@@ -330,7 +341,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
-import { ArrowLeft, Check, Plus } from '@element-plus/icons-vue'
+import { ArrowLeft, Check, Plus, Printer } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 import Swal from 'sweetalert2'
@@ -730,9 +741,9 @@ const loadDropdowns = async () => {
     .filter((result) => result.status === 'rejected')
     .forEach((result) => console.error('Dropdown load failed:', result.reason))
 
-  if (!form.department_id && departments.value.length) {
-    form.department_id = departments.value[0].id
-  }
+  // if (!form.department_id && departments.value.length) {
+  //   form.department_id = departments.value[0].id
+  // }
 }
 
 const fetchRacksForWarehouse = async (warehouseId) => {
@@ -1543,6 +1554,23 @@ const validateBeforeSubmit = () => {
   })
 
   return Object.keys(formErrors).length === 0
+}
+
+const pdfLoading = ref(false)
+
+const handlePrint = async (id) => {
+  if (!id) return
+  try {
+    pdfLoading.value = true
+    const blob = await store.downloadPRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    ElMessage.success('PDF opened successfully!')
+  } catch (error) {
+    ElMessage.error('Failed to open PR PDF')
+  } finally {
+    pdfLoading.value = false
+  }
 }
 
 const handleSave = async () => {
