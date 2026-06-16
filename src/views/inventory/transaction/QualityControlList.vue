@@ -98,7 +98,7 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Search" class="!mb-0">
+        <!-- <el-form-item label="Search" class="!mb-0">
           <el-input
             v-model="store.filters.SearchTerm"
             placeholder="Ref No / Controller / MRR"
@@ -106,7 +106,7 @@
             class="!w-44"
             @keyup.enter="handleSearch"
           />
-        </el-form-item>
+        </el-form-item> -->
 
         <el-form-item class="!mb-0">
           <el-tooltip content="Clear All Filters" placement="top">

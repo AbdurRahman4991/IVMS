@@ -1140,6 +1140,19 @@ const handleRowClick = async (item, idx) => {
       group_id: item.group_id
     })
   }
+  let currentStock = item.current_stock || 0
+  if (item.item_id) {
+    try {
+      const stockRes = await api.get(`item-lookup/${item.item_id}`)
+      const stockData = stockRes.data?.data || stockRes.data?.Data || stockRes.data || {}
+      if (stockData && (stockData.currentStock !== undefined || stockData.CurrentStock !== undefined)) {
+        currentStock = stockData.currentStock || stockData.CurrentStock || 0
+      }
+    } catch (e) {
+      console.error('Failed to fetch current stock for item', e)
+    }
+  }
+
   Object.assign(itemForm, {
     id: item.id || 0,
     invMrrid: item.invMrrid || 0,
@@ -1171,10 +1184,7 @@ const handleRowClick = async (item, idx) => {
     brand: item.brand || '',
     origin: item.origin || '',
     specification: item.specification || '',
-    item_remarks: item.item_remarks || '',
-    last_pur_price: item.last_pur_price || item.unit_price || 0,
-    proposed_rate: item.proposed_rate || item.unit_price || 0,
-    current_stock: item.current_stock || 0,
+    current_stock: currentStock,
     department_id: companyDepartmentId,
     hrmCompanyDepartmentId: companyDepartmentId,
     department_name: item.department_name || '',
