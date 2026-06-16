@@ -1150,7 +1150,7 @@ onMounted(async () => {
   // Fetch initial lookups
   itemUnitStore.pagination.per_page = 1000
   await Promise.allSettled([
-    supplierStore.fetchSuppliers(1),
+    supplierStore.fetchSuppliers(1, 1000),
     warehouseStore.fetchWarehouses(1),
     locationStore.fetchLocations(1),
     categoryStore.fetchCategories(1),

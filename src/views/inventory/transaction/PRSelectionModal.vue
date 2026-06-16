@@ -70,7 +70,6 @@
                   DEPARTMENT
                   <el-icon v-if="store.modalFilters.SortColumn === 'departmentName'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
                 </th>
-                <th class="th">SUPPLIER</th>
                 <th class="th">originator</th>
                 <th class="th w-[100px] text-center">Ref No</th>
               </tr>
@@ -88,7 +87,6 @@
                 <td class="td font-bold text-blue-700">{{ row.transNo }}</td>
                 <td class="td font-bold text-gray-600">{{ formatDate(row.date) }}</td>
                 <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName || 'N/A' }}</td>
-                <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.partyName || 'N/A' }}</td>
                 <td class="td text-slate-500 italic text-[10px]">{{ row.originator || '---' }}</td>
                 <td class="td text-center">
                   <span v-if="row.refType" class="inline-block px-2 py-1 bg-gray-100 text-gray-800 rounded text-xs font-mono tracking-wide">{{ row.refType }}</span>
@@ -96,7 +94,7 @@
                 </td>
               </tr>
               <tr v-if="!store.modalPRs.length && !store.loading">
-                <td colspan="7" class="td text-center text-gray-400 py-12 italic">No approved requisitions found.</td>
+                <td colspan="6" class="td text-center text-gray-400 py-12 italic">No approved requisitions found.</td>
               </tr>
             </tbody>
           </table>

@@ -235,13 +235,13 @@ export const useSupplierStore = defineStore("supplier", {
             this.error = null;
         },
 
-        async fetchSuppliers(page = 1) {
+        async fetchSuppliers(page = 1, pageSize = null) {
             this.loading = true;
             this.clearErrors();
 
             const params = {
                 PageNumber: page,
-                PageSize: this.pagination.per_page,
+                PageSize: pageSize || this.pagination.per_page,
                 ...buildFilterParams(this.filters),
             };
 
