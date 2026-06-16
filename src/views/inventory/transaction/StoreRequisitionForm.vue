@@ -251,6 +251,16 @@
           @click="handleSave('Open')"
         >Save</el-button>
       </el-tooltip>
+      <el-tooltip content="Print Store Requisition" placement="top">
+        <el-button 
+          v-if="isEdit"
+          size="small" 
+          :loading="pdfLoading" 
+          :icon="pdfLoading ? undefined : Printer"
+          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handlePrint(route.params.id)"
+        >Print</el-button>
+      </el-tooltip>
       <el-tooltip content="Back to SR List" placement="top">
         <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/store-requisition-lists')">Back</el-button>
       </el-tooltip>
@@ -263,7 +273,7 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useStoreRequisitionStore } from '@/stores/inventory/transaction/storeRequisitionStore'
-import { ArrowLeft } from '@element-plus/icons-vue'
+import { ArrowLeft, Printer } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 import Swal from 'sweetalert2'
@@ -1035,6 +1045,23 @@ const loadSRToForm = (data = {}) => {
   originalDetailItems.value = mappedDetailRows.map(item => ({ ...item }))
   removedDetailKeys.value = []
   removedDetailIds.value = []
+}
+
+const pdfLoading = ref(false)
+
+const handlePrint = async (id) => {
+  if (!id) return
+  try {
+    pdfLoading.value = true
+    const blob = await store.downloadSRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    ElMessage.success('PDF opened successfully!')
+  } catch (error) {
+    ElMessage.error('Failed to open PDF')
+  } finally {
+    pdfLoading.value = false
+  }
 }
 
 const handleSave = async (status) => {

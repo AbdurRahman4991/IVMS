@@ -366,6 +366,16 @@
           :loading="store.submitting"
         >Save</el-button>
       </el-tooltip>
+      <el-tooltip content="Print Material Received" placement="top">
+        <el-button 
+          v-if="isEdit"
+          size="small" 
+          :loading="pdfLoading" 
+          :icon="pdfLoading ? undefined : Printer"
+          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handlePrint(route.params.id)"
+        >Print</el-button>
+      </el-tooltip>
       <el-tooltip content="Back to MR List" placement="top">
         <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/material-received-lists')">Back</el-button>
       </el-tooltip>
@@ -387,7 +397,7 @@ import { useItemStore } from '@/stores/inventory/setup/itemStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
-import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
+import { ArrowLeft, CaretRight, Edit, Printer } from '@element-plus/icons-vue'
 import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
@@ -1477,6 +1487,23 @@ watch(isPRModalOpen, (newVal) => {
 watch(isPOModalOpen, (newVal) => {
   if (!newVal) form.ref_type = null
 })
+
+const pdfLoading = ref(false)
+
+const handlePrint = async (id) => {
+  if (!id) return
+  try {
+    pdfLoading.value = true
+    const blob = await store.downloadMRRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    ElMessage.success('PDF opened successfully!')
+  } catch (error) {
+    ElMessage.error('Failed to open PDF')
+  } finally {
+    pdfLoading.value = false
+  }
+}
 
 const handleSave = async () => {
   if (!form.items.length) {
