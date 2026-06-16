@@ -109,14 +109,14 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Search" class="!mb-0">
+        <!-- <el-form-item label="Search" class="!mb-0">
           <el-input
             v-model="store.filters.SearchTerm"
             placeholder="Search term"
             clearable
             class="!w-44"
           />
-        </el-form-item>
+        </el-form-item> -->
 
         <el-form-item label="Sort By" class="!mb-0">
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36">
