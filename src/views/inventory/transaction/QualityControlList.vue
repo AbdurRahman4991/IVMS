@@ -83,7 +83,7 @@
         </el-form-item>
 
         <el-form-item label="Approval" class="!mb-0">
-          <el-select v-model="store.filters.ApprovalStatus" placeholder="All" clearable class="!w-44">
+          <el-select v-model="store.filters.Approval" placeholder="All" clearable class="!w-44">
             <el-option label="Pending" :value="0" />
             <el-option label="Fully Approved" :value="1" />
             <el-option label="Partially Approved" :value="2" />
@@ -108,6 +108,23 @@
           />
         </el-form-item> -->
 
+        <el-form-item label="Sort By" class="!mb-0">
+          <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36">
+            <el-option label="QC No" value="refno" />
+            <el-option label="Entry Date" value="entrydate" />
+            <el-option label="MRR Ref" value="invmrrid" />
+            <el-option label="QC Status" value="qcstatus" />
+            <el-option label="Approval" value="approval" />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item label="Order" class="!mb-0">
+          <el-select v-model="store.filters.SortDirection" placeholder="Order" clearable class="!w-28">
+            <el-option label="Ascending" value="asc" />
+            <el-option label="Descending" value="desc" />
+          </el-select>
+        </el-form-item>
+
         <el-form-item class="!mb-0">
           <el-tooltip content="Clear All Filters" placement="top">
             <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold px-3 !h-7 text-xs" @click="resetFilters">Reset</el-button>
@@ -127,9 +144,10 @@
             <th class="th w-[100px]">Entry Date</th>
             <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[100px]">QC Status</th>
-            <th class="th w-[120px]">Status Title</th>
+
             <th class="th w-[90px] text-center">Cancelled</th>
             <th class="th w-[150px]">Close Reason</th>
+            <th class="th w-[150px]">Remarks</th>
             <th class="th w-[100px]">Approval</th>
             <th class="th w-[120px] text-center">Action</th>
           </tr>
@@ -152,13 +170,19 @@
                 {{ getStatusText(getStatusValue(row)) }}
               </span>
             </td>
-            <td class="td italic text-gray-600">{{ getStatusTitle(row) }}</td>
+
             <td class="td text-center">
               <span :class="getCancelledClass(row)" class="status-badge">
                 {{ getCancelledText(row) }}
               </span>
             </td>
             <td class="td">{{ getCloseReason(row) }}</td>
+            <td class="td max-w-[150px] truncate">
+              <el-tooltip v-if="(getRemarks(row) || '').length > 100" :content="getRemarks(row)" placement="top">
+                <span>{{ (getRemarks(row) || '').substring(0, 100) }}...</span>
+              </el-tooltip>
+              <span v-else>{{ getRemarks(row) }}</span>
+            </td>
             <td class="td">
               <span :class="getApprovalClass(getApprovalValue(row))" class="status-badge">
                 {{ getApprovalText(getApprovalValue(row)) }}
@@ -461,14 +485,19 @@ const getStatusTitle = (row = {}) => {
 
 const getCloseReason = (row = {}) => {
   return firstValue(row, [
-    'close_reason',
     'closeReason',
     'CloseReason',
-    'reason',
-    'Reason',
+    'close_reason',
+  ], '')
+}
+
+const getRemarks = (row = {}) => {
+  return firstValue(row, [
     'remarks',
     'Remarks',
-  ], '---')
+    'approvedRemarks',
+    'ApprovedRemarks',
+  ], '') || ''
 }
 
 const getApprovalValue = (row = {}) => {
