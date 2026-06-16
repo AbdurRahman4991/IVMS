@@ -74,7 +74,6 @@
             <th class="th w-[70px] text-center border-gray-100">SL</th>
             <th class="th border-gray-100">Name</th>
             <th class="th border-gray-100">Short Name</th>
-            <th class="th border-gray-100">Assigned Companies</th>
             <th class="th w-[130px] text-center border-gray-100">Company Count</th>
             <th class="th w-[190px] text-center border-gray-100">Action</th>
           </tr>
@@ -88,7 +87,6 @@
 
             <td class="td font-bold text-slate-800">{{ row.name }}</td>
             <td class="td">{{ row.shortName || '-' }}</td>
-            <td class="td">{{ getCompanyNames(row) }}</td>
 
             <td class="td text-center">
               <el-tooltip content="View Assigned Companies" placement="top">
@@ -128,7 +126,7 @@
           </tr>
 
           <tr v-if="!store.loading && filteredDepartments.length === 0">
-            <td colspan="6" class="td text-center text-gray-500 py-10 italic">
+            <td colspan="5" class="td text-center text-gray-500 py-10 italic">
               No departments found.
             </td>
           </tr>
@@ -158,7 +156,6 @@
         <div class="flex flex-col">
             <h3 class="font-bold text-gray-800 text-lg leading-tight">{{ row?.name }}</h3>
             <span class="text-xs font-mono text-gray-500">Short Name: {{ row?.shortName || 'N/A' }}</span>
-            <span class="text-xs text-gray-500">Assigned Companies: {{ getCompanyNames(row) }}</span>
         </div>
 
         <div class="mt-2 flex justify-end gap-2">
@@ -505,15 +502,6 @@ function getCompanyCount(row = {}) {
   if (Number.isFinite(Number(row.companyCount))) return Number(row.companyCount)
   if (Array.isArray(row.companyIds)) return row.companyIds.length
   return 0
-}
-
-function getCompanyNames(row = {}) {
-  const companies = Array.isArray(row.companies) ? row.companies : []
-  const names = companies
-    .map(company => company.name || company.companyName)
-    .filter(Boolean)
-
-  return names.length > 0 ? names.join(', ') : (row.companyName || '-')
 }
 
 const selectedCompaniesForView = computed(() => {

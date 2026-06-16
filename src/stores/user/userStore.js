@@ -82,8 +82,8 @@ const extractPagination = (response, fallbackPerPage = 10) => {
 
 const defaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "id",
-    SortDirection: "desc",
+    SortColumn: "username",
+    SortDirection: "asc",
     CompanyId: 0,
     RoleId: null,
 });

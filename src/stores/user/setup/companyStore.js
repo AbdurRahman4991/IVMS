@@ -34,8 +34,8 @@ function buildCompanyPayload(payload = {}) {
 
 const defaultFilters = () => ({
   SearchTerm: '',
-  SortColumn: 'id',
-  SortDirection: 'desc',
+  SortColumn: 'name',
+  SortDirection: 'asc',
 })
 
 const cleanParams = (params = {}) => Object.fromEntries(
@@ -48,9 +48,9 @@ const extractErrors = (error) => error.response?.data?.validationErrors
   ?? error.response?.data?.ValidationErrors
   ?? {}
 
-const sortCompanies = (companies = [], sortColumn = 'id', sortDirection = 'desc') => {
-  const column = sortColumn || 'id'
-  const direction = String(sortDirection || 'desc').toLowerCase()
+const sortCompanies = (companies = [], sortColumn = 'name', sortDirection = 'asc') => {
+  const column = sortColumn || 'name'
+  const direction = String(sortDirection || 'asc').toLowerCase()
 
   return [...companies].sort((a, b) => {
     const aValue = column === 'contactNo' ? (a.contactNo ?? a.phone) : a?.[column]
