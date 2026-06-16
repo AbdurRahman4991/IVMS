@@ -398,7 +398,6 @@ import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
 import { ArrowLeft, CaretRight, Edit, Printer } from '@element-plus/icons-vue'
-import { issueReturnRules } from '@/validation/Rules'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
 import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
@@ -421,7 +420,11 @@ const isEdit = computed(() => !!route.params.id)
 const isPRModalOpen = ref(false)
 const isPOModalOpen = ref(false)
 const formRef = ref(null)
-const rules = issueReturnRules
+const rules = {
+  mrr_no: [{ required: true, message: 'MRR No is required', trigger: 'blur' }],
+  date: [{ required: true, message: 'Date is required', trigger: 'change' }],
+  supplier_id: [{ required: true, message: 'Supplier is required', trigger: 'change' }]
+}
 const selectedItemIndex = ref(null)
 const showItemEditBox = ref(false)
 const poItemsLoading = ref(false)
@@ -846,6 +849,9 @@ onMounted(async () => {
         form.useTransactionTypeId = firstValue(data, ['useTransactionTypeId', 'UseTransactionTypeId'])
         form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
         form.mrrstatusId = firstValue(data, ['mrrstatusId', 'MrrstatusId', 'mrrStatusId', 'MrrStatusId'])
+        form.contact_person = firstValue(data, ['contact_person', 'contactPerson', 'ContactPerson']) || form.contact_person
+        form.contact_no = firstValue(data, ['contact_no', 'contactNo', 'ContactNo']) || form.contact_no
+        form.address = firstValue(data, ['address', 'Address']) || form.address
         form.status = resolveMrrStatusId()
         form.items = (data.items || data.details || []).map(item => normalizeExistingDetail({ 
           ...item, 
@@ -1058,13 +1064,17 @@ const addItem = () => {
     ElMessage.warning('Please select an item')
     return
   }
+  if (!resolveCompanyDepartmentId(itemForm.hrmCompanyDepartmentId || itemForm.department_id)) {
+    ElMessage.warning('Please select a department')
+    return
+  }
   if (!itemForm.warehouse_id) {
     ElMessage.warning('Please select a warehouse')
     return
   }
   validateItemQuantity()
-  if (!resolveCompanyDepartmentId(itemForm.hrmCompanyDepartmentId || itemForm.department_id)) {
-    ElMessage.error('Please select a department')
+  if (!itemForm.quantity || toNumber(itemForm.quantity) <= 0) {
+    ElMessage.warning('Please enter valid quantity')
     return
   }
 
@@ -1635,6 +1645,9 @@ const buildPayload = () => {
     remarks: stringOrEmpty(getFormValue(['remarks'])),
     attachment: stringOrEmpty(getFormValue(['attachment'])),
     useTransactionTypeId: getItemReferenceTypeId(form.items[0]) || numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
+    contactPerson: stringOrEmpty(getFormValue(['contactPerson', 'contact_person'])),
+    contactNo: stringOrEmpty(getFormValue(['contactNo', 'contact_no'])),
+    address: stringOrEmpty(getFormValue(['address'])),
     invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
     mrrstatusId: 0,
     status: 0,
