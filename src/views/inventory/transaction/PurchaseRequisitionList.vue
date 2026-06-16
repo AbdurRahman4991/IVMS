@@ -83,8 +83,8 @@
         <el-form-item label="Cancel" class="!mb-0">
           <el-select v-model="store.filters.IsCancelled" placeholder="All Records" clearable class="!w-44">
             <el-option label="All Records" :value="null" />
-            <el-option label="Cancelled Records only" :value="true" />
-            <el-option label="Non-Cancelled Records only" :value="false" />
+            <el-option label="Cancelled Records only" :value="1" />
+            <el-option label="Non-Cancelled Records only" :value="0" />
           </el-select>
         </el-form-item>
 
