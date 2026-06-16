@@ -406,8 +406,8 @@ const companyFields = [
 
 const filteredCompanies = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
-  const sortColumn = store.filters.SortColumn
-  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+  const sortColumn = store.filters.SortColumn || 'name'
+  const sortDirection = String(store.filters.SortDirection || 'asc').toLowerCase()
 
   let rows = [...(store.companies || [])]
 
@@ -429,18 +429,16 @@ const filteredCompanies = computed(() => {
     })
   }
 
-  if (sortColumn && sortDirection) {
-    rows.sort((a, b) => {
-      const aValue = sortColumn === 'contactNo' ? (a.contactNo ?? a.phone) : a?.[sortColumn]
-      const bValue = sortColumn === 'contactNo' ? (b.contactNo ?? b.phone) : b?.[sortColumn]
-      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
-        numeric: true,
-        sensitivity: 'base',
-      })
-
-      return sortDirection === 'desc' ? -result : result
+  rows.sort((a, b) => {
+    const aValue = sortColumn === 'contactNo' ? (a.contactNo ?? a.phone) : a?.[sortColumn]
+    const bValue = sortColumn === 'contactNo' ? (b.contactNo ?? b.phone) : b?.[sortColumn]
+    const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
     })
-  }
+
+    return sortDirection === 'desc' ? -result : result
+  })
 
   return rows
 })

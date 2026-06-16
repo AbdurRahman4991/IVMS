@@ -27,16 +27,14 @@ const statusClass = (value) => {
 const approvalText = (value) => {
   const text = String(value ?? '').toLowerCase()
   if (value === 0 || value === '0' || value === false || text === 'pending') return 'Pending'
-  if (value === 1 || value === '1' || text === 'partial' || text === 'partial approved') return 'Partial Approved'
-  if (value === 2 || value === '2' || value === true || text === 'approved') return 'Approved'
+  if (value === 1 || value === '1' || value === true || text === 'approved') return 'Approved'
+  if (value === 2 || value === '2' || text === 'partial' || text === 'partial approved') return 'Partial Approved'
   return value == null ? 'Pending' : String(value)
 }
 
 const approvalClass = (value) => {
   const text = String(value ?? '').toLowerCase()
-  if (value === 0 || value === '0' || value === false || text === 'pending') return 'bg-orange-100 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
-  if (value === 1 || value === '1' || text === 'partial' || text === 'partial approved') return 'bg-orange-100 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
-  if (value === 2 || value === '2' || value === true || text === 'approved') return 'bg-green-100 text-green-700 border border-green-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
+  if (value === 1 || value === '1' || value === true || text === 'approved') return 'bg-green-100 text-green-700 border border-green-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
   return 'bg-orange-100 text-orange-600 border border-orange-200 px-2 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider'
 }
 
@@ -51,6 +49,7 @@ const config = {
   approvalType: 'MRR',
   listPath: '/material-received-lists',
   editPath: '/material-received-edit',
+  backButtonText: 'Back',
   fetchRecord: (id) => store.fetchMRR(id),
   closeDocument: (id, closeReason) => store.closeMRR(id, closeReason),
   closeStatusKeys: ['mrrstatusId', 'MrrstatusId', 'mrrStatusId', 'MrrStatusId', 'status', 'Status'],

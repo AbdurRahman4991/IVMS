@@ -7,8 +7,8 @@ const ENDPOINT = "inv-ware-house-types";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "id",
-    SortDirection: "desc",
+    SortColumn: "name",
+    SortDirection: "asc",
 });
 
 const buildFilterParams = (filters = {}) => {

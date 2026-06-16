@@ -6,8 +6,8 @@ import toastr from "toastr";
 
 const defaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "id",
-    SortDirection: "desc",
+    SortColumn: "name",
+    SortDirection: "asc",
 });
 
 const cleanParams = (params = {}) => Object.fromEntries(
@@ -79,9 +79,9 @@ const getErrorMessage = (err, fallback) => {
     return validationMessage || err.response?.data?.message || err.message || fallback;
 };
 
-const sortDepartments = (departments = [], sortColumn = "id", sortDirection = "desc") => {
-    const column = sortColumn || "id";
-    const direction = String(sortDirection || "desc").toLowerCase();
+const sortDepartments = (departments = [], sortColumn = "name", sortDirection = "asc") => {
+    const column = sortColumn || "name";
+    const direction = String(sortDirection || "asc").toLowerCase();
 
     return [...departments].sort((a, b) => {
         const result = String(a?.[column] ?? "").localeCompare(String(b?.[column] ?? ""), undefined, {
