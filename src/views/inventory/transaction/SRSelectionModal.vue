@@ -31,7 +31,6 @@
           </el-form-item>
         </el-form>
       </div>
-
       <!-- Table Section -->
       <div v-loading="store.loading" class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
         <div class="max-h-[50vh] overflow-y-auto overflow-x-auto modal-table-container custom-scrollbar">
@@ -53,7 +52,6 @@
                   DEPARTMENT
                   <el-icon v-if="store.modalFilters.SortColumn === 'departmentName'"><CaretTop v-if="store.modalFilters.SortDirection === 'asc'" /><CaretBottom v-else /></el-icon>
                 </th>
-                <th class="th">COST CENTER</th>
                 <th class="th">REQUISITOR</th>
                 <th class="th w-[90px] text-right">STOCK</th>
                 <th class="th w-[100px] text-center">STATUS</th>
@@ -71,8 +69,7 @@
                 </td>
                 <td class="td font-bold text-blue-700">{{ row.refNo || row.RefNo || row.srNo || row.SrNo || row.transNo }}</td>
                 <td class="td font-bold text-gray-600">{{ formatDate(row.requisitionDate || row.RequisitionDate || row.date || row.Date) }}</td>
-                <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName || row.DepartmentName || 'N/A' }}</td>
-                <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.costCenterName || row.CostCenterName || '---' }}</td>
+                <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.partyName || row.PartyName || row.departmentName || row.DepartmentName || 'N/A' }}</td>
                 <td class="td text-slate-500 italic text-[10px]">{{ row.requisitorName || row.RequisitorName || row.originator || '---' }}</td>
                 <td class="td text-right font-bold" :class="getStockClass(row.currentStock ?? row.CurrentStock ?? 0)">
                   {{ formatQty(row.currentStock ?? row.CurrentStock ?? 0) }}
@@ -82,7 +79,7 @@
                 </td>
               </tr>
               <tr v-if="!store.modalSRs.length && !store.loading">
-                <td colspan="8" class="td text-center text-gray-400 py-12 italic">
+                <td colspan="7" class="td text-center text-gray-400 py-12 italic">
                   No approved store requisitions found.
                 </td>
               </tr>

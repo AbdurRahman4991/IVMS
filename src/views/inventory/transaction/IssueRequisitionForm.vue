@@ -26,7 +26,7 @@
             <el-form-item label="Ref No:" class="!mb-1">
               <el-input v-model="form.ir_no" placeholder="IS-1857/25" class="compact-input" readonly />
             </el-form-item>
-            <el-form-item label="Department:">
+            <el-form-item label="Department:" required>
               <el-select v-model="form.department_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
@@ -864,6 +864,11 @@ const handleSRSelected = (items = []) => {
 }
 
 const validateBeforeSave = () => {
+  if (!form.department_id) {
+    ElMessage.warning('Please select a department')
+    return false
+  }
+
   if (!form.items.length) {
     ElMessage.warning('Item list cannot be empty')
     return false
