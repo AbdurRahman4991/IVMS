@@ -23,19 +23,17 @@ const approvalText = (value, row) => {
   return isApproved ? 'Approved' : 'Pending'
 }
 const cancelledText = (value) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(value) ? 'Yes' : 'No'
-const qcStatusText = (value) => ({
-  0: 'Open',
-  1: 'Partial',
-  2: 'Closed',
-  3: 'Cancelled',
-}[Number(value)] || value || 'Open')
+const qcStatusText = (value) => {
+  if ([0, '0', 'Open', 'open', 'Pending', 'pending'].includes(value)) return 'Open'
+  if ([1, '1', 'Partial', 'partial', 'Passed', 'passed', 'Verified', 'verified', 'Approved', 'approved'].includes(value)) return 'Partial'
+  if ([2, '2', 'Closed', 'Close', 'closed', 'close', 'Failed', 'failed', 'Rejected', 'rejected'].includes(value)) return 'Closed'
+  if ([3, '3', 'Canceled', 'Cancelled', 'canceled', 'cancelled'].includes(value)) return 'Canceled'
+  return value || 'Open'
+}
 const qcStatusValue = (row = {}) => {
-  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(row?.isApproved || row?.IsApproved || row?.approvalStatus || row?.ApprovalStatus || row?.approval_status)
-  if (isApproved) return 'Approved'
-
   const title = firstValue(row, ['qc_status_title', 'qcStatusTitle', 'QcStatusTitle', 'status_title', 'statusTitle', 'StatusTitle'])
   if (title && Number.isNaN(Number(title))) return title
-  return firstValue(row, ['qcstatus', 'Qcstatus', 'qcStatus', 'QcStatus', 'status', 'Status'], title)
+  return firstValue(row, ['qcstatus', 'Qcstatus', 'qcStatus', 'QcStatus', 'qcStatusId', 'QcStatusId', 'qcstatusId', 'QcstatusId', 'status', 'Status'], title)
 }
 
 const config = {
@@ -48,6 +46,7 @@ const config = {
   listPath: '/quality-control-lists',
   editPath: '/quality-control-edit',
   fetchRecord: (id) => store.fetchQC(id),
+  closeDocument: (id, closeReason) => store.closeQC(id, closeReason),
   onPrint: async (id) => {
     const blob = await store.downloadQCPdf(id)
     const url = URL.createObjectURL(blob)
@@ -55,12 +54,14 @@ const config = {
   },
   referenceTypeText: 'Material Received',
   detailKeys: ['details', 'Details', 'items', 'Items', 'qualityControlDetails', 'QualityControlDetails'],
-  cancelledKeys: ['isCancelled', 'IsCancelled', 'is_cancelled'],
+  closeStatusKeys: ['qcstatus', 'Qcstatus', 'qcStatus', 'QcStatus', 'status', 'Status'],
+  cancelledKeys: ['isCancelled', 'IsCancelled', 'isCanceled', 'IsCanceled', 'isCancel', 'IsCancel', 'is_canceled', 'is_cancelled'],
+  openQtyKeys: ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'remainingQty', 'RemainingQty'],
   remarksKeys: ['remarks', 'Remarks', 'approvedRemarks'],
   masterFields: [
     { label: 'QC Ref No', keys: ['qc_no', 'qcNo', 'refNo', 'RefNo', 'transNo'], class: 'font-bold text-blue-700' },
     { label: 'QC Date', keys: ['date', 'receivedDate', 'ReceivedDate', 'transDate'], type: 'date' },
-    { label: 'MRR Ref', keys: ['mrrNo', 'MrrNo', 'referenceNo', 'ReferenceNo', 'invMrrId'] },
+    { label: 'MRR Ref', keys: ['mrrRefNo', 'MrrRefNo', 'MRRRefNo', 'mrr_ref_no', 'mrr_no', 'mrrNo', 'MrrNo', 'invMrrNo', 'inv_mrr_no', 'referenceNo', 'ReferenceNo', 'invMrrId'] },
     { label: 'Controller', keys: ['qualityController', 'QualityController'] },
     { label: 'Gate Info', keys: ['invGateInfoId', 'InvGateInfoId'] },
     { label: 'Status', value: qcStatusValue, map: qcStatusText, class: 'font-bold' },
@@ -74,22 +75,23 @@ const config = {
     { 
       label: 'Item Name', 
       html: true,
+      cellClass: 'text-blue-700 font-bold bg-blue-50/30',
       value: (row) => {
-        const name = row.item_name || row.itemName || row.ItemName || row.invItemName || '';
+        const name = row.item_name || row.itemName || row.ItemName || row.invItemName || 'N/A';
         const refNo = row.referenceNo || row.ReferenceNo || row.referenceRefNo || row.mrrNo || row.MrrNo || row.refNo || row.RefNo || '';
+        let html = name;
         if (refNo) {
-          return `<div>${name}</div><div class="text-[9px] text-red-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
+          html += `<div class="text-[9px] text-orange-600 font-black tracking-widest uppercase mt-0.5">REF: ${refNo}</div>`;
         }
-        return name;
+        return html;
       }
     },
-    { label: 'MRR Qty', keys: ['mrr_qty', 'mrQty', 'receivedQuantity', 'ReceivedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
-    { label: 'Accepted', keys: ['accept_qty', 'acceptQty', 'acceptedQuantity', 'AcceptedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right text-green-700 font-bold' },
-    { label: 'Rejected', keys: ['reject_qty', 'rejectQty', 'rejectedQuantity', 'RejectedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right text-red-600 font-bold' },
     { label: 'Unit', keys: ['unit_name', 'unitName', 'UnitName'], class: 'w-[70px] text-center', cellClass: 'text-center' },
+    { label: 'Quantity', keys: ['quantity', 'Quantity', 'acceptedQuantity', 'AcceptedQuantity', 'receivedQuantity', 'ReceivedQuantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Disburse Qty', keys: ['disburseQty', 'DisburseQty', 'disburse_qty'], type: 'number', digits: 2, class: 'w-[105px] text-right', cellClass: 'text-right' },
+    { label: 'Open Qty', keys: ['openQty', 'OpenQty', 'open_qty'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
+    { label: 'Close Qty', keys: ['closeQty', 'CloseQty', 'close_qty', 'close_quantity'], type: 'number', digits: 2, class: 'w-[90px] text-right', cellClass: 'text-right' },
     { label: 'Warehouse', keys: ['warehouse_name', 'warehouseName', 'wareHouseName', 'WarehouseName'] },
-    { label: 'Reference ID', keys: ['referenceId', 'ReferenceId', 'mrrId', 'invMrrId'], class: 'w-[90px] text-right', cellClass: 'text-right' },
-    { label: 'Ref Detail ID', keys: ['referenceDetailId', 'ReferenceDetailId', 'mrrDetailId', 'invMrrDetailId'], class: 'w-[100px] text-right', cellClass: 'text-right' },
     { label: 'Reason', keys: ['reason', 'reasons', 'Reasons', 'remarks'] },
     { label: 'Rejected By', keys: ['rejectedBy', 'RejectedBy', 'rejected_by'] },
     { label: 'Reject Date', keys: ['rejectDate', 'RejectDate', 'rejected_date'], type: 'date' },

@@ -83,6 +83,7 @@
             <el-option label="Open" :value="0" />
             <el-option label="Partial" :value="1" />
             <el-option label="Closed" :value="2" />
+            <el-option label="Canceled" :value="3" />
           </el-select>
         </el-form-item>
 
@@ -421,6 +422,17 @@ const getInternalStatusValue = (row = {}) => {
   return v
 }
 
+const normalizeStatusCode = (status) => {
+  const text = String(status ?? '').trim().toLowerCase()
+
+  if (status === 0 || status === '0' || text === 'open' || text === 'opened') return 0
+  if (status === 1 || status === '1' || text === 'partial' || text === 'partially received' || text === 'received') return 1
+  if (status === 2 || status === '2' || text === 'close' || text === 'closed') return 2
+  if (status === 3 || status === '3' || text === 'canceled' || text === 'cancelled') return 3
+
+  return null
+}
+
 const isCancelled = (row = {}) => [true, 'true', 'True', 1, '1', 'Yes', 'yes'].includes(row.isCancelled ?? row.IsCancelled ?? row.is_cancelled ?? row.isCancel ?? row.IsCancel ?? row.cancelled ?? row.Cancelled ?? row.cancel ?? row.Cancel ?? 0)
 const getCancelledText = (row = {}) => isCancelled(row) ? 'Yes' : 'No'
 const getCancelledClass = (row = {}) => isCancelled(row)
@@ -428,8 +440,7 @@ const getCancelledClass = (row = {}) => isCancelled(row)
   : 'bg-gray-100 text-gray-600 border border-gray-200'
 
 const isStatusZero = (row = {}) => {
-  const status = getInternalStatusValue(row)
-  return status === 0 || status === '0' || status === 'Open'
+  return normalizeStatusCode(getInternalStatusValue(row)) === 0
 }
 
 const getApprovalValue = (row = {}) => {
@@ -444,16 +455,20 @@ const isApproved = (row = {}) => {
 }
 
 const getStatusText = (status) => {
-  if (status === 0 || status === '0' || status === 'Open') return 'Open'
-  if (status === 1 || status === '1' || status === 'Partial' || status === 'Received') return 'Partial'
-  if (status === 2 || status === '2' || status === 'Close' || status === 'Closed' || status === 'Cancelled') return 'Closed'
+  const normalized = normalizeStatusCode(status)
+  if (normalized === 0) return 'Open'
+  if (normalized === 1) return 'Partial'
+  if (normalized === 2) return 'Closed'
+  if (normalized === 3) return 'Canceled'
   return status == null ? 'Open' : String(status)
 }
 
 const getStatusClass = (status) => {
-  if (status === 0 || status === '0' || status === 'Open') return 'bg-blue-100 text-blue-700 border border-blue-200'
-  if (status === 1 || status === '1' || status === 'Partial' || status === 'Received') return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 2 || status === '2' || status === 'Close' || status === 'Closed' || status === 'Cancelled') return 'bg-gray-100 text-gray-600 border border-gray-200'
+  const normalized = normalizeStatusCode(status)
+  if (normalized === 0) return 'bg-blue-100 text-blue-700 border border-blue-200'
+  if (normalized === 1) return 'bg-orange-100 text-orange-600 border border-orange-200'
+  if (normalized === 2) return 'bg-gray-100 text-gray-600 border border-gray-200'
+  if (normalized === 3) return 'bg-red-100 text-red-600 border border-red-200'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 

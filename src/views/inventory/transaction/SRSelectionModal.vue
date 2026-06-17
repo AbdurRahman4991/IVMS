@@ -55,6 +55,7 @@
                 </th>
                 <th class="th">COST CENTER</th>
                 <th class="th">REQUISITOR</th>
+                <th class="th w-[90px] text-right">STOCK</th>
                 <th class="th w-[100px] text-center">STATUS</th>
               </tr>
             </thead>
@@ -73,12 +74,15 @@
                 <td class="td font-bold text-slate-800 uppercase tracking-tight">{{ row.departmentName || row.DepartmentName || 'N/A' }}</td>
                 <td class="td font-bold text-slate-700 uppercase tracking-tight">{{ row.costCenterName || row.CostCenterName || '---' }}</td>
                 <td class="td text-slate-500 italic text-[10px]">{{ row.requisitorName || row.RequisitorName || row.originator || '---' }}</td>
+                <td class="td text-right font-bold" :class="getStockClass(row.currentStock ?? row.CurrentStock ?? 0)">
+                  {{ formatQty(row.currentStock ?? row.CurrentStock ?? 0) }}
+                </td>
                 <td class="td text-center">
                   <span :class="getStatusClass(row.approvalStatus || row.ApprovalStatus)" class="status-pill">{{ row.approvalStatus || row.ApprovalStatus || 'Approved' }}</span>
                 </td>
               </tr>
               <tr v-if="!store.modalSRs.length && !store.loading">
-                <td colspan="7" class="td text-center text-gray-400 py-12 italic">
+                <td colspan="8" class="td text-center text-gray-400 py-12 italic">
                   No approved store requisitions found.
                 </td>
               </tr>
@@ -167,10 +171,14 @@ const isIndeterminate = computed(() => {
 })
 
 const onOpen = () => {
-  resetFilters()
   selectedIds.value = []
   selectedSRs.value = []
   if (!departmentStore.departments.length) departmentStore.fetchDepartments(1)
+  if (!store.modalSRs.length) {
+    resetFilters()
+    return
+  }
+  store.fetchApprovalSRs(store.modalPagination.current_page || 1)
 }
 
 const handleSearch = () => {
@@ -282,10 +290,17 @@ const formatDate = (val) => {
   return dayjs(val).format('DD-MMM-YYYY')
 }
 
+const formatQty = (val) => Number(val || 0).toLocaleString(undefined, {
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 4,
+})
+
 const getStatusClass = (status) => {
   if (status === 'Approved' || status === 'Verified' || Number(status) === 1) return 'bg-green-100 text-green-700 border-green-200'
   return 'bg-blue-100 text-blue-700 border-blue-200'
 }
+
+const getStockClass = (stock) => Number(stock || 0) <= 0 ? 'text-red-600' : 'text-slate-700'
 </script>
 
 <style scoped>

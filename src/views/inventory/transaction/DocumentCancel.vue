@@ -45,6 +45,8 @@
             <el-option :value="0" label="Not Approved" />
           </el-select>
 
+
+
           <el-date-picker
             v-model="dateRange"
             type="daterange"
@@ -73,10 +75,10 @@
     <!-- Main Content -->
     <div class="flex-1 flex overflow-hidden">
       <!-- Master: Sidebar -->
-      <div class="w-80 border-r border-slate-200 bg-white flex flex-col shadow-inner">
+      <div class="w-80 border-r border-slate-200 bg-white flex flex-col shadow-inner relative z-10">
         <div class="p-3 bg-slate-50 border-b border-slate-200">
           <div class="flex justify-between items-center">
-            <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Documents: {{ store.documents.length }}</span>
+            <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">Documents: {{ filteredDocuments.length }}</span>
             <el-tag size="small" type="danger" effect="dark" round class="!text-[9px] !font-bold">Cancel Queue</el-tag>
           </div>
           <div class="ref-filter-row mt-2 flex gap-2">
@@ -88,7 +90,7 @@
         </div>
         <div class="flex-1 overflow-auto p-2 space-y-2 custom-scroll" v-loading="store.loading">
           <div
-            v-for="doc in store.documents"
+            v-for="doc in filteredDocuments"
             :key="doc.id"
             class="approval-card p-3 rounded-xl border transition-all cursor-pointer group"
             :class="selectedDocId === doc.id ? 'active-card' : 'bg-white border-slate-100 hover:border-blue-400 hover:shadow-md'"
@@ -100,11 +102,31 @@
             </div>
             <p class="text-[10px] font-bold truncate" :class="selectedDocId === doc.id ? 'text-blue-200' : 'text-blue-600'">{{ doc.deptOrSupplierName || 'N/A' }}</p>
             <div class="mt-2 flex items-center justify-between gap-2">
-              <span class="text-[9px] px-1.5 py-0.5 rounded font-bold" :class="selectedDocId === doc.id ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'">{{ doc.statusTitle }}</span>
+              <span
+                class="text-[9px] px-1.5 py-0.5 rounded font-bold"
+                :class="getStatusPillClass(doc, selectedDocId === doc.id)"
+              >
+                {{ getDisplayStatus(doc) }}
+              </span>
               <el-icon class="transform transition-all" :class="selectedDocId === doc.id ? 'text-white' : 'text-slate-300 group-hover:text-blue-500'"><ArrowRight /></el-icon>
             </div>
           </div>
-          <div v-if="!store.loading && store.documents.length === 0" class="py-20 text-center opacity-30 italic text-sm">No documents found.</div>
+          <div v-if="!store.loading && filteredDocuments.length === 0" class="py-20 text-center opacity-30 italic text-sm">No documents found.</div>
+        </div>
+        <!-- Pagination -->
+        <div class="bg-white border-t border-slate-200 px-3 py-3 flex flex-col gap-2 items-center justify-center relative z-20 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
+          <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+            Total: {{ store.pagination.total }}
+          </span>
+          <el-pagination
+            size="small"
+            background
+            layout="prev, pager, next"
+            :current-page="store.pagination.current_page"
+            :page-size="store.pagination.per_page"
+            :total="store.pagination.total"
+            @current-change="fetchDocs"
+          />
         </div>
       </div>
 
@@ -120,22 +142,25 @@
                    <div>
                       <div class="flex items-center gap-2">
                          <h2 class="text-2xl font-black text-slate-800 tracking-tighter uppercase italic whitespace-normal break-words">{{ selectedDoc.refNo }}</h2>
-                         <el-tag size="small" effect="plain" :type="selectedDoc.isCancelled ? 'danger' : 'info'" class="font-bold">
-                            {{ selectedDoc.isCancelled ? 'Cancelled' : (selectedDoc.statusTitle || 'Active') }}
+                         <el-tag size="small" effect="plain" :type="isCancelled(selectedDoc) ? 'danger' : 'info'" class="font-bold">
+                            {{ getDisplayStatus(selectedDoc) }}
                          </el-tag>
                       </div>
                       <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Date: {{ formatDate(selectedDoc.date) }} | Approved: {{ selectedDoc.isApproved ? 'Yes' : 'No' }}</p>
                    </div>
                 </div>
                     <el-button-group>
-                       <el-button size="small" :disabled="selectedDoc.isCancelled" class="!bg-red-600 !text-white !border-none" @click="handleCancelRequest">Cancel Document</el-button>
+                       <el-button v-if="!isCancelled(selectedDoc)" size="small" :disabled="!selectedDoc.canCancelDocument || store.submitting" :loading="store.submitting" class="!bg-red-600 !text-white !border-none" @click="handleCancelRequest">Cancel Document</el-button>
                        <el-button size="small" @click="openDependencies">Dependencies</el-button>
                        <el-button size="small" @click="activeTab = 'history'">History</el-button>
                     </el-button-group>
              </div>
 
-             <div v-if="!selectedDoc.canCancelDocument" class="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-bold text-red-600 whitespace-normal break-words">
+             <div v-if="!isCancelled(selectedDoc) && !selectedDoc.canCancelDocument" class="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-bold text-red-600 whitespace-normal break-words">
                 Blocked: {{ selectedDoc.blockedReason || 'This document cannot be cancelled.' }}
+             </div>
+             <div v-if="isCancelled(selectedDoc)" class="mt-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-xs font-bold text-red-600 whitespace-normal break-words">
+                This document is already canceled and will not reduce parent open quantity calculations.
              </div>
 
              <div class="grid grid-cols-4 gap-4 mt-6">
@@ -190,7 +215,7 @@
                                <td class="p-3 text-right font-bold text-emerald-600 align-top">{{ formatNumber(item.rate) }}</td>
                                <td class="p-3 text-right font-black text-emerald-700 bg-emerald-50/20 align-top">৳ {{ formatNumber(item.amount) }}</td>
                                <td class="p-3 text-center align-top">
-                                  <el-tag v-if="item.isCancelled" size="small" type="danger">Cancelled</el-tag>
+                                  <el-tag v-if="isCancelled(item)" size="small" type="danger">Canceled</el-tag>
                                   <el-tag v-else size="small" type="success">Active</el-tag>
                                </td>
                             </tr>
@@ -244,21 +269,7 @@
            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mt-2">Pick a document to start cancellation</p>
         </div>
 
-        <!-- Pagination -->
-        <div class="bg-white border-t border-slate-200 px-4 py-2 flex items-center justify-between">
-          <span class="text-[10px] font-black text-slate-500 uppercase tracking-widest">
-            Total: {{ store.pagination.total }} | Page {{ store.pagination.current_page }} of {{ store.pagination.last_page }}
-          </span>
-          <el-pagination
-            size="small"
-            background
-            layout="prev, pager, next"
-            :current-page="store.pagination.current_page"
-            :page-size="store.pagination.per_page"
-            :total="store.pagination.total"
-            @current-change="fetchDocs"
-          />
-        </div>
+
       </div>
     </div>
 
@@ -316,7 +327,7 @@ const documentTypes = [
   { label: 'Material Receive (MR)', value: 'MR' },
   { label: 'Quality Control (QC)', value: 'QC' },
   { label: 'Store Requisition (SR)', value: 'SR' },
-  { label: 'Issue (IS)', value: 'IS' },
+  { label: 'Issue Requisition / Issue (IR)', value: 'IS' },
 ]
 
 const defaultDocumentType = documentTypes[0].value
@@ -336,6 +347,63 @@ const selectedDocId = computed(() => getDocumentMasterId(selectedDoc.value))
 
 const showDepartmentFilter = computed(() => ['PR', 'SR', 'IS'].includes(store.filters.ModuleType))
 const showSupplierFilter = computed(() => ['PO', 'MR', 'QC'].includes(store.filters.ModuleType))
+
+const firstValue = (source = {}, keys = [], fallback = '') => {
+    for (const key of keys) {
+        const value = source?.[key]
+        if (value !== undefined && value !== null && value !== '') return value
+    }
+    return fallback
+}
+
+const isTruthyFlag = (value) => {
+    if (value === true || value === 1) return true
+    const normalized = String(value ?? '').trim().toLowerCase()
+    return ['1', 'true', 'yes', 'y', 'cancelled', 'canceled'].includes(normalized)
+}
+
+const isCancelled = (row = {}) => {
+    const cancelValue = firstValue(row, ['isCancelled', 'IsCancelled', 'is_cancelled', 'isCanceled', 'IsCanceled', 'is_canceled', 'isCancel', 'IsCancel', 'cancelled', 'Cancelled', 'canceled', 'Canceled', 'cancel', 'Cancel'], 0)
+    const statusValue = firstValue(row, ['statusTitle', 'StatusTitle', 'status', 'Status'], '')
+    return isTruthyFlag(cancelValue) || isTruthyFlag(statusValue) || statusValue === 3 || statusValue === '3'
+}
+
+const isClosed = (row = {}) => {
+    const closedValue = firstValue(row, ['isClosed', 'IsClosed', 'is_closed', 'closed', 'Closed'], 0)
+    const statusValue = firstValue(row, ['statusTitle', 'StatusTitle', 'status', 'Status'], '')
+    const normalized = String(statusValue ?? '').trim().toLowerCase()
+    return isTruthyFlag(closedValue) || normalized === 'closed' || statusValue === 2 || statusValue === '2'
+}
+
+const getDisplayStatus = (row = {}) => {
+    if (isCancelled(row)) return 'Canceled'
+    if (isClosed(row)) return 'Closed'
+    return firstValue(row, ['statusTitle', 'StatusTitle', 'approvalStatusTitle', 'ApprovalStatusTitle', 'statusName', 'StatusName', 'status', 'Status'], 'Active')
+}
+
+const getStatusPillClass = (row = {}, active = false) => {
+    if (isCancelled(row)) return active ? 'bg-red-500 text-white' : 'bg-red-100 text-red-700'
+    if (isClosed(row)) return active ? 'bg-slate-500 text-white' : 'bg-slate-100 text-slate-600'
+    return active ? 'bg-blue-500 text-white' : 'bg-emerald-50 text-emerald-700'
+}
+
+const filteredDocuments = computed(() => {
+    const term = String(store.filters.SearchTerm || '').trim().toLowerCase()
+    if (!term) return store.documents
+
+    return store.documents.filter((doc) => {
+        const text = [
+            doc.refNo,
+            doc.deptOrSupplierName,
+            getDisplayStatus(doc),
+            doc.documentNo,
+            doc.DocumentNo,
+            doc.referenceNo,
+            doc.ReferenceNo
+        ].join(' ').toLowerCase()
+        return text.includes(term)
+    })
+})
 
 const normalizeId = (value) => {
     const id = Number(value)
@@ -439,6 +507,10 @@ const formatNumber = (v) => Number(v || 0).toLocaleString(undefined, { minimumFr
 
 const handleCancelRequest = async () => {
     if (!selectedDoc.value) return
+    if (isCancelled(selectedDoc.value)) {
+        toastr.warning('This document is already canceled.')
+        return
+    }
 
     // Step 1: Validate dependencies first
     store.submitting = true
@@ -519,7 +591,8 @@ const handleCancelRequest = async () => {
                     timer: 2000,
                     showConfirmButton: false
                 })
-                await selectDoc(selectedDoc.value) // Refresh
+                const refreshedDoc = store.documents.find(doc => String(getDocumentMasterId(doc)) === String(selectedDocId.value)) || selectedDoc.value
+                await selectDoc(refreshedDoc)
             }
         }
     } finally {

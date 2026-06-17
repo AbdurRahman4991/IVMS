@@ -239,7 +239,7 @@ const summaryItems = computed(() => [
   { label: 'Document Type', value: displayType.value },
   { label: 'Ref No', value: displayRefNo.value },
   { label: 'Transaction Date', value: formatDate(firstValue(props.record, ['transactionDate', 'TransactionDate', 'requisitionDate', 'orderDate', 'receivedDate', 'entryDate', 'date'])) },
-  { label: 'Department', value: firstValue(props.record, ['departmentName', 'DepartmentName', 'hrmCompanyDepartmentName', 'department'], 'N/A') },
+  { label: 'Department', value: firstValue(props.record, ['departmentName', 'DepartmentName', 'department_name', 'hrmCompanyDepartmentName', 'department'], 'N/A') },
   { label: 'Amount', value: `৳ ${formatMoney(amountValue.value)}` },
 ])
 

@@ -104,11 +104,10 @@
           <span class="item-list-title-box text-xs font-bold text-blue-800 uppercase bg-white border border-blue-400 rounded">Item List</span>
           <span class="reference-type-box bg-white border border-blue-400 rounded flex items-center px-1">
             <span class="legend-reference-label">Ref Type</span>
-            <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
+              <el-select v-model="form.ref_type" class="reference-type-select" placeholder="--Select--" size="small" @change="onRefTypeChange">
               <el-option label="--Select--" :value="null" />
               <el-option label="Purchase Requisition" value="Purchase Requisition" />
               <el-option label="Purchase Order" value="Purchase Order" />
-              <el-option label="Direct" value="Direct" />
             </el-select>
             <el-tooltip :content="form.ref_type === 'Purchase Requisition' ? 'Open PR Selection' : 'Open PO Selection'" placement="top" v-if="form.ref_type === 'Purchase Requisition' || form.ref_type === 'Purchase Order'">
                <el-button 
@@ -367,8 +366,8 @@
           :loading="store.submitting"
         >Save</el-button>
       </el-tooltip>
-      <el-tooltip content="Cancel and Go Back" placement="top">
-        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/material-received-lists')">Cancel</el-button>
+      <el-tooltip content="Back to MR List" placement="top">
+        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/material-received-lists')">Back</el-button>
       </el-tooltip>
     </div>
 
@@ -420,6 +419,10 @@ const companyDepartmentRows = ref([])
 const editingItemIndex = computed(() => selectedItemIndex.value)
 const isItemEditMode = computed(() => selectedItemIndex.value !== null && selectedItemIndex.value > -1)
 const isMasterReadonly = computed(() => isEdit.value && form.items.some(item => item.isApproved || item.isRejected))
+const REFERENCE_TYPE_IDS = Object.freeze({ PR: 1, PO: 2 })
+const DIRECT_REFERENCE_ERROR_MESSAGE = 'Direct MR reference is not allowed.'
+const MIXED_REFERENCE_ERROR_MESSAGE = 'PR and PO references cannot be mixed in the same MR.'
+const SUPPLIER_REFERENCE_ERROR_MESSAGE = 'Multiple references are allowed only for the same supplier.'
 
 const isApprovedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(item.isApproved || item.IsApproved)
 const isRejectedDetail = (item = {}) => [true, 'true', 'True', 1, '1', 'Rejected', 'rejected'].includes(item.isRejected || item.IsRejected)
@@ -553,6 +556,96 @@ const getStoredUser = () => {
 }
 
 const getCurrentUserId = () => numberOrNull(firstValue(getStoredUser(), ['id', 'Id', 'userId', 'UserId', 'user_id', 'employeeId', 'EmployeeId']))
+const normalizeReferenceTypeId = (value, item = {}) => {
+  const normalizedValue = typeof value === 'string' ? value.trim().toLowerCase() : value
+  if ([REFERENCE_TYPE_IDS.PR, '1', 'pr', 'purchase requisition'].includes(normalizedValue)) return REFERENCE_TYPE_IDS.PR
+  if ([REFERENCE_TYPE_IDS.PO, '2', 'po', 'purchase order'].includes(normalizedValue)) return REFERENCE_TYPE_IDS.PO
+
+  const poId = firstValue(item, ['poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId'])
+  if (numberOrNull(poId)) return REFERENCE_TYPE_IDS.PO
+
+  const prId = firstValue(item, ['prId', 'PrId', 'invPurchaseRequisitionId', 'InvPurchaseRequisitionId', 'purchaseRequisitionId'])
+  if (numberOrNull(prId)) return REFERENCE_TYPE_IDS.PR
+
+  return null
+}
+
+const getItemReferenceTypeId = (item = {}, fallback = null) => normalizeReferenceTypeId(firstValue(item, ['referenceTypeId', 'ReferenceTypeId', 'refType', 'RefType']), item) ?? fallback
+const getItemSupplierId = (item = {}) => numberOrNull(firstValue(item, ['supplierId', 'SupplierId', 'invSupplierId', 'InvSupplierId']))
+const collectDistinctReferenceTypes = (items = [], fallbackTypeId = null) => [...new Set(items.map(item => getItemReferenceTypeId(item, fallbackTypeId)).filter(typeId => typeId !== null))]
+const collectDistinctSupplierIds = (items = [], includeFormSupplier = false) => {
+  const supplierIds = items
+    .map(item => getItemSupplierId(item))
+    .filter(id => id !== null)
+
+  if (includeFormSupplier) {
+    const formSupplierId = numberOrNull(form.supplier_id)
+    if (formSupplierId !== null) supplierIds.push(formSupplierId)
+  }
+
+  return [...new Set(supplierIds.map(id => String(id)))]
+}
+
+const validateReferenceSelection = (candidateItems = [], explicitTypeId = null) => {
+  const normalizedCandidates = Array.isArray(candidateItems) ? candidateItems : [candidateItems]
+  if (!normalizedCandidates.length) return true
+
+  const candidateTypes = collectDistinctReferenceTypes(normalizedCandidates, explicitTypeId)
+  if (!candidateTypes.length || candidateTypes.some(typeId => !Object.values(REFERENCE_TYPE_IDS).includes(typeId))) {
+    ElMessage.warning(DIRECT_REFERENCE_ERROR_MESSAGE)
+    return false
+  }
+
+  if (candidateTypes.length > 1) {
+    ElMessage.warning(MIXED_REFERENCE_ERROR_MESSAGE)
+    return false
+  }
+
+  const existingTypes = collectDistinctReferenceTypes(form.items)
+  if (existingTypes.length > 1 || (existingTypes.length && existingTypes[0] !== candidateTypes[0])) {
+    ElMessage.warning(MIXED_REFERENCE_ERROR_MESSAGE)
+    return false
+  }
+
+  const supplierIds = [...collectDistinctSupplierIds(form.items, true), ...collectDistinctSupplierIds(normalizedCandidates)]
+  if (new Set(supplierIds).size > 1) {
+    ElMessage.warning(SUPPLIER_REFERENCE_ERROR_MESSAGE)
+    return false
+  }
+
+  return true
+}
+
+const validateCurrentReferenceState = () => {
+  if (!form.items.length) return true
+
+  const typeIds = collectDistinctReferenceTypes(form.items)
+  if (!typeIds.length || typeIds.some(typeId => !Object.values(REFERENCE_TYPE_IDS).includes(typeId))) {
+    ElMessage.warning(DIRECT_REFERENCE_ERROR_MESSAGE)
+    return false
+  }
+
+  if (typeIds.length > 1) {
+    ElMessage.warning(MIXED_REFERENCE_ERROR_MESSAGE)
+    return false
+  }
+
+  const supplierIds = collectDistinctSupplierIds(form.items, true)
+  if (new Set(supplierIds).size > 1) {
+    ElMessage.warning(SUPPLIER_REFERENCE_ERROR_MESSAGE)
+    return false
+  }
+
+  return true
+}
+
+const syncSupplierFromItems = (items = []) => {
+  if (numberOrNull(form.supplier_id) !== null) return
+  const supplierId = items.map(item => getItemSupplierId(item)).find(id => id !== null)
+  if (supplierId !== undefined && supplierId !== null) {
+    form.supplier_id = supplierId
+  }
+}
 
 const resolveMrrStatusId = () => {
   const explicitStatusId = numberOrNull(firstValue(form, ['mrrstatusId', 'mrr_status_id', 'statusId']))
@@ -744,7 +837,7 @@ onMounted(async () => {
         form.status = resolveMrrStatusId()
         form.items = (data.items || data.details || []).map(item => normalizeExistingDetail({ 
           ...item, 
-          referenceTypeId: item.referenceTypeId || 3,
+          referenceTypeId: getItemReferenceTypeId(item),
           isApproved: !!(item.isApproved ?? item.IsApproved),
           isRejected: !!(item.isRejected ?? item.IsRejected)
         }))
@@ -853,7 +946,7 @@ const normalizeExistingDetail = (item = {}) => {
     hrmCompanyDepartmentId: departmentId,
     departmentId: departmentId,
     department_name: firstValue(item, ['department_name', 'departmentName', 'DepartmentName']) || '',
-    referenceTypeId: firstValue(item, ['referenceTypeId', 'ReferenceTypeId']),
+    referenceTypeId: getItemReferenceTypeId(item),
     referenceId: firstValue(item, ['referenceId', 'ReferenceId']),
     referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'poNo', 'PoNo', 'prNo', 'PrNo', 'refNo', 'RefNo']) || '',
     referenceDetailId: firstValue(item, ['referenceDetailId', 'ReferenceDetailId']),
@@ -1063,7 +1156,7 @@ const handleRowClick = async (item, idx) => {
     department_id: companyDepartmentId,
     hrmCompanyDepartmentId: companyDepartmentId,
     department_name: item.department_name || '',
-    referenceTypeId: item.referenceTypeId || null,
+    referenceTypeId: getItemReferenceTypeId(item),
     referenceId: item.referenceId || null,
     referenceNo: item.referenceNo || '',
     referenceDetailId: item.referenceDetailId || null,
@@ -1142,14 +1235,12 @@ const onRefTypeChange = (val) => {
     isPRModalOpen.value = true
   } else if (val === 'Purchase Order') {
     isPOModalOpen.value = true
-  } else if (val === 'Direct') {
-    showItemEditBox.value = true
   }
 }
 
 const getReferenceDetailId = (item = {}) => firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'poDetailId', 'purchaseOrderDetailId', 'prcPurchaseOrderDetailId', 'id', 'Id', 'prDetailId'])
 const getOpenQty = (item = {}) => toNumber(firstValue(item, ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'pending_qty', 'balanceQty', 'BalanceQty', 'quantity', 'Quantity']), 0)
-const isPoReference = (item = {}) => [3, '3'].includes(firstValue(item, ['referenceTypeId', 'ReferenceTypeId']))
+const isPoReference = (item = {}) => getItemReferenceTypeId(item) === REFERENCE_TYPE_IDS.PO
 const getPOReferenceId = (item = {}) => {
   const explicitPOId = firstValue(item, ['poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId', 'invPurchaseOrderId'])
   if (explicitPOId) return explicitPOId
@@ -1198,8 +1289,8 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
     invUnitId,
     brand_origin: firstValue(item, ['brandOrigin', 'BrandOrigin', 'brand']) || '',
     item_remarks: firstValue(item, ['remarks', 'Remarks']) || '',
-    referenceTypeId: referenceTypeId === 2 ? 2 : referenceTypeId,
-    referenceId: referenceTypeId === 2 ? poId : referenceIdResolver(item),
+    referenceTypeId: referenceTypeId === REFERENCE_TYPE_IDS.PO ? REFERENCE_TYPE_IDS.PO : REFERENCE_TYPE_IDS.PR,
+    referenceId: referenceTypeId === REFERENCE_TYPE_IDS.PO ? poId : referenceIdResolver(item),
     referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo', 'poNo', 'PoNo', 'prNo', 'PrNo']) || '',
     referenceDetailId,
     prcPurchaseOrderId: poId,
@@ -1232,7 +1323,9 @@ const upsertReferenceItem = (item, referenceTypeId, referenceIdResolver) => {
 }
 
 const handlePRSelected = (items) => {
+  if (!validateReferenceSelection(items, REFERENCE_TYPE_IDS.PR)) return
   const added = items.reduce((count, item) => count + (upsertReferenceItem(item, 1, getPRReferenceId) ? 1 : 0), 0)
+  syncSupplierFromItems(items)
   ElMessage.success(`Integrated ${added} items from PR`)
 }
 
@@ -1350,6 +1443,7 @@ const upsertApprovedPOItems = (items = []) => {
 }
 
 const handlePOSelected = async (items = []) => {
+  if (!validateReferenceSelection(items, REFERENCE_TYPE_IDS.PO)) return
   const poIds = getSelectedPOIds(items)
   if (!poIds.length) {
     ElMessage.warning('Please select at least one PO')
@@ -1363,9 +1457,9 @@ const handlePOSelected = async (items = []) => {
     })
     const data = extractApiData(res)
     const records = Array.isArray(data) ? data : []
+    if (!validateReferenceSelection(records, REFERENCE_TYPE_IDS.PO)) return
     const added = upsertApprovedPOItems(records)
-    const supplierId = firstValue(records[0] || {}, ['supplierId', 'SupplierId'])
-    if (supplierId && !form.supplier_id) form.supplier_id = supplierId
+    syncSupplierFromItems(records)
     ElMessage.success(`Integrated ${added} items from PO`)
   } catch (error) {
     showApiError(error, 'Failed to load approved PO items')
@@ -1387,6 +1481,8 @@ const handleSave = async () => {
     ElMessage.warning('Please add at least one item')
     return
   }
+
+  if (!validateCurrentReferenceState()) return
 
   const challanNoIsRequired = Boolean(rules?.challanNo || rules?.challan_no)
   if (challanNoIsRequired && !stringOrEmpty(getFormValue(['challanNo', 'challan_no'])).trim()) {
@@ -1509,7 +1605,7 @@ const buildPayload = () => {
     gatePassNo: stringOrEmpty(getFormValue(['gatePassNo', 'gate_pass_no'])),
     remarks: stringOrEmpty(getFormValue(['remarks'])),
     attachment: stringOrEmpty(getFormValue(['attachment'])),
-    useTransactionTypeId: numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
+    useTransactionTypeId: getItemReferenceTypeId(form.items[0]) || numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
     invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
     mrrstatusId: 0,
     status: 0,

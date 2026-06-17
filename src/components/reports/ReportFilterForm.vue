@@ -1,6 +1,11 @@
 <template>
   <section class="report-filter-shell">
-    <el-form size="small" label-position="top" @submit.prevent="emitRun">
+    <el-form
+      size="small"
+      :inline="true"
+      class="report-filter-form flex flex-wrap items-center gap-x-1 gap-y-0 !mb-0"
+      @submit.prevent="emitRun"
+    >
       <div class="report-filter-grid">
         <el-form-item
           v-for="field in store.visibleFields"
@@ -14,6 +19,7 @@
             v-model="store.filters[field.key]"
             :placeholder="field.placeholder || field.label"
             clearable
+            class="!w-44"
             @change="onFieldChange(field)"
           />
 
@@ -21,7 +27,7 @@
             v-else-if="(field.inputType === 'number' || ['int', 'long', 'decimal'].includes(field.dataType)) && field.inputType !== 'select' && field.inputType !== 'autocomplete'"
             v-model="store.filters[field.key]"
             :placeholder="field.placeholder || field.label"
-            class="w-full"
+            class="!w-36"
             controls-position="right"
             @change="onFieldChange(field)"
           />
@@ -33,7 +39,7 @@
             value-format="YYYY-MM-DD"
             format="DD-MMM-YYYY"
             :placeholder="field.placeholder || field.label"
-            class="w-full"
+            class="!w-40"
             @change="onFieldChange(field)"
           />
 
@@ -44,7 +50,7 @@
             value-format="YYYY-MM-DD HH:mm:ss"
             format="DD-MMM-YYYY HH:mm"
             :placeholder="field.placeholder || field.label"
-            class="w-full"
+            class="!w-48"
             @change="onFieldChange(field)"
           />
 
@@ -57,7 +63,7 @@
             range-separator="To"
             start-placeholder="From date"
             end-placeholder="To date"
-            class="w-full"
+            class="!w-64"
             @update:model-value="(value) => setDateRange(field, value)"
             @change="onFieldChange(field)"
           />
@@ -72,7 +78,7 @@
             clearable
             collapse-tags
             collapse-tags-tooltip
-            class="w-full"
+            class="!w-44"
             @visible-change="(visible) => visible && ensureOptions(field)"
             @change="onFieldChange(field)"
           >
@@ -96,7 +102,7 @@
             reserve-keyword
             collapse-tags
             collapse-tags-tooltip
-            class="w-full"
+            class="!w-44"
             :remote-method="(query) => remoteSearch(field, query)"
             @change="onFieldChange(field)"
           >
@@ -121,22 +127,23 @@
             v-model="store.filters[field.key]"
             :placeholder="field.placeholder || field.label"
             clearable
+            class="!w-44"
             @change="onFieldChange(field)"
           />
         </el-form-item>
       </div>
 
       <div class="report-actions">
-        <el-button type="primary" :loading="store.loading" :icon="Search" @click="emitRun">
+        <el-button class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] !border-none hover:opacity-90 font-bold !h-7 !px-2 text-xs" :loading="store.loading" :icon="Search" @click="emitRun">
           Run Report
         </el-button>
-        <el-button :icon="Refresh" @click="store.resetFilters">
+        <el-button class="!bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] !border-none hover:opacity-90 font-bold !h-7 !px-2 text-xs" :icon="Refresh" @click="store.resetFilters">
           Reset
         </el-button>
-        <el-button :loading="store.exportLoading" :icon="Download" @click="$emit('export-excel')">
+        <el-button class="!bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] !border-none hover:opacity-90 font-bold !h-7 !px-2 text-xs" :loading="store.exportLoading" :icon="Download" @click="$emit('export-excel')">
           Export Excel
         </el-button>
-        <el-button :loading="store.exportLoading" :icon="Document" @click="$emit('export-pdf')">
+        <el-button class="!bg-purple-600 !text-white !border-none hover:opacity-90 font-bold !h-7 !px-2 text-xs" :loading="store.exportLoading" :icon="Document" @click="$emit('export-pdf')">
           Export PDF
         </el-button>
       </div>
@@ -200,13 +207,14 @@ function emitRun() {
 <style scoped>
 .report-filter-shell {
   width: 100%;
-  padding: 4px 0 2px;
+  padding: 0;
 }
 
 .report-filter-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 4px;
 }
 
 .report-filter-item {
@@ -217,38 +225,46 @@ function emitRun() {
 .report-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  align-items: center;
+  gap: 4px;
+  margin-top: 0;
+}
+
+:deep(.el-form-item) {
+  margin-right: 4px;
+  margin-bottom: 2px !important;
 }
 
 :deep(.el-form-item__label) {
-  font-size: 11px;
+  padding-right: 6px;
+  font-size: 12px;
   font-weight: 600;
   color: #475569;
-  line-height: 1.2;
-  margin-bottom: 2px !important;
+  line-height: 1;
 }
 
 :deep(.el-select),
 :deep(.el-date-editor.el-input),
 :deep(.el-date-editor.el-input__wrapper),
 :deep(.el-input-number) {
-  width: 100%;
-}
-
-@media (max-width: 1024px) {
-  .report-filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  max-width: 100%;
 }
 
 @media (max-width: 640px) {
-  .report-filter-grid {
-    grid-template-columns: 1fr;
+  .report-filter-form,
+  .report-filter-grid,
+  .report-actions {
+    align-items: stretch;
+    flex-direction: column;
   }
 
-  .report-actions :deep(.el-button) {
-    flex: 1 1 100%;
+  .report-filter-item,
+  .report-actions :deep(.el-button),
+  :deep(.el-input),
+  :deep(.el-select),
+  :deep(.el-date-editor),
+  :deep(.el-input-number) {
+    width: 100% !important;
     margin-left: 0;
   }
 }

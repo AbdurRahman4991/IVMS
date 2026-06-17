@@ -345,6 +345,27 @@ export const useMRRStore = defineStore('mrrStore', {
       }
     },
 
+    async closeMRR(id, closeReason) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        const reason = String(closeReason || '').trim()
+        if (!reason) {
+          throw new Error('Close reason is required.')
+        }
+
+        await api.patch(`${ENDPOINT}/close/${id}`, { closeReason: reason, cancelReason: reason })
+        toastr.success('Document closed successfully.')
+        await this.fetchMRR(id)
+        await this.fetchMRRs(this.pagination.current_page)
+      } catch (err) {
+        this.error = getApiErrorMessage(err, err?.message || 'Failed to close MRR')
+        throw err
+      } finally {
+        this.submitting = false
+      }
+    },
+
     resetFilters() {
       this.filters = getDefaultFilters()
     },

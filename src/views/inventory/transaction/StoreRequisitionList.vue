@@ -66,6 +66,7 @@
             <el-option label="Open" :value="0" />
             <el-option label="Partial" :value="1" />
             <el-option label="Closed" :value="2" />
+            <el-option label="Canceled" :value="3" />
           </el-select>
         </el-form-item>
 
@@ -204,7 +205,7 @@
               </span>
             </td>
             <td class="td">
-              <span :class="getStatusClass(getStatusValue(row))" class="status-badge">
+              <span :class="getStatusClass(getStatusText(row))" class="status-badge">
                 {{ getStatusText(row) }}
               </span>
             </td>
@@ -515,12 +516,16 @@ const formatDate = (value) => {
 
 const getStatusText = (row = {}) => {
   const title = firstValue(row, ['statusTitle', 'StatusTitle'], '')
-  if (title) return title
+  if (title) {
+    if (['Cancelled', 'Canceled', 'cancelled', 'canceled'].includes(title)) return 'Canceled'
+    return title
+  }
 
   const status = getStatusValue(row)
   if (status === 0 || status === '0' || status === 'Open') return 'Open'
   if (status === 1 || status === '1' || status === 'Partial') return 'Partial'
   if (status === 2 || status === '2' || status === 'Closed') return 'Closed'
+  if (status === 3 || status === '3' || status === 'Canceled' || status === 'Cancelled') return 'Canceled'
   return status == null ? 'Open' : String(status)
 }
 
@@ -528,6 +533,7 @@ const getStatusClass = (status) => {
   if (status === 0 || status === '0' || status === 'Open') return 'bg-blue-100 text-blue-700 border border-blue-200'
   if (status === 1 || status === '1' || status === 'Partial') return 'bg-orange-100 text-orange-600 border border-orange-200'
   if (status === 2 || status === '2' || status === 'Closed') return 'bg-red-50 text-red-500 border border-red-100'
+  if (status === 3 || status === '3' || status === 'Canceled' || status === 'Cancelled') return 'bg-red-100 text-red-600 border border-red-200'
   return 'bg-gray-100 text-gray-500 border border-gray-200'
 }
 

@@ -66,6 +66,7 @@
             <el-option label="Open" :value="0" />
             <el-option label="Partial" :value="1" />
             <el-option label="Closed" :value="2" />
+            <el-option label="Canceled" :value="3" />
           </el-select>
         </el-form-item>
 
@@ -278,6 +279,11 @@ import { showApiError } from '@/utils/errorHandler'
 import { useSupplierStore } from '@/stores/inventory/setup/supplierStore'
 import { Plus, View, Edit, Delete, Printer, Document } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  getTransactionApprovalClass,
+  getTransactionApprovalText,
+  getTransactionApprovalValue,
+} from '@/utils/transactionApprovalStatus'
 
 const store = usePOStore()
 const supplierStore = useSupplierStore()
@@ -343,6 +349,7 @@ const getStatusText = (status) => {
   if (status === 0 || status === '0' || status === 'Open') return 'Open'
   if (status === 1 || status === '1' || status === 'Partial') return 'Partial'
   if (status === 2 || status === '2' || status === 'Closed') return 'Closed'
+  if (status === 3 || status === '3' || status === 'Canceled' || status === 'Cancelled') return 'Canceled'
   return String(status ?? 'N/A')
 }
 
@@ -350,6 +357,7 @@ const getStatusClass = (status) => {
   if (status === 0 || status === '0' || status === 'Open') return 'bg-blue-100 text-blue-700 border border-blue-200'
   if (status === 1 || status === '1' || status === 'Partial') return 'bg-orange-100 text-orange-600 border border-orange-200'
   if (status === 2 || status === '2' || status === 'Closed') return 'bg-slate-100 text-slate-700 border border-slate-200'
+  if (status === 3 || status === '3' || status === 'Canceled' || status === 'Cancelled') return 'bg-red-100 text-red-600 border border-red-200'
   return 'bg-blue-50 text-blue-600'
 }
 
@@ -416,7 +424,7 @@ const getRefNo = (row = {}) => row.refNo || row.ref_no || row.poNo || row.po_no 
 const getSupplierName = (row = {}) => row.supplierName || row.supplier_name || row.supplier?.name || 'N/A'
 const getOrderDate = (row = {}) => row.orderDate || row.order_date || row.date || ''
 const getDeliveryDate = (row = {}) => row.deliveryDate || row.delivery_date || ''
-const getStatusValue = (row = {}) => row.status ?? row.poStatus ?? row.po_status ?? null
+const getStatusValue = (row = {}) => row.status ?? row.Status ?? row.poStatus ?? row.PoStatus ?? row.po_status ?? null
 const isCancelledValue = (value) => {
   const normalized = String(value ?? '').trim().toLowerCase()
   return value === true || value === 1 || ['1', 'true', 'yes', 'y', 'cancelled', 'canceled'].includes(normalized)
@@ -434,37 +442,13 @@ const isStatusZero = (row = {}) => {
   const status = getStatusValue(row)
   return status === 0 || status === '0' || status === 'Open'
 }
-const getApprovalValue = (row = {}) => {
-  if (row.isApproved != null) return row.isApproved
-  if (row.IsApproved != null) return row.IsApproved
-  if (row.is_approved != null) return row.is_approved
-  if (row.approved != null) return row.approved
-  if (row.Approved != null) return row.Approved
-  if (row.approvalStatus != null) return row.approvalStatus
-  if (row.ApprovalStatus != null) return row.ApprovalStatus
-  if (row.approval_status != null) return row.approval_status
-  return null
-}
+const getApprovalValue = getTransactionApprovalValue
 const isApproved = (row = {}) => {
   const status = getApprovalValue(row)
   return status === 1 || status === '1' || status === true || status === 'true' || status === 'Approved'
 }
-const getApprovalText = (status) => {
-  const text = String(status ?? '').toLowerCase()
-  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'Pending'
-  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'Fully Approved'
-  if (status === 2 || status === '2' || text.includes('partial')) return 'Partially Approved'
-  if (text.includes('reject')) return 'Rejected'
-  return 'N/A'
-}
-const getApprovalClass = (status) => {
-  const text = String(status ?? '').toLowerCase()
-  if (status === 0 || status === '0' || status === false || status === 'false' || text.includes('pending')) return 'bg-orange-100 text-orange-600 border border-orange-200'
-  if (status === 1 || status === '1' || status === true || status === 'true' || (text.includes('approved') && !text.includes('partial'))) return 'bg-green-100 text-green-700 border border-green-200'
-  if (status === 2 || status === '2' || text.includes('partial')) return 'bg-blue-100 text-blue-700 border border-blue-200'
-  if (text.includes('reject')) return 'bg-red-50 text-red-500 border border-red-100'
-  return 'bg-gray-100 text-gray-500 border border-gray-200'
-}
+const getApprovalText = getTransactionApprovalText
+const getApprovalClass = (status) => getTransactionApprovalClass(status, 'po')
 const hasApprovalStarted = (row = {}) => {
   const value = row.approvalStarted ?? row.ApprovalStarted ?? row.hasApprovalStarted ?? row.HasApprovalStarted ?? false
   return value === true || value === 'true' || value === 1 || value === '1'

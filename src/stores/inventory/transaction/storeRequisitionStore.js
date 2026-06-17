@@ -242,6 +242,27 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       }
     },
 
+    async closeStoreRequisition(id, closeReason) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        const reason = String(closeReason || '').trim()
+        if (!reason) {
+          throw new Error('Close reason is required.')
+        }
+
+        await api.patch(`inv-store-requisitions/close/${id}`, { closeReason: reason, cancelReason: reason })
+        toastr.success('Document closed successfully.')
+        await this.fetchStoreRequisition(id)
+        await this.fetchStoreRequisitions(this.pagination.current_page)
+      } catch (err) {
+        this.error = getApiErrorMessage(err, err?.message || 'Failed to close Store Requisition')
+        throw err
+      } finally {
+        this.submitting = false
+      }
+    },
+
     resetFilters() {
       this.filters = getDefaultFilters()
     },

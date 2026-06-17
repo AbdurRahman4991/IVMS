@@ -109,7 +109,7 @@
           </el-col>
           <el-col :span="4">
             <el-form-item label="Ware House">
-              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-" @change="onWarehouseChange">
+              <el-select v-model="itemForm.warehouse_id" class="w-full" filterable clearable placeholder="-Select-" @change="onWarehouseChange">
                 <el-option v-for="w in warehouses" :key="w.id" :label="w.name" :value="w.id" />
               </el-select>
             </el-form-item>
@@ -251,8 +251,8 @@
           @click="handleSave('Open')"
         >Save</el-button>
       </el-tooltip>
-      <el-tooltip content="Cancel and Go Back" placement="top">
-        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/store-requisition-lists')">Cancel</el-button>
+      <el-tooltip content="Back to SR List" placement="top">
+        <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/store-requisition-lists')">Back</el-button>
       </el-tooltip>
     </div>
 
@@ -302,6 +302,9 @@ const rowClass = (item) => {
 const items = ref([])
 const lastItemQuery = ref('')
 const editingItemIndex = ref(null)
+const originalDetailItems = ref([])
+const removedDetailKeys = ref([])
+const removedDetailIds = ref([])
 
 // validation
 const rules = issueReturnRules
@@ -325,6 +328,41 @@ const firstArray = (row = {}, keys = []) => {
 const normalizeId = (value) => value === null || value === undefined || value === '' ? null : Number(value)
 
 const normalizeDate = (date) => date && dayjs(date).isValid() ? dayjs(date).format('YYYY-MM-DDTHH:mm:ss') : null
+
+const detailIdKeys = [
+  'invStoreRequisitionDetailsId',
+  'InvStoreRequisitionDetailsId',
+  'invStoreRequisitionDetailId',
+  'InvStoreRequisitionDetailId',
+  'storeRequisitionDetailsId',
+  'StoreRequisitionDetailsId',
+  'storeRequisitionDetailId',
+  'StoreRequisitionDetailId',
+  'transactionDetailsPKId',
+  'TransactionDetailsPKId',
+  'transactionDetailsPkid',
+  'TransactionDetailsPkid',
+  'transactionDetailId',
+  'TransactionDetailId',
+  'detailId',
+  'DetailId',
+  'id',
+  'Id',
+]
+
+const getDetailId = (item = {}) => normalizeId(firstValue(item, detailIdKeys, null))
+
+const getDetailKey = (item = {}) => {
+  const detailId = getDetailId(item)
+  if (detailId) return `detail:${detailId}`
+
+  const itemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId']))
+  const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId']))
+  const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
+  const referenceDetailId = normalizeId(firstValue(item, ['reference_detail_id', 'referenceDetailId', 'ReferenceDetailId']))
+
+  return `item:${itemId || 0}:warehouse:${warehouseId || 0}:rack:${rackId || 0}:refdetail:${referenceDetailId || 0}`
+}
 
 const getApprovalStatusText = (value, isRejected = false) => {
   const normalized = normalizeId(value) || 0
@@ -604,9 +642,23 @@ const addItem = () => {
     ElMessage.warning('Please select item name')
     return
   }
+
+  const duplicateIndex = form.items.findIndex((item, index) => {
+    const leftItem = normalizeId(item.item_id || item.itemId || item.invItemId || item.inv_item_id)
+    const rightItem = normalizeId(itemForm.item_id || itemForm.itemId || itemForm.invItemId || itemForm.inv_item_id)
+    return index !== editingItemIndex.value && leftItem === rightItem
+  })
+
+  if (duplicateIndex !== -1) {
+    ElMessage.warning('This item is already added.')
+    return
+  }
+
   const wh = warehouses.value.find(w => w.id === itemForm.warehouse_id)
   const rk = racks.value.find(r => r.id === itemForm.rack_id)
+  const existingRow = editingItemIndex.value !== null ? form.items[editingItemIndex.value] : null
   const row = {
+    ...(existingRow || {}),
     ...itemForm,
     warehouse_name: wh?.name || '',
     rack_name: rk?.name || '',
@@ -622,12 +674,29 @@ const addItem = () => {
   resetItemForm()
 }
 
-const removeItem = (idx) => {
+const removeItem = async (idx) => {
   const item = form.items[idx]
   if (item?.isApproved || !canEditRejectedDetailOnly(item)) {
     ElMessage.warning('Rejected detail থাকলে অন্য item delete করা যাবে না.')
     return
   }
+  const detailId = getDetailId(item)
+  if (isEdit.value && detailId) {
+    const result = await Swal.fire({
+      title: 'Remove item?',
+      text: 'This existing SR item will be removed after update.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes',
+      cancelButtonText: 'No',
+      confirmButtonColor: '#d33',
+      cancelButtonColor: '#3085d6',
+    })
+    if (!result.isConfirmed) return
+    removedDetailIds.value = [...new Set([...removedDetailIds.value, detailId])]
+  }
+  const detailKey = getDetailKey(item)
+  if (detailKey) removedDetailKeys.value = [...new Set([...removedDetailKeys.value, detailKey])]
   form.items.splice(idx, 1)
   if (editingItemIndex.value === idx) {
     resetItemForm()
@@ -674,6 +743,10 @@ const editItem = async (idx) => {
 
 const resetItemForm = () => {
   Object.assign(itemForm, {
+    id: null,
+    detailId: null,
+    storeRequisitionDetailId: null,
+    invStoreRequisitionDetailId: null,
     item_id: null,
     item_name: '',
     code: '',
@@ -688,6 +761,12 @@ const resetItemForm = () => {
     unit_name: 'Pcs',
     current_stock: '0.0000',
     reference_type: 'Store Requisition',
+    reference_id: null,
+    reference_detail_id: null,
+    referenceNo: '',
+    disburse_qty: 0,
+    open_qty: 0,
+    close_qty: 0,
     isApproved: false,
     isRejected: false,
     wasRejected: false,
@@ -745,14 +824,33 @@ const resetEditedRejectedApprovalFields = (payload = {}, item = {}) => {
 const formRef = ref(null)
 
 const buildDetailPayload = (item = {}) => {
+  const detailId = getDetailId(item) || 0
   const invItemId = normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId']))
   const invUnitId = resolveUnitId(item)
   const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId']))
   const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
   const quantity = Number(item.quantity || 0)
+  const disburseQty = Number(firstValue(item, ['disburse_qty', 'disburseQty', 'DisburseQty', 'issueQty', 'IssueQty'], 0)) || 0
+  const openQty = Number(firstValue(item, ['open_qty', 'openQty', 'OpenQty'], Math.max(quantity - disburseQty, 0))) || 0
+  const closeQty = Number(firstValue(item, ['close_qty', 'closeQty', 'CloseQty'], 0)) || 0
 
   return resetEditedRejectedApprovalFields({
-    id: normalizeId(item.id) || 0,
+    id: detailId,
+    Id: detailId,
+    detailId,
+    DetailId: detailId,
+    storeRequisitionDetailId: detailId,
+    StoreRequisitionDetailId: detailId,
+    invStoreRequisitionDetailId: detailId,
+    InvStoreRequisitionDetailId: detailId,
+    invStoreRequisitionDetailsId: detailId,
+    InvStoreRequisitionDetailsId: detailId,
+    transactionDetailsPKId: detailId,
+    TransactionDetailsPKId: detailId,
+    transactionDetailsPkid: detailId,
+    TransactionDetailsPkid: detailId,
+    transactionDetailId: detailId,
+    TransactionDetailId: detailId,
     invItemId,
     InvItemId: invItemId,
     invUnitId,
@@ -762,6 +860,12 @@ const buildDetailPayload = (item = {}) => {
     ...(rackId ? { invRackId: rackId, InvRackId: rackId } : { invRackId: null, InvRackId: null }),
     quantity,
     Quantity: quantity,
+    disburseQty,
+    DisburseQty: disburseQty,
+    openQty,
+    OpenQty: openQty,
+    closeQty,
+    CloseQty: closeQty,
     specification: item.specification || '',
     Specification: item.specification || '',
     remarks: item.item_remarks || item.remarks || '',
@@ -780,7 +884,16 @@ const buildDetailPayload = (item = {}) => {
 }
 
 const buildPayload = () => {
-  const details = (form.items || []).map(buildDetailPayload)
+  const currentItems = form.items || []
+  const currentKeys = new Set(currentItems.map(getDetailKey))
+  const removedKeys = new Set(removedDetailKeys.value)
+  const preservedOriginalItems = isEdit.value
+    ? originalDetailItems.value.filter(item => {
+      const key = getDetailKey(item)
+      return key && !currentKeys.has(key) && !removedKeys.has(key)
+    })
+    : []
+  const details = [...currentItems, ...preservedOriginalItems].map(buildDetailPayload)
   const id = normalizeId(form.id) || 0
   const companyId = normalizeId(form.company_id) || getCurrentCompanyId() || 0
   const departmentId = normalizeId(form.department_id) || 0
@@ -822,6 +935,8 @@ const buildPayload = () => {
     Remarks: form.remarks || '',
     details,
     Details: details,
+    deletedDetailIds: removedDetailIds.value,
+    DeletedDetailIds: removedDetailIds.value,
   }
 }
 
@@ -848,6 +963,51 @@ const loadSRToForm = (data = {}) => {
     'InvStoreRequisitionDetails',
   ])
   const detailRows = details.length ? details : recordDetails
+  const mappedDetailRows = detailRows.map(item => {
+    const detailId = getDetailId(item)
+    return {
+      id: detailId,
+      Id: detailId,
+      detailId,
+      DetailId: detailId,
+      storeRequisitionDetailId: detailId,
+      StoreRequisitionDetailId: detailId,
+      invStoreRequisitionDetailId: detailId,
+      InvStoreRequisitionDetailId: detailId,
+      invStoreRequisitionDetailsId: detailId,
+      InvStoreRequisitionDetailsId: detailId,
+      transactionDetailsPKId: detailId,
+      TransactionDetailsPKId: detailId,
+      transactionDetailsPkid: detailId,
+      TransactionDetailsPkid: detailId,
+      transactionDetailId: detailId,
+      TransactionDetailId: detailId,
+      item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId'])),
+      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']),
+      code: getItemCode(item),
+      category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']),
+      group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']),
+      warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId'])),
+      warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
+      rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
+      rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
+      quantity: Number(firstValue(item, ['quantity', 'Quantity'], 1)) || 1,
+      disburse_qty: Number(firstValue(item, ['disburse_qty', 'disburseQty', 'DisburseQty', 'issueQty', 'IssueQty'], 0)),
+      open_qty: Number(firstValue(item, ['openQty', 'OpenQty', 'open_qty'], 0)),
+      close_qty: Number(firstValue(item, ['closeQty', 'CloseQty', 'close_qty'], 0)),
+      specification: firstValue(item, ['specification', 'Specification']),
+      item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'ItemRemarks', 'remarks', 'Remarks']),
+      unit_id: resolveUnitId(item),
+      unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName', 'uomName', 'UomName', 'unit'], 'Pcs'),
+      current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
+      reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
+      reference_id: firstValue(item, ['reference_id', 'referenceId', 'ReferenceId']),
+      reference_detail_id: firstValue(item, ['reference_detail_id', 'referenceDetailId', 'ReferenceDetailId']),
+      referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo']),
+      isApproved: !!(item.isApproved ?? item.IsApproved),
+      isRejected: !!(item.isRejected ?? item.IsRejected)
+    }
+  })
 
   Object.assign(form, {
     id: firstValue(record, ['id', 'Id', 'storeRequisitionId', 'StoreRequisitionId']),
@@ -870,32 +1030,11 @@ const loadSRToForm = (data = {}) => {
     requisitor: normalizeId(firstValue(record, ['requisitor', 'Requisitor', 'userId', 'UserId'], getCurrentUserId())),
     cancel_reason: firstValue(record, ['cancel_reason', 'cancelReason', 'CancelReason'], ''),
     ref_type: firstValue(record, ['ref_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
-    items: detailRows.map(item => ({
-      id: firstValue(item, ['id', 'Id', 'detailId', 'DetailId']),
-      item_id: normalizeId(firstValue(item, ['item_id', 'itemId', 'ItemId', 'invItemId', 'InvItemId'])),
-      item_name: firstValue(item, ['item_name', 'itemName', 'ItemName', 'invItemName', 'InvItemName', 'name', 'Name', 'description', 'Description']),
-      code: getItemCode(item),
-      category_name: firstValue(item, ['category_name', 'categoryName', 'CategoryName', 'itemCategoryName', 'ItemCategoryName', 'invItemCategoryName', 'InvItemCategoryName']),
-      group_name: firstValue(item, ['group_name', 'groupName', 'GroupName', 'itemGroupName', 'ItemGroupName', 'invItemGroupName', 'InvItemGroupName']),
-      warehouse_id: normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId'])),
-      warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName']),
-      rack_id: normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
-      rack_name: firstValue(item, ['rack_name', 'rackName', 'RackName']),
-      quantity: Number(firstValue(item, ['quantity', 'Quantity'], 1)) || 1,
-      open_qty: Number(firstValue(item, ['openQty', 'OpenQty', 'open_qty'], 0)),
-      specification: firstValue(item, ['specification', 'Specification']),
-      item_remarks: firstValue(item, ['item_remarks', 'itemRemarks', 'ItemRemarks', 'remarks', 'Remarks']),
-      unit_id: resolveUnitId(item),
-      unit_name: firstValue(item, ['unit_name', 'unitName', 'UnitName', 'uomName', 'UomName', 'unit'], 'Pcs'),
-      current_stock: Number(firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], 0)).toFixed(4),
-      reference_type: firstValue(item, ['reference_type', 'referenceType', 'ReferenceType'], 'Store Requisition'),
-      reference_id: firstValue(item, ['reference_id', 'referenceId', 'ReferenceId']),
-      reference_detail_id: firstValue(item, ['reference_detail_id', 'referenceDetailId', 'ReferenceDetailId']),
-      referenceNo: firstValue(item, ['referenceNo', 'ReferenceNo', 'referenceRefNo', 'refNo', 'RefNo']),
-      isApproved: !!(item.isApproved ?? item.IsApproved),
-      isRejected: !!(item.isRejected ?? item.IsRejected)
-    })),
+    items: mappedDetailRows,
   })
+  originalDetailItems.value = mappedDetailRows.map(item => ({ ...item }))
+  removedDetailKeys.value = []
+  removedDetailIds.value = []
 }
 
 const handleSave = async (status) => {

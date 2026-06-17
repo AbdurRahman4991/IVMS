@@ -14,6 +14,7 @@ const getDefaultFilters = () => ({
   SearchTerm: '',
   SortColumn: '',
   SortDirection: '',
+  closeStatus: 'all',
   IsActive: null,
 })
 
@@ -355,6 +356,27 @@ export const usePRStore = defineStore('prStore', {
       } catch (err) {
         toastr.error(getApiErrorMessage(err, 'Failed to cancel PR'))
         throw err
+      }
+    },
+
+    async closePR(id, cancelReason) {
+      this.submitting = true
+      this.clearErrors()
+      try {
+        const reason = String(cancelReason || '').trim()
+        if (!reason) {
+          throw new Error('Close reason is required.')
+        }
+
+        await api.patch(`inv-purchase-requisitions/close/${id}`, { closeReason: reason, cancelReason: reason })
+        toastr.success('Document closed successfully.')
+        await this.fetchPR(id)
+        await this.fetchPRs(this.pagination.current_page)
+      } catch (err) {
+        this.error = getApiErrorMessage(err, err?.message || 'Failed to close Purchase Requisition')
+        throw err
+      } finally {
+        this.submitting = false
       }
     },
 

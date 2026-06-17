@@ -1,13 +1,19 @@
 <template>
   <section class="report-table-shell">
-    <div class="report-table-toolbar">
+    <div class="report-table-toolbar bg-white border border-gray-200 rounded shadow-sm px-2 py-1 mb-1">
       <div class="report-count">
         <strong>{{ store.pagination.totalCount || rows.length }}</strong>
         <span>rows</span>
       </div>
 
       <el-dropdown v-if="columns.length" trigger="click" :hide-on-click="false">
-        <el-button :icon="Setting" size="small">Columns</el-button>
+        <el-button
+          :icon="Setting"
+          size="small"
+          class="!bg-[var(--info-btn-bg)] !text-[var(--info-btn-color)] !border-none hover:opacity-90 font-bold !h-7 !px-2 text-xs"
+        >
+          Columns
+        </el-button>
         <template #dropdown>
           <el-dropdown-menu class="column-menu">
             <el-checkbox
@@ -23,31 +29,45 @@
       </el-dropdown>
     </div>
 
-    <el-table
-      v-loading="store.loading"
-      :data="sortedRows"
-      border
-      stripe
-      size="small"
-      show-summary
-      :summary-method="summaryMethod"
-      max-height="600"
-      class="report-table"
-      empty-text="No report data"
-      @sort-change="onSortChange"
-    >
-      <el-table-column
-        v-for="column in columns"
-        :key="column.key"
-        :prop="column.key"
-        :label="column.label"
-        :width="column.width || undefined"
-        min-width="140"
-        sortable="custom"
-        show-overflow-tooltip
-        resizable
-      />
-    </el-table>
+    <div v-loading="store.loading" class="report-table-wrap">
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th class="th sl-column text-center">SL</th>
+            <th v-for="column in columns" :key="column.key" class="th">
+              <button class="sort-button" type="button" @click="toggleSort(column.key)">
+                <span>{{ column.label }}</span>
+                <el-icon v-if="sortState.prop === column.key" class="sort-icon">
+                  <CaretTop v-if="sortState.order === 'ascending'" />
+                  <CaretBottom v-else />
+                </el-icon>
+              </button>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(row, index) in sortedRows" :key="rowKey(row, index)">
+            <td class="td text-center font-semibold text-gray-600">{{ rowIndex(index) }}</td>
+            <td v-for="column in columns" :key="column.key" class="td">
+              {{ formatCell(row[column.key]) }}
+            </td>
+          </tr>
+          <tr v-if="!store.loading && sortedRows.length === 0">
+            <td :colspan="columns.length + 1" class="td text-center text-gray-400 py-10 bg-gray-50">
+              No report data found.
+            </td>
+          </tr>
+        </tbody>
+        <tfoot v-if="hasSummaryRow">
+          <tr>
+            <td class="td text-center font-bold text-gray-700">Total</td>
+            <td v-for="cell in summaryRow" :key="cell.key" class="td font-bold text-gray-700">
+              {{ cell.value }}
+            </td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
 
     <div class="report-pagination">
       <el-pagination
@@ -68,7 +88,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Setting } from '@element-plus/icons-vue'
+import { CaretBottom, CaretTop, Setting } from '@element-plus/icons-vue'
 import { useReportStore } from '@/stores/reports/reportStore'
 import { getApiErrorMessage } from '@/utils/errorHandler'
 
@@ -100,11 +120,18 @@ const sortedRows = computed(() => {
   })
 })
 
-function onSortChange(sort) {
-  sortState.value = {
-    prop: sort.prop || '',
-    order: sort.order || '',
+function toggleSort(prop) {
+  if (sortState.value.prop !== prop) {
+    sortState.value = { prop, order: 'ascending' }
+    return
   }
+
+  if (sortState.value.order === 'ascending') {
+    sortState.value = { prop, order: 'descending' }
+    return
+  }
+
+  sortState.value = { prop: '', order: '' }
 }
 
 function reloadPage(pageNumber) {
@@ -114,13 +141,30 @@ function reloadPage(pageNumber) {
   })
 }
 
-function summaryMethod({ columns: tableColumns, data }) {
-  return tableColumns.map((column, index) => {
-    if (index === 0) return 'Total'
-    const values = data.map((row) => Number(row[column.property])).filter((value) => Number.isFinite(value))
-    if (!values.length) return ''
-    return values.reduce((sum, value) => sum + value, 0)
+const summaryRow = computed(() => {
+  return columns.value.map((column) => {
+    const shouldSum = column.summary === 'sum' || column.summaryType === 'sum'
+    if (!shouldSum) return { key: column.key, value: '' }
+    const total = rows.value.reduce((sum, row) => sum + Number(row[column.key] || 0), 0)
+    return { key: column.key, value: Number.isFinite(total) ? total : '' }
   })
+})
+
+const hasSummaryRow = computed(() => summaryRow.value.some((cell) => cell.value !== ''))
+
+function rowIndex(index) {
+  return (store.pagination.pageNumber - 1) * store.pagination.pageSize + index + 1
+}
+
+function rowKey(row, index) {
+  return row?.id || row?.Id || row?.code || row?.Code || `${store.pagination.pageNumber}-${index}`
+}
+
+function formatCell(value) {
+  if (value === null || value === undefined || value === '') return '-'
+  if (Array.isArray(value)) return value.join(', ')
+  if (typeof value === 'object') return JSON.stringify(value)
+  return value
 }
 </script>
 
@@ -134,7 +178,6 @@ function summaryMethod({ columns: tableColumns, data }) {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 6px;
 }
 
 .report-count {
@@ -168,27 +211,110 @@ function summaryMethod({ columns: tableColumns, data }) {
 .report-pagination {
   display: flex;
   justify-content: flex-end;
-  margin-top: 10px;
+  margin-top: 12px;
   overflow-x: auto;
 }
 
-.report-table :deep(.el-table__header th) {
-  background-color: #f1f5f9;
-  color: #334155;
+.report-table-wrap {
+  position: relative;
+  width: 100%;
+  max-height: calc(100vh - 15em);
+  overflow: auto;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+.report-table-wrap :deep(.el-loading-mask) {
+  z-index: 30;
+}
+
+.report-table-wrap :deep(.el-loading-spinner) {
+  z-index: 31;
+}
+
+.report-table {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 900px;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.th {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border: 1px solid #e2e8f0;
+  padding: 5px 8px;
+  background-color: var(--table-header-bg);
+  color: var(--table-header-color);
   text-transform: uppercase;
+  text-align: left;
+  font-size: 12px;
   font-weight: 700;
-  padding: 6px 4px;
-  border-bottom: 1px solid #e2e8f0;
+  line-height: 1.35;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
 }
 
-.report-table :deep(.el-table__row td) {
-  padding: 5px 4px;
-  border-bottom: 1px solid #f1f5f9;
+.sl-column {
+  width: 58px;
 }
 
-.report-table :deep(.el-table__row:hover > td) {
-  background-color: #f8fafc !important;
-  transition: all 0.2s ease;
+.td {
+  border: 1px solid #f1f5f9;
+  padding: 4px 8px;
+  background-color: var(--table-body-bg);
+  color: var(--table-body-color);
+  vertical-align: middle;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+tbody tr:nth-child(even) .td {
+  background-color: #f8fafc;
+}
+
+tbody tr:hover .td {
+  background-color: #eff6ff;
+}
+
+tfoot .td {
+  background: #f8fafc;
+}
+
+.sort-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  width: 100%;
+  min-height: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  text-transform: inherit;
+}
+
+.sort-button span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sort-icon {
+  flex: 0 0 auto;
+  font-size: 12px;
 }
 
 @media (max-width: 640px) {
