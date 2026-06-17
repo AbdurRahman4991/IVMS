@@ -84,6 +84,10 @@
             placeholder="Select Department"
             clearable
             filterable
+            remote
+            reserve-keyword
+            :remote-method="handleDepartmentSearch"
+            :loading="departmentSearchLoading"
             class="!w-36"
           >
             <el-option
@@ -95,22 +99,7 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Cost Center" class="!mb-0">
-          <el-select
-            v-model="store.filters.CostCenterId"
-            placeholder="Select Cost Center"
-            clearable
-            filterable
-            class="!w-36"
-          >
-            <el-option
-              v-for="cc in filterableCostCenters"
-              :key="cc.id"
-              :label="cc.name"
-              :value="cc.id"
-            />
-          </el-select>
-        </el-form-item>
+       
 
         <el-form-item label="Requisitor" class="!mb-0">
           <el-select
@@ -118,6 +107,10 @@
             placeholder="Select Requisitor"
             clearable
             filterable
+            remote
+            reserve-keyword
+            :remote-method="handleRequisitorSearch"
+            :loading="requisitorSearchLoading"
             class="!w-36"
           >
             <el-option
@@ -305,6 +298,35 @@ const { filterUsers } = storeToRefs(userStore)
 const pdfLoading = ref(null)
 const isListPdfLoading = ref(false)
 let liveSearchTimer = null
+const departmentSearchLoading = ref(false)
+let departmentSearchTimer = null
+
+const handleDepartmentSearch = async (query) => {
+  clearTimeout(departmentSearchTimer)
+  departmentSearchTimer = setTimeout(async () => {
+    departmentSearchLoading.value = true
+    try {
+      await store.fetchSRFilterDepartments(query)
+    } finally {
+      departmentSearchLoading.value = false
+    }
+  }, 350)
+}
+
+const requisitorSearchLoading = ref(false)
+let requisitorSearchTimer = null
+
+const handleRequisitorSearch = async (query) => {
+  clearTimeout(requisitorSearchTimer)
+  requisitorSearchTimer = setTimeout(async () => {
+    requisitorSearchLoading.value = true
+    try {
+      await store.fetchSRFilterRequisitors(query)
+    } finally {
+      requisitorSearchLoading.value = false
+    }
+  }, 350)
+}
 
 const resetFiltersEvent = () => {
   resetFilters()

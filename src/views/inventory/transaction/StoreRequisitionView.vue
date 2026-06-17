@@ -29,6 +29,8 @@ const config = {
   permission: 'storeRequisitionToolStripMenuItem',
   approvalType: 'SR',
   listPath: '/store-requisition-lists',
+  backButtonText: 'Back',
+  backButtonTooltip: 'Back to List',
   editPath: '/store-requisition-edit',
   fetchRecord: (id) => store.fetchStoreRequisition(id),
   closeDocument: (id, closeReason) => store.closeStoreRequisition(id, closeReason),
