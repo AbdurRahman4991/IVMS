@@ -1192,7 +1192,7 @@ onMounted(async () => {
             locationName: row.location_name ?? row.locationName ?? row.warehouseName ?? '',
             cmnLocationName: row.cmnLocationName ?? '',
             referenceNo: row.referenceRefNo ?? row.referenceNo ?? row.refNo ?? '',
-            pendingQty: row.pending_qty ?? row.openQty ?? 0,
+            pendingQty: row.pendingQty ?? row.pending_qty ?? row.openQty ?? 0,
             isApproved: !!(row.isApproved ?? row.IsApproved),
             isRejected: !!(row.isRejected ?? row.IsRejected)
           })
@@ -1326,10 +1326,13 @@ watch(() => purchaseOrderForm.invSupplierId, (value) => {
 })
 
 const validateItemQuantity = () => {
+  if (itemForm.referenceTypeId !== 1 && !itemForm.referenceDetailId) return
+
   const maxQuantity = toNumber(itemForm.openQty || itemForm.pending_qty)
   const quantity = toNumber(itemForm.quantity)
 
   if (maxQuantity > 0 && quantity > maxQuantity) {
+    ElMessage.warning('PO Qty cannot exceed the available quantity of the linked PR item.')
     itemForm.quantity = maxQuantity
   }
 }
@@ -1703,8 +1706,9 @@ const updateRow = (row) => {
     ElMessage.warning('Quantity cannot be zero')
     return false
   }
-  if (openQty > 0 && Number(row.quantity || 0) > openQty) {
-    ElMessage.warning('Quantity exceeds open qty')
+  const isPrItem = row.referenceTypeId === 1 || row.referenceDetailId
+  if (isPrItem && openQty > 0 && Number(row.quantity || 0) > openQty) {
+    ElMessage.warning('PO Qty cannot exceed the available quantity of the linked PR item.')
     row.quantity = openQty
   }
 
