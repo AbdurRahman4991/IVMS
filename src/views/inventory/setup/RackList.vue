@@ -451,28 +451,28 @@ function getRackName(row) {
 }
 
 function getWarehouseId(row) {
-  return row?.wareHouseId || row?.warehouseId || row?.warehouse_id || row?.invWareHouseId || null
+  return row?.wareHouseId || row?.warehouseId || row?.warehouse_id || row?.invWareHouseId || row?.WareHouseId || row?.WarehouseId || row?.InvWareHouseId || null
 }
 
 function getRackTypeId(row) {
-  return row?.rack_type_id || row?.rackTypeId || row?.invRackTypeId || null
+  return row?.rack_type_id || row?.rackTypeId || row?.invRackTypeId || row?.RackTypeId || row?.InvRackTypeId || null
 }
 
 function getWarehouseName(row) {
-  const directName = row?.warehouse_name || row?.warehouseName || row?.wareHouseName
+  const directName = row?.warehouse_name || row?.warehouseName || row?.wareHouseName || row?.WarehouseName || row?.WareHouseName
   if (directName) return directName
 
   const id = getWarehouseId(row)
-  const warehouse = store.warehouses.find((item) => item.id === id)
+  const warehouse = store.warehouses.find((item) => String(item.id) === String(id))
   return warehouse ? getWarehouseOptionLabel(warehouse) : 'N/A'
 }
 
 function getRackTypeName(row) {
-  const directName = row?.rack_type_name || row?.rackTypeName
+  const directName = row?.rack_type_name || row?.rackTypeName || row?.RackTypeName
   if (directName) return directName
 
   const id = getRackTypeId(row)
-  const type = store.rackTypes.find((item) => item.id === id)
+  const type = store.rackTypes.find((item) => String(item.id) === String(id))
   return type ? getRackTypeOptionLabel(type) : 'N/A'
 }
 

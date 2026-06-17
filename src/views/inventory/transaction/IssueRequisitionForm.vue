@@ -138,7 +138,7 @@
         <el-row :gutter="5" class="mt-1 items-end">
           <el-col :span="4">
             <el-form-item label="Ware House">
-              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-">
+              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-" @change="onWarehouseChange">
                 <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
               </el-select>
             </el-form-item>
@@ -146,7 +146,7 @@
           <el-col :span="3">
             <el-form-item label="Rack">
               <el-select v-model="itemForm.rack_id" class="w-full" placeholder="">
-                <el-option v-for="r in rackStore.racks" :key="r.id" :label="r.name" :value="r.id" />
+                <el-option v-for="r in rackOptions" :key="r.id" :label="r.name" :value="r.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -325,6 +325,7 @@ import { ElMessage } from 'element-plus'
 import { showApiError, getApiErrorData } from '@/utils/errorHandler'
 import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import Swal from 'sweetalert2'
+import api from '@/plugins/axios'
 
 const router = useRouter()
 const route = useRoute()
@@ -380,6 +381,14 @@ const departments = computed(() => {
     id: department.id ?? department.Id ?? department.departmentId ?? department.DepartmentId,
     name: department.name ?? department.Name ?? department.departmentName ?? department.DepartmentName ?? 'N/A',
   })).filter(department => department.id)
+})
+
+const rackOptions = computed(() => {
+  if (!itemForm.warehouse_id) return rackStore.racks
+  return rackStore.racks.map(rack => ({
+    ...rack,
+    warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId']))
+  })).filter(r => r.id && String(r.warehouse_id) === String(itemForm.warehouse_id))
 })
 
 const form = reactive({
@@ -526,6 +535,32 @@ const onItemChange = (val) => {
   }
 }
 
+const fetchRacksForWarehouse = async (warehouseId) => {
+  const normalizedWarehouseId = normalizeId(warehouseId)
+  if (!normalizedWarehouseId) return
+  
+  try {
+    const res = await api.get(`inv-racks/by-warehouse/${normalizedWarehouseId}`)
+    const newRacks = res.data?.data || res.data?.Data || res.data || []
+    
+    const existingIds = new Set(rackStore.racks.map(r => String(r.id)))
+    for (const r of newRacks) {
+      if (!existingIds.has(String(r.id))) {
+        rackStore.racks.push(r)
+      }
+    }
+  } catch (error) {
+    console.error('Rack load failed:', error)
+  }
+}
+
+const onWarehouseChange = async () => {
+  itemForm.rack_id = null
+  if (itemForm.warehouse_id) {
+    await fetchRacksForWarehouse(itemForm.warehouse_id)
+  }
+}
+
 const validateItemForm = () => {
   if (!itemForm.item_id) {
     ElMessage.warning('Please select item name')
@@ -668,6 +703,12 @@ const editItem = async (idx) => {
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
+
+  if (itemForm.warehouse_id) {
+    await fetchRacksForWarehouse(itemForm.warehouse_id)
+  }
+  
+  showItemEditBox.value = true
 }
 
 const handleRowClick = (_item, idx) => {
