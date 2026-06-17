@@ -25,7 +25,13 @@ const buildFilterParams = (filters = {}) => {
     const isEmptyString = typeof value === 'string' && value.trim() === ''
     const isNullish = value === null || value === undefined
     if (!isEmptyArray && !isEmptyString && !isNullish) {
-      params[key] = value
+      if (key === 'ApprovalStatus') {
+        params['Approval'] = value
+      } else if (key === 'IsCancelled') {
+        params['IsCancel'] = value
+      } else {
+        params[key] = value
+      }
     }
   })
   if (params.SortDirection) {
@@ -158,8 +164,9 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       }
     },
 
-    async fetchSRFilterDepartments() {
-      const res = await api.get('inv-store-requisitions/filter-departments')
+    async fetchSRFilterDepartments(searchTerm = '') {
+      const params = searchTerm ? { SearchTerm: searchTerm, search: searchTerm } : {}
+      const res = await api.get('inv-store-requisitions/filter-departments', { params })
       this.filterDepartments = extractItems(res)
       return this.filterDepartments
     },
@@ -170,8 +177,9 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       return this.filterCostCenters
     },
 
-    async fetchSRFilterRequisitors() {
-      const res = await api.get('inv-store-requisitions/filter-requisitors')
+    async fetchSRFilterRequisitors(searchTerm = '') {
+      const params = searchTerm ? { SearchTerm: searchTerm, search: searchTerm } : {}
+      const res = await api.get('inv-store-requisitions/filter-requisitors', { params })
       this.filterRequisitors = extractItems(res)
       return this.filterRequisitors
     },

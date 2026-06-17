@@ -28,7 +28,7 @@
             </el-form-item>
              <p v-if="store.errors?.sr_no" class="text-xs text-red-500 mt-1">{{ store.errors.sr_no[0] }} </p>
             <el-form-item label="Department:">
-              <el-select v-model="form.department_id" class="w-full" filterable placeholder="Admin" :disabled="isMasterReadonly">
+              <el-select v-model="form.department_id" class="w-full" filterable clearable placeholder="Select Department" :disabled="isMasterReadonly">
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
@@ -505,7 +505,7 @@ const loadDropdowns = async () => {
     .filter(result => result.status === 'rejected')
     .forEach(result => console.error('Dropdown load failed:', result.reason))
 
-  if (!form.department_id && departments.value.length) form.department_id = departments.value[0].id
+  // if (!form.department_id && departments.value.length) form.department_id = departments.value[0].id
 }
 
 const fetchItems = async (query = '') => {
