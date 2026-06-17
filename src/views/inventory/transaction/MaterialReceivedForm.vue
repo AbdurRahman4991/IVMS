@@ -909,6 +909,11 @@ const onWarehouseChange = () => {
 }
 
 const validateItemQuantity = () => {
+  if (itemForm.referenceTypeId !== 2 && !itemForm.referenceDetailId) {
+    if (toNumber(itemForm.quantity) < 1) itemForm.quantity = 1
+    return
+  }
+  
   const openQty = toNumber(itemForm.open_qty)
   if (openQty > 0 && toNumber(itemForm.quantity) > openQty) {
     itemForm.quantity = openQty
@@ -923,7 +928,7 @@ const normalizeExistingDetail = (item = {}) => {
   const departmentId = resolveCompanyDepartmentId(firstValue(item, ['hrmCompanyDepartmentId', 'HrmCompanyDepartmentId', 'department_id', 'departmentId', 'DepartmentId', 'invDepartmentId', 'InvDepartmentId']))
   const invItemId = firstValue(item, ['item_id', 'invItemId', 'InvItemId', 'itemId', 'ItemId'])
   const invUnitId = firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId', 'unit_id'])
-  const openQty = firstValue(item, ['open_qty', 'openQty', 'OpenQty', 'pendingQty', 'PendingQty'])
+  const openQty = firstValue(item, ['pendingQty', 'PendingQty', 'open_qty', 'openQty', 'OpenQty'])
   const poId = firstValue(item, ['prcPurchaseOrderId', 'PrcPurchaseOrderId', 'poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId'])
   const prId = firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId', 'prId', 'PrId', 'purchaseRequisitionId'])
   return {
@@ -1271,7 +1276,7 @@ const onRefTypeChange = (val) => {
 }
 
 const getReferenceDetailId = (item = {}) => firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'poDetailId', 'purchaseOrderDetailId', 'prcPurchaseOrderDetailId', 'id', 'Id', 'prDetailId'])
-const getOpenQty = (item = {}) => toNumber(firstValue(item, ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'pending_qty', 'balanceQty', 'BalanceQty', 'quantity', 'Quantity']), 0)
+const getOpenQty = (item = {}) => toNumber(firstValue(item, ['pendingQty', 'PendingQty', 'pending_qty', 'openQty', 'OpenQty', 'balanceQty', 'BalanceQty', 'quantity', 'Quantity']), 0)
 const isPoReference = (item = {}) => getItemReferenceTypeId(item) === REFERENCE_TYPE_IDS.PO
 const getPOReferenceId = (item = {}) => {
   const explicitPOId = firstValue(item, ['poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId', 'invPurchaseOrderId'])
@@ -1387,7 +1392,7 @@ const normalizeApprovedPOItem = (item = {}) => {
   const rackId = firstValue(item, ['rackId', 'RackId', 'invRackId', 'InvRackId'])
   const supplierId = firstValue(item, ['supplierId', 'SupplierId'])
   const poQty = toNumber(firstValue(item, ['poQty', 'PoQty']), 0)
-  const openQty = toNumber(firstValue(item, ['openQty', 'OpenQty']), 0)
+  const openQty = toNumber(firstValue(item, ['pendingQty', 'PendingQty', 'openQty', 'OpenQty']), 0)
   const quantity = openQty > 0 ? openQty : poQty
   const rate = toNumber(firstValue(item, ['rate', 'Rate', 'unitPrice', 'UnitPrice']), 0)
   const departmentId = resolveCompanyDepartmentId(firstValue(item, ['departmentId', 'DepartmentId', 'department_id']))

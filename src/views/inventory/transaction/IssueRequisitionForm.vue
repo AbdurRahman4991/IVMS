@@ -535,10 +535,13 @@ const validateItemForm = () => {
     ElMessage.warning('Quantity must be greater than 0')
     return false
   }
-  const openQty = Number(itemForm.openQty || itemForm.open_qty || itemForm.pending_qty || 0)
-  if (openQty > 0 && Number(itemForm.quantity || 0) > openQty) {
-    ElMessage.warning('Quantity cannot exceed open quantity')
-    return false
+  const isLinked = itemForm.referenceTypeId === 1 || itemForm.referenceDetailId
+  if (isLinked) {
+    const openQty = Number(itemForm.pending_qty || itemForm.openQty || itemForm.open_qty || 0)
+    if (openQty > 0 && Number(itemForm.quantity || 0) > openQty) {
+      ElMessage.warning('Quantity cannot exceed open quantity')
+      return false
+    }
   }
   return true
 }
@@ -787,8 +790,8 @@ const normalizeItemRow = (item = {}) => ({
   })(),
   requestedQty: Number(firstValue(item, ['requestedQty', 'RequestedQty', 'reqQuantity', 'ReqQuantity', 'quantity', 'Quantity'], 0)) || 0,
   alreadyIssuedQty: Number(firstValue(item, ['alreadyIssuedQty', 'AlreadyIssuedQty', 'issuedQty', 'IssuedQty'], 0)) || 0,
-  openQty: Number(firstValue(item, ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'open_qty', 'balanceQty', 'BalanceQty'], 0)) || 0,
-  pending_qty: Number(firstValue(item, ['pending_qty', 'pendingQty', 'PendingQty', 'open_qty', 'openQty', 'OpenQty', 'balanceQty', 'BalanceQty'], 0)) || 0,
+  openQty: Number(firstValue(item, ['pendingQty', 'PendingQty', 'openQty', 'OpenQty', 'open_qty', 'balanceQty', 'BalanceQty'], 0)) || 0,
+  pending_qty: Number(firstValue(item, ['pendingQty', 'PendingQty', 'pending_qty', 'openQty', 'OpenQty', 'open_qty', 'balanceQty', 'BalanceQty'], 0)) || 0,
   current_stock: firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], '0.0'),
   brand_origin: firstValue(item, ['brand_origin', 'brandOrigin', 'BrandOrigin', 'brand', 'Brand', 'origin', 'Origin'], ''),
   specification: firstValue(item, ['specification', 'Specification'], ''),
@@ -879,7 +882,9 @@ const validateBeforeSave = () => {
   }
 
   const overStockItem = form.items.find(item => {
-    const openQty = Number(item.openQty || item.open_qty || item.pending_qty || 0)
+    const isLinked = item.referenceTypeId === 1 || item.referenceDetailId
+    if (!isLinked) return false
+    const openQty = Number(item.pending_qty || item.openQty || item.open_qty || 0)
     return openQty > 0 && Number(item.quantity || 0) > openQty
   })
   if (overStockItem) {

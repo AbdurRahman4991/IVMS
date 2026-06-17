@@ -173,7 +173,6 @@
             <th class="th w-[110px]">Req Date</th>
             <th class="th w-[120px]">Preferred Date</th>
             <th class="th w-[120px]">Department</th>
-            <th class="th w-[120px]">Cost Center ID</th>
             <th class="th w-[100px]">Requisitor</th>
             <th class="th w-[80px] text-center">Items</th>
             <th class="th w-[100px]">Status</th>
@@ -190,7 +189,6 @@
             <td class="td">{{ formatDate(getRequisitionDate(row)) }}</td>
             <td class="td">{{ formatDate(getPreferredDate(row)) }}</td>
             <td class="td">{{ getDepartmentName(row) }}</td>
-            <td class="td">{{ getCostCenterId(row) }}</td>
             <td class="td">{{ getRequisitor(row) }}</td>
             <td class="td text-center">
               <span class="px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-100 rounded-full font-bold">
