@@ -28,7 +28,7 @@
             </el-form-item>
              <p v-if="store.errors?.sr_no" class="text-xs text-red-500 mt-1">{{ store.errors.sr_no[0] }} </p>
             <el-form-item label="Department:">
-              <el-select v-model="form.department_id" class="w-full" filterable placeholder="Admin" :disabled="isMasterReadonly">
+              <el-select v-model="form.department_id" class="w-full" filterable clearable placeholder="Select Department" :disabled="isMasterReadonly">
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
             </el-form-item>
@@ -286,6 +286,7 @@ import { useWarehouseStore } from '@/stores/inventory/setup/warehouseStore'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
 import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
 import { issueReturnRules } from '@/validation/Rules'
+import api from '@/plugins/axios'
 
 const router = useRouter()
 const route = useRoute()
@@ -423,7 +424,7 @@ const racks = computed(() => rackStore.racks.map(rack => ({
   id: normalizeId(firstValue(rack, ['id', 'Id', 'rackId', 'RackId', 'invRackId', 'InvRackId'])),
   warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId'])),
   name: firstValue(rack, ['name', 'Name', 'rackName', 'RackName', 'rack_name'], 'N/A'),
-})).filter(rack => rack.id && (!itemForm.warehouse_id || !rack.warehouse_id || rack.warehouse_id === itemForm.warehouse_id)))
+})).filter(rack => rack.id && (!itemForm.warehouse_id || String(rack.warehouse_id) === String(itemForm.warehouse_id))))
 
 const itemUnits = computed(() => (itemUnitStore.uoms || itemUnitStore.items_units || []).map(unit => ({
   id: normalizeId(firstValue(unit, ['id', 'Id', 'unitId', 'UnitId', 'invUnitId', 'InvUnitId'])),
@@ -505,7 +506,7 @@ const loadDropdowns = async () => {
     .filter(result => result.status === 'rejected')
     .forEach(result => console.error('Dropdown load failed:', result.reason))
 
-  if (!form.department_id && departments.value.length) form.department_id = departments.value[0].id
+  // if (!form.department_id && departments.value.length) form.department_id = departments.value[0].id
 }
 
 const fetchItems = async (query = '') => {
@@ -631,9 +632,29 @@ const onReferenceTypeChange = async () => {
   await fetchItems('')
 }
 
+const fetchRacksForWarehouse = async (warehouseId) => {
+  const normalizedWarehouseId = normalizeId(warehouseId)
+  if (!normalizedWarehouseId) return
+  
+  try {
+    const res = await api.get(`inv-racks/by-warehouse/${normalizedWarehouseId}`)
+    const newRacks = res.data?.data || res.data?.Data || res.data || []
+    
+    const existingIds = new Set(rackStore.racks.map(r => String(r.id)))
+    for (const r of newRacks) {
+      if (!existingIds.has(String(r.id))) {
+        rackStore.racks.push(r)
+      }
+    }
+  } catch (error) {
+    console.error('Rack load failed:', error)
+  }
+}
+
 const onWarehouseChange = async () => {
   itemForm.rack_id = null
   itemForm.current_stock = '0.0000'
+  await fetchRacksForWarehouse(itemForm.warehouse_id)
   await fetchItems(lastItemQuery.value)
   await refreshItemMetadata()
 }
@@ -748,6 +769,7 @@ const editItem = async (idx) => {
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
+  await fetchRacksForWarehouse(itemForm.warehouse_id)
   await refreshItemMetadata()
 }
 

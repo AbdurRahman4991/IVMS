@@ -25,7 +25,13 @@ const buildFilterParams = (filters = {}) => {
     const isEmptyString = typeof value === 'string' && value.trim() === ''
     const isNullish = value === null || value === undefined
     if (!isEmptyArray && !isEmptyString && !isNullish) {
-      params[key] = value
+      if (key === 'ApprovalStatus') {
+        params['Approval'] = value
+      } else if (key === 'IsCancelled') {
+        params['IsCancel'] = value
+      } else {
+        params[key] = value
+      }
     }
   })
   if (params.SortDirection) {
@@ -149,6 +155,46 @@ export const useStoreRequisitionStore = defineStore('storeRequisitionStore', {
       }
     },
 
+<<<<<<< HEAD
+=======
+    async fetchSRFilterDepartments(searchTerm = '') {
+      const params = searchTerm ? { SearchTerm: searchTerm, search: searchTerm } : {}
+      const res = await api.get('inv-store-requisitions/filter-departments', { params })
+      this.filterDepartments = extractItems(res)
+      return this.filterDepartments
+    },
+
+    async fetchSRFilterCostCenters() {
+      const res = await api.get('inv-store-requisitions/filter-cost-centers')
+      this.filterCostCenters = extractItems(res)
+      return this.filterCostCenters
+    },
+
+    async fetchSRFilterRequisitors(searchTerm = '') {
+      const params = searchTerm ? { SearchTerm: searchTerm, search: searchTerm } : {}
+      const res = await api.get('inv-store-requisitions/filter-requisitors', { params })
+      this.filterRequisitors = extractItems(res)
+      return this.filterRequisitors
+    },
+
+    async fetchSRFilterLookups() {
+      try {
+        const [departments, costCenters, requisitors] = await Promise.all([
+          api.get('inv-store-requisitions/filter-departments'),
+          api.get('inv-store-requisitions/filter-cost-centers'),
+          api.get('inv-store-requisitions/filter-requisitors'),
+        ])
+
+        this.filterDepartments = extractItems(departments)
+        this.filterCostCenters = extractItems(costCenters)
+        this.filterRequisitors = extractItems(requisitors)
+      } catch (err) {
+        console.error('Fetch SR filter lookups failed:', err)
+        toastr.error(getApiErrorMessage(err, 'Failed to fetch Store Requisition filter lists'))
+      }
+    },
+
+>>>>>>> a7761f1186f642345e064b7ff63e1f402a2e5898
     async fetchStoreRequisition(id) {
       this.loading = true
       try {

@@ -302,7 +302,7 @@
                       <el-icon class="ml-1"><Edit /></el-icon>
                     </div>
                   </template>
-                  <el-select v-model="item.wareHouseId" size="small" filterable clearable placeholder="Select Ware House" @change="(val) => { item.warehouse_id = val; item.warehouse_name = getOptionName(warehouseStore.warehouses, val) }">
+                  <el-select v-model="item.wareHouseId" size="small" filterable clearable placeholder="Select Ware House" @change="(val) => { item.warehouse_id = val; item.warehouse_name = getOptionName(warehouseStore.warehouses, val); if (item.invRackId && !getRowRackOptions(item).some(r => String(r.id) === String(item.invRackId))) { item.invRackId = null; item.rack_id = null; item.rack_name = ''; } fetchRacksForWarehouse(val); }">
                     <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
                   </el-select>
                 </el-popover>
@@ -316,7 +316,7 @@
                     </div>
                   </template>
                   <el-select v-model="item.invRackId" size="small" filterable clearable placeholder="Select Rack" @change="(val) => { item.rack_id = val; item.rack_name = getOptionName(rackStore.racks, val) }">
-                    <el-option v-for="r in rackStore.racks" :key="r.id" :label="r.name" :value="r.id" />
+                    <el-option v-for="r in getRowRackOptions(item)" :key="r.id" :label="r.name" :value="r.id" />
                   </el-select>
                 </el-popover>
               </td>
@@ -553,6 +553,12 @@ const stringOrEmpty = (value) => {
 const getFormValue = (keys = []) => firstValue(form, keys)
 
 const getRowValue = (row = {}, keys = []) => firstValue(row, keys)
+
+const getWarehouseIdFromRow = (row = {}) => normalizeId(firstValue(row, [
+  'warehouse_id', 'warehouseId', 'WarehouseId',
+  'wareHouseId', 'WareHouseId',
+  'invWarehouseId', 'InvWarehouseId'
+]))
 
 const toIsoDate = (value) => {
   if (!value) return null
@@ -793,12 +799,20 @@ const categoryOptions = computed(() => {
 
 const rackOptions = computed(() => {
   if (!itemForm.warehouse_id) return rackStore.racks
-  const filtered = rackStore.racks.filter(r => {
-    const warehouseId = r.warehouse_id || r.warehouseId || r.invWarehouseId || r.invWareHouseId || r.wareHouseId
-    return !warehouseId || String(warehouseId) === String(itemForm.warehouse_id)
-  })
-  return filtered.length ? filtered : rackStore.racks
+  return rackStore.racks.map(rack => ({
+    ...rack,
+    warehouse_id: getWarehouseIdFromRow(rack),
+  })).filter(r => r.id && String(r.warehouse_id) === String(itemForm.warehouse_id))
 })
+
+const getRowRackOptions = (item) => {
+  const whId = item.wareHouseId || item.warehouse_id
+  if (!whId) return rackStore.racks
+  return rackStore.racks.map(rack => ({
+    ...rack,
+    warehouse_id: getWarehouseIdFromRow(rack),
+  })).filter(r => r.id && String(r.warehouse_id) === String(whId))
+}
 
 const itemMaxQuantity = computed(() => {
   const openQty = toNumber(itemForm.open_qty)
@@ -900,15 +914,40 @@ const onGroupChange = () => {
   }
 }
 
-const onWarehouseChange = () => {
+const fetchRacksForWarehouse = async (warehouseId) => {
+  const normalizedWarehouseId = normalizeId(warehouseId)
+  if (!normalizedWarehouseId) return
+  
+  try {
+    const res = await api.get(`inv-racks/by-warehouse/${normalizedWarehouseId}`)
+    const newRacks = res.data?.data || res.data?.Data || res.data || []
+    
+    const existingIds = new Set(rackStore.racks.map(r => String(r.id)))
+    for (const r of newRacks) {
+      if (!existingIds.has(String(r.id))) {
+        rackStore.racks.push(r)
+      }
+    }
+  } catch (error) {
+    console.error('Rack dropdown load failed:', error)
+  }
+}
+
+const onWarehouseChange = async () => {
   itemForm.warehouse_name = getOptionName(warehouseStore.warehouses, itemForm.warehouse_id, itemForm.warehouse_name)
   if (itemForm.rack_id && !rackOptions.value.some(r => String(r.id) === String(itemForm.rack_id))) {
     itemForm.rack_id = null
     itemForm.rack_name = ''
   }
+  await fetchRacksForWarehouse(itemForm.warehouse_id)
 }
 
 const validateItemQuantity = () => {
+  if (itemForm.referenceTypeId !== 2 && !itemForm.referenceDetailId) {
+    if (toNumber(itemForm.quantity) < 1) itemForm.quantity = 1
+    return
+  }
+  
   const openQty = toNumber(itemForm.open_qty)
   if (openQty > 0 && toNumber(itemForm.quantity) > openQty) {
     itemForm.quantity = openQty
@@ -923,7 +962,7 @@ const normalizeExistingDetail = (item = {}) => {
   const departmentId = resolveCompanyDepartmentId(firstValue(item, ['hrmCompanyDepartmentId', 'HrmCompanyDepartmentId', 'department_id', 'departmentId', 'DepartmentId', 'invDepartmentId', 'InvDepartmentId']))
   const invItemId = firstValue(item, ['item_id', 'invItemId', 'InvItemId', 'itemId', 'ItemId'])
   const invUnitId = firstValue(item, ['invUnitId', 'InvUnitId', 'unitId', 'UnitId', 'unit_id'])
-  const openQty = firstValue(item, ['open_qty', 'openQty', 'OpenQty', 'pendingQty', 'PendingQty'])
+  const openQty = firstValue(item, ['pendingQty', 'PendingQty', 'open_qty', 'openQty', 'OpenQty'])
   const poId = firstValue(item, ['prcPurchaseOrderId', 'PrcPurchaseOrderId', 'poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId'])
   const prId = firstValue(item, ['invPurchaseRequisitionId', 'InvPurchaseRequisitionId', 'prId', 'PrId', 'purchaseRequisitionId'])
   return {
@@ -1271,7 +1310,7 @@ const onRefTypeChange = (val) => {
 }
 
 const getReferenceDetailId = (item = {}) => firstValue(item, ['referenceDetailId', 'ReferenceDetailId', 'poDetailId', 'purchaseOrderDetailId', 'prcPurchaseOrderDetailId', 'id', 'Id', 'prDetailId'])
-const getOpenQty = (item = {}) => toNumber(firstValue(item, ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'pending_qty', 'balanceQty', 'BalanceQty', 'quantity', 'Quantity']), 0)
+const getOpenQty = (item = {}) => toNumber(firstValue(item, ['pendingQty', 'PendingQty', 'pending_qty', 'openQty', 'OpenQty', 'balanceQty', 'BalanceQty', 'quantity', 'Quantity']), 0)
 const isPoReference = (item = {}) => getItemReferenceTypeId(item) === REFERENCE_TYPE_IDS.PO
 const getPOReferenceId = (item = {}) => {
   const explicitPOId = firstValue(item, ['poId', 'PoId', 'purchaseOrderId', 'PurchaseOrderId', 'prcPurchaseOrderId', 'PrcPurchaseOrderId', 'invPurchaseOrderId'])
@@ -1387,7 +1426,7 @@ const normalizeApprovedPOItem = (item = {}) => {
   const rackId = firstValue(item, ['rackId', 'RackId', 'invRackId', 'InvRackId'])
   const supplierId = firstValue(item, ['supplierId', 'SupplierId'])
   const poQty = toNumber(firstValue(item, ['poQty', 'PoQty']), 0)
-  const openQty = toNumber(firstValue(item, ['openQty', 'OpenQty']), 0)
+  const openQty = toNumber(firstValue(item, ['pendingQty', 'PendingQty', 'openQty', 'OpenQty']), 0)
   const quantity = openQty > 0 ? openQty : poQty
   const rate = toNumber(firstValue(item, ['rate', 'Rate', 'unitPrice', 'UnitPrice']), 0)
   const departmentId = resolveCompanyDepartmentId(firstValue(item, ['departmentId', 'DepartmentId', 'department_id']))

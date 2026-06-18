@@ -26,7 +26,7 @@
             <el-form-item label="Ref No:" class="!mb-1">
               <el-input v-model="form.ir_no" placeholder="IS-1857/25" class="compact-input" readonly />
             </el-form-item>
-            <el-form-item label="Department:">
+            <el-form-item label="Department:" required>
               <el-select v-model="form.department_id" class="w-full" filterable placeholder="--Select--" :disabled="isMasterReadonly">
                 <el-option v-for="d in departments" :key="d.id" :label="d.name" :value="d.id" />
               </el-select>
@@ -138,7 +138,7 @@
         <el-row :gutter="5" class="mt-1 items-end">
           <el-col :span="4">
             <el-form-item label="Ware House">
-              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-">
+              <el-select v-model="itemForm.warehouse_id" class="w-full" placeholder="-Select-" @change="onWarehouseChange">
                 <el-option v-for="w in warehouseStore.warehouses" :key="w.id" :label="w.name" :value="w.id" />
               </el-select>
             </el-form-item>
@@ -146,7 +146,7 @@
           <el-col :span="3">
             <el-form-item label="Rack">
               <el-select v-model="itemForm.rack_id" class="w-full" placeholder="">
-                <el-option v-for="r in rackStore.racks" :key="r.id" :label="r.name" :value="r.id" />
+                <el-option v-for="r in rackOptions" :key="r.id" :label="r.name" :value="r.id" />
               </el-select>
             </el-form-item>
           </el-col>
@@ -325,6 +325,7 @@ import { ElMessage } from 'element-plus'
 import { showApiError, getApiErrorData } from '@/utils/errorHandler'
 import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
 import Swal from 'sweetalert2'
+import api from '@/plugins/axios'
 
 const router = useRouter()
 const route = useRoute()
@@ -380,6 +381,14 @@ const departments = computed(() => {
     id: department.id ?? department.Id ?? department.departmentId ?? department.DepartmentId,
     name: department.name ?? department.Name ?? department.departmentName ?? department.DepartmentName ?? 'N/A',
   })).filter(department => department.id)
+})
+
+const rackOptions = computed(() => {
+  if (!itemForm.warehouse_id) return rackStore.racks
+  return rackStore.racks.map(rack => ({
+    ...rack,
+    warehouse_id: normalizeId(firstValue(rack, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId']))
+  })).filter(r => r.id && String(r.warehouse_id) === String(itemForm.warehouse_id))
 })
 
 const form = reactive({
@@ -526,6 +535,32 @@ const onItemChange = (val) => {
   }
 }
 
+const fetchRacksForWarehouse = async (warehouseId) => {
+  const normalizedWarehouseId = normalizeId(warehouseId)
+  if (!normalizedWarehouseId) return
+  
+  try {
+    const res = await api.get(`inv-racks/by-warehouse/${normalizedWarehouseId}`)
+    const newRacks = res.data?.data || res.data?.Data || res.data || []
+    
+    const existingIds = new Set(rackStore.racks.map(r => String(r.id)))
+    for (const r of newRacks) {
+      if (!existingIds.has(String(r.id))) {
+        rackStore.racks.push(r)
+      }
+    }
+  } catch (error) {
+    console.error('Rack load failed:', error)
+  }
+}
+
+const onWarehouseChange = async () => {
+  itemForm.rack_id = null
+  if (itemForm.warehouse_id) {
+    await fetchRacksForWarehouse(itemForm.warehouse_id)
+  }
+}
+
 const validateItemForm = () => {
   if (!itemForm.item_id) {
     ElMessage.warning('Please select item name')
@@ -535,10 +570,13 @@ const validateItemForm = () => {
     ElMessage.warning('Quantity must be greater than 0')
     return false
   }
-  const openQty = Number(itemForm.openQty || itemForm.open_qty || itemForm.pending_qty || 0)
-  if (openQty > 0 && Number(itemForm.quantity || 0) > openQty) {
-    ElMessage.warning('Quantity cannot exceed open quantity')
-    return false
+  const isLinked = itemForm.referenceTypeId === 1 || itemForm.referenceDetailId
+  if (isLinked) {
+    const openQty = Number(itemForm.pending_qty || itemForm.openQty || itemForm.open_qty || 0)
+    if (openQty > 0 && Number(itemForm.quantity || 0) > openQty) {
+      ElMessage.warning('Quantity cannot exceed open quantity')
+      return false
+    }
   }
   return true
 }
@@ -665,6 +703,12 @@ const editItem = async (idx) => {
     itemForm.isApproved = false
     itemForm.isRejected = false
   }
+
+  if (itemForm.warehouse_id) {
+    await fetchRacksForWarehouse(itemForm.warehouse_id)
+  }
+  
+  showItemEditBox.value = true
 }
 
 const handleRowClick = (_item, idx) => {
@@ -787,8 +831,8 @@ const normalizeItemRow = (item = {}) => ({
   })(),
   requestedQty: Number(firstValue(item, ['requestedQty', 'RequestedQty', 'reqQuantity', 'ReqQuantity', 'quantity', 'Quantity'], 0)) || 0,
   alreadyIssuedQty: Number(firstValue(item, ['alreadyIssuedQty', 'AlreadyIssuedQty', 'issuedQty', 'IssuedQty'], 0)) || 0,
-  openQty: Number(firstValue(item, ['openQty', 'OpenQty', 'pendingQty', 'PendingQty', 'open_qty', 'balanceQty', 'BalanceQty'], 0)) || 0,
-  pending_qty: Number(firstValue(item, ['pending_qty', 'pendingQty', 'PendingQty', 'open_qty', 'openQty', 'OpenQty', 'balanceQty', 'BalanceQty'], 0)) || 0,
+  openQty: Number(firstValue(item, ['pendingQty', 'PendingQty', 'openQty', 'OpenQty', 'open_qty', 'balanceQty', 'BalanceQty'], 0)) || 0,
+  pending_qty: Number(firstValue(item, ['pendingQty', 'PendingQty', 'pending_qty', 'openQty', 'OpenQty', 'open_qty', 'balanceQty', 'BalanceQty'], 0)) || 0,
   current_stock: firstValue(item, ['current_stock', 'currentStock', 'CurrentStock', 'stock', 'Stock'], '0.0'),
   brand_origin: firstValue(item, ['brand_origin', 'brandOrigin', 'BrandOrigin', 'brand', 'Brand', 'origin', 'Origin'], ''),
   specification: firstValue(item, ['specification', 'Specification'], ''),
@@ -861,6 +905,11 @@ const handleSRSelected = (items = []) => {
 }
 
 const validateBeforeSave = () => {
+  if (!form.department_id) {
+    ElMessage.warning('Please select a department')
+    return false
+  }
+
   if (!form.items.length) {
     ElMessage.warning('Item list cannot be empty')
     return false
@@ -879,7 +928,9 @@ const validateBeforeSave = () => {
   }
 
   const overStockItem = form.items.find(item => {
-    const openQty = Number(item.openQty || item.open_qty || item.pending_qty || 0)
+    const isLinked = item.referenceTypeId === 1 || item.referenceDetailId
+    if (!isLinked) return false
+    const openQty = Number(item.pending_qty || item.openQty || item.open_qty || 0)
     return openQty > 0 && Number(item.quantity || 0) > openQty
   })
   if (overStockItem) {

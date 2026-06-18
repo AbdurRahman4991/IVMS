@@ -602,7 +602,7 @@ const rowClass = (item) => {
     return ''
 }
 const itemMaxQuantity = computed(() => {
-  const openQty = toNumber(itemForm.openQty || itemForm.pending_qty)
+  const openQty = toNumber(itemForm.pending_qty || itemForm.openQty)
   return openQty > 0 ? openQty : Number.MAX_SAFE_INTEGER
 })
 const rules = {
@@ -1192,7 +1192,7 @@ onMounted(async () => {
             locationName: row.location_name ?? row.locationName ?? row.warehouseName ?? '',
             cmnLocationName: row.cmnLocationName ?? '',
             referenceNo: row.referenceRefNo ?? row.referenceNo ?? row.refNo ?? '',
-            pendingQty: row.pending_qty ?? row.openQty ?? 0,
+            pendingQty: row.pendingQty ?? row.pending_qty ?? row.openQty ?? 0,
             isApproved: !!(row.isApproved ?? row.IsApproved),
             isRejected: !!(row.isRejected ?? row.IsRejected)
           })
@@ -1326,10 +1326,13 @@ watch(() => purchaseOrderForm.invSupplierId, (value) => {
 })
 
 const validateItemQuantity = () => {
-  const maxQuantity = toNumber(itemForm.openQty || itemForm.pending_qty)
+  if (itemForm.referenceTypeId !== 1 && !itemForm.referenceDetailId) return
+
+  const maxQuantity = toNumber(itemForm.pending_qty || itemForm.openQty)
   const quantity = toNumber(itemForm.quantity)
 
   if (maxQuantity > 0 && quantity > maxQuantity) {
+    ElMessage.warning('PO Qty cannot exceed the available quantity of the linked PR item.')
     itemForm.quantity = maxQuantity
   }
 }
@@ -1520,7 +1523,7 @@ const addItem = () => {
   }
   const warehouse = warehouseStore.warehouses.find(w => w.id === itemForm.warehouse_id)
   validateItemQuantity()
-  const quantity = normalizeQuantity(itemForm.quantity, itemForm.openQty || itemForm.pending_qty)
+  const quantity = normalizeQuantity(itemForm.quantity, itemForm.pending_qty || itemForm.openQty)
   const rate = Number(itemForm.unit_price || 0)
   const row = createDefaultDetail({
     id: 0,
@@ -1555,7 +1558,7 @@ const addItem = () => {
     groupId: itemForm.group_id,
     groupName: itemForm.group_name,
     referenceNo: itemForm.referenceNo,
-    pendingQty: itemForm.openQty || itemForm.pending_qty || 0
+    pendingQty: itemForm.pending_qty || itemForm.openQty || 0
   })
 
   if (isItemEditMode.value) {
@@ -1646,7 +1649,7 @@ const addItemsToTable = (apiItems = []) => {
     const referenceDetailId = item.prDetailId || item.PrDetailId || item.invPurchaseRequisitionDetailId || item.InvPurchaseRequisitionDetailId || item.purchaseRequisitionDetailId || item.PurchaseRequisitionDetailId || item.referenceDetailId || item.ReferenceDetailId || item.id || item.Id
     const exists = purchaseOrderForm.details.find(i => i.referenceDetailId === referenceDetailId)
     if (!exists) {
-      const openQty = Number(item.openQty ?? item.pendingQty ?? item.pending_qty ?? item.quantity ?? 0)
+      const openQty = Number(item.pendingQty ?? item.pending_qty ?? item.openQty ?? item.quantity ?? 0)
       const warehouseId = item.warehouseId || item.locationId
       const warehouse = warehouseStore.warehouses.find(w => String(w.id) === String(warehouseId))
       const brandOrigin = item.brandOrigin || `${item.brand || ''}${item.origin ? ` / ${item.origin}` : ''}`
@@ -1703,8 +1706,9 @@ const updateRow = (row) => {
     ElMessage.warning('Quantity cannot be zero')
     return false
   }
-  if (openQty > 0 && Number(row.quantity || 0) > openQty) {
-    ElMessage.warning('Quantity exceeds open qty')
+  const isPrItem = row.referenceTypeId === 1 || row.referenceDetailId
+  if (isPrItem && openQty > 0 && Number(row.quantity || 0) > openQty) {
+    ElMessage.warning('PO Qty cannot exceed the available quantity of the linked PR item.')
     row.quantity = openQty
   }
 
