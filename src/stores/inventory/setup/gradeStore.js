@@ -7,8 +7,8 @@ const ENDPOINT = "inv-item-grades";
 
 const getDefaultFilters = () => ({
     SearchTerm: "",
-    SortColumn: "",
-    SortDirection: "",
+    SortColumn: "name",
+    SortDirection: "asc",
 });
 
 const buildFilterParams = (filters = {}) => {

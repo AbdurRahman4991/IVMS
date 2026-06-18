@@ -366,6 +366,16 @@
           :loading="store.submitting"
         >Save</el-button>
       </el-tooltip>
+      <el-tooltip content="Print Material Received" placement="top">
+        <el-button 
+          v-if="isEdit"
+          size="small" 
+          :loading="pdfLoading" 
+          :icon="pdfLoading ? undefined : Printer"
+          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handlePrint(route.params.id)"
+        >Print</el-button>
+      </el-tooltip>
       <el-tooltip content="Back to MR List" placement="top">
         <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/material-received-lists')">Back</el-button>
       </el-tooltip>
@@ -387,8 +397,7 @@ import { useItemStore } from '@/stores/inventory/setup/itemStore'
 import { useItemCategoryStore } from '@/stores/inventory/setup/itemCategoryStore'
 import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useRackStore } from '@/stores/inventory/setup/rackStore'
-import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
-import { issueReturnRules } from '@/validation/Rules'
+import { ArrowLeft, CaretRight, Edit, Printer } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { showApiError } from '@/utils/errorHandler'
 import { markRejectedItemEdited, buildApprovalResetFields, resetEditedRejectedItems } from '@/utils/approvalReset'
@@ -411,7 +420,11 @@ const isEdit = computed(() => !!route.params.id)
 const isPRModalOpen = ref(false)
 const isPOModalOpen = ref(false)
 const formRef = ref(null)
-const rules = issueReturnRules
+const rules = {
+  mrr_no: [{ required: true, message: 'MRR No is required', trigger: 'blur' }],
+  date: [{ required: true, message: 'Date is required', trigger: 'change' }],
+  supplier_id: [{ required: true, message: 'Supplier is required', trigger: 'change' }]
+}
 const selectedItemIndex = ref(null)
 const showItemEditBox = ref(false)
 const poItemsLoading = ref(false)
@@ -659,18 +672,20 @@ const resolveMrrStatusId = () => {
 }
 
 const getStatusLabel = (currentForm) => {
-  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
-  if (isApproved) return 'Approved'
-
   const statusId = numberOrNull(currentForm?.status)
   if (statusId === 1) return 'Partial'
   if (statusId === 2) return 'Closed'
+  if (statusId === 3) return 'Cancelled'
   return 'Open'
 }
 
 const getApprovalLabel = (currentForm) => {
-  const isApproved = [true, 'true', 'True', 1, '1', 'Approved', 'approved'].includes(currentForm?.isApproved || currentForm?.IsApproved || currentForm?.approvalStatus || currentForm?.ApprovalStatus || currentForm?.approval_status)
-  return isApproved ? 'Approved' : 'Pending'
+  const val = currentForm?.approvalStatus ?? currentForm?.ApprovalStatus ?? currentForm?.approval_status ?? currentForm?.isApproved ?? currentForm?.IsApproved
+  const text = String(val ?? '').toLowerCase()
+  if (val === 0 || val === '0' || val === false || text === 'pending') return 'Pending'
+  if (val === 1 || val === '1' || text === 'partial' || text === 'partial approved') return 'Partial Approved'
+  if (val === 2 || val === '2' || val === true || text === 'approved') return 'Approved'
+  return 'Pending'
 }
 
 const getMrrNo = () => stringOrEmpty(firstValue(form, ['mrr_no', 'mrrNo', 'MrrNo', 'MRRNo', 'refNo', 'RefNo', 'ref_no'])).trim()
@@ -834,6 +849,9 @@ onMounted(async () => {
         form.useTransactionTypeId = firstValue(data, ['useTransactionTypeId', 'UseTransactionTypeId'])
         form.invGateInfoId = firstValue(data, ['invGateInfoId', 'InvGateInfoId'])
         form.mrrstatusId = firstValue(data, ['mrrstatusId', 'MrrstatusId', 'mrrStatusId', 'MrrStatusId'])
+        form.contact_person = firstValue(data, ['contact_person', 'contactPerson', 'ContactPerson']) || form.contact_person
+        form.contact_no = firstValue(data, ['contact_no', 'contactNo', 'ContactNo']) || form.contact_no
+        form.address = firstValue(data, ['address', 'Address']) || form.address
         form.status = resolveMrrStatusId()
         form.items = (data.items || data.details || []).map(item => normalizeExistingDetail({ 
           ...item, 
@@ -1046,13 +1064,17 @@ const addItem = () => {
     ElMessage.warning('Please select an item')
     return
   }
+  if (!resolveCompanyDepartmentId(itemForm.hrmCompanyDepartmentId || itemForm.department_id)) {
+    ElMessage.warning('Please select a department')
+    return
+  }
   if (!itemForm.warehouse_id) {
     ElMessage.warning('Please select a warehouse')
     return
   }
   validateItemQuantity()
-  if (!resolveCompanyDepartmentId(itemForm.hrmCompanyDepartmentId || itemForm.department_id)) {
-    ElMessage.error('Please select a department')
+  if (!itemForm.quantity || toNumber(itemForm.quantity) <= 0) {
+    ElMessage.warning('Please enter valid quantity')
     return
   }
 
@@ -1118,6 +1140,19 @@ const handleRowClick = async (item, idx) => {
       group_id: item.group_id
     })
   }
+  let currentStock = item.current_stock || 0
+  if (item.item_id) {
+    try {
+      const stockRes = await api.get(`item-lookup/${item.item_id}`)
+      const stockData = stockRes.data?.data || stockRes.data?.Data || stockRes.data || {}
+      if (stockData && (stockData.currentStock !== undefined || stockData.CurrentStock !== undefined)) {
+        currentStock = stockData.currentStock || stockData.CurrentStock || 0
+      }
+    } catch (e) {
+      console.error('Failed to fetch current stock for item', e)
+    }
+  }
+
   Object.assign(itemForm, {
     id: item.id || 0,
     invMrrid: item.invMrrid || 0,
@@ -1149,10 +1184,7 @@ const handleRowClick = async (item, idx) => {
     brand: item.brand || '',
     origin: item.origin || '',
     specification: item.specification || '',
-    item_remarks: item.item_remarks || '',
-    last_pur_price: item.last_pur_price || item.unit_price || 0,
-    proposed_rate: item.proposed_rate || item.unit_price || 0,
-    current_stock: item.current_stock || 0,
+    current_stock: currentStock,
     department_id: companyDepartmentId,
     hrmCompanyDepartmentId: companyDepartmentId,
     department_name: item.department_name || '',
@@ -1476,6 +1508,23 @@ watch(isPOModalOpen, (newVal) => {
   if (!newVal) form.ref_type = null
 })
 
+const pdfLoading = ref(false)
+
+const handlePrint = async (id) => {
+  if (!id) return
+  try {
+    pdfLoading.value = true
+    const blob = await store.downloadMRRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    ElMessage.success('PDF opened successfully!')
+  } catch (error) {
+    ElMessage.error('Failed to open PDF')
+  } finally {
+    pdfLoading.value = false
+  }
+}
+
 const handleSave = async () => {
   if (!form.items.length) {
     ElMessage.warning('Please add at least one item')
@@ -1606,6 +1655,9 @@ const buildPayload = () => {
     remarks: stringOrEmpty(getFormValue(['remarks'])),
     attachment: stringOrEmpty(getFormValue(['attachment'])),
     useTransactionTypeId: getItemReferenceTypeId(form.items[0]) || numberOrZero(getFormValue(['useTransactionTypeId', 'use_transaction_type_id'])),
+    contactPerson: stringOrEmpty(getFormValue(['contactPerson', 'contact_person'])),
+    contactNo: stringOrEmpty(getFormValue(['contactNo', 'contact_no'])),
+    address: stringOrEmpty(getFormValue(['address'])),
     invGateInfoId: numberOrZero(getFormValue(['invGateInfoId', 'inv_gate_info_id'])),
     mrrstatusId: 0,
     status: 0,

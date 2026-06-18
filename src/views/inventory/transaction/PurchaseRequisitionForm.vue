@@ -224,8 +224,8 @@
           <el-col :span="2">
             <el-form-item label="&nbsp;">
               <div class="flex gap-2">
-                <el-tooltip content="Add Item to List" placement="top">
-                <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="addItem">{{ editingItemIndex === null ? 'Add' : 'Update' }}</el-button>
+                <el-tooltip :content="editingItemIndex === null ? 'Add Item to List' : 'Update Item in List'" placement="top">
+                <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--add-btn-bg)] !text-[var(--add-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="editingItemIndex === null ? addItem() : updateItem()">{{ editingItemIndex === null ? 'Add' : 'Update' }}</el-button>
                 </el-tooltip>
                 <el-tooltip content="Clear Form Inputs" placement="top">
                   <el-button class="flex-1 !h-[24px] !font-black !bg-[var(--reset-btn-bg)] !text-[var(--reset-btn-color)] border-none hover:opacity-90 transition-all font-bold" @click="resetItemForm">Clear</el-button>
@@ -270,7 +270,7 @@
                 <span v-else class="px-1.5 py-0.5 rounded bg-yellow-500 text-white text-[9px] font-black uppercase tracking-tighter shadow-sm">Pending</span>
             </td>
             <td class="td">{{ getItemDisplayName(item) }}</td>
-            <td class="td text-right font-mono">{{ Number(item.proposed_rate || 0).toFixed(10) }}</td>
+            <td class="td text-right font-mono">{{ Number(item.proposed_rate || 0).toFixed(2) }}</td>
             <td class="td text-center font-bold">{{ item.quantity }}</td>
             <td class="td text-center">{{ item.quantity }}</td>
             <td class="td text-center">{{ item.unit_name || 'Pcs' }}</td>
@@ -318,6 +318,17 @@
           @click="handleSave('Open')"
         >Save</el-button>
       </el-tooltip>
+      <el-tooltip content="Print Requisition" placement="top">
+        <el-button 
+          v-if="isEdit"
+          v-can:print="'purchaseRequisitionTSMI'"
+          size="small" 
+          :loading="pdfLoading" 
+          :icon="pdfLoading ? undefined : Printer"
+          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handlePrint(route.params.id)"
+        >Print</el-button>
+      </el-tooltip>
       <el-tooltip content="Back to PR List" placement="top">
         <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/purchase-requisition-lists')">Back</el-button>
       </el-tooltip>
@@ -330,7 +341,7 @@
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { usePRStore } from '@/stores/inventory/transaction/prStore'
-import { ArrowLeft, Check, Plus } from '@element-plus/icons-vue'
+import { ArrowLeft, Check, Plus, Printer } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { ElMessage } from 'element-plus'
 import Swal from 'sweetalert2'
@@ -730,9 +741,9 @@ const loadDropdowns = async () => {
     .filter((result) => result.status === 'rejected')
     .forEach((result) => console.error('Dropdown load failed:', result.reason))
 
-  if (!form.department_id && departments.value.length) {
-    form.department_id = departments.value[0].id
-  }
+  // if (!form.department_id && departments.value.length) {
+  //   form.department_id = departments.value[0].id
+  // }
 }
 
 const fetchRacksForWarehouse = async (warehouseId) => {
@@ -1015,11 +1026,10 @@ const addItem = async () => {
   itemErrors.required_date = ''
   itemErrors.priority = ''
 
-  const payloadValues = getItemPayloadValues(itemForm)
-  const invItemId = normalizeId(payloadValues.invItemId)
-  const wareHouseId = normalizeId(payloadValues.wareHouseId)
-  const priorityLevel = normalizePriority(payloadValues.priorityLevel)
-  const requiredDateValue = payloadValues.requiredDate
+  const invItemId = normalizeId(itemForm.item_id)
+  const wareHouseId = normalizeId(itemForm.warehouse_id)
+  const priorityLevel = normalizePriority(itemForm.priority)
+  const requiredDateValue = itemForm.required_date
 
   let hasError = false
   if (!invItemId) {
@@ -1075,7 +1085,7 @@ const addItem = async () => {
   }
 
   const duplicateIndex = form.items.findIndex((item, index) => (
-    index !== editingItemIndex.value && isSameItemLine(item, row)
+    isSameItemLine(item, row)
   ))
 
   if (duplicateIndex !== -1) {
@@ -1083,11 +1093,115 @@ const addItem = async () => {
     return
   }
 
-  if (editingItemIndex.value !== null) {
-    form.items.splice(editingItemIndex.value, 1, row)
-  } else {
-    form.items.push(row)
+  form.items.push(row)
+
+  resetItemForm()
+}
+
+const updateItem = async () => {
+  if (editingItemIndex.value === null) return
+
+  const oldRow = form.items[editingItemIndex.value]
+
+  const invItemId = normalizeId(itemForm.item_id)
+  const wareHouseId = normalizeId(itemForm.warehouse_id)
+  const priorityLevel = normalizePriority(itemForm.priority)
+  const requiredDateValue = itemForm.required_date
+
+  let hasError = false
+  if (!invItemId) {
+    itemErrors.item_id = 'Item Name is required'
+    hasError = true
   }
+  if (!wareHouseId) {
+    itemErrors.warehouse_id = 'Ware House is required'
+    hasError = true
+  }
+  if (Number(itemForm.quantity || 0) <= 0) {
+    itemErrors.quantity = 'Req Quantity must be greater than 0'
+    hasError = true
+  }
+  if (priorityLevel === null) {
+    itemErrors.priority = 'Priority is required'
+    hasError = true
+  }
+  if (!requiredDateValue || !dayjs(requiredDateValue).isValid()) {
+    itemErrors.required_date = 'Required Date is required'
+    hasError = true
+  }
+
+  if (hasError) {
+    ElMessage.warning('Please fill in all required fields')
+    return
+  }
+
+  const warehouse = warehouses.value.find(w => String(w.id) === String(wareHouseId))
+  const rack = racks.value.find(r => String(r.id) === String(itemForm.rack_id))
+
+  const quantity = Number(itemForm.quantity || 0)
+  const proposedRate = Number(itemForm.proposed_rate || 0)
+
+  const updatedRow = {
+    ...JSON.parse(JSON.stringify(oldRow)),
+    ...JSON.parse(JSON.stringify(itemForm))
+  }
+
+  // Ensure original IDs are never overwritten by 0 or null
+  updatedRow.id = oldRow.id
+  updatedRow.Id = oldRow.Id
+  updatedRow.detailId = oldRow.detailId
+  updatedRow.DetailId = oldRow.DetailId
+
+  updatedRow.item_id = invItemId
+  updatedRow.invItemId = invItemId
+
+  updatedRow.warehouse_id = wareHouseId
+  updatedRow.wareHouseId = wareHouseId
+  updatedRow.WarehouseId = wareHouseId
+  updatedRow.warehouse_name = warehouse?.name || itemForm.warehouse_name || ''
+  
+  updatedRow.rack_id = itemForm.rack_id
+  updatedRow.rackId = itemForm.rack_id
+  updatedRow.RackId = itemForm.rack_id
+  updatedRow.rack_name = rack?.name || itemForm.rack_name || ''
+  
+  updatedRow.quantity = quantity
+  updatedRow.Quantity = quantity
+  updatedRow.reqQuantity = quantity
+  updatedRow.ReqQuantity = quantity
+
+  updatedRow.proposed_rate = proposedRate
+  updatedRow.proposedRate = proposedRate
+  updatedRow.ProposedRate = proposedRate
+  updatedRow.rate = proposedRate
+  updatedRow.Rate = proposedRate
+
+  updatedRow.priority = priorityLevel
+  updatedRow.Priority = priorityLevel
+  updatedRow.priorityLevel = String(priorityLevel)
+  updatedRow.PriorityLevel = String(priorityLevel)
+
+  updatedRow.required_date = dayjs(requiredDateValue).format('YYYY-MM-DD')
+  updatedRow.requiredDate = normalizeDate(requiredDateValue)
+  updatedRow.RequiredDate = normalizeDate(requiredDateValue)
+
+  updatedRow.brand_origin = itemForm.brand_origin
+  updatedRow.specification = itemForm.specification
+  updatedRow.item_remarks = itemForm.item_remarks
+
+  updatedRow.isApproved = itemForm.isApproved
+  updatedRow.isRejected = itemForm.isRejected
+
+  const duplicateIndex = form.items.findIndex((item, index) => (
+    index !== editingItemIndex.value && isSameItemLine(item, updatedRow)
+  ))
+
+  if (duplicateIndex !== -1) {
+    ElMessage.warning('This item is already added in the requisition.')
+    return
+  }
+
+  form.items.splice(editingItemIndex.value, 1, updatedRow)
 
   resetItemForm()
 }
@@ -1147,8 +1261,9 @@ const editItem = async (idx) => {
   const warehouseId = normalizeId(firstValue(item, ['warehouse_id', 'warehouseId', 'WarehouseId', 'wareHouseId', 'WareHouseId', 'invWarehouseId', 'InvWarehouseId', 'locationId', 'LocationId']))
   const rackId = normalizeId(firstValue(item, ['rack_id', 'rackId', 'RackId', 'invRackId', 'InvRackId']))
   editingItemIndex.value = idx
+  const clonedItem = JSON.parse(JSON.stringify(item))
   Object.assign(itemForm, {
-    ...item,
+    ...clonedItem,
     warehouse_id: warehouseId,
     warehouse_name: firstValue(item, ['warehouse_name', 'warehouseName', 'WarehouseName', 'wareHouseName', 'WareHouseName', 'locationName', 'LocationName'], item.warehouse_name || ''),
     rack_id: rackId,
@@ -1439,6 +1554,23 @@ const validateBeforeSubmit = () => {
   })
 
   return Object.keys(formErrors).length === 0
+}
+
+const pdfLoading = ref(false)
+
+const handlePrint = async (id) => {
+  if (!id) return
+  try {
+    pdfLoading.value = true
+    const blob = await store.downloadPRPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    ElMessage.success('PDF opened successfully!')
+  } catch (error) {
+    ElMessage.error('Failed to open PR PDF')
+  } finally {
+    pdfLoading.value = false
+  }
 }
 
 const handleSave = async () => {

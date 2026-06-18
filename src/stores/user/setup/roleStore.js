@@ -150,8 +150,8 @@ const buildRolePayload = (payload = {}) => ({
 const defaultFilters = () => ({
   PageSize: 10,
   SearchTerm: '',
-  SortColumn: 'id',
-  SortDirection: 'desc',
+  SortColumn: 'name',
+  SortDirection: 'asc',
   CompanyId: 0,
 })
 
@@ -161,15 +161,15 @@ const cleanParams = (params = {}) => {
   )
 }
 
-const getRoleSortValue = (role = {}, key = 'id') => {
+const getRoleSortValue = (role = {}, key = 'name') => {
   if (key === 'id') return role.id ?? role.roleId ?? role.RoleId ?? 0
   if (key === 'name') return role.name ?? role.roleName ?? role.RoleName ?? ''
   return role[key] ?? role[key.charAt(0).toUpperCase() + key.slice(1)] ?? ''
 }
 
-const sortRoles = (roles = [], sortColumn = 'id', sortDirection = 'desc') => {
-  const column = sortColumn || 'id'
-  const direction = String(sortDirection || 'desc').toLowerCase()
+const sortRoles = (roles = [], sortColumn = 'name', sortDirection = 'asc') => {
+  const column = sortColumn || 'name'
+  const direction = String(sortDirection || 'asc').toLowerCase()
 
   return [...roles].sort((a, b) => {
     const result = String(getRoleSortValue(a, column) ?? '').localeCompare(

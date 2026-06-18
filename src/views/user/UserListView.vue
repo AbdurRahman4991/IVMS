@@ -621,8 +621,8 @@ const isAllCompaniesSelected = computed({
 })
 
 const sortedUsers = computed(() => {
-  const sortColumn = store.filters.SortColumn || 'id'
-  const sortDirection = String(store.filters.SortDirection || 'desc').toLowerCase()
+  const sortColumn = store.filters.SortColumn || 'username'
+  const sortDirection = String(store.filters.SortDirection || 'asc').toLowerCase()
 
   return [...(users.value || [])].sort((a, b) => {
     const aValue = getUserSortValue(a, sortColumn)

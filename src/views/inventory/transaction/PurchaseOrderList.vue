@@ -78,10 +78,10 @@
 
         <el-form-item label="Payment" class="!mb-0">
           <el-select v-model="store.filters.PaymentMode" placeholder="Mode" clearable class="!w-28">
-            <el-option label="Mode 0" :value="0" />
-            <el-option label="Mode 1" :value="1" />
-            <el-option label="Mode 2" :value="2" />
-            <el-option label="Mode 3" :value="3" />
+           
+            <el-option label="Cash" :value="1" />
+            <el-option label="Cheque" :value="2" />
+          
           </el-select>
         </el-form-item>
 
@@ -101,14 +101,7 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Search" class="!mb-0">
-          <el-input
-            v-model="store.filters.SearchTerm"
-            placeholder="PO No / Supplier / Remarks"
-            clearable
-            class="!w-44"
-          />
-        </el-form-item>
+   
 
         <el-form-item label="Sort By" class="!mb-0">
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-40">

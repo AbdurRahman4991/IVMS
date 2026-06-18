@@ -40,12 +40,6 @@
 
           <!-- Column 2 -->
           <el-col :span="8">
-            <el-form-item label="Location:" prop="cmnLocationId">
-              <el-select v-model="purchaseOrderForm.cmnLocationId" class="w-full" filterable placeholder="--Select Location--" :disabled="isMasterReadonly">
-                <el-option v-for="l in locationStore.locations" :key="l.id" :label="l.locationName || l.name || l.location" :value="l.id" />
-              </el-select>
-            </el-form-item>
-            <small v-if="apiErrors.cmnLocationId" class="text-red-500 block mt-1">{{ apiErrors.cmnLocationId }}</small>
             <el-form-item label="Date:" prop="orderDate">
               <el-date-picker v-model="purchaseOrderForm.orderDate" type="date" class="!w-full" format="DD-MMM-YYYY" value-format="YYYY-MM-DD" :disabled="isMasterReadonly" />
             </el-form-item>
@@ -515,6 +509,17 @@
           :loading="store.submitting"
         >Save</el-button>
       </el-tooltip>
+      <el-tooltip content="Print Purchase Order" placement="top">
+        <el-button 
+          v-if="isEdit"
+          v-can:print="'purchaseOrderTSMI'"
+          size="small" 
+          :loading="pdfLoading" 
+          :icon="pdfLoading ? undefined : Printer"
+          class="!bg-[var(--primary-btn-bg)] !text-[var(--primary-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" 
+          @click="handlePrint(route.params.id)"
+        >Print</el-button>
+      </el-tooltip>
       <el-tooltip content="Back to PO List" placement="top">
         <el-button size="small" class="!bg-[var(--cancel-btn-bg)] !text-[var(--cancel-btn-color)] border-none hover:opacity-90 font-bold min-w-[80px] !h-8 px-4 shadow" @click="$router.push('/purchase-order-lists')">Back</el-button>
       </el-tooltip>
@@ -535,7 +540,7 @@ import { useItemGroupStore } from '@/stores/inventory/setup/itemGroupStore'
 import { useItemStore } from '@/stores/inventory/setup/itemStore'
 import { useItemUnitStore } from '@/stores/inventory/setup/itemUnitStore'
 import api from '@/plugins/axios'
-import { ArrowLeft, CaretRight, Edit } from '@element-plus/icons-vue'
+import { ArrowLeft, CaretRight, Edit, Printer } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import toastr from 'toastr'
 import { showApiError } from '@/utils/errorHandler'
@@ -1145,7 +1150,7 @@ onMounted(async () => {
   // Fetch initial lookups
   itemUnitStore.pagination.per_page = 1000
   await Promise.allSettled([
-    supplierStore.fetchSuppliers(1),
+    supplierStore.fetchSuppliers(1, 1000),
     warehouseStore.fetchWarehouses(1),
     locationStore.fetchLocations(1),
     categoryStore.fetchCategories(1),
@@ -1707,6 +1712,23 @@ const updateRow = (row) => {
   row.netAmount = Number(row.quantity || 0) * row.rate
   calculateSummary()
   return true
+}
+
+const pdfLoading = ref(false)
+
+const handlePrint = async (id) => {
+  if (!id) return
+  try {
+    pdfLoading.value = true
+    const blob = await store.downloadPOPdf(id)
+    const url = URL.createObjectURL(blob)
+    window.open(url, '_blank')
+    ElMessage.success('PDF opened successfully!')
+  } catch (error) {
+    ElMessage.error('Failed to open PDF')
+  } finally {
+    pdfLoading.value = false
+  }
 }
 
 const handleSave = async () => {

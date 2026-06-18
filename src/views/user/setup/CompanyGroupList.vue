@@ -387,8 +387,8 @@ const groupCompanyFields = [
 
 const filteredGroups = computed(() => {
   const search = String(store.filters.SearchTerm || '').trim().toLowerCase()
-  const sortColumn = store.filters.SortColumn
-  const sortDirection = String(store.filters.SortDirection || '').toLowerCase()
+  const sortColumn = store.filters.SortColumn || 'name'
+  const sortDirection = String(store.filters.SortDirection || 'asc').toLowerCase()
 
   let rows = [...(store.groups || [])]
 
@@ -405,18 +405,16 @@ const filteredGroups = computed(() => {
     })
   }
 
-  if (sortColumn && sortDirection) {
-    rows.sort((a, b) => {
-      const aValue = a?.[sortColumn]
-      const bValue = b?.[sortColumn]
-      const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
-        numeric: true,
-        sensitivity: 'base',
-      })
-
-      return sortDirection === 'desc' ? -result : result
+  rows.sort((a, b) => {
+    const aValue = a?.[sortColumn]
+    const bValue = b?.[sortColumn]
+    const result = String(aValue ?? '').localeCompare(String(bValue ?? ''), undefined, {
+      numeric: true,
+      sensitivity: 'base',
     })
-  }
+
+    return sortDirection === 'desc' ? -result : result
+  })
 
   return rows
 })

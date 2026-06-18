@@ -7,8 +7,8 @@ const getDefaultFilters = () => ({
     SearchTerm: "",
     LocationId: "",
     WareHouseTypeId: "",
-    SortColumn: "id",
-    SortDirection: "desc",
+    SortColumn: "name",
+    SortDirection: "asc",
 });
 
 const buildFilterParams = (filters = {}) => {

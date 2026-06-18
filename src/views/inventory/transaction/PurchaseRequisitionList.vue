@@ -83,8 +83,8 @@
         <el-form-item label="Cancel" class="!mb-0">
           <el-select v-model="store.filters.IsCancelled" placeholder="All Records" clearable class="!w-44">
             <el-option label="All Records" :value="null" />
-            <el-option label="Cancelled Records only" :value="true" />
-            <el-option label="Non-Cancelled Records only" :value="false" />
+            <el-option label="Cancelled Records only" :value="1" />
+            <el-option label="Non-Cancelled Records only" :value="0" />
           </el-select>
         </el-form-item>
 
@@ -109,14 +109,14 @@
           </el-select>
         </el-form-item>
 
-        <el-form-item label="Search" class="!mb-0">
+        <!-- <el-form-item label="Search" class="!mb-0">
           <el-input
             v-model="store.filters.SearchTerm"
             placeholder="Search term"
             clearable
             class="!w-44"
           />
-        </el-form-item>
+        </el-form-item> -->
 
         <el-form-item label="Sort By" class="!mb-0">
           <el-select v-model="store.filters.SortColumn" placeholder="Column" clearable class="!w-36">

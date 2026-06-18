@@ -68,6 +68,7 @@ const config = {
     { label: 'Cancelled', keys: ['isCancelled', 'IsCancelled', 'is_cancelled'], map: cancelledText, class: 'font-bold' },
     { label: 'Approval', keys: ['isApproved', 'IsApproved', 'approvalStatus', 'ApprovalStatus'], map: approvalText },
     { label: 'Approved Date', keys: ['approvedDate', 'ApprovedDate'], type: 'date' },
+    { label: 'Remarks', keys: ['remarks', 'Remarks', 'approvedRemarks'] },
     { label: 'Close Reason', keys: ['closeReason', 'CloseReason'] },
   ],
   detailColumns: [

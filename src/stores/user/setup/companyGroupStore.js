@@ -101,8 +101,8 @@ function extractErrorMessage(err, fallback) {
 function defaultFilters() {
   return {
     SearchTerm: '',
-    SortColumn: '',
-    SortDirection: '',
+    SortColumn: 'name',
+    SortDirection: 'asc',
   }
 }
 
